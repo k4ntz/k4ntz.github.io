@@ -1,52 +1,45 @@
-# [Hugo Academic CV Theme](https://github.com/HugoBlox/theme-academic-cv)
+# Quentin Delfosse — Personal Website & CV (`quentindelfosse.me`)
 
-[![Screenshot](.github/preview.webp)](https://hugoblox.com/templates/)
+Personal academic & robotics CV website built with Next.js 16 static export (adapted from [`kunpai/academic-site-template`](https://github.com/kunpai/academic-site-template)) and deployed to GitHub Pages.
 
-The Hugo **Academic CV Template** empowers you to easily create your job-winning online resumé, showcase your academic publications, and create online courses or knowledge bases to grow your audience.
+## Structure
 
-[![Get Started](https://img.shields.io/badge/-Get%20started-ff4655?style=for-the-badge)](https://hugoblox.com/templates/)
-[![Discord](https://img.shields.io/discord/722225264733716590?style=for-the-badge)](https://discord.com/channels/722225264733716590/742892432458252370/742895548159492138)  
-[![Twitter Follow](https://img.shields.io/twitter/follow/GetResearchDev?label=Follow%20on%20Twitter)](https://twitter.com/GetResearchDev)
+- **Home (`/`)**: Crisp CV (Hero, Alignment & Robotics highlight cards, Work Experience, Education, Selected Publications, Skills & Languages)
+- **Alignment (`/alignment/`)**: 8 flagship agent alignment, neurosymbolic RL, and benchmark works (`content/data/alignment.json`)
+- **Robotics (`/robotics/` & `/robotics/[slug]/`)**: 6 robotics projects (`content/data/robotics.json`) + 5 migrated Markdown write-ups with self-hosted photos, videos, and 3D embeds (`content/robotics/*.md`)
+- **Publications (`/publications/`)**: Full publication record with type filter tabs, BibTeX popovers, search, and interactive Research Topic Graph (`content/data/publications.json`)
+- **Contact (`/contact/`)**: Obfuscated email with one-click copy, Munich location, and direct profile cards (Google Scholar, GitHub, LinkedIn, CV PDF)
 
-️**Trusted by 250,000+ researchers, educators, and students.** Highly customizable via the integrated **no-code, Hugo Blox Builder**, making every site truly personalized ⭐⭐⭐⭐⭐
+## Updating Content
 
-Easily write technical content with plain text Markdown, LaTeX math, diagrams, RMarkdown, or Jupyter, and import publications from BibTeX.
+- **Profile & settings**: `content/config.json`
+- **Experience / Education / Skills**: `content/data/work-experience.json`, `education.json`, `skills.json`
+- **Alignment & Robotics cards**: `content/data/alignment.json`, `content/data/robotics.json`, `content/robotics/*.md`
+- **Publications (`.bib` import)**:
+  ```bash
+  python3 scripts/import_bibtex.py path/to/your.bib
+  ```
+- **Regenerate LaTeX CV & 1-Page Resume PDFs**:
+  ```bash
+  python3 scripts/generate_resumes.py
+  ```
+  (Also runs automatically via `.github/workflows/build-resume.yml` on pushes to `content/` or `scripts/`.)
 
-[Check out the latest demo](https://academic-demo.netlify.app/) of what you'll get in less than 10 minutes, or [get inspired by our academics and research groups](https://hugoblox.com/creators/).
+## Local Preview & Build (requires Node.js 22)
 
-The integrated [**Hugo Blox Builder**](https://hugoblox.com) and CMS makes it easy to create a beautiful website for free. Edit your site in the CMS (or your favorite editor), generate it with [Hugo](https://github.com/gohugoio/hugo), and deploy with GitHub or Netlify. Customize anything on your site with widgets, light/dark themes, and language packs.
+```bash
+npm ci
+npm run dev      # local development server
+npm run build    # validate + generate llms.txt + static export to out/ + sitemap
+```
 
-- 👉 [**Get Started**](https://hugoblox.com/templates/)
-- 📚 [View the **documentation**](https://docs.hugoblox.com/)
-- 💬 [Chat with the **Hugo Blox Builder community**](https://discord.gg/z8wNYzb) or [**Hugo community**](https://discourse.gohugo.io)
-- 🐦 Twitter: [@GetResearchDev](https://twitter.com/GetResearchDev) [@GeorgeCushen](https://twitter.com/GeorgeCushen) [#MadeWithHugoBlox](https://twitter.com/search?q=%23MadeWithHugoBlox&src=typed_query)
-- ⬇️ **Automatically import your publications from BibTeX** with the [Hugo Academic CLI](https://github.com/GetRD/academic-file-converter)
-- 💡 [Suggest an improvement](https://github.com/HugoBlox/hugo-blox-builder/issues)
-- ⬆️ **Updating?** View the [Update Guide](https://docs.hugoblox.com/reference/update/) and [Release Notes](https://github.com/HugoBlox/hugo-blox-builder/releases)
+## Deployment & OVH DNS Cutover
 
-## We ask you, humbly, to support this open source movement
+Pushes to `main` trigger `.github/workflows/deploy.yml`, which validates schemas, lints, builds the static export (`out/`), and deploys to GitHub Pages (`public/CNAME` = `quentindelfosse.me`).
 
-Today we ask you to defend the open source independence of the Hugo Blox Builder and themes 🐧
+To point `quentindelfosse.me` from OVH DNS to GitHub Pages, configure:
+- `A` records for `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+- `AAAA` records for `@`: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
+- `CNAME` record for `www`: `k4ntz.github.io.`
 
-We're an open source movement that depends on your support to stay online and thriving, but 99.9% of our creators don't give; they simply look the other way.
-
-### [❤️ Click here to become a Sponsor, unlocking awesome perks such as _exclusive academic templates and blocks_](https://hugoblox.com/sponsor/)
-
-<!--
-<p align="center"><a href="https://hugoblox.com/templates/" target="_blank" rel="noopener"><img src="https://hugoblox.com/uploads/readmes/academic_logo_200px.png" alt="Hugo Academic Theme for Hugo Blox Builder"></a></p>
--->
-
-## Demo image credits
-
-- [Unsplash](https://unsplash.com)
-
-## Latest news
-
-<!--START_SECTION:news-->
-
-- [Easily make an academic CV website to get more cites and grow your audience 🚀](https://hugoblox.com/blog/easily-make-academic-website/)
-- [What&#39;s new in v5.2?](https://hugoblox.com/blog/whats-new-in-v5.2/)
-- [What&#39;s new in v5.1?](https://hugoblox.com/blog/whats-new-in-v5.1/)
-- [Version 5.0 (February 2021)](https://hugoblox.com/blog/version-5.0-february-2021/)
-- [Version 5.0 Beta 3 (February 2021)](https://hugoblox.com/blog/version-5.0-beta-3-february-2021/)
-<!--END_SECTION:news-->
+The previous Sep 2024 Hugo draft is preserved on the `archive/hugo-2024` branch.

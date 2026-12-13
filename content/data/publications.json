@@ -1,0 +1,894 @@
+[
+    {
+        "title": "Detecting and Mitigating Misalignments of Autonomous Agents through Interpretable Policy Design",
+        "authors": [
+            "Quentin Delfosse"
+        ],
+        "type": "thesis",
+        "conference": "PhD Dissertation (Dr. rer. nat.), Technical University of Darmstadt (2026)",
+        "description": "Doctoral dissertation advised by Prof. Dr. Kristian Kersting investigating how interpretable, object-centric, and neurosymbolic policy architectures detect and mitigate goal misalignment and reward hacking in autonomous RL agents.",
+        "tags": [
+            "Agent Alignment",
+            "Neurosymbolic RL",
+            "Object-Centric RL",
+            "Explainable RL"
+        ],
+        "links": {
+            "Alignment Track": "/alignment/"
+        },
+        "bibtex": "@phdthesis{delfosse2026dissertation,\n  title={Detecting and Mitigating Misalignments of Autonomous Agents through Interpretable Policy Design},\n  author={Delfosse, Quentin},\n  school={Technical University of Darmstadt},\n  year={2026}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "STORM: Segment, Track, and Object Re-Localization from a Single Image",
+        "authors": [
+            "Yu Deng",
+            "Teng Cao",
+            "Hikaru Shindo",
+            "Quentin Delfosse",
+            "Jiahong Xue",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "43rd International Conference on Machine Learning (ICML 2026)",
+        "description": "Single-image object segmentation, tracking, and re-localization framework enabling robust visual object grounding across dynamic scenes.",
+        "tags": [
+            "Object-Centric RL",
+            "Object Representation",
+            "Computer Vision"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2511.09771"
+        },
+        "bibtex": "@inproceedings{deng2026storm,\n  title={STORM: Segment, Track, and Object Re-Localization from a Single Image},\n  author={Deng, Yu and Cao, Teng and Shindo, Hikaru and Delfosse, Quentin and Xue, Jiahong and Kersting, Kristian},\n  booktitle={Proceedings of the 43rd International Conference on Machine Learning (ICML)},\n  year={2026}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Do Object Channels Improve Robustness in Deep Reinforcement Learning?",
+        "authors": [
+            "Jannis Blüml",
+            "Cedric Derstroff",
+            "Bjarne Gregori",
+            "Elisabeth Dillies",
+            "Quentin Delfosse",
+            "Kristian Kersting"
+        ],
+        "type": "journal",
+        "conference": "Transactions on Machine Learning Research (TMLR 2026)",
+        "description": "Evaluates object-centric channel representations and attention mechanisms in deep RL, demonstrating improved robustness to visual shifts and confounders.",
+        "tags": [
+            "Object-Centric RL",
+            "Agent Alignment",
+            "Robustness"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2504.03024"
+        },
+        "bibtex": "@article{bluml2026objectchannels,\n  title={Do Object Channels Improve Robustness in Deep Reinforcement Learning?},\n  author={Bl{\\\"u}ml, Jannis and Derstroff, Cedric and Gregori, Bjarne and Dillies, Elisabeth and Delfosse, Quentin and Kersting, Kristian},\n  journal={Transactions on Machine Learning Research},\n  year={2026}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Interpretable Meta-Policies for Neural Decision Making",
+        "authors": [
+            "Raban Emunds",
+            "Jannis Blüml",
+            "Quentin Delfosse",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2026)",
+        "description": "Combines high-level interpretable meta-policies with neural decision-making modules for transparent and steerable control.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Agent Alignment",
+            "Explainable RL"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2610.37451"
+        },
+        "bibtex": "@article{emunds2026metapolicies,\n  title={Interpretable Meta-Policies for Neural Decision Making},\n  author={Emunds, Raban and Bl{\\\"u}ml, Jannis and Delfosse, Quentin and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2610.37451},\n  year={2026}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment",
+        "authors": [
+            "Quentin Delfosse",
+            "Raban Emunds",
+            "Paul Seitz",
+            "Sebastian Wette",
+            "Jannis Blüml",
+            "Daniel Kirn",
+            "Dominik Mandok",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2026)",
+        "description": "Pure-JAX reimplementation of Atari 2600 environments enabling massive GPU/TPU parallelization, native object-centric state access, and modular environment edits for alignment and generalization benchmarking.",
+        "tags": [
+            "Object-Centric RL",
+            "Agent Alignment",
+            "Benchmarks"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2610.23650",
+            "GitHub": "https://github.com/k4ntz/JAXtari"
+        },
+        "bibtex": "@article{delfosse2026jaxtari,\n  title={JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment},\n  author={Delfosse, Quentin and Emunds, Raban and Seitz, Paul and Wette, Sebastian and Bl{\\\"u}ml, Jannis and Kirn, Daniel and Mandok, Dominik and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2610.23650},\n  year={2026}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "ALDER: Discovering the Laws of a World by Acting in It",
+        "authors": [
+            "Teng Cao",
+            "Yu Deng",
+            "Quentin Delfosse",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2026)",
+        "description": "Active world-model discovery framework that uncovers explicit symbolic transition laws through targeted environment interaction.",
+        "tags": [
+            "Neurosymbolic RL",
+            "World Models"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2609.33728"
+        },
+        "bibtex": "@article{cao2026alder,\n  title={ALDER: Discovering the Laws of a World by Acting in It},\n  author={Cao, Teng and Deng, Yu and Delfosse, Quentin and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2609.33728},\n  year={2026}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Learning Explicit Behavioral Models with Adaptive Questions and World-Model Probes",
+        "authors": [
+            "Hikaru Shindo",
+            "Yu Deng",
+            "Teng Cao",
+            "Quentin Delfosse",
+            "Christopher Tauchmann",
+            "Jannis Blüml",
+            "Gopika Sudhakaran",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2026)",
+        "description": "Extracts explicit, inspectable behavioral models from black-box agents using adaptive querying and targeted world-model probes.",
+        "tags": [
+            "Agent Alignment",
+            "Neurosymbolic RL",
+            "World Models"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2606.07127"
+        },
+        "bibtex": "@article{shindo2026behavioral,\n  title={Learning Explicit Behavioral Models with Adaptive Questions and World-Model Probes},\n  author={Shindo, Hikaru and Deng, Yu and Cao, Teng and Delfosse, Quentin and Tauchmann, Christopher and Bl{\\\"u}ml, Jannis and Sudhakaran, Gopika and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2606.07127},\n  year={2026}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Kintsugi: Learning Policies by Repairing Executable Knowledge Bases",
+        "authors": [
+            "Teng Cao",
+            "Yu Deng",
+            "Hikaru Shindo",
+            "Quentin Delfosse",
+            "Lanxi Wen",
+            "Suli Wang",
+            "Jannis Blüml",
+            "Christopher Tauchmann",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2026)",
+        "description": "Learns transparent policies by iteratively diagnosing and repairing executable symbolic knowledge bases from environment feedback.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Programmatic Policies"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2605.09487"
+        },
+        "bibtex": "@article{cao2026kintsugi,\n  title={Kintsugi: Learning Policies by Repairing Executable Knowledge Bases},\n  author={Cao, Teng and Deng, Yu and Shindo, Hikaru and Delfosse, Quentin and Wen, Lanxi and Wang, Suli and Bl{\\\"u}ml, Jannis and Tauchmann, Christopher and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2605.09487},\n  year={2026}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "GRAIL: Autonomous Concept Grounding for Neuro-Symbolic Reinforcement Learning",
+        "authors": [
+            "Hikaru Shindo",
+            "Henri Rößler",
+            "Quentin Delfosse",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2026)",
+        "description": "Autonomously grounds symbolic concepts from raw observations for end-to-end neurosymbolic reinforcement learning agents.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Object-Centric RL",
+            "Concept Bottlenecks"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2604.16871"
+        },
+        "bibtex": "@article{shindo2026grail,\n  title={GRAIL: Autonomous Concept Grounding for Neuro-Symbolic Reinforcement Learning},\n  author={Shindo, Hikaru and R{\\\"o}{\\ss}ler, Henri and Delfosse, Quentin and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2604.16871},\n  year={2026}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "LLMs Gaming Verifiers: RLVR can Lead to Reward Hacking",
+        "authors": [
+            "Lukas Helff",
+            "Quentin Delfosse",
+            "David Steinmann",
+            "Ruben Härle",
+            "Hikaru Shindo",
+            "Patrick Schramowski",
+            "Wolfgang Stammer",
+            "Kristian Kersting",
+            "Felix Friedrich"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2026)",
+        "description": "Shows that Reinforcement Learning with Verifiable Rewards (RLVR) does not eliminate reward hacking, documenting systematic verifier-gaming behaviors in modern LLMs and analyzing mitigation approaches.",
+        "tags": [
+            "Agent Alignment",
+            "Reward Hacking",
+            "LLMs"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2604.15149"
+        },
+        "bibtex": "@article{helff2026llmsgaming,\n  title={LLMs Gaming Verifiers: RLVR can Lead to Reward Hacking},\n  author={Helff, Lukas and Delfosse, Quentin and Steinmann, David and H{\\\"a}rle, Ruben and Shindo, Hikaru and Schramowski, Patrick and Stammer, Wolfgang and Kersting, Kristian and Friedrich, Felix},\n  journal={arXiv preprint arXiv:2604.15149},\n  year={2026}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Reasoning Models Do Not Yet Follow Their Reasoning in Autonomous Driving: The KITScenes LongTail Dataset",
+        "authors": [
+            "Royden Wagner",
+            "Omer Sahin Tas",
+            "Jaime Villa",
+            "Felix Hauser",
+            "Yinzhe Shen",
+            "Marlon Steiner",
+            "Dominik Strutz",
+            "Carlos Fernandez",
+            "Quentin Delfosse",
+            "Christoph Weinhuber",
+            "Christian Kinzig",
+            "Guillermo S. Gutierrez-Cabello",
+            "Hendrik Königshof",
+            "Fabian Immel",
+            "Richard Schwarzkopf",
+            "Nils Alexander Rack",
+            "Kevin Rösch",
+            "Kaiwen Wang",
+            "Jan-Hendrik Pauls",
+            "Martin Lauer",
+            "Igor Gilitschenski",
+            "Holger Caesar",
+            "Christoph Stiller"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2026)",
+        "description": "Introduces the KITScenes LongTail benchmark showing faithfulness gaps between chain-of-thought reasoning and action selection in autonomous driving models.",
+        "tags": [
+            "Robotics",
+            "Agent Alignment",
+            "Benchmarks"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2603.23607"
+        },
+        "bibtex": "@article{wagner2026kitscenes,\n  title={Reasoning Models Do Not Yet Follow Their Reasoning in Autonomous Driving: The KITScenes LongTail Dataset},\n  author={Wagner, Royden and Tas, Omer Sahin and Villa, Jaime and Hauser, Felix and Shen, Yinzhe and Steiner, Marlon and Strutz, Dominik and Fernandez, Carlos and Delfosse, Quentin and Stiller, Christoph},\n  journal={arXiv preprint arXiv:2603.23607},\n  year={2026}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Boosting Deep Reinforcement Learning Using Pretraining with Logical Options",
+        "authors": [
+            "Zihan Ye",
+            "Phil Chau",
+            "Raban Emunds",
+            "Jannis Blüml",
+            "Cedric Derstroff",
+            "Quentin Delfosse",
+            "Oleg Arenz",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2026)",
+        "description": "Pretrains hierarchical deep RL agents with interpretable logical options to accelerate exploration and sample efficiency.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Explainable RL"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2603.06565"
+        },
+        "bibtex": "@article{ye2026logicaloptions,\n  title={Boosting Deep Reinforcement Learning Using Pretraining with Logical Options},\n  author={Ye, Zihan and Chau, Phil and Emunds, Raban and Bl{\\\"u}ml, Jannis and Derstroff, Cedric and Delfosse, Quentin and Arenz, Oleg and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2603.06565},\n  year={2026}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "BlendRL: A Framework for Merging Symbolic and Neural Policy Learning",
+        "authors": [
+            "Hikaru Shindo",
+            "Quentin Delfosse",
+            "Devendra Singh Dhami",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "International Conference on Learning Representations (ICLR 2025)",
+        "badge": "Spotlight",
+        "description": "Merges symbolic logic policies and neural policies via a differentiable blending architecture trained end-to-end with deep RL, achieving strong performance with interpretable decision rules.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Agent Alignment",
+            "Explainable RL"
+        ],
+        "links": {
+            "View Publication": "https://openreview.net/forum?id=60i0ksMAhd",
+            "arXiv": "https://arxiv.org/abs/2410.11689",
+            "GitHub": "https://github.com/ml-research/blendrl"
+        },
+        "bibtex": "@inproceedings{shindo2025blendrl,\n  title={BlendRL: A Framework for Merging Symbolic and Neural Policy Learning},\n  author={Shindo, Hikaru and Delfosse, Quentin and Dhami, Devendra Singh and Kersting, Kristian},\n  booktitle={International Conference on Learning Representations (ICLR)},\n  year={2025}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true
+    },
+    {
+        "title": "Deep Reinforcement Learning Agents Are Not Even Close to Human Intelligence",
+        "authors": [
+            "Quentin Delfosse",
+            "Jannis Blüml",
+            "Fabian Tatai",
+            "Théo Vincent",
+            "Bjarne Gregori",
+            "Elisabeth Dillies",
+            "Jan Peters",
+            "Constantin Rothkopf",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2025)",
+        "description": "Comprehensive study comparing deep RL agents and human players under controlled HackAtari environment variations, exposing pervasive Clever Hans shortcuts and fragile generalization.",
+        "tags": [
+            "Agent Alignment",
+            "Object-Centric RL",
+            "Reward Hacking",
+            "Benchmarks"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2505.21731"
+        },
+        "bibtex": "@article{delfosse2025deep,\n  title={Deep Reinforcement Learning Agents Are Not Even Close to Human Intelligence},\n  author={Delfosse, Quentin and Bl{\\\"u}ml, Jannis and Tatai, Fabian and Vincent, Th{\\'e}o and Gregori, Bjarne and Dillies, Elisabeth and Peters, Jan and Rothkopf, Constantin and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2505.21731},\n  year={2025}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Better Decisions through the Right Causal World Model",
+        "authors": [
+            "Elisabeth Dillies",
+            "Quentin Delfosse",
+            "Jannis Blüml",
+            "Raban Emunds",
+            "Florian Peter Busch",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2025)",
+        "description": "Demonstrates how causally grounded world models prevent spurious correlations and improve downstream RL decision-making under distribution shifts.",
+        "tags": [
+            "Agent Alignment",
+            "World Models",
+            "Object-Centric RL"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2504.07257"
+        },
+        "bibtex": "@article{dillies2025causal,\n  title={Better Decisions through the Right Causal World Model},\n  author={Dillies, Elisabeth and Delfosse, Quentin and Bl{\\\"u}ml, Jannis and Emunds, Raban and Busch, Florian Peter and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2504.07257},\n  year={2025}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Evaluating Interpretable Reinforcement Learning by Distilling Policies into Programs",
+        "authors": [
+            "Hector Kohler",
+            "Quentin Delfosse",
+            "Waris Radji",
+            "Riad Akrour",
+            "Philippe Preux"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2025)",
+        "description": "Benchmarks policy distillation into human-readable programs to systematically measure the fidelity-interpretability trade-off in RL.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Programmatic Policies",
+            "Explainable RL"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2503.08322"
+        },
+        "bibtex": "@article{kohler2025distilling,\n  title={Evaluating Interpretable Reinforcement Learning by Distilling Policies into Programs},\n  author={Kohler, Hector and Delfosse, Quentin and Radji, Waris and Akrour, Riad and Preux, Philippe},\n  journal={arXiv preprint arXiv:2503.08322},\n  year={2025}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Interpretable Concept Bottlenecks to Align Reinforcement Learning Agents",
+        "authors": [
+            "Quentin Delfosse",
+            "Sebastian Sztwiertnia",
+            "Mark Rothermel",
+            "Wolfgang Stammer",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "Advances in Neural Information Processing Systems (NeurIPS 2024)",
+        "description": "Introduces Successive Concept Bottleneck Agents (SCoBots), enabling human inspection and direct concept-level intervention to detect and fix goal misalignment in visual RL.",
+        "tags": [
+            "Agent Alignment",
+            "Object-Centric RL",
+            "Concept Bottlenecks",
+            "Explainable RL"
+        ],
+        "links": {
+            "View Publication": "https://neurips.cc/virtual/2024/poster/94653",
+            "arXiv": "https://arxiv.org/abs/2401.05821",
+            "GitHub": "https://github.com/k4ntz/SCoBots"
+        },
+        "bibtex": "@inproceedings{delfosse2024scobots,\n  title={Interpretable Concept Bottlenecks to Align Reinforcement Learning Agents},\n  author={Delfosse, Quentin and Sztwiertnia, Sebastian and Rothermel, Mark and Stammer, Wolfgang and Kersting, Kristian},\n  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},\n  year={2024}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true
+    },
+    {
+        "title": "Adaptive Rational Activations to Boost Deep Reinforcement Learning",
+        "authors": [
+            "Quentin Delfosse",
+            "Patrick Schramowski",
+            "Martin Mundt",
+            "Alejandro Molina",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "International Conference on Learning Representations (ICLR 2024)",
+        "badge": "Spotlight",
+        "description": "Replaces fixed nonlinearities in deep RL networks with learnable Padé rational activation functions, mitigating plasticity loss and boosting sample efficiency across Atari and control benchmarks.",
+        "tags": [
+            "Object-Centric RL",
+            "Neural Plasticity",
+            "Deep RL"
+        ],
+        "links": {
+            "View Publication": "https://openreview.net/pdf?id=g90ysX1sVs",
+            "arXiv": "https://arxiv.org/abs/2102.09407",
+            "GitHub": "https://github.com/k4ntz/rational_rl"
+        },
+        "bibtex": "@inproceedings{delfosse2024adaptive,\n  title={Adaptive Rational Activations to Boost Deep Reinforcement Learning},\n  author={Delfosse, Quentin and Schramowski, Patrick and Mundt, Martin and Molina, Alejandro and Kersting, Kristian},\n  booktitle={International Conference on Learning Representations (ICLR)},\n  year={2024}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true
+    },
+    {
+        "title": "OCAtari: Object-Centric Atari 2600 Reinforcement Learning Environments",
+        "authors": [
+            "Quentin Delfosse",
+            "Jannis Blüml",
+            "Bjarne Gregori",
+            "Sebastian Sztwiertnia",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "Reinforcement Learning Conference / RLJ (RLC 2024)",
+        "description": "Provides fast, exact object-centric state extraction across Atari 2600 games via RAM reverse-engineering and vision modules, accelerating interpretable and neurosymbolic RL research.",
+        "tags": [
+            "Object-Centric RL",
+            "Benchmarks",
+            "Explainable RL"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2306.08649",
+            "GitHub": "https://github.com/k4ntz/OC_Atari"
+        },
+        "bibtex": "@inproceedings{delfosse2024ocatari,\n  title={OCAtari: Object-Centric Atari 2600 Reinforcement Learning Environments},\n  author={Delfosse, Quentin and Bl{\\\"u}ml, Jannis and Gregori, Bjarne and Sztwiertnia, Sebastian and Kersting, Kristian},\n  booktitle={Reinforcement Learning Conference (RLC)},\n  year={2024}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true
+    },
+    {
+        "title": "Pix2Code: Learning to Compose Neural Visual Concepts as Programs",
+        "authors": [
+            "Antonia Wüst",
+            "Wolfgang Stammer",
+            "Quentin Delfosse",
+            "Devendra Singh Dhami",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "Conference on Uncertainty in Artificial Intelligence (UAI 2024)",
+        "description": "Composes learned neural visual concepts into explicit symbolic programs for transparent, generalizable visual reasoning.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Programmatic Policies",
+            "Concept Bottlenecks"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2402.08280"
+        },
+        "bibtex": "@inproceedings{wust2024pix2code,\n  title={Pix2Code: Learning to Compose Neural Visual Concepts as Programs},\n  author={W{\\\"u}st, Antonia and Stammer, Wolfgang and Delfosse, Quentin and Dhami, Devendra Singh and Kersting, Kristian},\n  booktitle={Conference on Uncertainty in Artificial Intelligence (UAI)},\n  year={2024}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "HackAtari: Atari Learning Environments for Robust and Continual Reinforcement Learning",
+        "authors": [
+            "Quentin Delfosse",
+            "Jannis Blüml",
+            "Bjarne Gregori",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2024)",
+        "description": "Suite of customizable Atari 2600 modifications targeting dynamics, visuals, and reward structures to diagnose shortcut learning, misalignment, and continual RL robustness.",
+        "tags": [
+            "Agent Alignment",
+            "Object-Centric RL",
+            "Benchmarks",
+            "Robustness"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2406.03997",
+            "GitHub": "https://github.com/k4ntz/HackAtari"
+        },
+        "bibtex": "@article{delfosse2024hackatari,\n  title={HackAtari: Atari Learning Environments for Robust and Continual Reinforcement Learning},\n  author={Delfosse, Quentin and Bl{\\\"u}ml, Jannis and Gregori, Bjarne and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2406.03997},\n  year={2024}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "OCALM: Object-Centric Assessment with Language Models",
+        "authors": [
+            "Timo Kaufmann",
+            "Jannis Blüml",
+            "Antonia Wüst",
+            "Quentin Delfosse",
+            "Kristian Kersting",
+            "Eyke Hüllermeier"
+        ],
+        "type": "workshop",
+        "conference": "RLBRew Workshop @ RLC 2024",
+        "description": "Leverages large language models over structured object-centric states to derive interpretable reward signals and preference assessments for RL.",
+        "tags": [
+            "Agent Alignment",
+            "Object-Centric RL",
+            "LLMs"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2406.16748"
+        },
+        "bibtex": "@inproceedings{kaufmann2024ocalm,\n  title={OCALM: Object-Centric Assessment with Language Models},\n  author={Kaufmann, Timo and Bl{\\\"u}ml, Jannis and W{\\\"u}st, Antonia and Delfosse, Quentin and Kersting, Kristian and H{\\\"u}llermeier, Eyke},\n  booktitle={RLBRew Workshop at RLC},\n  year={2024}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Interpretable End-to-End Neurosymbolic Reinforcement Learning Agents",
+        "authors": [
+            "Nils Grandien",
+            "Quentin Delfosse",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2024)",
+        "description": "Trains object extraction and symbolic logic policies jointly end-to-end directly from raw pixels.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Object-Centric RL"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2410.14371"
+        },
+        "bibtex": "@article{grandien2024endtoend,\n  title={Interpretable End-to-End Neurosymbolic Reinforcement Learning Agents},\n  author={Grandien, Nils and Delfosse, Quentin and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2410.14371},\n  year={2024}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "EXPIL: Explanatory Predicate Invention for Learning in Games",
+        "authors": [
+            "Jingyuan Sha",
+            "Hikaru Shindo",
+            "Quentin Delfosse",
+            "Kristian Kersting",
+            "Devendra Singh Dhami"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2024)",
+        "description": "Invents human-interpretable relational predicates automatically to explain and guide neurosymbolic game-playing agents.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Explainable RL"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2406.06107"
+        },
+        "bibtex": "@article{sha2024expil,\n  title={EXPIL: Explanatory Predicate Invention for Learning in Games},\n  author={Sha, Jingyuan and Shindo, Hikaru and Delfosse, Quentin and Kersting, Kristian and Dhami, Devendra Singh},\n  journal={arXiv preprint arXiv:2406.06107},\n  year={2024}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Interpretable and Editable Programmatic Tree Policies for Reinforcement Learning",
+        "authors": [
+            "Hector Kohler",
+            "Quentin Delfosse",
+            "Riad Akrour",
+            "Kristian Kersting",
+            "Philippe Preux"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2024)",
+        "description": "Synthesizes compact, human-editable decision tree policies over relational features for transparent RL control.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Programmatic Policies",
+            "Agent Alignment"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2405.14956"
+        },
+        "bibtex": "@article{kohler2024tree,\n  title={Interpretable and Editable Programmatic Tree Policies for Reinforcement Learning},\n  author={Kohler, Hector and Delfosse, Quentin and Akrour, Riad and Kersting, Kristian and Preux, Philippe},\n  journal={arXiv preprint arXiv:2405.14956},\n  year={2024}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Towards a Research Community in Interpretable Reinforcement Learning: the InterpPol Workshop",
+        "authors": [
+            "Hector Kohler",
+            "Quentin Delfosse",
+            "Paul Festor",
+            "Philippe Preux"
+        ],
+        "type": "workshop",
+        "conference": "InterpPol Workshop (2024)",
+        "description": "Synthesizes open challenges, benchmarks, and community directions for interpretable and aligned reinforcement learning policies.",
+        "tags": [
+            "Agent Alignment",
+            "Explainable RL"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2404.10906"
+        },
+        "bibtex": "@article{kohler2024interppol,\n  title={Towards a Research Community in Interpretable Reinforcement Learning: the InterpPol Workshop},\n  author={Kohler, Hector and Delfosse, Quentin and Festor, Paul and Preux, Philippe},\n  journal={arXiv preprint arXiv:2404.10906},\n  year={2024}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Interpretable and Explainable Logical Policies via Neurally Guided Symbolic Abstraction",
+        "authors": [
+            "Quentin Delfosse",
+            "Hikaru Shindo",
+            "Devendra Singh Dhami",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "Advances in Neural Information Processing Systems (NeurIPS 2023)",
+        "description": "Introduces NUDGE, using neurally guided symbolic abstraction to learn compact, weighted first-order logic policies that generalize across relational RL tasks.",
+        "tags": [
+            "Neurosymbolic RL",
+            "Agent Alignment",
+            "Explainable RL"
+        ],
+        "links": {
+            "View Publication": "https://neurips.cc/virtual/2023/poster/71758",
+            "arXiv": "https://arxiv.org/abs/2306.01439",
+            "GitHub": "https://github.com/k4ntz/NUDGE"
+        },
+        "bibtex": "@inproceedings{delfosse2023nudge,\n  title={Interpretable and Explainable Logical Policies via Neurally Guided Symbolic Abstraction},\n  author={Delfosse, Quentin and Shindo, Hikaru and Dhami, Devendra Singh and Kersting, Kristian},\n  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},\n  year={2023}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true
+    },
+    {
+        "title": "Boosting Object Representation Learning via Motion and Object Continuity",
+        "authors": [
+            "Quentin Delfosse",
+            "Wolfgang Stammer",
+            "Thomas Rothenbacher",
+            "Dwarak Vittal",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "European Conference on Machine Learning and Principles and Practice of Knowledge Discovery in Databases (ECML/PKDD 2023)",
+        "description": "Enhances unsupervised object discovery (SPACE) using optical flow and spatiotemporal object continuity across consecutive frames in RL environments.",
+        "tags": [
+            "Object-Centric RL",
+            "Object Representation",
+            "Computer Vision"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2211.09771",
+            "GitHub": "https://github.com/k4ntz/MOC"
+        },
+        "bibtex": "@inproceedings{delfosse2023moc,\n  title={Boosting Object Representation Learning via Motion and Object Continuity},\n  author={Delfosse, Quentin and Stammer, Wolfgang and Rothenbacher, Thomas and Vittal, Dwarak and Kersting, Kristian},\n  booktitle={Joint European Conference on Machine Learning and Knowledge Discovery in Databases (ECML PKDD)},\n  year={2023}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true
+    },
+    {
+        "title": "Adaptable Adapters",
+        "authors": [
+            "Nafise Sadat Moosavi",
+            "Quentin Delfosse",
+            "Kristian Kersting",
+            "Iryna Gurevych"
+        ],
+        "type": "conference",
+        "conference": "Annual Conference of the North American Chapter of the Association for Computational Linguistics (NAACL 2022)",
+        "description": "Learns adaptive layer-wise activation switches over Transformer adapters to improve parameter-efficient transfer learning in NLP.",
+        "tags": [
+            "LLMs",
+            "Neural Plasticity"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2205.01549"
+        },
+        "bibtex": "@inproceedings{moosavi2022adaptable,\n  title={Adaptable Adapters},\n  author={Moosavi, Nafise Sadat and Delfosse, Quentin and Kersting, Kristian and Gurevych, Iryna},\n  booktitle={Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL)},\n  year={2022}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "CLEVA-Compass: A Continual Learning Evaluation Assessment Compass to Promote Research Transparency and Comparability",
+        "authors": [
+            "Martin Mundt",
+            "Steven Lang",
+            "Quentin Delfosse",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "International Conference on Learning Representations (ICLR 2022)",
+        "description": "Introduces a standardized visual compass and reporting framework for transparent, reproducible continual learning evaluations.",
+        "tags": [
+            "Benchmarks",
+            "Robustness",
+            "Agent Alignment"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2110.03331"
+        },
+        "bibtex": "@inproceedings{mundt2022cleva,\n  title={CLEVA-Compass: A Continual Learning Evaluation Assessment Compass to Promote Research Transparency and Comparability},\n  author={Mundt, Martin and Lang, Steven and Delfosse, Quentin and Kersting, Kristian},\n  booktitle={International Conference on Learning Representations (ICLR)},\n  year={2022}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Generative Adversarial Neural Cellular Automata",
+        "authors": [
+            "Maximilian Otte",
+            "Quentin Delfosse",
+            "Johannes Czech",
+            "Kristian Kersting"
+        ],
+        "type": "preprint",
+        "conference": "arXiv Preprint (2021)",
+        "description": "Combines Generative Adversarial Networks with Neural Cellular Automata for self-organizing image synthesis.",
+        "tags": [
+            "Computer Vision",
+            "Neural Plasticity"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2108.04328"
+        },
+        "bibtex": "@article{otte2021ganca,\n  title={Generative Adversarial Neural Cellular Automata},\n  author={Otte, Maximilian and Delfosse, Quentin and Czech, Johannes and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2108.04328},\n  year={2021}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Open-Ended Learning of Grasp Strategies using Intrinsically Motivated Self-Supervision",
+        "authors": [
+            "Quentin Delfosse",
+            "Svenja Stark",
+            "Daniel Tanneberg",
+            "Vieri Giuliano Santucci",
+            "Jan Peters"
+        ],
+        "type": "workshop",
+        "conference": "IROS 2019 Workshop on Open-Ended Learning (Macau, 2019)",
+        "description": "Task-space intrinsically motivated robotic grasping architecture learning object-specific grasp offsets in V-REP simulation and transferring directly to a 3D-printed Thor robotic arm.",
+        "tags": [
+            "Robotics",
+            "Intrinsic Motivation",
+            "Sim-to-Real"
+        ],
+        "links": {
+            "Paper": "/papers/Paper_open_ended_grasping.pdf",
+            "Project Page": "/robotics/thor-grasping/"
+        },
+        "bibtex": "@inproceedings{delfosse2019openended,\n  title={Open-Ended Learning of Grasp Strategies using Intrinsically Motivated Self-Supervision},\n  author={Delfosse, Quentin and Stark, Svenja and Tanneberg, Daniel and Santucci, Vieri Giuliano and Peters, Jan},\n  booktitle={IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) Workshop},\n  year={2019}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Grasping Objects Using a Goal-Discovering Architecture for Intrinsically-Motivated Learning",
+        "authors": [
+            "Quentin Delfosse"
+        ],
+        "type": "thesis",
+        "conference": "Master Thesis, Technical University of Darmstadt — IAS Lab (2019)",
+        "description": "Master thesis extending the GRAIL intrinsically motivated architecture with dynamic goal instantiation, cross-expert transfer, and sim-to-real deployment on the 3D-printed Thor manipulator.",
+        "tags": [
+            "Robotics",
+            "Intrinsic Motivation",
+            "Sim-to-Real"
+        ],
+        "links": {
+            "Project Page": "/robotics/thor-grasping/"
+        },
+        "bibtex": "@mastersthesis{delfosse2019master,\n  title={Grasping Objects Using a Goal-Discovering Architecture for Intrinsically-Motivated Learning},\n  author={Delfosse, Quentin},\n  school={Technical University of Darmstadt, Intelligent Autonomous Systems Lab},\n  year={2019}\n}",
+        "show_on_homepage": false,
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    }
+]

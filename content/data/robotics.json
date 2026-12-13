@@ -1,0 +1,137 @@
+[
+    {
+        "title": "Agentic AI for Industrial Robot Control",
+        "organization": "Google Intrinsic",
+        "start": "2025",
+        "end": "Present",
+        "location": "Munich, Germany",
+        "image": "/images/robotics/intrinsic-agentic.svg",
+        "skills": [
+            "Agentic AI",
+            "Neurosymbolic Planning",
+            "LLMs",
+            "Industrial Robotics",
+            "Control Optimization"
+        ],
+        "description": "Developing neurosymbolic agentic AI systems and evaluation pipelines for autonomous industrial robot control.\nCombines LLM-based code generation for high-level task planning with efficient parameter optimization for reliable low-level control adjustments.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Intrinsically Motivated Grasping on Thor",
+        "organization": "TU Darmstadt (IAS Lab) · IROS 2019 Workshop",
+        "start": "2019",
+        "end": "2019",
+        "location": "Darmstadt, Germany",
+        "image": "/images/robotics/thor_video_thubnail.jpg",
+        "skills": [
+            "Intrinsic Motivation",
+            "Robotic Grasping",
+            "Sim-to-Real",
+            "ROS & V-REP",
+            "GRAIL"
+        ],
+        "links": {
+            "Read Write-Up": "/robotics/thor-grasping",
+            "Paper (PDF)": "/papers/Paper_open_ended_grasping.pdf"
+        },
+        "description": "Extended GRAIL with instantiable goals/experts and cross-expert transfer learning for open-ended self-supervised robotic grasping.\nLearned robot-independent task-space grasp offsets on a simulated KUKA LBR R820 in V-REP and transferred them directly to the 3D-printed Thor manipulator (published at IROS 2019 Workshop, Macau).",
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false,
+        "resume_type": "Master Thesis & IROS 2019 Workshop",
+        "resume_skills": "Python, ROS, V-REP, Intrinsic Motivation, Sim-to-Real",
+        "resume_description": [
+            "Extended GRAIL with dynamic goal instantiation and cross-expert transfer; trained task-space grasp offsets in V-REP (KUKA) and transferred directly to a 3D-printed Thor arm."
+        ]
+    },
+    {
+        "title": "Thor 3D-Printed Open-Source Robotic Arms",
+        "organization": "TU Darmstadt FabLab",
+        "start": "2019",
+        "end": "2019",
+        "location": "Darmstadt, Germany",
+        "image": "/images/robotics/thor_on_table.jpg",
+        "skills": [
+            "3D Printing",
+            "CAD / FreeCAD",
+            "Arduino & Stepper Control",
+            "Laser Cutting",
+            "Asgard"
+        ],
+        "links": {
+            "Read Write-Up": "/robotics/thor-3d-printed-robots",
+            "GitHub (Asgard)": "https://github.com/k4ntz/asgard"
+        },
+        "description": "Built and iterated on two open-source 6-DOF 3D-printed Thor robotic arms with custom Mantis grippers, optical homing sensors, and laser-cut power enclosures.\nServed as the physical hardware platform for sim-to-real intrinsically motivated grasping experiments and ROS integration.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Solving Pick-a-Stick with KUKA iiwa & Depth Vision",
+        "organization": "TU Darmstadt (IAS Lab)",
+        "start": "2019",
+        "end": "2019",
+        "location": "Darmstadt, Germany",
+        "image": "/images/robotics/pick_a_stick_general.jpg",
+        "skills": [
+            "Computer Vision",
+            "OpenCV",
+            "Intel RealSense",
+            "POMDP",
+            "KUKA iiwa"
+        ],
+        "links": {
+            "Read Write-Up": "/robotics/solving-pick-a-stick"
+        },
+        "description": "Developed an RGB-D computer vision pipeline (OpenCV + Intel RealSense) to segment Mikado sticks and construct their over/under intersection adjacency matrix for POMDP planning.\n3D-printed custom gecko-inspired textured sticks with wood-composite filament and prototyped the manipulation scene in simulation before real KUKA iiwa execution.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "InMoov 3D-Printed Humanoid Robot",
+        "organization": "Personal Hardware Project",
+        "start": "2018",
+        "end": "2019",
+        "location": "Grenoble & Darmstadt",
+        "image": "/images/robotics/IMG_20191005_101813.jpg",
+        "skills": [
+            "3D Printing",
+            "Tendon-Driven Hand",
+            "Arduino",
+            "Mechatronics"
+        ],
+        "links": {
+            "Read Write-Up": "/robotics/inmoov"
+        },
+        "description": "3D-printed and assembled the actuated forearm and tendon-driven hand of Gaël Langevin's open-source InMoov humanoid robot.\nExplored servo-driven finger actuation, friction reduction, and Arduino control as an entry point into DIY robotics and humanoid locomotion.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Human Locomotion & Prosthetic Legs Meta-Analysis",
+        "organization": "TU Darmstadt (ERASMUS Research Project)",
+        "start": "2018",
+        "end": "2018",
+        "location": "Darmstadt, Germany",
+        "image": "/images/robotics/mechanical_muscles.png",
+        "skills": [
+            "Biomechanics",
+            "Prosthetics",
+            "Hill Muscle Model",
+            "Actuator Design"
+        ],
+        "links": {
+            "Read Write-Up": "/robotics/human-locomotion",
+            "Report (PDF)": "/papers/ARP_Inquiry_on_prosthetic_legs.pdf"
+        },
+        "description": "Conducted an Advanced Research Project meta-analysis of mechanical muscle/tendon principles and energy-power requirements across human locomotion activities.\nSynthesized Hill-type muscle models and spring-clutch prosthetic actuator designs into a structured engineering taxonomy.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    }
+]

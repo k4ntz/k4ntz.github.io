@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="bg4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#0f2942"/>
+    </linearGradient>
+    <linearGradient id="acc4" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2f6fed"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg4)"/>
+  <text x="320" y="54" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="24" fill="#f8fafc">Neurosymbolic Agentic AI for Robot Control</text>
+  <text x="320" y="80" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" fill="#7dd3fc">Google Intrinsic · Munich · Industrial Robotics</text>
+
+  <rect x="48" y="132" width="152" height="96" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+  <text x="124" y="172" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#e0f2fe">LLM High-Level</text>
+  <text x="124" y="194" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#e0f2fe">Code Planning</text>
+
+  <rect x="244" y="132" width="152" height="96" rx="12" fill="#172554" stroke="url(#acc4)" stroke-width="2.5"/>
+  <text x="320" y="172" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#5eead4">Parameter</text>
+  <text x="320" y="194" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#5eead4">Optimization</text>
+
+  <rect x="440" y="132" width="152" height="96" rx="12" fill="#1e293b" stroke="#14b8a6" stroke-width="2"/>
+  <text x="516" y="172" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#ccfbf1">Industrial</text>
+  <text x="516" y="194" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#ccfbf1">Robot Control</text>
+
+  <path d="M200 180 L240 180 M396 180 L436 180" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M516 228 L516 276 L124 276 L124 232" fill="none" stroke="#14b8a6" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="320" y="302" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#99f6e4">Closed-Loop Evaluation &amp; Low-Level Control Adjustment</text>
+</svg>

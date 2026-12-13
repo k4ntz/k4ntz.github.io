@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="acc1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2f6fed"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg1)"/>
+  <text x="320" y="54" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="24" fill="#f8fafc">SCoBots · Concept Bottlenecks for RL Alignment</text>
+  <text x="320" y="80" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" fill="#94a3b8">NeurIPS 2024 · Inspectable &amp; Steerable Agent Decisions</text>
+  <!-- Pipeline boxes -->
+  <rect x="44" y="132" width="120" height="96" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+  <text x="104" y="174" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#e2e8f0">Raw State</text>
+  <text x="104" y="198" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#94a3b8">Pixels / Objects</text>
+
+  <rect x="200" y="122" width="144" height="116" rx="12" fill="#172554" stroke="url(#acc1)" stroke-width="2.5"/>
+  <text x="272" y="164" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#60a5fa">Concept</text>
+  <text x="272" y="186" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#2dd4bf">Bottleneck</text>
+  <text x="272" y="212" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#cbd5e1">Relations &amp; Distances</text>
+
+  <rect x="380" y="132" width="110" height="96" rx="12" fill="#1e293b" stroke="#2f6fed" stroke-width="2"/>
+  <text x="435" y="174" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#e2e8f0">Policy</text>
+  <text x="435" y="198" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#94a3b8">Tree / Linear</text>
+
+  <rect x="520" y="142" width="84" height="76" rx="12" fill="#0f766e" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="562" y="178" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15" fill="#ffffff">Action</text>
+  <text x="562" y="198" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#ccfbf1">Aligned</text>
+
+  <!-- Arrows -->
+  <path d="M164 180 L196 180 M344 180 L376 180 M490 180 L516 180" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  <!-- Human intervention loop -->
+  <rect x="192" y="274" width="256" height="44" rx="22" fill="#14b8a6" fill-opacity="0.16" stroke="#14b8a6" stroke-width="1.8"/>
+  <text x="320" y="301" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="600" font-size="13" fill="#5eead4">Human Inspection &amp; Concept Pruning</text>
+  <path d="M272 274 L272 242" stroke="#14b8a6" stroke-width="2" stroke-dasharray="5 4"/>
+</svg>

@@ -1,0 +1,66 @@
+{
+    "programming-and-ml": [
+        "Python",
+        "PyTorch",
+        "JAX",
+        "C",
+        "C++",
+        "Reinforcement Learning",
+        "Neurosymbolic AI",
+        "Agentic LLMs"
+    ],
+    "systems-and-infrastructure": [
+        "Linux",
+        "Bash",
+        "Docker",
+        "Kubernetes",
+        "Ansible",
+        "GPU Cluster Management",
+        "Git"
+    ],
+    "robotics-and-hardware": [
+        "Robotics",
+        "ROS",
+        "V-REP / CoppeliaSim",
+        "3D Design (CAD)",
+        "3D Printing",
+        "Smart Home Automation"
+    ],
+    "languages": [
+        "French (Native)",
+        "English (Fluent)",
+        "German (Professional)",
+        "Italian (Basic)"
+    ],
+    "resume_skills": {
+        "Programming & ML": [
+            "Python",
+            "PyTorch",
+            "JAX",
+            "C",
+            "C++",
+            "Reinforcement Learning",
+            "Neurosymbolic & Agentic AI"
+        ],
+        "Systems & Infra": [
+            "Linux",
+            "Bash",
+            "Docker",
+            "Kubernetes",
+            "Ansible"
+        ],
+        "Robotics & Hardware": [
+            "Robotics",
+            "ROS",
+            "3D CAD Design",
+            "3D Printing",
+            "Smart Home Systems"
+        ],
+        "Languages": [
+            "French (Native)",
+            "English (Fluent)",
+            "German (Professional)",
+            "Italian (Basic)"
+        ]
+    }
+}

@@ -1,0 +1,94 @@
+{
+    "name": "Quentin Delfosse",
+    "initials": "QD",
+    "title": "Research Scientist — Agentic AI for Robot Control",
+    "homepageTitle": "Quentin Delfosse — Research Scientist, Agent Alignment & Robotics",
+    "institution": "Google Intrinsic",
+    "institutionUrl": "https://www.intrinsic.ai",
+    "alumniOf": "Technical University of Darmstadt",
+    "alumniOfUrl": "https://www.tu-darmstadt.de",
+    "siteUrl": "https://quentindelfosse.me",
+    "email": "q.delfosse@gmail.com",
+    "location": "Munich, Germany",
+    "image": "/images/quentin-delfosse.png",
+    "favicon": "/images/favicon.svg",
+    "bio": "Quentin Delfosse is a Research Scientist at Google Intrinsic in Munich working on neurosymbolic agentic AI for industrial robot control. He holds a PhD (Dr. rer. nat.) in Computer Science from TU Darmstadt on agent alignment and interpretable reinforcement learning.",
+    "intro": "I am a **Research Scientist** at **Google Intrinsic** in Munich, working on neurosymbolic agentic AI and evaluation systems for industrial robot control.\n\nI completed my **PhD (Dr. rer. nat.)** at the [AIML](https://ml-research.github.io/) & [IAS](https://www.ias.informatik.tu-darmstadt.de/) labs of **TU Darmstadt**, advised by Prof. Dr. Kristian Kersting, focusing on detecting and mitigating misalignments of autonomous agents through interpretable and neurosymbolic policy design.",
+    "knowsAbout": [
+        "Agent Alignment",
+        "Neurosymbolic Reinforcement Learning",
+        "Explainable AI",
+        "Object-Centric Reinforcement Learning",
+        "Agentic AI for Robotics",
+        "Robotic Grasping and Manipulation"
+    ],
+    "authorAliases": [
+        "Q. Delfosse",
+        "Quentin Delfosse"
+    ],
+    "resume": "/Quentin_Delfosse_CV.pdf",
+    "resume_short": "/Quentin_Delfosse_Resume.pdf",
+    "resume_contact": {
+        "website": "quentindelfosse.me",
+        "website_url": "https://quentindelfosse.me",
+        "email": "q.delfosse@gmail.com",
+        "github": "github.com/k4ntz",
+        "linkedin": "linkedin.com/in/quentin-delfosse-70b377150"
+    },
+    "footerText": "© Quentin Delfosse · Munich, Germany",
+    "footerLinks": {
+        "Google Scholar": "https://scholar.google.com/citations?user=k1E0FgIAAAAJ",
+        "GitHub": "https://github.com/k4ntz",
+        "LinkedIn": "https://www.linkedin.com/in/quentin-delfosse-70b377150/"
+    },
+    "publicationCategories": [
+        "Agent Alignment",
+        "Neurosymbolic RL",
+        "Object-Centric RL",
+        "Robotics"
+    ],
+    "categoryDescriptions": {
+        "Agent Alignment": "Detecting reward hacking, concept bottlenecks, and aligning RL and LLM agents with human intent.",
+        "Neurosymbolic RL": "Merging neural representations with interpretable logic, programmatic trees, and symbolic policies.",
+        "Object-Centric RL": "Structured visual perception, high-throughput environments (OCAtari, HackAtari, JAXtari), and plasticity.",
+        "Robotics": "Intrinsically motivated robotic grasping, autonomous driving reasoning, and embodied control."
+    },
+    "features": {
+        "about": false,
+        "alignment": true,
+        "robotics": true,
+        "publications": true,
+        "researchGraph": true,
+        "projects": false,
+        "experience": true,
+        "education": true,
+        "blogs": false,
+        "news": false,
+        "talks": false,
+        "services": false,
+        "skills": true,
+        "awards": false,
+        "contact": true,
+        "linktree": false
+    },
+    "labels": {
+        "resumeButton": "Download Full CV (PDF)",
+        "resumeShortButton": "Download 1-Page Resume",
+        "experienceTitle": "Work Experience",
+        "footerHeading": "Connect",
+        "contactHeading": "Contact",
+        "contactIntro": "Feel free to reach out about research collaborations, talks, open-source RL tooling, or robotics and agent alignment.",
+        "skillCategories": {
+            "programming-and-ml": "Programming & ML",
+            "systems-and-infrastructure": "Systems & Infrastructure",
+            "robotics-and-hardware": "Robotics & Hardware",
+            "languages": "Languages"
+        }
+    },
+    "theme": {
+        "headingFont": "Space Grotesk",
+        "accentColor": "#2f6fed",
+        "gradientStart": "#2f6fed",
+        "gradientEnd": "#14b8a6"
+    }
+}

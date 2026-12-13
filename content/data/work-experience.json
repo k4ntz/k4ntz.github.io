@@ -1,0 +1,88 @@
+[
+    {
+        "title": "Research Scientist — Agentic AI for Robotics",
+        "organization": "Google Intrinsic",
+        "start": "2026",
+        "end": "Present",
+        "location": "Munich, Germany",
+        "image": "/images/orgs/google-intrinsic.svg",
+        "skills": [
+            "Agentic AI",
+            "Neurosymbolic AI",
+            "Industrial Robotics",
+            "Evaluation Systems",
+            "Python"
+        ],
+        "description": "Research and software development of neurosymbolic agentic AI systems applied to industrial robot control.\nDesign and development of evaluation systems and benchmarks for reliable robotic task execution.",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true,
+        "resume_type": "Research Scientist",
+        "resume_skills": "Neurosymbolic AI, Agentic Systems, Industrial Robotics, Python"
+    },
+    {
+        "title": "Research Intern — AI-Assisted Robot Control",
+        "organization": "Google Intrinsic",
+        "start": "2025",
+        "end": "2025",
+        "location": "Munich, Germany",
+        "image": "/images/orgs/google-intrinsic.svg",
+        "skills": [
+            "LLMs",
+            "Code Generation",
+            "Parameter Optimization",
+            "Robot Control"
+        ],
+        "description": "Designed a neurosymbolic framework combining LLM-based code generation for high-level planning with efficient parameter optimization for low-level control adjustments.",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true,
+        "resume_type": "Research Internship",
+        "resume_skills": "LLMs, Neurosymbolic Planning, Optimization, Robotics"
+    },
+    {
+        "title": "Doctoral Researcher",
+        "organization": "TU Darmstadt (AIML & IAS Labs)",
+        "start": "2020",
+        "end": "2026",
+        "location": "Darmstadt, Germany",
+        "image": "/images/orgs/tu-darmstadt.svg",
+        "skills": [
+            "Agent Alignment",
+            "Explainable RL",
+            "Neurosymbolic AI",
+            "PyTorch & JAX",
+            "Open Source"
+        ],
+        "description": "Conducted doctoral research on detecting and mitigating misalignments of autonomous agents through interpretable and neurosymbolic reinforcement learning.\nPublished at NeurIPS, ICLR (2x Spotlight), ICML, UAI, RLC, ECML, NAACL, and TMLR.\nSupervised lectures, student internships, B.Sc./M.Sc. theses, and research projects; developed widely used open-source RL libraries (OCAtari, HackAtari, JAXtari, SCoBots, NUDGE) and managed GPU computing clusters.",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true,
+        "resume_type": "PhD Researcher (AIML & IAS Labs)",
+        "resume_skills": "Reinforcement Learning, Alignment, PyTorch, JAX, Kubernetes"
+    },
+    {
+        "title": "Data Fusion Intern",
+        "organization": "Qarnot Computing",
+        "start": "2018",
+        "end": "2018",
+        "location": "Paris, France",
+        "image": "/images/orgs/qarnot.svg",
+        "skills": [
+            "Data Fusion",
+            "Machine Learning",
+            "Smart Homes",
+            "Privacy"
+        ],
+        "description": "Developed data cleaning, multi-sensor data fusion, and machine learning pipelines for privacy-preserving smart home environments.",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true,
+        "resume_type": "Research & Engineering Internship",
+        "resume_skills": "Python, Data Fusion, Machine Learning"
+    }
+]

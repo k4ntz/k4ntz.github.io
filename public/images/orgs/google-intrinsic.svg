@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="gi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a73e8"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="100" fill="url(#gi)"/>
+  <circle cx="100" cy="76" r="24" fill="none" stroke="#ffffff" stroke-width="7"/>
+  <path d="M62 128 C62 106 138 106 138 128" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+  <text x="100" y="160" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="21" fill="#ffffff" letter-spacing="0.5">INTRINSIC</text>
+</svg>

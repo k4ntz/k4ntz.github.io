@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="qc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="100" fill="url(#qc)"/>
+  <text x="100" y="102" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="42" fill="#ffffff">QC</text>
+  <text x="100" y="136" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="600" font-size="16" fill="#e0f2fe" letter-spacing="1.5">QARNOT</text>
+</svg>

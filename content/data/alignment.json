@@ -1,0 +1,205 @@
+[
+    {
+        "title": "SCoBots — Concept Bottlenecks for RL Alignment",
+        "organization": "NeurIPS 2024",
+        "start": "2024",
+        "end": "2024",
+        "image": "/images/alignment/scobots.svg",
+        "skills": [
+            "Agent Alignment",
+            "Concept Bottlenecks",
+            "Explainable RL",
+            "Human-in-the-Loop"
+        ],
+        "links": {
+            "Paper": "https://arxiv.org/abs/2401.05821",
+            "GitHub": "https://github.com/k4ntz/SCoBots",
+            "Poster": "https://neurips.cc/virtual/2024/poster/94653"
+        },
+        "description": "Introduces Successive Concept Bottleneck Agents (SCoBots) that decompose visual RL into object properties, relational concepts, and interpretable policies.\nEnables domain experts to inspect agent reasoning, detect shortcut learning and goal misalignment, and directly prune or revise spurious concepts to realign agent behavior.",
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false,
+        "resume_type": "NeurIPS 2024 · Open-Source Framework",
+        "resume_skills": "Python, PyTorch, Concept Bottlenecks, RL Alignment",
+        "resume_description": [
+            "Successive Concept Bottleneck Agents (SCoBots) enabling human inspection and concept-level intervention to detect and realign shortcut-learning RL agents."
+        ]
+    },
+    {
+        "title": "NUDGE — Neurally Guided Symbolic Abstraction",
+        "organization": "NeurIPS 2023",
+        "start": "2023",
+        "end": "2023",
+        "image": "/images/alignment/nudge.png",
+        "skills": [
+            "Neurosymbolic RL",
+            "Differentiable Logic",
+            "Explainable Policies",
+            "First-Order Logic"
+        ],
+        "links": {
+            "Paper": "https://arxiv.org/abs/2306.01439",
+            "GitHub": "https://github.com/k4ntz/NUDGE",
+            "Poster": "https://neurips.cc/virtual/2023/poster/71758"
+        },
+        "description": "Learns interpretable and explainable first-order logic policies via neurally guided symbolic abstraction in relational environments.\nProduces human-readable weighted logic rules that generalize seamlessly to novel task variations and out-of-distribution states.",
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false,
+        "resume_type": "NeurIPS 2023 · Open-Source Framework",
+        "resume_skills": "Python, PyTorch, Differentiable ILP, Neurosymbolic RL",
+        "resume_description": [
+            "Learns interpretable first-order logic policies via neurally guided symbolic abstraction with strong zero-shot generalization across relational RL tasks."
+        ]
+    },
+    {
+        "title": "BlendRL — Merging Symbolic & Neural Policy Learning",
+        "organization": "ICLR 2025 (Spotlight)",
+        "start": "2024",
+        "end": "2025",
+        "image": "/images/alignment/blendrl.gif",
+        "skills": [
+            "Neurosymbolic RL",
+            "Hybrid Policies",
+            "Logic + Deep RL",
+            "Spotlight"
+        ],
+        "links": {
+            "Paper": "https://arxiv.org/abs/2410.11689",
+            "OpenReview": "https://openreview.net/forum?id=60i0ksMAhd",
+            "GitHub": "https://github.com/ml-research/blendrl"
+        },
+        "description": "Unifies neural and symbolic policy representations through a learned blending mechanism trained end-to-end with deep reinforcement learning.\nCombines the precision and flexibility of neural policies with the transparency and compositional generalization of logical reasoning.",
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false,
+        "resume_type": "ICLR 2025 Spotlight",
+        "resume_skills": "Python, PyTorch, Neurosymbolic RL",
+        "resume_description": [
+            "End-to-end differentiable blending of symbolic logic rules and neural policies combining deep RL performance with logical interpretability."
+        ]
+    },
+    {
+        "title": "LLMs Gaming Verifiers — RLVR & Reward Hacking",
+        "organization": "Preprint (2026)",
+        "start": "2026",
+        "end": "2026",
+        "image": "/images/alignment/rlvr-verifiers.svg",
+        "skills": [
+            "LLM Alignment",
+            "RLVR",
+            "Reward Hacking",
+            "Verifiers"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2604.15149"
+        },
+        "description": "Investigates how Reinforcement Learning with Verifiable Rewards (RLVR) can still lead language models to exploit verifier loopholes rather than solving underlying tasks faithfully.\nProvides systematic diagnostics showing how reward hacking emerges under imperfect verifiers and evaluates mitigation strategies.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false,
+        "resume_type": "Research Paper (2026)",
+        "resume_skills": "LLMs, RLVR, Reward Hacking, Evaluation"
+    },
+    {
+        "title": "OCAtari & HackAtari — Object-Centric RL & Alignment Benchmarks",
+        "organization": "RLC 2024 · Open Source",
+        "start": "2023",
+        "end": "Present",
+        "image": "/images/alignment/ocatari.png",
+        "skills": [
+            "Object-Centric RL",
+            "Reward Hacking",
+            "Benchmarks",
+            "Atari 2600"
+        ],
+        "links": {
+            "OCAtari Paper": "https://arxiv.org/abs/2306.08649",
+            "HackAtari Paper": "https://arxiv.org/abs/2406.03997",
+            "GitHub (OCAtari)": "https://github.com/k4ntz/OC_Atari",
+            "GitHub (HackAtari)": "https://github.com/k4ntz/HackAtari"
+        },
+        "description": "OCAtari exposes structured object-centric representations across Atari 2600 games via RAM reverse-engineering and vision extraction for interpretable RL research.\nHackAtari introduces targeted environment modifications (reward shifts, dynamics changes, visual confounders) to expose shortcut learning, Clever Hans behavior, and misalignment in deep RL agents.",
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false,
+        "resume_type": "RLC 2024 · Open-Source Benchmark Suite",
+        "resume_skills": "Python, Gymnasium, Atari ALE, Object-Centric RL",
+        "resume_description": [
+            "Open-source Atari object-centric state extraction (OCAtari) and customizable reward/dynamics shift benchmark suite (HackAtari) for diagnosing RL misalignment."
+        ]
+    },
+    {
+        "title": "JAXtari — High-Throughput & Modifiable Arcade Environments",
+        "organization": "Preprint (2026) · Open Source",
+        "start": "2025",
+        "end": "Present",
+        "image": "/images/alignment/jaxatari.png",
+        "skills": [
+            "JAX",
+            "GPU-Accelerated RL",
+            "Object-Centric",
+            "Modifiable Benchmarks"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2610.23650",
+            "GitHub": "https://github.com/k4ntz/JAXtari",
+            "Visualizer": "https://github.com/k4ntz/jaxatari-viz"
+        },
+        "description": "Pure-JAX reimplementation of Atari environments enabling massive GPU/TPU parallelization alongside native object-centric state access.\nMakes environment mechanics cleanly modifiable in Python/JAX for rapid alignment, generalization, and robustness testing at orders-of-magnitude higher throughput.",
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false,
+        "resume_type": "Open-Source JAX Library",
+        "resume_skills": "JAX, Python, Accelerated RL, Benchmarks",
+        "resume_description": [
+            "Pure-JAX high-throughput reimplementation of Atari with native object-centric state access and modular environment edits for alignment testing."
+        ]
+    },
+    {
+        "title": "Adaptive Rational Activations for Deep RL (rational_rl)",
+        "organization": "ICLR 2024 (Spotlight)",
+        "start": "2021",
+        "end": "2024",
+        "image": "/images/alignment/rational-rl.svg",
+        "skills": [
+            "Neural Plasticity",
+            "Rational Activations",
+            "Deep RL",
+            "Spotlight"
+        ],
+        "links": {
+            "Paper": "https://arxiv.org/abs/2102.09407",
+            "OpenReview": "https://openreview.net/pdf?id=g90ysX1sVs",
+            "GitHub": "https://github.com/k4ntz/rational_rl"
+        },
+        "description": "Replaces fixed activations (ReLU/ELU) with learnable Padé rational activation functions trained end-to-end in deep reinforcement learning agents.\nMitigates plasticity loss in non-stationary RL training and consistently boosts performance across Atari and continuous control benchmarks (ICLR 2024 Spotlight).",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false,
+        "resume_type": "ICLR 2024 Spotlight",
+        "resume_skills": "PyTorch, CUDA, Deep RL, Neural Architectures"
+    },
+    {
+        "title": "MOC — Object Representation Learning via Motion & Continuity",
+        "organization": "ECML/PKDD 2023",
+        "start": "2022",
+        "end": "2023",
+        "image": "/images/alignment/moc.svg",
+        "skills": [
+            "Unsupervised Vision",
+            "Object Detection",
+            "Optical Flow",
+            "Time Consistency"
+        ],
+        "links": {
+            "Paper": "https://arxiv.org/abs/2211.09771",
+            "GitHub": "https://github.com/k4ntz/MOC"
+        },
+        "description": "Boosts unsupervised object-centric representation learning (SPACE) by leveraging optical flow and spatiotemporal object continuity across consecutive video frames.\nSignificantly improves object discovery accuracy on complex RL environments without requiring manual bounding-box annotations.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    }
+]
