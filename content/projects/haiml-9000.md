@@ -15,7 +15,7 @@ description: "Interactive 3D-printed HAL-9000 replica with Arduino Nano, APDS-99
 During my second year at the **AIML Lab**, my colleagues and I wanted to create an original gift for the head of the group, **Prof. Kristian Kersting**. Given Kristian's deep involvement with the future and ethics of AI, we chose a playful allegory: **HAL-9000** from *2001: A Space Odyssey* — personalized as **HAIML-9000**, becoming the lab's second hardware mascot alongside [Alfie](https://ml-research.github.io/people/alfie/index.html).
 
 <div class="my-4">
-  <video controls preload="none" poster="/images/projects/HAL_9000_clean_audio_thumb1.jpg" style="width: 100%; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.12);">
+  <video controls preload="none" poster="/images/projects/HAL_9000_clean_audio_thumb1.jpg" style="max-height: 520px; max-width: 100%; width: auto; display: block; margin: 0 auto; border-radius: 12px; background: #000; box-shadow: 0 6px 20px rgba(0,0,0,0.12);">
     <source src="/videos/haiml-9000.mp4" type="video/mp4" />
     Your browser does not support HTML5 video.
   </video>

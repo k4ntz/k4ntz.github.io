@@ -61,6 +61,7 @@ function ExperienceTile({ isExperience, experience }) {
                     <Image
                         src={experience.image ?? "/images/placeholder.png"}
                         fill
+                        loading="eager"
                         sizes={isExperience ? '96px' : '(max-width: 768px) 100vw, 33vw'}
                         style={{
                             borderRadius: isExperience ? '50%' : '10px',
