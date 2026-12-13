@@ -54,6 +54,8 @@ function ExperienceTile({ isExperience, experience }) {
                         position: 'relative',
                         overflow: 'hidden',
                         borderRadius: isExperience ? '50%' : '10px',
+                        backgroundColor: experience.imageBg || undefined,
+                        padding: experience.imageFit === 'contain' ? '8px' : undefined,
                     }}
                 >
                     <Image
@@ -63,6 +65,7 @@ function ExperienceTile({ isExperience, experience }) {
                         style={{
                             borderRadius: isExperience ? '50%' : '10px',
                             objectFit: experience.imageFit || 'cover',
+                            padding: experience.imageFit === 'contain' ? '8px' : undefined,
                         }}
                         alt={experience.organization || experience.title}
                     />

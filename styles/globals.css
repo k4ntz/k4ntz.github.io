@@ -102,11 +102,17 @@
 
 
 .name {
-  font-size: clamp(3.2rem, 5.5vw, 6rem);
+  font-size: clamp(2.15rem, 5.2vw, 4.75rem);
   font-weight: 700;
-  font-family: var(--font-heading, 'Audiowide'), cursive;
+  font-family: var(--font-heading, 'Space Grotesk'), sans-serif;
   padding: 0;
   margin: 0;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+html, body {
+  overflow-x: hidden;
 }
 
 .popover {
@@ -878,6 +884,34 @@ html[data-bs-theme="dark"] .action-pill-btn:active {
   border-radius: 10px;
   margin: 1rem 0;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.diagram-light {
+  background: #f8fafc;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  margin: 1.25rem 0;
+  text-align: center;
+}
+
+.diagram-light img {
+  margin: 0 auto;
+  box-shadow: none;
+}
+
+.diagram-dark {
+  background: #0f172a;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin: 1.25rem 0;
+  text-align: center;
+}
+
+.diagram-dark img {
+  margin: 0 auto;
+  box-shadow: none;
 }
 
 .robotics-gallery {

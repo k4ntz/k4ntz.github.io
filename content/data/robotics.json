@@ -119,6 +119,8 @@
         "end": "2018",
         "location": "Darmstadt, Germany",
         "image": "/images/robotics/mechanical_muscles.png",
+        "imageFit": "contain",
+        "imageBg": "#0f172a",
         "skills": [
             "Biomechanics",
             "Prosthetics",

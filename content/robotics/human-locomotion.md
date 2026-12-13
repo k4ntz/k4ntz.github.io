@@ -5,6 +5,7 @@ date: "2018"
 organization: "TU Darmstadt · ERASMUS Advanced Research Project"
 tags: ["Biomechanics", "Prosthetics", "Hill Muscle Model", "Actuator Design", "Locomotion"]
 image: "/images/robotics/mechanical_muscles.png"
+hideHeroImage: true
 links:
   Full Report (PDF): "/papers/ARP_Inquiry_on_prosthetic_legs.pdf"
 description: "Meta-analysis of biomechanical muscle models and mechanical spring-clutch principles used in modern prosthetic legs."
@@ -18,13 +19,17 @@ While my teammates quantified energy and power requirements across human activit
 
 A foundational starting point for biologically inspired actuation is [Hill's muscle model](https://en.wikipedia.org/wiki/Hill%27s_muscle_model), which approximates human muscle force generation using a **contractile element (CE)** combined with two non-linear elastic springs: a **series elastic element (SE)** and a **parallel elastic element (PE)**.
 
-![Hill's Muscle Model schematic](/images/robotics/HillMuscleMod.png)
+<div class="diagram-light">
+  <img src="/images/robotics/HillMuscleMod.png" alt="Hill's Muscle Model schematic" />
+</div>
 
 ## Taxonomy of Mechanical Muscle & Prosthesis Mechanisms
 
 Drawing from the biomechanics and wearable robotics literature — including designs deployed in commercial prostheses — I organized mechanical muscle emulators as a progression from passive springs and dampers up to clutched series-elastic and variable-stiffness actuators, highlighting the engineering trade-offs, energy recovery properties, and limitations of each stage:
 
-![Taxonomy of mechanical muscle and tendon models in prosthetic legs](/images/robotics/mechanical_muscles.png)
+<div class="diagram-dark">
+  <img src="/images/robotics/mechanical_muscles.png" alt="Taxonomy of mechanical muscle and tendon models in prosthetic legs" />
+</div>
 
 ## Full Research Report
 

@@ -44,7 +44,9 @@ To support true lifelong grasping across unknown objects, we introduced three ke
 2. **Cross-Expert Transfer Learning:** Whenever a new object shape is encountered, strong experts from previously learned goals are evaluated on the new shape (e.g. side-grasping skills transferring between cans, bottles, and cylinders) and cloned for fine-tuning to bootstrap learning.
 3. **Performance-Initialized Grades:** Instead of initializing every new expert with zero progress score, we initialize expert grades from their initial observed performance `p^0`, encouraging the robot to prioritize promising strategies early before shifting toward highest learning progress.
 
-![Extended GRAIL Goal-Expert Architecture](/images/robotics/architecture.png)
+<div class="diagram-light">
+  <img src="/images/robotics/architecture.png" alt="Extended GRAIL Goal-Expert Architecture" />
+</div>
 
 ## Factorizing Grasping via Task-Space Offsets
 
@@ -68,7 +70,9 @@ Each expert learns an **offset** (position and orientation shift relative to the
 
 In V-REP simulation, a KUKA LBR R820 manipulator encounters objects varying in shape, size, and pose. Each episode runs stochastic hill climbing over 10 trials; a grasp achieves maximum performance when the object is lifted cleanly without slipping.
 
-![Expert Performance and Goal Selection Progress across 19 Episodes](/images/robotics/expert_progress2-1.png)
+<div class="diagram-light">
+  <img src="/images/robotics/expert_progress2-1.png" alt="Expert Performance and Goal Selection Progress across 19 Episodes" />
+</div>
 
 At Episode 10, a third previously unseen object shape is placed on the table. The architecture autonomously detects it, instantiates new experts, transfers knowledge, and rapidly brings the new goal's performance up to par with existing objects.
 
