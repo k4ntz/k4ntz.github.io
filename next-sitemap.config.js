@@ -13,7 +13,7 @@ module.exports = {
     priority: 0.7,
     exclude: [...new Set(['/linktree', '/linktree/*', ...disabledRoutes(features)])],
     transform: async (config, loc) => {
-        const high = ['/', '/alignment', '/robotics', '/publications', '/contact'];
+        const high = ['/', '/alignment', '/robotics', '/projects', '/publications', '/contact'];
         const normalized = loc.replace(/\/$/, '') || '/';
         return {
             loc,

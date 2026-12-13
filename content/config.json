@@ -59,7 +59,7 @@
         "robotics": true,
         "publications": true,
         "researchGraph": true,
-        "projects": false,
+        "projects": true,
         "experience": true,
         "education": true,
         "blogs": false,

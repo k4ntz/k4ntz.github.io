@@ -1,5 +1,50 @@
 [
     {
+        "title": "Reasoning Agents Do Not Listen Yet to Their Own Reasoning",
+        "organization": "Preprint · Submitted to Nature Machine Intelligence",
+        "start": "2026",
+        "end": "2026",
+        "image": "/images/alignment/reasoning-faithfulness.svg",
+        "skills": [
+            "Agent Alignment",
+            "Reasoning Faithfulness",
+            "Reasoning Agents",
+            "Nature Machine Intelligence (Submitted)"
+        ],
+        "description": "Examines whether modern reasoning agents faithfully act on the explicit reasoning traces they generate when making sequential decisions.\nExposes systematic reasoning-to-action faithfulness gaps and highlights requirements for aligning reasoning agents' stated intent with executed behavior.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "JAXAtari — High-Throughput & Modifiable Arcade Environments",
+        "organization": "NeurIPS 2026 · Open Source",
+        "start": "2025",
+        "end": "Present",
+        "image": "/images/alignment/jaxatari.png",
+        "skills": [
+            "NeurIPS 2026",
+            "JAX",
+            "GPU-Accelerated RL",
+            "Object-Centric",
+            "Modifiable Benchmarks"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2610.23650",
+            "GitHub": "https://github.com/k4ntz/JAXtari",
+            "Visualizer": "https://github.com/k4ntz/jaxatari-viz"
+        },
+        "description": "Pure-JAX reimplementation of Atari environments enabling massive GPU/TPU parallelization alongside native object-centric state access (published at NeurIPS 2026).\nMakes environment mechanics cleanly modifiable in Python/JAX for rapid alignment, generalization, and robustness testing at orders-of-magnitude higher throughput.",
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false,
+        "resume_type": "NeurIPS 2026 · Open-Source JAX Library",
+        "resume_skills": "JAX, Python, Accelerated RL, Benchmarks",
+        "resume_description": [
+            "Pure-JAX high-throughput reimplementation of Atari with native object-centric state access and modular environment edits for alignment testing (NeurIPS 2026)."
+        ]
+    },
+    {
         "title": "SCoBots — Concept Bottlenecks for RL Alignment",
         "organization": "NeurIPS 2024",
         "start": "2024",
@@ -132,33 +177,6 @@
         "resume_skills": "Python, Gymnasium, Atari ALE, Object-Centric RL",
         "resume_description": [
             "Open-source Atari object-centric state extraction (OCAtari) and customizable reward/dynamics shift benchmark suite (HackAtari) for diagnosing RL misalignment."
-        ]
-    },
-    {
-        "title": "JAXtari — High-Throughput & Modifiable Arcade Environments",
-        "organization": "Preprint (2026) · Open Source",
-        "start": "2025",
-        "end": "Present",
-        "image": "/images/alignment/jaxatari.png",
-        "skills": [
-            "JAX",
-            "GPU-Accelerated RL",
-            "Object-Centric",
-            "Modifiable Benchmarks"
-        ],
-        "links": {
-            "arXiv": "https://arxiv.org/abs/2610.23650",
-            "GitHub": "https://github.com/k4ntz/JAXtari",
-            "Visualizer": "https://github.com/k4ntz/jaxatari-viz"
-        },
-        "description": "Pure-JAX reimplementation of Atari environments enabling massive GPU/TPU parallelization alongside native object-centric state access.\nMakes environment mechanics cleanly modifiable in Python/JAX for rapid alignment, generalization, and robustness testing at orders-of-magnitude higher throughput.",
-        "show_on_website": true,
-        "show_in_resume": true,
-        "show_in_resume_short": false,
-        "resume_type": "Open-Source JAX Library",
-        "resume_skills": "JAX, Python, Accelerated RL, Benchmarks",
-        "resume_description": [
-            "Pure-JAX high-throughput reimplementation of Atari with native object-centric state access and modular environment edits for alignment testing."
         ]
     },
     {

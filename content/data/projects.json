@@ -1,1 +1,125 @@
-[]
+[
+    {
+        "title": "HAIML-9000 — Interactive HAL-9000 Lab Replica",
+        "organization": "AIML Lab · TU Darmstadt",
+        "start": "2021",
+        "end": "2021",
+        "image": "/images/projects/light_on_mod-scaled.jpg",
+        "skills": [
+            "3D Printing",
+            "Arduino Nano",
+            "APDS-9960 Sensor",
+            "Audio Synthesis",
+            "Electronics"
+        ],
+        "links": {
+            "Read Write-Up": "/projects/haiml-9000",
+            "AIML Lab Member Page": "https://ml-research.github.io/people/haiml/index.html"
+        },
+        "description": "Built a custom talking, motion-sensing HAL-9000 replica as a personalized gift for Prof. Kristian Kersting and the AIML Lab.\nCombined 3D-printed personalized housing, an Arduino Nano, APDS-9960 motion sensor, raw frequency-table audio playback, and a custom glowing lens eye.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "TerraForming Mars 3D — Magnetic & Epoxy Resin Board",
+        "organization": "DIY Board Game Fabrication",
+        "start": "2020",
+        "end": "2021",
+        "image": "/images/projects/IMG_20210127_212020-scaled-e1611786561361.jpg",
+        "skills": [
+            "3D Printing",
+            "Epoxy Resin",
+            "Embedded Magnets",
+            "CAD Customization"
+        ],
+        "links": {
+            "Read Write-Up": "/projects/tm-3d"
+        },
+        "description": "Upgraded the Terraforming Mars board game with a full set of custom 3D-printed 3D terrain, city, forest, and special tiles.\nEmbedded neodymium magnets mid-print for board stability and poured pigmented epoxy resin ocean tiles for a realistic water finish.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Homemade 3D Scanners (Ciclop Open-Source Build)",
+        "organization": "Personal Hardware Build",
+        "start": "2019",
+        "end": "2019",
+        "image": "/images/projects/IMG_20191008_105041.jpg",
+        "skills": [
+            "3D Scanning",
+            "Computer Vision",
+            "Laser Triangulation",
+            "3D Printing",
+            "Open Source"
+        ],
+        "links": {
+            "Read Write-Up": "/projects/3d-scanners"
+        },
+        "description": "3D-printed the mechanical frame and sourced electronics independently to assemble the open-source BQ Ciclop laser 3D scanner.\nUsed as an exploratory platform to study optical triangulation, calibration, and computer vision reconstruction.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "Quarto — Magnetic 3D-Printed Logic Board Game",
+        "organization": "CAD & 3D Printing",
+        "start": "2019",
+        "end": "2019",
+        "image": "/images/projects/Quarto.jpg",
+        "skills": [
+            "Fusion 360",
+            "3D Printing",
+            "Embedded Magnets",
+            "PrusaSlicer"
+        ],
+        "links": {
+            "Read Write-Up": "/projects/quarto"
+        },
+        "description": "Designed a complete 3D-printable Quarto logic game with hidden internal magnet cavities in every pawn and board slot.\nUsed mid-print layer pauses in PrusaSlicer to seal neodymium magnets invisibly inside each piece so pawns snap cleanly into place.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "DIY Speaker Holder — Functional 3D-Printed Repair",
+        "organization": "CAD & Functional Repair",
+        "start": "2019",
+        "end": "2019",
+        "image": "/images/projects/both_speakers.jpg",
+        "skills": [
+            "Fusion 360",
+            "3D Printing",
+            "Rapid Prototyping",
+            "Functional Repair"
+        ],
+        "links": {
+            "Read Write-Up": "/projects/diy-speaker-holder"
+        },
+        "description": "Reverse-engineered and modeled a structurally reinforced replacement stand in Fusion 360 in ~20 minutes for a Ministry of Sound Bluetooth speaker.\nDemonstrates practical on-demand 3D printing for extending the life of everyday hardware.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
+        "title": "DIY Chess Coffee Table",
+        "organization": "Woodworking & 3D Printing",
+        "start": "2018",
+        "end": "2018",
+        "image": "/images/projects/table_thubnail.jpg",
+        "skills": [
+            "Woodworking",
+            "Fusion 360",
+            "3D Printing",
+            "Furniture Design"
+        ],
+        "links": {
+            "Read Write-Up": "/projects/diy-chess-table"
+        },
+        "description": "Designed in Fusion 360 and built a wooden chess coffee table with integrated piece storage during my ERASMUS semester in Darmstadt.\nPaired with a full 3D-printed chess set inspired by the AlphaZero era of AI board game milestones.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    }
+]

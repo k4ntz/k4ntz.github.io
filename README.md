@@ -4,9 +4,10 @@ Personal academic & robotics CV website built with Next.js 16 static export (ada
 
 ## Structure
 
-- **Home (`/`)**: Crisp CV (Hero, Alignment & Robotics highlight cards, Work Experience, Education, Selected Publications, Skills & Languages)
-- **Alignment (`/alignment/`)**: 8 flagship agent alignment, neurosymbolic RL, and benchmark works (`content/data/alignment.json`)
+- **Home (`/`)**: Crisp CV (Hero, Alignment / Robotics / DIY Projects highlight cards, Work Experience, Education, Selected Publications, Skills & Languages)
+- **Alignment (`/alignment/`)**: 9 flagship agent alignment, reasoning faithfulness, neurosymbolic RL, and benchmark works (`content/data/alignment.json`)
 - **Robotics (`/robotics/` & `/robotics/[slug]/`)**: 6 robotics projects (`content/data/robotics.json`) + 5 migrated Markdown write-ups with self-hosted photos, videos, and 3D embeds (`content/robotics/*.md`)
+- **Projects (`/projects/` & `/projects/[slug]/`)**: 6 DIY & maker projects (`content/data/projects.json`) + migrated Markdown build logs with self-hosted photos, video, and 3D embeds (`content/projects/*.md`)
 - **Publications (`/publications/`)**: Full publication record with type filter tabs, BibTeX popovers, search, and interactive Research Topic Graph (`content/data/publications.json`)
 - **Contact (`/contact/`)**: Obfuscated email with one-click copy, Munich location, and direct profile cards (Google Scholar, GitHub, LinkedIn, CV PDF)
 
@@ -14,7 +15,7 @@ Personal academic & robotics CV website built with Next.js 16 static export (ada
 
 - **Profile & settings**: `content/config.json`
 - **Experience / Education / Skills**: `content/data/work-experience.json`, `education.json`, `skills.json`
-- **Alignment & Robotics cards**: `content/data/alignment.json`, `content/data/robotics.json`, `content/robotics/*.md`
+- **Alignment, Robotics & Projects cards**: `content/data/alignment.json`, `content/data/robotics.json`, `content/data/projects.json`, `content/robotics/*.md`, `content/projects/*.md`
 - **Publications (`.bib` import)**:
   ```bash
   python3 scripts/import_bibtex.py path/to/your.bib

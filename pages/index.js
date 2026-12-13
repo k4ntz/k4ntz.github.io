@@ -19,7 +19,7 @@ const RESEARCH_TRACKS = [
     href: '/alignment',
     eyebrow: 'PhD Research · Agent Alignment',
     title: 'Alignment & Neurosymbolic RL',
-    description: 'Concept bottlenecks, neurally guided logical policies, reward hacking diagnostics, and object-centric environments (SCoBots, NUDGE, BlendRL, OCAtari, JAXtari).',
+    description: 'Concept bottlenecks, logical policies, reasoning faithfulness, reward hacking diagnostics, and object-centric RL benchmarks (SCoBots, NUDGE, BlendRL, OCAtari, JAXAtari).',
     cta: 'Explore Alignment',
   },
   {
@@ -28,6 +28,13 @@ const RESEARCH_TRACKS = [
     title: 'Robotics & Embodied Control',
     description: 'Neurosymbolic agentic AI for industrial robots at Google Intrinsic, intrinsically motivated grasping on 3D-printed arms (Thor, InMoov), and manipulation systems.',
     cta: 'Explore Robotics',
+  },
+  {
+    href: '/projects',
+    eyebrow: '3D Printing · Electronics · Making',
+    title: 'DIY & Maker Projects',
+    description: 'Hands-on hardware and fabrication builds: HAIML-9000 talking lab replica, 3D-printed TerraForming Mars & magnetic Quarto boards, DIY chess table, and 3D scanners.',
+    cta: 'Explore Projects',
   },
 ];
 
@@ -42,11 +49,11 @@ export default function Home() {
       <Hello />
 
       <div className="content">
-        {/* Two research highlight cards linking to /alignment and /robotics */}
-        {(features.alignment || features.robotics) && (
+        {/* Three highlight cards linking to /alignment, /robotics, and /projects */}
+        {(features.alignment || features.robotics || features.projects) && (
           <Row className="g-4 mt-2 mb-4">
             {RESEARCH_TRACKS.map((track) => (
-              <Col md={6} key={track.href}>
+              <Col md={4} key={track.href}>
                 <Link href={track.href} className="track-card text-decoration-none d-flex flex-column h-100 p-4">
                   <span className="track-eyebrow text-uppercase small fw-semibold mb-2">
                     {track.eyebrow}

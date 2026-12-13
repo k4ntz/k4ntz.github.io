@@ -87,6 +87,7 @@ export default function Topbar() {
         { href: '/', label: 'Home', enabled: true },
         { href: '/alignment', label: 'Alignment', enabled: features.alignment },
         { href: '/robotics', label: 'Robotics', enabled: features.robotics },
+        { href: '/projects', label: 'Projects', enabled: features.projects },
         { href: '/publications', label: 'Publications', enabled: features.publications },
         { href: '/contact', label: 'Contact', enabled: features.contact },
     ].filter((item) => item.enabled);

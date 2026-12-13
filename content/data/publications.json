@@ -23,6 +23,58 @@
         "show_in_resume_short": false
     },
     {
+        "title": "JAXAtari: High-Throughput and Easy-to-Modify Arcade Learning Environment",
+        "authors": [
+            "Quentin Delfosse",
+            "Raban Emunds",
+            "Paul Seitz",
+            "Sebastian Wette",
+            "Jannis Blüml",
+            "Daniel Kirn",
+            "Dominik Mandok",
+            "Kristian Kersting"
+        ],
+        "type": "conference",
+        "conference": "Advances in Neural Information Processing Systems (NeurIPS 2026)",
+        "description": "Pure-JAX reimplementation of Atari 2600 environments enabling massive GPU/TPU parallelization, native object-centric state access, and modular environment edits for alignment and generalization benchmarking.",
+        "tags": [
+            "Object-Centric RL",
+            "Agent Alignment",
+            "Benchmarks"
+        ],
+        "links": {
+            "arXiv": "https://arxiv.org/abs/2610.23650",
+            "GitHub": "https://github.com/k4ntz/JAXtari"
+        },
+        "bibtex": "@inproceedings{delfosse2026jaxatari,\n  title={JAXAtari: High-Throughput and Easy-to-Modify Arcade Learning Environment},\n  author={Delfosse, Quentin and Emunds, Raban and Seitz, Paul and Wette, Sebastian and Bl{\\\"u}ml, Jannis and Kirn, Daniel and Mandok, Dominik and Kersting, Kristian},\n  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},\n  year={2026}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": true
+    },
+    {
+        "title": "Reasoning Agents Do Not Listen Yet to Their Own Reasoning",
+        "authors": [
+            "Quentin Delfosse"
+        ],
+        "type": "preprint",
+        "conference": "Preprint — Submitted to Nature Machine Intelligence (2026)",
+        "description": "Investigates whether reasoning agents faithfully follow their own explicit reasoning traces during decision-making, exposing reasoning-to-action faithfulness gaps.",
+        "tags": [
+            "Agent Alignment",
+            "LLMs",
+            "Explainable RL"
+        ],
+        "links": {
+            "Alignment Track": "/alignment/"
+        },
+        "bibtex": "@article{delfosse2026reasoningagents,\n  title={Reasoning Agents Do Not Listen Yet to Their Own Reasoning},\n  author={Delfosse, Quentin},\n  journal={Submitted to Nature Machine Intelligence},\n  year={2026}\n}",
+        "show_on_homepage": true,
+        "show_on_website": true,
+        "show_in_resume": true,
+        "show_in_resume_short": false
+    },
+    {
         "title": "STORM: Segment, Track, and Object Re-Localization from a Single Image",
         "authors": [
             "Yu Deng",
@@ -99,36 +151,6 @@
         "show_on_homepage": false,
         "show_on_website": true,
         "show_in_resume": false,
-        "show_in_resume_short": false
-    },
-    {
-        "title": "JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment",
-        "authors": [
-            "Quentin Delfosse",
-            "Raban Emunds",
-            "Paul Seitz",
-            "Sebastian Wette",
-            "Jannis Blüml",
-            "Daniel Kirn",
-            "Dominik Mandok",
-            "Kristian Kersting"
-        ],
-        "type": "preprint",
-        "conference": "arXiv Preprint (2026)",
-        "description": "Pure-JAX reimplementation of Atari 2600 environments enabling massive GPU/TPU parallelization, native object-centric state access, and modular environment edits for alignment and generalization benchmarking.",
-        "tags": [
-            "Object-Centric RL",
-            "Agent Alignment",
-            "Benchmarks"
-        ],
-        "links": {
-            "arXiv": "https://arxiv.org/abs/2610.23650",
-            "GitHub": "https://github.com/k4ntz/JAXtari"
-        },
-        "bibtex": "@article{delfosse2026jaxtari,\n  title={JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment},\n  author={Delfosse, Quentin and Emunds, Raban and Seitz, Paul and Wette, Sebastian and Bl{\\\"u}ml, Jannis and Kirn, Daniel and Mandok, Dominik and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2610.23650},\n  year={2026}\n}",
-        "show_on_homepage": true,
-        "show_on_website": true,
-        "show_in_resume": true,
         "show_in_resume_short": false
     },
     {
