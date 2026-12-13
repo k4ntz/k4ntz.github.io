@@ -1,9 +1,5 @@
 import { Row, Col, Badge } from 'react-bootstrap';
-import educations from '@/content/data/education.json'
-import { useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/dist/ScrollTrigger';
-gsap.registerPlugin(ScrollTrigger);
+import educations from '@/content/data/education.json';
 
 export default function Education() {
     return (
@@ -12,78 +8,55 @@ export default function Education() {
                 Education
             </h1>
             {
-                educations.filter(edu => edu.show_on_website !== false).map((education, index) => {
-                    return (
-                        <EducationTile education={education} key={index} />
-                    )
-                })
+                educations.filter(edu => edu.show_on_website !== false).map((education, index) => (
+                    <EducationTile education={education} key={index} />
+                ))
             }
-        </div >
+        </div>
     );
 }
 
 function EducationTile({ education }) {
-    const ref = useRef(null);
-    useEffect(() => {
-        gsap.from(ref.current, {
-            y: 24,
-            opacity: 0,
-            duration: 0.8,
-            ease: 'ease',
-            scrollTrigger: {
-                trigger: ref.current,
-                start: 'top 80%',
-            },
-        });
-    }, []);
     return (
-        <Row key={education.university} className="mb-3 p-2 experience" ref={ref}>
+        <Row className="mb-3 p-3 experience mx-0">
             <Col>
-                <Row>
-                    <Col>
-                        <h5>{education.university}</h5>
+                <Row className="align-items-start g-2">
+                    <Col xs={12} md={8}>
+                        <h5 className="mb-1">{education.university}</h5>
                     </Col>
-                    <Col className="d-flex justify-content-end">
-                        <h5>
+                    <Col xs={12} md={4} className="d-flex justify-content-md-end">
+                        <h5 className="mb-1">
                             <Badge bg="secondary">
                                 {education.degree}
                             </Badge>
                         </h5>
                     </Col>
                 </Row>
-                <Row>
-                    <Col>
-                        <i>
-                            <span variant="secondary">
-                                {education.major}
-                            </span>
+                <Row className="align-items-center">
+                    <Col xs={12} md={8}>
+                        <i className="text-secondary">
+                            {education.major}
                         </i>
                     </Col>
-                    <Col>
-                        <b>
-                            <span className="d-flex justify-content-end" variant="secondary">
-                                {education.end ? `${education.start} - ${education.end}` : education.start}
-                            </span>
+                    <Col xs={12} md={4} className="d-flex justify-content-md-end">
+                        <b className="small text-muted">
+                            {education.end ? `${education.start} – ${education.end}` : education.start}
                         </b>
                     </Col>
                 </Row>
-                <Row className="mt-2">
-                    {education.gpa && (
-                        <div>
-                            <li variant="secondary">
+                {(education.gpa || education.description) && (
+                    <ul className="mt-2 mb-0">
+                        {education.gpa && (
+                            <li>
                                 <b><u>GPA</u></b>: {education.gpa}
                             </li>
-                        </div>
-                    )}
-                    {education.description && (
-                        <div>
-                            <li variant="secondary">
-                                {education.description}
-                            </li>
-                        </div>
-                    )}
-                </Row>
-            </Col >
-        </Row >
-    )
+                        )}
+                        {education.description && (
+                            <li>{education.description}</li>
+                        )}
+                    </ul>
+                )}
+            </Col>
+        </Row>
+    );
 }

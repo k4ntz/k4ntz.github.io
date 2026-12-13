@@ -1,12 +1,8 @@
 import { Row, Col, Button, Badge } from "react-bootstrap";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { getLinkMeta, ExternalArrowIcon } from "./linkMeta";
 import ReactMarkdown from "react-markdown";
-gsap.registerPlugin(ScrollTrigger);
 
 // Description bullets are markdown: render inline (no <p> wrapper) and open links in a new tab.
 const descriptionMarkdownComponents = {
@@ -45,24 +41,10 @@ export default function Experience({ jsonExperiences, title, subtitle, isExperie
 }
 
 function ExperienceTile({ isExperience, experience }) {
-    const ref = useRef(null);
-    useEffect(() => {
-        gsap.from(ref.current, {
-            y: 24,
-            opacity: 0,
-            duration: 0.8,
-            ease: 'ease',
-            scrollTrigger: {
-                trigger: ref.current,
-                start: 'top 85%',
-            },
-        });
-    }, []);
-
     const isInternalPage = (url) => typeof url === 'string' && url.startsWith('/') && !url.endsWith('.pdf');
 
     return (
-        <Row className="mb-3 p-3 experience align-items-center" ref={ref}>
+        <Row className="mb-3 p-3 experience align-items-center mx-0">
             <Col md={isExperience ? 2 : 4} className="d-flex align-items-center justify-content-center flex-column text-center mb-3 mb-md-0">
                 <div
                     className={isExperience ? "exp-logo-wrap" : "project-thumb-wrap"}

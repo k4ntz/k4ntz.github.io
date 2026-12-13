@@ -156,11 +156,11 @@ export default function SearchBar() {
             <Form.Control
               ref={searchInputRef}
               type="search"
-              placeholder="Search publications... (Ctrl+K)"
+              placeholder="Search publications... (⌘K)"
               value={query}
               onChange={handleInputChange}
               onFocus={handleInputFocus}
-              style={{ minWidth: '250px' }}
+              style={{ minWidth: '280px' }}
             />
             <Button type="submit" variant="outline-secondary">
               <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">

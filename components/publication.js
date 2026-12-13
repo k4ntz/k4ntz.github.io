@@ -4,11 +4,7 @@ const publications = publicationsRaw.filter(p => p.show_on_website !== false);
 import config, { features, isSiteOwner } from "@/lib/content";
 import { generateBibtexCitation } from "@/lib/citation";
 import CopyIcon from "./copyIcon";
-import { useRef, useEffect, useMemo, useState } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
+import { useEffect, useMemo, useState } from "react";
 
 // Micro-icons for modernized publication action pill buttons
 const CiteQuoteIcon = () => (
@@ -52,13 +48,14 @@ const generateGraphData = (pubs) => {
     // Sub-topics are all tags that are not main categories
     const subtopicTags = Array.from(allTags).filter(t => !coreCategoryTags.includes(t));
     
-    const width = 680;
-    const height = 460;
+    const width = 820;
+    const height = 520;
     const xc = width / 2;
     const yc = height / 2;
     
-    // Position categories in a central triangle layout
-    const rCategory = 85;
+    // Position core categories cleanly in a central diamond/ring
+    const rCategoryX = 115;
+    const rCategoryY = 82;
     const categoryDescriptions = config.categoryDescriptions || {};
     
     const categoryNodes = coreCategoryTags.map((tag, i) => {
@@ -66,8 +63,9 @@ const generateGraphData = (pubs) => {
         return {
             id: tag,
             label: tag,
-            x: round2(xc + rCategory * Math.cos(angle)),
-            y: round2(yc + rCategory * Math.sin(angle)),
+            angle,
+            x: round2(xc + rCategoryX * Math.cos(angle)),
+            y: round2(yc + rCategoryY * Math.sin(angle)),
             size: 24,
             type: "category",
             className: `category-${i % CATEGORY_COLOR_COUNT}`,
@@ -102,64 +100,49 @@ const generateGraphData = (pubs) => {
         });
     });
     
-    // Position subtopic nodes in a wider outer circle, fanning them out symmetrically around parent angles
-    const rSubtopic = 210;
-    
-    // Group subtopics by their parent categories combination to spread them symmetrically
-    const parentGroupTags = {};
-    subtopicTags.forEach(tag => {
-        const parents = Array.from(tagToCategoryMap[tag] || []).sort();
-        const groupKey = parents.join(",");
-        if (!parentGroupTags[groupKey]) {
-            parentGroupTags[groupKey] = [];
-        }
-        parentGroupTags[groupKey].push(tag);
-    });
-    
-    const tagNodes = [];
-    Object.keys(parentGroupTags).forEach(groupKey => {
-        const tagsInGroup = parentGroupTags[groupKey];
-        const parents = groupKey.split(",").filter(Boolean);
-        
-        let baseAngle = 0;
-        if (parents.length > 0) {
-            let sumCos = 0;
-            let sumSin = 0;
-            parents.forEach(pId => {
-                const parentNode = categoryNodes.find(n => n.id === pId);
-                if (parentNode) {
-                    const dx = parentNode.x - xc;
-                    const dy = parentNode.y - yc;
-                    const len = Math.sqrt(dx*dx + dy*dy);
-                    sumCos += dx / len;
-                    sumSin += dy / len;
-                }
-            });
-            baseAngle = Math.atan2(sumSin, sumCos);
-        } else {
-            baseAngle = 0;
-        }
-        
-        const K = tagsInGroup.length;
-        const deltaTheta = 0.28; // Spacing in radians (about 16 degrees)
-        
-        tagsInGroup.forEach((tag, j) => {
-            // Symmetrical offset calculation: e.g. for K=3, offsets are -delta, 0, +delta
-            const offset = (j - (K - 1) / 2) * deltaTheta;
-            const angle = baseAngle + offset;
-            
-            tagNodes.push({
-                id: tag,
-                label: tag,
-                x: round2(xc + rSubtopic * Math.cos(angle)),
-                y: round2(yc + rSubtopic * Math.sin(angle)),
-                size: 10,
-                type: "tag",
-                parent: parents.length > 0 ? parents[0] : null,
-                matches: [tag],
-                parents: parents
-            });
+    // Compute a preferred angle for each subtopic (prefer its primary parent if vectors cancel),
+    // then sort by preferred angle and distribute evenly around a wide outer ellipse so labels NEVER collide.
+    const catAngleById = Object.fromEntries(categoryNodes.map(n => [n.id, n.angle]));
+    const withPref = subtopicTags.map((tag, idx) => {
+        const parents = Array.from(tagToCategoryMap[tag] || []);
+        let sumCos = 0;
+        let sumSin = 0;
+        parents.forEach(pId => {
+            const a = catAngleById[pId];
+            if (typeof a === 'number') {
+                sumCos += Math.cos(a);
+                sumSin += Math.sin(a);
+            }
         });
+        let prefAngle;
+        if (Math.hypot(sumCos, sumSin) > 0.15) {
+            prefAngle = Math.atan2(sumSin, sumCos);
+        } else if (parents.length > 0 && typeof catAngleById[parents[0]] === 'number') {
+            prefAngle = catAngleById[parents[0]] + 0.15 * ((idx % 2 === 0) ? 1 : -1);
+        } else {
+            prefAngle = (2 * Math.PI * idx) / Math.max(1, subtopicTags.length);
+        }
+        // Normalize to [-PI, PI)
+        return { tag, parents, prefAngle };
+    }).sort((a, b) => a.prefAngle - b.prefAngle);
+
+    const rxSubtopic = 315;
+    const rySubtopic = 200;
+    const N = Math.max(1, withPref.length);
+    const startAngle = -Math.PI / 2 - Math.PI / N;
+    const tagNodes = withPref.map(({ tag, parents }, idx) => {
+        const angle = startAngle + (2 * Math.PI * idx) / N;
+        return {
+            id: tag,
+            label: tag,
+            x: round2(xc + rxSubtopic * Math.cos(angle)),
+            y: round2(yc + rySubtopic * Math.sin(angle)),
+            size: 10,
+            type: "tag",
+            parent: parents.length > 0 ? parents[0] : null,
+            matches: [tag],
+            parents
+        };
     });
     
     return {
@@ -169,7 +152,7 @@ const generateGraphData = (pubs) => {
     };
 };
 
-const { nodes, links, tagNodes } = generateGraphData(publications);
+const { nodes, links } = generateGraphData(publications);
 
 // Interactive SVG Mind Map Graph Component
 function ResearchGraph({ activeFilter, onSelectFilter }) {
@@ -181,30 +164,21 @@ function ResearchGraph({ activeFilter, onSelectFilter }) {
     };
 
     const handleNodeClick = (node) => {
-        if (node.type === "category") {
-            const childTags = tagNodes.filter(t => t.parent === node.id).flatMap(t => t.matches);
-            onSelectFilter({
-                type: "tag",
-                value: childTags,
-                name: node.label
-            });
-        } else {
-            onSelectFilter({
-                type: "tag",
-                value: node.matches,
-                name: node.label
-            });
-        }
+        onSelectFilter({
+            type: "tag",
+            value: [node.id],
+            name: node.label
+        });
     };
 
     return (
         <div className="text-center p-3">
             <svg 
-                viewBox="0 0 680 460" 
+                viewBox="0 0 820 520" 
                 width="100%" 
                 height="100%" 
                 className="research-graph-svg"
-                style={{ maxWidth: "680px" }}
+                style={{ maxWidth: "820px" }}
             >
                 {/* Connections (Links) */}
                 <g>
@@ -523,15 +497,6 @@ export default function Publication({ searchQuery, hideGraph = !features.researc
         return filtered;
     }, [searchQuery, selectedType, activeFilter, selectedOnly]);
 
-    useEffect(() => {
-        // Refresh ScrollTrigger when filteredPublications changes (e.g. on switching tabs)
-        // to ensure any scroll-triggered elements below recalculate their positions.
-        const timer = setTimeout(() => {
-            ScrollTrigger.refresh();
-        }, 100);
-        return () => clearTimeout(timer);
-    }, [filteredPublications]);
-
     return (
         <div className="publications-container">
             {/* Hidden anchor targets for native deep linking */}
@@ -645,8 +610,6 @@ export default function Publication({ searchQuery, hideGraph = !features.researc
 }
 
 function PublicationTile({ publication }) {
-    const ref = useRef(null);
-
     function popover(publication) {
         return (
             <Popover id="popover-basic">
@@ -669,27 +632,8 @@ function PublicationTile({ publication }) {
         )
     };
 
-    useEffect(() => {
-        const anim = gsap.from(ref.current, {
-            y: 24,
-            opacity: 0,
-            duration: 0.8,
-            ease: 'ease',
-            scrollTrigger: {
-                trigger: ref.current,
-                start: 'top 80%',
-            },
-        });
-        return () => {
-            if (anim.scrollTrigger) {
-                anim.scrollTrigger.kill();
-            }
-            anim.kill();
-        };
-    }, []);
-
     return (
-        <Row className="mb-3 p-2 experience" ref={ref}>
+        <Row className="mb-3 p-3 experience mx-0">
             <Col>
                 <Row>
                     <Col>

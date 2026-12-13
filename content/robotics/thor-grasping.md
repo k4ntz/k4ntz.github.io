@@ -5,6 +5,7 @@ date: "2019"
 organization: "TU Darmstadt · Intelligent Autonomous Systems (IAS) Lab"
 tags: ["Intrinsic Motivation", "Robotic Grasping", "Sim-to-Real", "GRAIL", "ROS & V-REP"]
 image: "/images/robotics/thor_video_thubnail.jpg"
+hideHeroImage: true
 links:
   Paper (PDF): "/papers/Paper_open_ended_grasping.pdf"
   Thor Hardware Build: "/robotics/thor-3d-printed-robots/"
@@ -16,7 +17,7 @@ Despite its apparent ease for humans, **grasping** remains one of the core chall
 This Master thesis project (published at the **IROS 2019 Workshop on Open-Ended Learning**, Macau) presents a **task-space controlled robotic architecture** for open-ended, self-supervised learning of grasp strategies using two complementary intrinsic motivation signals. By learning robot-independent **object offsets**, grasp strategies learned in V-REP simulation on a 7-DOF KUKA LBR R820 manipulator transfer directly to a physically different 3D-printed robotic arm, **Thor**.
 
 <div class="my-4">
-  <video controls preload="metadata" poster="/images/robotics/thor_video_thubnail.jpg" style="width: 100%; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.12);">
+  <video controls preload="none" poster="/images/robotics/thor_video_thubnail.jpg" style="width: 100%; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.12);">
     <source src="/videos/thor-grasping.mp4" type="video/mp4" />
     Your browser does not support HTML5 video.
   </video>
@@ -78,7 +79,7 @@ Because offsets are expressed in object-centric task space rather than robot-spe
 We also built a V-REP and ROS simulation model of Thor to test kinematics and trajectories safely before physical execution:
 
 <div class="my-4">
-  <video controls preload="metadata" poster="/images/robotics/thor_in_vrep_thumb1.jpg" style="width: 100%; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.12);">
+  <video controls preload="none" poster="/images/robotics/thor_in_vrep_thumb1.jpg" style="width: 100%; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.12);">
     <source src="/videos/thor-in-vrep.m4v" type="video/mp4" />
     Your browser does not support HTML5 video.
   </video>

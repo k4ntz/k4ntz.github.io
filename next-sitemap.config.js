@@ -1,6 +1,4 @@
-const fs = require('fs');
-const path = require('path');
-const { ROBOTICS_DIR, loadConfig, resolveSiteUrl } = require('./lib/content-paths');
+const { loadConfig, resolveSiteUrl } = require('./lib/content-paths');
 const { resolveFeatures, disabledRoutes } = require('./lib/features');
 
 const siteConfig = loadConfig();
@@ -23,16 +21,5 @@ module.exports = {
             priority: normalized === '/' ? 1.0 : high.includes(normalized) ? 0.9 : 0.7,
             lastmod: new Date().toISOString(),
         };
-    },
-    additionalPaths: async () => {
-        if (!features.robotics || !fs.existsSync(ROBOTICS_DIR)) return [];
-        return fs.readdirSync(ROBOTICS_DIR)
-            .filter((f) => f.endsWith('.md'))
-            .map((f) => ({
-                loc: `/robotics/${f.slice(0, -3)}/`,
-                changefreq: 'monthly',
-                priority: 0.8,
-                lastmod: fs.statSync(path.join(ROBOTICS_DIR, f)).mtime.toISOString(),
-            }));
     },
 };

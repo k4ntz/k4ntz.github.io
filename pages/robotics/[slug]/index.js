@@ -103,7 +103,7 @@ export default function RoboticsDetailPage({ project }) {
                             })}
                         </div>
                     )}
-                    {project.image && (
+                    {project.image && !project.hideHeroImage && (
                         <div className="robotics-hero-image position-relative mb-4">
                             <Image
                                 src={project.image}
