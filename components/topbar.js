@@ -4,7 +4,7 @@ import { Container, Navbar, Nav, Offcanvas } from 'react-bootstrap';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useState, useCallback } from 'react';
-import CommandPalette from './search';
+import CommandPalette, { CommandTrigger } from './search';
 import config, { features } from '@/lib/content';
 
 const THEME_ORDER = ['light', 'dark', 'auto'];
@@ -36,6 +36,7 @@ function ThemeIcon({ mode }) {
 export default function Topbar() {
   const router = useRouter();
   const [showOffcanvas, setShowOffcanvas] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [theme, setTheme] = useState('light');
 
@@ -67,6 +68,18 @@ export default function Topbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowOffcanvas(false);
+        setCmdOpen((prev) => !prev);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const cycleTheme = () => {
     const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
     localStorage.setItem('theme', next);
@@ -93,80 +106,90 @@ export default function Topbar() {
   const themeTitle = `Theme: ${theme.charAt(0).toUpperCase() + theme.slice(1)} (click to switch)`;
 
   return (
-    <Navbar
-      className={`swiss-nav ${isScrolled ? 'is-scrolled' : ''}`}
-      expand="lg"
-      sticky="top"
-    >
-      <Container className="swiss-container">
-        <Navbar.Brand href="/" as={Link} className="swiss-brand">
-          <span className="swiss-brand-mark" aria-hidden="true">{initials}</span>
-          <span className="swiss-brand-name">{name}</span>
-        </Navbar.Brand>
+    <>
+      <Navbar
+        className={`swiss-nav ${isScrolled ? 'is-scrolled' : ''}`}
+        expand="lg"
+        sticky="top"
+      >
+        <Container className="swiss-container">
+          <Navbar.Brand href="/" as={Link} className="swiss-brand">
+            <span className="swiss-brand-mark" aria-hidden="true">{initials}</span>
+            <span className="swiss-brand-name">{name}</span>
+          </Navbar.Brand>
 
-        <div className="d-flex d-lg-none align-items-center gap-2">
-          <button
-            type="button"
-            className="theme-cycle-btn"
-            onClick={cycleTheme}
-            title={themeTitle}
-            aria-label={themeTitle}
+          <div className="d-flex d-lg-none align-items-center gap-2">
+            <button
+              type="button"
+              className="theme-cycle-btn"
+              onClick={cycleTheme}
+              title={themeTitle}
+              aria-label={themeTitle}
+            >
+              <ThemeIcon mode={theme} />
+            </button>
+            <Navbar.Toggle
+              aria-controls="offcanvasNavbar-expand-lg"
+              onClick={() => setShowOffcanvas(true)}
+            />
+          </div>
+
+          <Navbar.Offcanvas
+            id="offcanvasNavbar-expand-lg"
+            aria-labelledby="offcanvasNavbarLabel-expand-lg"
+            show={showOffcanvas}
+            onHide={() => setShowOffcanvas(false)}
+            placement="end"
           >
-            <ThemeIcon mode={theme} />
-          </button>
-          <Navbar.Toggle
-            aria-controls="offcanvasNavbar-expand-lg"
-            onClick={() => setShowOffcanvas(true)}
-          />
-        </div>
+            <Offcanvas.Header closeButton>
+              <Offcanvas.Title id="offcanvasNavbarLabel-expand-lg" className="editorial-heading">
+                {name}
+              </Offcanvas.Title>
+            </Offcanvas.Header>
+            <Offcanvas.Body className="align-items-lg-center">
+              <div className="d-lg-none mb-3">
+                <CommandTrigger
+                  compact
+                  onClick={() => {
+                    setShowOffcanvas(false);
+                    setCmdOpen(true);
+                  }}
+                />
+              </div>
 
-        <Navbar.Offcanvas
-          id="offcanvasNavbar-expand-lg"
-          aria-labelledby="offcanvasNavbarLabel-expand-lg"
-          show={showOffcanvas}
-          onHide={() => setShowOffcanvas(false)}
-          placement="end"
-        >
-          <Offcanvas.Header closeButton>
-            <Offcanvas.Title id="offcanvasNavbarLabel-expand-lg" className="editorial-heading">
-              {name}
-            </Offcanvas.Title>
-          </Offcanvas.Header>
-          <Offcanvas.Body className="align-items-lg-center">
-            <div className="d-lg-none mb-3">
-              <CommandPalette compact onNavigate={() => setShowOffcanvas(false)} />
-            </div>
+              <Nav className="mx-lg-auto gap-1">
+                {navItems.map((item) => (
+                  <Nav.Link
+                    key={item.href}
+                    href={item.href}
+                    as={Link}
+                    active={isActive(item.href)}
+                    className={`swiss-nav-link ${isActive(item.href) ? 'active' : ''}`}
+                    onClick={() => setShowOffcanvas(false)}
+                  >
+                    {item.label}
+                  </Nav.Link>
+                ))}
+              </Nav>
 
-            <Nav className="mx-lg-auto gap-1">
-              {navItems.map((item) => (
-                <Nav.Link
-                  key={item.href}
-                  href={item.href}
-                  as={Link}
-                  active={isActive(item.href)}
-                  className={`swiss-nav-link ${isActive(item.href) ? 'active' : ''}`}
-                  onClick={() => setShowOffcanvas(false)}
+              <div className="swiss-nav-tools d-none d-lg-flex">
+                <CommandTrigger onClick={() => setCmdOpen(true)} />
+                <button
+                  type="button"
+                  className="theme-cycle-btn"
+                  onClick={cycleTheme}
+                  title={themeTitle}
+                  aria-label={themeTitle}
                 >
-                  {item.label}
-                </Nav.Link>
-              ))}
-            </Nav>
+                  <ThemeIcon mode={theme} />
+                </button>
+              </div>
+            </Offcanvas.Body>
+          </Navbar.Offcanvas>
+        </Container>
+      </Navbar>
 
-            <div className="swiss-nav-tools d-none d-lg-flex">
-              <CommandPalette />
-              <button
-                type="button"
-                className="theme-cycle-btn"
-                onClick={cycleTheme}
-                title={themeTitle}
-                aria-label={themeTitle}
-              >
-                <ThemeIcon mode={theme} />
-              </button>
-            </div>
-          </Offcanvas.Body>
-        </Navbar.Offcanvas>
-      </Container>
-    </Navbar>
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
+    </>
   );
 }

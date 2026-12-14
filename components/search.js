@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/router';
 import config from '@/lib/content';
 import publications from '@/content/data/publications.json';
@@ -38,8 +39,27 @@ function firstInternalUrl(links, fallback) {
   return fallback;
 }
 
-export default function CommandPalette({ compact = false, onNavigate }) {
-  const [open, setOpen] = useState(false);
+export function CommandTrigger({ compact = false, onClick }) {
+  return (
+    <button
+      type="button"
+      className="cmd-trigger"
+      onClick={onClick}
+      aria-label="Search site"
+      style={compact ? { width: '100%', justifyContent: 'space-between' } : undefined}
+    >
+      <span className="d-inline-flex align-items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
+        </svg>
+        <span>Search…</span>
+      </span>
+      <span className="cmd-kbd">⌘K</span>
+    </button>
+  );
+}
+
+export default function CommandPalette({ open, onClose }) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
@@ -131,50 +151,37 @@ export default function CommandPalette({ compact = false, onNavigate }) {
     return scored.slice(0, 12).map((s) => s.item);
   }, [query, searchIndex]);
 
-  const closePalette = useCallback(() => {
-    setOpen(false);
+  const handleClose = useCallback(() => {
     setQuery('');
     setSelectedIndex(0);
-  }, []);
+    onClose();
+  }, [onClose]);
 
   const activateItem = useCallback((item) => {
     if (!item) return;
-    closePalette();
-    if (onNavigate) onNavigate();
+    handleClose();
     if (item.external) {
       window.open(item.url, '_blank', 'noopener,noreferrer');
     } else {
       router.push(item.url);
     }
-  }, [closePalette, onNavigate, router]);
+  }, [handleClose, router]);
 
   useEffect(() => {
-    const onKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    if (!open) return;
+    const focusTimer = setTimeout(() => inputRef.current?.focus(), 20);
+    const onEsc = (e) => {
+      if (e.key === 'Escape') {
         e.preventDefault();
-        setOpen((prev) => {
-          const next = !prev;
-          if (!next) {
-            setQuery('');
-            setSelectedIndex(0);
-          }
-          return next;
-        });
-      } else if (e.key === 'Escape' && open) {
-        e.preventDefault();
-        closePalette();
+        handleClose();
       }
     };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, closePalette]);
-
-  useEffect(() => {
-    if (open) {
-      const id = setTimeout(() => inputRef.current?.focus(), 20);
-      return () => clearTimeout(id);
-    }
-  }, [open]);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      clearTimeout(focusTimer);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [open, handleClose]);
 
   const handleInputKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
@@ -188,13 +195,12 @@ export default function CommandPalette({ compact = false, onNavigate }) {
       if (results[selectedIndex]) {
         activateItem(results[selectedIndex]);
       } else if (query.trim()) {
-        closePalette();
+        handleClose();
         router.push(`/publications/?q=${encodeURIComponent(query.trim())}`);
       }
     }
   };
 
-  // Group items preserving order for section labels
   const grouped = useMemo(() => {
     const groups = [];
     const seen = new Map();
@@ -210,98 +216,81 @@ export default function CommandPalette({ compact = false, onNavigate }) {
     return groups;
   }, [results]);
 
-  return (
-    <>
-      <button
-        type="button"
-        className="cmd-trigger"
-        onClick={() => setOpen(true)}
-        aria-label="Search site"
-        style={compact ? { width: '100%', justifyContent: 'space-between' } : undefined}
-      >
-        <span className="d-inline-flex align-items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className="cmd-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command palette"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
+      <div className="cmd-modal">
+        <div className="cmd-header">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" style={{ color: 'var(--text-subtle)', flexShrink: 0 }} viewBox="0 0 16 16" aria-hidden="true">
             <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
           </svg>
-          <span>Search…</span>
-        </span>
-        <span className="cmd-kbd">⌘K</span>
-      </button>
-
-      {open && (
-        <div
-          className="cmd-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Command palette"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closePalette();
-          }}
-        >
-          <div className="cmd-modal">
-            <div className="cmd-header">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" style={{ color: 'var(--text-subtle)', flexShrink: 0 }} viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
-              </svg>
-              <input
-                ref={inputRef}
-                type="text"
-                className="cmd-input"
-                placeholder="Search publications, alignment, robotics, DIY projects…"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setSelectedIndex(0);
-                }}
-                onKeyDown={handleInputKeyDown}
-              />
-              <button
-                type="button"
-                className="cmd-kbd"
-                style={{ cursor: 'pointer' }}
-                onClick={closePalette}
-                aria-label="Close search"
-              >
-                ESC
-              </button>
-            </div>
-
-            <div className="cmd-results">
-              {grouped.length > 0 ? (
-                grouped.map((group) => (
-                  <div key={group.name}>
-                    <div className="cmd-group-label">{group.name}</div>
-                    {group.entries.map(({ item, flatIdx }) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`cmd-item ${flatIdx === selectedIndex ? 'selected' : ''}`}
-                        onMouseEnter={() => setSelectedIndex(flatIdx)}
-                        onClick={() => activateItem(item)}
-                      >
-                        <div className="cmd-item-main">
-                          <div className="cmd-item-title">{item.title}</div>
-                          {item.subtitle && <div className="cmd-item-sub">{item.subtitle}</div>}
-                        </div>
-                        <span className="cmd-item-cat">{item.category}</span>
-                      </button>
-                    ))}
-                  </div>
-                ))
-              ) : (
-                <div className="p-4 text-center" style={{ color: 'var(--text-subtle)', fontSize: '0.9rem' }}>
-                  No results for &quot;{query}&quot;. Press Enter to search all publications.
-                </div>
-              )}
-            </div>
-
-            <div className="cmd-footer">
-              <span>↑↓ navigate · ↵ open · esc close</span>
-              <span>{results.length} {results.length === 1 ? 'item' : 'items'}</span>
-            </div>
-          </div>
+          <input
+            ref={inputRef}
+            type="text"
+            className="cmd-input"
+            placeholder="Search publications, alignment, robotics, DIY projects…"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(0);
+            }}
+            onKeyDown={handleInputKeyDown}
+          />
+          <button
+            type="button"
+            className="cmd-kbd"
+            style={{ cursor: 'pointer' }}
+            onClick={handleClose}
+            aria-label="Close search"
+          >
+            ESC
+          </button>
         </div>
-      )}
-    </>
+
+        <div className="cmd-results">
+          {grouped.length > 0 ? (
+            grouped.map((group) => (
+              <div key={group.name}>
+                <div className="cmd-group-label">{group.name}</div>
+                {group.entries.map(({ item, flatIdx }) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`cmd-item ${flatIdx === selectedIndex ? 'selected' : ''}`}
+                    onMouseEnter={() => setSelectedIndex(flatIdx)}
+                    onClick={() => activateItem(item)}
+                  >
+                    <div className="cmd-item-main">
+                      <div className="cmd-item-title">{item.title}</div>
+                      {item.subtitle && <div className="cmd-item-sub">{item.subtitle}</div>}
+                    </div>
+                    <span className="cmd-item-cat">{item.category}</span>
+                  </button>
+                ))}
+              </div>
+            ))
+          ) : (
+            <div className="p-4 text-center" style={{ color: 'var(--text-subtle)', fontSize: '0.9rem' }}>
+              No results for &quot;{query}&quot;. Press Enter to search all publications.
+            </div>
+          )}
+        </div>
+
+        <div className="cmd-footer">
+          <span>↑↓ navigate · ↵ open · esc close</span>
+          <span>{results.length} {results.length === 1 ? 'item' : 'items'}</span>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }

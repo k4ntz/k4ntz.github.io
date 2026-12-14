@@ -720,9 +720,9 @@ html[data-bs-theme="dark"] .swiss-nav.is-scrolled {
   position: relative;
   width: 232px;
   height: 232px;
-  border-radius: 14px;
+  border-radius: 50%;
   overflow: hidden;
-  border: 1px solid var(--border-strong);
+  border: 2px solid var(--border-strong);
   box-shadow: var(--card-shadow);
   justify-self: end;
 }
