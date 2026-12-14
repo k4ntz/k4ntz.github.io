@@ -577,13 +577,10 @@ export default function Publication({ searchQuery, hideGraph = !features.researc
                                 {publicationTypes.map((type, index) => (
                                     <Button
                                         key={index}
-                                        variant={selectedType === type ? "secondary" : "outline-secondary"}
+                                        variant={selectedType === type ? "primary" : "outline-secondary"}
                                         size="sm"
                                         onClick={() => handleTypeSelect(type)}
-                                        style={{ 
-                                            borderRadius: "20px",
-                                            padding: "0.25rem 1rem"
-                                        }}
+                                        className="viz-nav-btn"
                                     >
                                         {getTypeLabel(type)}
                                     </Button>
@@ -640,104 +637,84 @@ function PublicationTile({ publication }) {
     };
 
     return (
-        <Row className="mb-3 p-3 experience mx-0">
-            <Col>
-                <Row>
-                    <Col>
-                        <h5>{publication.title}</h5>
-                    </Col>
-                    <Col className="d-flex justify-content-end align-items-start gap-2">
-                        {(publication.badge || publication.spotlight) && (
-                            <h5>
-                                <Badge className="spotlight-badge">
-                                    {publication.badge || (typeof publication.spotlight === "string" ? publication.spotlight : "Spotlight")}
-                                </Badge>
-                            </h5>
-                        )}
-                        <h5>
-                            <Badge bg="secondary" style={{ textTransform: "capitalize" }}>
-                                {publication.type}
-                            </Badge>
-                        </h5>
-                    </Col>
-                </Row>
-                <Row>
-                    <i>
-                        <span variant="secondary">
-                            {
-                                publication.authors.map((author, index) => {
-                                    const isMe = isSiteOwner(author);
-                                    return (
-                                        <span key={index}>
-                                            <span style={{ textDecoration: isMe ? "underline" : "none", fontWeight: isMe ? "bold" : "normal" }}>
-                                                {author}
-                                            </span>
-                                            {index < publication.authors.length - 1 ? ", " : ""}
-                                        </span>
-                                    );
-                                })
-                            }
+        <article className="pub-card mb-3">
+            <div className="pub-card-header">
+                <h3 className="pub-title">{publication.title}</h3>
+                <div className="pub-badges">
+                    {(publication.badge || publication.spotlight) && (
+                        <span className="spotlight-badge">
+                            {publication.badge || (typeof publication.spotlight === "string" ? publication.spotlight : "Spotlight")}
                         </span>
-                    </i>
-                </Row>
-                <Row>
-                    <b>
-                        <span variant="secondary">
-                            {publication.conference}
-                        </span>
-                    </b>
-                </Row>
-                <Row className="mt-2">
-                    <span variant="secondary">
-                        {publication.description}
+                    )}
+                    <span className={`editorial-pill ${publication.type === "preprint" ? "editorial-pill-new" : "editorial-pill-venue"}`}>
+                        {publication.type}
                     </span>
-                </Row>
-                <div className="mt-3 pub-footer-row">
-                    <div className="pub-tags-group">
-                        {
-                            publication.tags ? publication.tags.map((tag, index) => {
-                                return (
-                                    <Badge bg="secondary" className="pub-tag-badge" key={index}>
-                                        {tag}
-                                    </Badge>
-                                )
-                            }) : null
-                        }
-                    </div>
-                    <div className="pub-actions-group">
-                        <OverlayTrigger
-                            rootClose
-                            trigger="click"
-                            placement="bottom"
-                            overlay={popover(publication)}
-                        >
-                            <Button variant="outline-secondary" size="sm" className="pub-action-btn d-inline-flex align-items-center">
-                                <CiteQuoteIcon />
-                                <span>Cite</span>
-                            </Button>
-                        </OverlayTrigger>
-
-                        {publication.links && Object.keys(publication.links).map((key, index) => {
-                            const meta = getLinkMeta(key, publication.links[key]);
-                            return (
-                                <Button
-                                    key={index}
-                                    variant="outline-secondary"
-                                    size="sm"
-                                    href={publication.links[key]}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="pub-action-btn d-inline-flex align-items-center"
-                                >
-                                    {meta.icon}
-                                    <span>{meta.label}</span>
-                                    <ExternalArrowIcon />
-                                </Button>
-                            );
-                        })}
-                    </div>
                 </div>
-            </Col>
-        </Row>
+            </div>
+
+            <div className="pub-authors">
+                {publication.authors.map((author, index) => {
+                    const isMe = isSiteOwner(author);
+                    return (
+                        <span key={index}>
+                            <span className={isMe ? "pub-author-self" : undefined}>
+                                {author}
+                            </span>
+                            {index < publication.authors.length - 1 ? ", " : ""}
+                        </span>
+                    );
+                })}
+            </div>
+
+            {publication.conference && (
+                <div className="pub-venue">{publication.conference}</div>
+            )}
+
+            {publication.description && (
+                <p className="pub-desc">{publication.description}</p>
+            )}
+
+            <div className="pub-footer-row mt-3">
+                <div className="pub-tags-group">
+                    {publication.tags ? publication.tags.map((tag, index) => (
+                        <span className="swiss-chip" key={index}>
+                            {tag}
+                        </span>
+                    )) : null}
+                </div>
+                <div className="pub-actions-group">
+                    <OverlayTrigger
+                        rootClose
+                        trigger="click"
+                        placement="bottom"
+                        overlay={popover(publication)}
+                    >
+                        <Button variant="outline-secondary" size="sm" className="pub-action-btn d-inline-flex align-items-center">
+                            <CiteQuoteIcon />
+                            <span>Cite</span>
+                        </Button>
+                    </OverlayTrigger>
+
+                    {publication.links && Object.keys(publication.links).map((key, index) => {
+                        const meta = getLinkMeta(key, publication.links[key]);
+                        return (
+                            <Button
+                                key={index}
+                                variant="outline-secondary"
+                                size="sm"
+                                href={publication.links[key]}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="pub-action-btn d-inline-flex align-items-center"
+                            >
+                                {meta.icon}
+                                <span>{meta.label}</span>
+                                <ExternalArrowIcon />
+                            </Button>
+                        );
+                    })}
+                </div>
+            </div>
+        </article>
     )
 }
