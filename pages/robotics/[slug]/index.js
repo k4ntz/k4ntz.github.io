@@ -10,6 +10,7 @@ import { Container, Badge, Button } from 'react-bootstrap';
 import Seo from '@/components/seo';
 import { getLinkMeta, ExternalArrowIcon } from '@/components/linkMeta';
 import { markdownComponents } from '@/lib/markdown';
+import ArticleLightboxProvider from '@/components/photoLightbox';
 
 export async function getStaticPaths() {
     const { readAllRoboticsPages } = await import('@/lib/robotics');
@@ -117,15 +118,17 @@ export default function RoboticsDetailPage({ project }) {
                     )}
                 </header>
 
-                <div className="markdown-body robotics-markdown">
-                    <ReactMarkdown
-                        remarkPlugins={[remarkGfm, remarkFrontmatter]}
-                        rehypePlugins={[[rehypeHighlight, { ignoreMissing: true }], rehypeSlug, rehypeRaw]}
-                        components={markdownComponents}
-                    >
-                        {project.content}
-                    </ReactMarkdown>
-                </div>
+                <ArticleLightboxProvider showFilmstrip>
+                    <div className="markdown-body robotics-markdown">
+                        <ReactMarkdown
+                            remarkPlugins={[remarkGfm, remarkFrontmatter]}
+                            rehypePlugins={[[rehypeHighlight, { ignoreMissing: true }], rehypeSlug, rehypeRaw]}
+                            components={markdownComponents}
+                        >
+                            {project.content}
+                        </ReactMarkdown>
+                    </div>
+                </ArticleLightboxProvider>
             </article>
         </Container>
     );
