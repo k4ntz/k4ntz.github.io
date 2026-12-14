@@ -263,24 +263,38 @@ export default function ArticleLightboxProvider({
     const matched = Array.from(containerRef.current.querySelectorAll(selector));
     if (!matched.includes(target)) return;
 
+    const clickedSrc = target.getAttribute('src') || target.currentSrc;
     const seen = new Set();
     const collected = [];
-    let clickedIdx = 0;
+    const visitedGalleries = new Set();
 
-    matched.forEach((imgEl) => {
-      const src = imgEl.getAttribute('src') || imgEl.currentSrc;
+    const pushImage = (src, alt) => {
       if (!src || seen.has(src)) return;
       seen.add(src);
-      if (imgEl === target) {
-        clickedIdx = collected.length;
+      collected.push({ src, alt: alt || '' });
+    };
+
+    // Walk DOM images in document order; when an image belongs to an ExpandableGallery
+    // with `data-gallery-all`, include its complete photo library even while collapsed.
+    matched.forEach((imgEl) => {
+      const galleryEl = imgEl.closest('[data-gallery-all]');
+      if (galleryEl && !visitedGalleries.has(galleryEl)) {
+        visitedGalleries.add(galleryEl);
+        try {
+          const fullList = JSON.parse(galleryEl.getAttribute('data-gallery-all') || '[]');
+          fullList.forEach((item) => pushImage(item.src, item.alt));
+          return;
+        } catch {
+          // Fall back to DOM element if JSON parsing fails
+        }
+      } else if (galleryEl && visitedGalleries.has(galleryEl)) {
+        return;
       }
-      collected.push({
-        src,
-        alt: imgEl.getAttribute('alt') || '',
-      });
+      pushImage(imgEl.getAttribute('src') || imgEl.currentSrc, imgEl.getAttribute('alt') || '');
     });
 
     if (collected.length > 0) {
+      const clickedIdx = Math.max(0, collected.findIndex((item) => item.src === clickedSrc));
       setImages(collected);
       setCurrentIndex(clickedIdx);
     }
