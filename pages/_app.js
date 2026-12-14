@@ -29,7 +29,7 @@ export default function App({ Component, pageProps }) {
         <meta key="twitter:description" name="twitter:description" content={DEFAULT_DESCRIPTION} />
         <meta key="twitter:image" name="twitter:image" content={DEFAULT_IMAGE} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#faf9f5" />
+        <meta name="theme-color" content="#ffffff" />
         <link rel="icon" href={config.favicon || "/images/favicon.ico"} />
         {features.blogs && <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} — Blog`} href="/rss.xml" />}
       </Head>

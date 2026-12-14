@@ -1,42 +1,42 @@
 /* ==========================================================================
    Swiss Editorial Academic Design System — Quentin Delfosse
-   Warm alabaster paper (Light) & warm obsidian ink (Dark)
+   Crisp modern pure white (Light) & clean slate obsidian (Dark)
    Typography: Newsreader (display serif) · Inter (body) · JetBrains Mono (meta)
    ========================================================================== */
 
 :root,
 html[data-bs-theme="light"] {
-  --bg: #faf9f5;
+  --bg: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-elevated-hover: #ffffff;
-  --bg-subtle: #f3f1ea;
-  --bg-glass: rgba(250, 249, 245, 0.86);
-  --border: #e5e2d9;
-  --border-strong: #cbc6b9;
-  --text: #141413;
-  --text-muted: #52514c;
-  --text-subtle: #7a7871;
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: rgba(29, 78, 216, 0.065);
-  --accent-border: rgba(29, 78, 216, 0.22);
-  --chip-bg: #f3f1ea;
-  --chip-border: #e3dfd4;
-  --chip-text: #3f3e3a;
-  --btn-ink-bg: #141413;
-  --btn-ink-hover: #292927;
-  --btn-ink-text: #faf9f5;
-  --card-shadow: 0 2px 10px rgba(20, 20, 19, 0.035);
-  --card-shadow-hover: 0 10px 28px rgba(20, 20, 19, 0.075);
-  --timeline-dot: #141413;
-  --badge-venue-bg: rgba(29, 78, 216, 0.07);
-  --badge-venue-text: #1e40af;
-  --badge-venue-border: rgba(29, 78, 216, 0.22);
-  --badge-new-bg: rgba(180, 83, 9, 0.08);
-  --badge-new-text: #92400e;
-  --badge-new-border: rgba(180, 83, 9, 0.24);
+  --bg-elevated-hover: #fcfdff;
+  --bg-subtle: #f6f8fa;
+  --bg-glass: rgba(255, 255, 255, 0.86);
+  --border: #e5e7eb;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-subtle: #64748b;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.06);
+  --accent-border: rgba(37, 99, 235, 0.22);
+  --chip-bg: #f4f6f9;
+  --chip-border: #e2e8f0;
+  --chip-text: #334155;
+  --btn-ink-bg: #0f172a;
+  --btn-ink-hover: #1e293b;
+  --btn-ink-text: #ffffff;
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.025);
+  --card-shadow-hover: 0 4px 10px rgba(15, 23, 42, 0.06), 0 12px 28px rgba(15, 23, 42, 0.055);
+  --timeline-dot: #0f172a;
+  --badge-venue-bg: rgba(37, 99, 235, 0.07);
+  --badge-venue-text: #1d4ed8;
+  --badge-venue-border: rgba(37, 99, 235, 0.2);
+  --badge-new-bg: rgba(217, 119, 6, 0.08);
+  --badge-new-text: #b45309;
+  --badge-new-border: rgba(217, 119, 6, 0.22);
   --frame-light-bg: #ffffff;
-  --frame-light-border: #e5e2d9;
+  --frame-light-border: #e5e7eb;
 
   --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -47,76 +47,81 @@ html[data-bs-theme="light"] {
   --radius-pill: 999px;
 
   /* Bootstrap 5 variable overrides */
-  --bs-body-bg: #faf9f5;
-  --bs-body-color: #141413;
-  --bs-secondary-color: #52514c;
-  --bs-tertiary-color: #7a7871;
-  --bs-border-color: #e5e2d9;
-  --bs-border-color-translucent: rgba(20, 20, 19, 0.09);
-  --bs-secondary-bg: #f3f1ea;
+  --bs-body-bg: #ffffff;
+  --bs-body-color: #0f172a;
+  --bs-secondary-color: #475569;
+  --bs-tertiary-color: #64748b;
+  --bs-border-color: #e5e7eb;
+  --bs-border-color-translucent: rgba(15, 23, 42, 0.08);
+  --bs-secondary-bg: #f6f8fa;
   --bs-tertiary-bg: #ffffff;
-  --bs-primary: #1d4ed8;
-  --bs-primary-rgb: 29, 78, 216;
-  --bs-link-color: #1d4ed8;
-  --bs-link-color-rgb: 29, 78, 216;
-  --bs-link-hover-color: #1e40af;
-  --bs-link-hover-color-rgb: 30, 64, 175;
+  --bs-primary: #2563eb;
+  --bs-primary-rgb: 37, 99, 235;
+  --bs-link-color: #2563eb;
+  --bs-link-color-rgb: 37, 99, 235;
+  --bs-link-hover-color: #1d4ed8;
+  --bs-link-hover-color-rgb: 29, 78, 216;
   --bs-body-font-family: var(--font-body);
 }
 
 html[data-bs-theme="dark"] {
-  --bg: #111110;
-  --bg-elevated: #191817;
-  --bg-elevated-hover: #1f1e1c;
-  --bg-subtle: #201f1d;
-  --bg-glass: rgba(17, 17, 16, 0.84);
-  --border: #2b2926;
-  --border-strong: #3e3b36;
-  --text: #f3f1ec;
-  --text-muted: #aba79e;
-  --text-subtle: #7c7870;
-  --accent: #7aa7ff;
-  --accent-hover: #9ec0ff;
-  --accent-soft: rgba(122, 167, 255, 0.11);
-  --accent-border: rgba(122, 167, 255, 0.28);
-  --chip-bg: #201f1d;
-  --chip-border: #312f2b;
-  --chip-text: #d6d2c9;
-  --btn-ink-bg: #f3f1ec;
+  --bg: #0d1016;
+  --bg-elevated: #141821;
+  --bg-elevated-hover: #191f2b;
+  --bg-subtle: #1a202c;
+  --bg-glass: rgba(13, 16, 22, 0.84);
+  --border: #232936;
+  --border-strong: #333c4e;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-subtle: #64748b;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-soft: rgba(96, 165, 250, 0.11);
+  --accent-border: rgba(96, 165, 250, 0.28);
+  --chip-bg: #181e29;
+  --chip-border: #283142;
+  --chip-text: #cbd5e1;
+  --btn-ink-bg: #f8fafc;
   --btn-ink-hover: #ffffff;
-  --btn-ink-text: #111110;
-  --card-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
-  --card-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.42);
-  --timeline-dot: #f3f1ec;
-  --badge-venue-bg: rgba(122, 167, 255, 0.12);
-  --badge-venue-text: #a5c4ff;
-  --badge-venue-border: rgba(122, 167, 255, 0.3);
+  --btn-ink-text: #0f172a;
+  --card-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+  --card-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --timeline-dot: #f8fafc;
+  --badge-venue-bg: rgba(96, 165, 250, 0.12);
+  --badge-venue-text: #93c5fd;
+  --badge-venue-border: rgba(96, 165, 250, 0.28);
   --badge-new-bg: rgba(245, 158, 11, 0.14);
   --badge-new-text: #fcd34d;
   --badge-new-border: rgba(245, 158, 11, 0.32);
-  --frame-light-bg: #f4f3ef;
-  --frame-light-border: #3e3b36;
+  --frame-light-bg: #f8fafc;
+  --frame-light-border: #333c4e;
 
   /* Bootstrap 5 dark overrides */
-  --bs-body-bg: #111110;
-  --bs-body-color: #f3f1ec;
-  --bs-secondary-color: #aba79e;
-  --bs-tertiary-color: #7c7870;
-  --bs-border-color: #2b2926;
-  --bs-border-color-translucent: rgba(243, 241, 236, 0.1);
-  --bs-secondary-bg: #1d1c1a;
-  --bs-tertiary-bg: #191817;
-  --bs-primary: #7aa7ff;
-  --bs-primary-rgb: 122, 167, 255;
-  --bs-link-color: #7aa7ff;
-  --bs-link-color-rgb: 122, 167, 255;
-  --bs-link-hover-color: #a5c4ff;
-  --bs-link-hover-color-rgb: 165, 196, 255;
+  --bs-body-bg: #0d1016;
+  --bs-body-color: #f8fafc;
+  --bs-secondary-color: #94a3b8;
+  --bs-tertiary-color: #64748b;
+  --bs-border-color: #232936;
+  --bs-border-color-translucent: rgba(248, 250, 252, 0.1);
+  --bs-secondary-bg: #181e29;
+  --bs-tertiary-bg: #141821;
+  --bs-primary: #60a5fa;
+  --bs-primary-rgb: 96, 165, 250;
+  --bs-link-color: #60a5fa;
+  --bs-link-color-rgb: 96, 165, 250;
+  --bs-link-hover-color: #93c5fd;
+  --bs-link-hover-color-rgb: 147, 197, 253;
 }
 
 /* ==========================================================================
    Base & Typography
    ========================================================================== */
+
+html[data-bs-theme="light"] body {
+  background-image: radial-gradient(ellipse 80% 420px at 50% -40px, rgba(37, 99, 235, 0.045), transparent 72%);
+  background-repeat: no-repeat;
+}
 
 html,
 body {
@@ -304,7 +309,7 @@ a:hover {
 .btn-swiss-primary:hover,
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(20, 20, 19, 0.16);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
 }
 
 .btn-swiss-secondary,
@@ -346,7 +351,7 @@ a:hover {
 }
 
 .swiss-nav.is-scrolled {
-  box-shadow: 0 4px 20px rgba(20, 20, 19, 0.05);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
 }
 
 html[data-bs-theme="dark"] .swiss-nav.is-scrolled {
@@ -488,7 +493,7 @@ html[data-bs-theme="dark"] .swiss-nav.is-scrolled {
 .cmd-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(20, 20, 19, 0.48);
+  background: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   z-index: 2050;
@@ -1063,7 +1068,7 @@ html[data-bs-theme="dark"] .swiss-nav.is-scrolled {
 .split-media.media-frame-light {
   background: var(--frame-light-bg);
   border-color: var(--frame-light-border);
-  box-shadow: inset 0 0 0 1px rgba(20, 20, 19, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.04);
 }
 
 .split-body {
@@ -1184,9 +1189,9 @@ html[data-bs-theme="dark"] .swiss-nav.is-scrolled {
   z-index: 2;
   padding: 0.2rem 0.58rem;
   border-radius: var(--radius-pill);
-  background: rgba(20, 20, 19, 0.78);
+  background: rgba(15, 23, 42, 0.78);
   backdrop-filter: blur(8px);
-  color: #faf9f5;
+  color: #ffffff;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 500;
