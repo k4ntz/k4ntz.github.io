@@ -21,7 +21,7 @@ export default function PublicationPage(){
 
     return(
         <>
-        <Container>
+        <Container className="swiss-container">
         <Seo title="Publications" path="/publications" description={`Peer-reviewed papers, preprints, and research publications by ${config.name}, with BibTeX and links.`} />
         <Row>
             <div className="mt-5">

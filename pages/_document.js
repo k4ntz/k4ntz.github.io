@@ -1,7 +1,7 @@
 import { Html, Head, Main, NextScript } from 'next/document'
-import config, { theme } from '@/lib/content'
+import config from '@/lib/content'
 
-const headingFontUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(theme.headingFont).replace(/%20/g, '+')}&display=swap`;
+const googleFontsUrl = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap';
 
 /**
  * @component
@@ -52,7 +52,7 @@ export default function Document() {
         {/* Global stylesheets belong here rather than in next/head, so every page loads the heading font. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href={headingFontUrl} rel="stylesheet" />
+        <link href={googleFontsUrl} rel="stylesheet" />
         <link rel="alternate" type="text/markdown" title="LLM Summary (llms.txt)" href="/llms.txt" />
         <link rel="alternate" type="text/markdown" title="Full LLM Profile (llms-full.txt)" href="/llms-full.txt" />
         <meta
@@ -65,10 +65,10 @@ export default function Document() {
         />
       </Head>
       <body>
-        {/* Apply saved/system color theme before first paint to prevent light/dark flash */}
+        {/* Apply saved color theme before first paint (Swiss Editorial defaults to light) */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme')||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-bs-theme',d?'dark':'light');}catch(e){}})();`
+            __html: `(function(){try{var t=localStorage.getItem('theme')||'light';var d=t==='dark'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-bs-theme',d?'dark':'light');}catch(e){}})();`
           }}
         />
         <script

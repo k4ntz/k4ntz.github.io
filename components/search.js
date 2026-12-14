@@ -1,226 +1,307 @@
-import React, { useState, useEffect } from 'react';
-import { Form, InputGroup, Button, ListGroup } from 'react-bootstrap';
+'use client';
+
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/router';
+import config from '@/lib/content';
 import publications from '@/content/data/publications.json';
-import Link from 'next/link';
+import alignmentProjects from '@/content/data/alignment.json';
+import roboticsProjects from '@/content/data/robotics.json';
+import diyProjects from '@/content/data/projects.json';
 
-export default function SearchBar() {
+const QUICK_ACTIONS = [
+  { id: 'nav-home', group: 'Navigate', title: 'Home', subtitle: 'Overview, timeline, and selected publications', category: 'Page', url: '/' },
+  { id: 'nav-alignment', group: 'Navigate', title: 'Agent Alignment', subtitle: 'SCoBots, NUDGE, BlendRL, JAXAtari, Reasoning Faithfulness', category: 'Page', url: '/alignment/' },
+  { id: 'nav-robotics', group: 'Navigate', title: 'Robotics', subtitle: 'Google Intrinsic, Thor grasping, Pick-a-Stick, InMoov', category: 'Page', url: '/robotics/' },
+  { id: 'nav-projects', group: 'Navigate', title: 'DIY & Maker Projects', subtitle: 'HAIML-9000, TerraForming Mars 3D, Quarto, Chess Table', category: 'Page', url: '/projects/' },
+  { id: 'nav-pubs', group: 'Navigate', title: 'Publications & Topic Graph', subtitle: 'Full list of 34 papers, preprints, and BibTeX', category: 'Page', url: '/publications/' },
+  { id: 'nav-contact', group: 'Navigate', title: 'Contact', subtitle: 'Email, Google Scholar, GitHub, LinkedIn', category: 'Page', url: '/contact/' },
+  ...(config.resume ? [{ id: 'act-cv', group: 'Quick Actions', title: 'Download Full CV (PDF)', subtitle: 'Auto-generated 2-page LaTeX CV', category: 'PDF', url: config.resume, external: true }] : []),
+  ...(config.resume_short ? [{ id: 'act-resume', group: 'Quick Actions', title: 'Download 1-Page Resume (PDF)', subtitle: 'Compact 1-page industry resume', category: 'PDF', url: config.resume_short, external: true }] : []),
+  ...Object.entries(config.footerLinks || {}).map(([label, url]) => ({
+    id: `ext-${label.toLowerCase().replace(/\s+/g, '-')}`,
+    group: 'Quick Actions',
+    title: label,
+    subtitle: url.replace(/^https?:\/\//, ''),
+    category: 'External',
+    url,
+    external: true,
+  })),
+];
+
+function firstInternalUrl(links, fallback) {
+  if (!links) return fallback;
+  for (const url of Object.values(links)) {
+    if (typeof url === 'string' && url.startsWith('/') && !url.endsWith('.pdf')) {
+      return url;
+    }
+  }
+  return fallback;
+}
+
+export default function CommandPalette({ compact = false, onNavigate }) {
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef(null);
   const router = useRouter();
-  const searchInputRef = React.useRef(null);
-  const dropdownRef = React.useRef(null);
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-          searchInputRef.current && !searchInputRef.current.contains(event.target)) {
-        setShowDropdown(false);
-      }
-    };
+  const searchIndex = useMemo(() => {
+    const items = [...QUICK_ACTIONS];
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Keyboard shortcut to focus search
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Index content for search
-  const searchIndex = React.useMemo(() => {
-    const index = [];
-
-    // Index publications
-    publications.forEach((pub, idx) => {
-      index.push({
-        id: `pub-${idx}`,
-        type: 'publication',
-        title: pub.title,
-        content: pub.description || '',
-        authors: pub.authors?.join(' ') || '',
-        conference: pub.conference || '',
-        tags: pub.tags?.join(' ') || '',
-        url: '/publications/',
-        data: pub
+    alignmentProjects
+      .filter((p) => p.show_on_website !== false)
+      .forEach((p, idx) => {
+        items.push({
+          id: `align-${idx}`,
+          group: 'Alignment',
+          title: p.title,
+          subtitle: p.organization || p.description?.split('\n')[0] || '',
+          category: 'Alignment',
+          keywords: [p.organization, ...(p.skills || []), p.description].filter(Boolean).join(' '),
+          url: '/alignment/',
+        });
       });
-    });
 
-    return index;
+    roboticsProjects
+      .filter((p) => p.show_on_website !== false)
+      .forEach((p, idx) => {
+        items.push({
+          id: `robot-${idx}`,
+          group: 'Robotics',
+          title: p.title,
+          subtitle: p.organization || p.description?.split('\n')[0] || '',
+          category: 'Robotics',
+          keywords: [p.organization, ...(p.skills || []), p.description].filter(Boolean).join(' '),
+          url: firstInternalUrl(p.links, '/robotics/'),
+        });
+      });
+
+    diyProjects
+      .filter((p) => p.show_on_website !== false)
+      .forEach((p, idx) => {
+        items.push({
+          id: `diy-${idx}`,
+          group: 'Projects',
+          title: p.title,
+          subtitle: p.organization || p.description?.split('\n')[0] || '',
+          category: 'DIY',
+          keywords: [p.organization, ...(p.skills || []), p.description].filter(Boolean).join(' '),
+          url: firstInternalUrl(p.links, '/projects/'),
+        });
+      });
+
+    publications
+      .filter((p) => p.show_on_website !== false)
+      .forEach((pub, idx) => {
+        items.push({
+          id: `pub-${idx}`,
+          group: 'Publications',
+          title: pub.title,
+          subtitle: pub.conference || (pub.authors || []).slice(0, 3).join(', '),
+          category: pub.type === 'preprint' ? 'Preprint' : 'Paper',
+          keywords: [pub.conference, ...(pub.authors || []), ...(pub.tags || []), pub.description].filter(Boolean).join(' '),
+          url: `/publications/?q=${encodeURIComponent(pub.title.split(':')[0].slice(0, 40))}`,
+        });
+      });
+
+    return items;
   }, []);
 
-  const performSearch = (searchQuery) => {
-    if (!searchQuery.trim()) {
-      setResults([]);
-      return;
+  const results = useMemo(() => {
+    const trimmed = query.trim().toLowerCase();
+    if (!trimmed) {
+      return QUICK_ACTIONS;
     }
-
-    const query = searchQuery.toLowerCase().trim();
-    const queryWords = query.split(/\s+/).filter(word => word.length > 0);
-
-    const filtered = searchIndex.filter(item => {
+    const words = trimmed.split(/\s+/).filter(Boolean);
+    const scored = [];
+    for (const item of searchIndex) {
       const title = (item.title || '').toLowerCase();
-      const content = (item.content || '').toLowerCase();
-      const authors = (item.authors || '').toLowerCase();
-      const conference = (item.conference || '').toLowerCase();
-      const tags = (item.tags || '').toLowerCase();
-
-      // Check if any query word matches in any field
-      return queryWords.some(word =>
-        title.includes(word) ||
-        content.includes(word) ||
-        authors.includes(word) ||
-        conference.includes(word) ||
-        tags.includes(word)
-      );
-    });
-
-    // Sort by relevance (title matches first, then content, etc.)
-    filtered.sort((a, b) => {
-      const aTitle = (a.title || '').toLowerCase();
-      const bTitle = (b.title || '').toLowerCase();
-      const aContent = (a.content || '').toLowerCase();
-      const bContent = (b.content || '').toLowerCase();
-
-      // Exact title matches first
-      if (aTitle.includes(query) && !bTitle.includes(query)) return -1;
-      if (!aTitle.includes(query) && bTitle.includes(query)) return 1;
-
-      // Then content matches
-      if (aContent.includes(query) && !bContent.includes(query)) return -1;
-      if (!aContent.includes(query) && bContent.includes(query)) return 1;
-
-      return 0;
-    });
-
-    setResults(filtered.slice(0, 8)); // Limit to 8 results
-  };
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (query.trim()) {
-      // Navigate to publications page with search query
-      router.push(`/publications/?q=${encodeURIComponent(query.trim())}`);
-      setShowDropdown(false);
-      setQuery('');
+      const subtitle = (item.subtitle || '').toLowerCase();
+      const keywords = (item.keywords || '').toLowerCase();
+      const hay = `${title} ${subtitle} ${keywords} ${(item.category || '').toLowerCase()}`;
+      if (!words.every((w) => hay.includes(w))) continue;
+      let score = 0;
+      if (title.includes(trimmed)) score += 10;
+      else if (words.every((w) => title.includes(w))) score += 6;
+      if (subtitle.includes(trimmed)) score += 3;
+      if (item.group === 'Alignment' || item.group === 'Robotics' || item.group === 'Projects') score += 1;
+      scored.push({ item, score });
     }
-  };
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 12).map((s) => s.item);
+  }, [query, searchIndex]);
 
-  const handleInputChange = (e) => {
-    const value = e.target.value;
-    setQuery(value);
+  const closePalette = useCallback(() => {
+    setOpen(false);
+    setQuery('');
+    setSelectedIndex(0);
+  }, []);
 
-    // Only show dropdown if we have a query and it's not just whitespace
-    if (value.trim().length > 0) {
-      performSearch(value);
-      setShowDropdown(true);
+  const activateItem = useCallback((item) => {
+    if (!item) return;
+    closePalette();
+    if (onNavigate) onNavigate();
+    if (item.external) {
+      window.open(item.url, '_blank', 'noopener,noreferrer');
     } else {
-      setShowDropdown(false);
+      router.push(item.url);
+    }
+  }, [closePalette, onNavigate, router]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setOpen((prev) => {
+          const next = !prev;
+          if (!next) {
+            setQuery('');
+            setSelectedIndex(0);
+          }
+          return next;
+        });
+      } else if (e.key === 'Escape' && open) {
+        e.preventDefault();
+        closePalette();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, closePalette]);
+
+  useEffect(() => {
+    if (open) {
+      const id = setTimeout(() => inputRef.current?.focus(), 20);
+      return () => clearTimeout(id);
+    }
+  }, [open]);
+
+  const handleInputKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (results.length ? (prev + 1) % results.length : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (results.length ? (prev - 1 + results.length) % results.length : 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (results[selectedIndex]) {
+        activateItem(results[selectedIndex]);
+      } else if (query.trim()) {
+        closePalette();
+        router.push(`/publications/?q=${encodeURIComponent(query.trim())}`);
+      }
     }
   };
 
-  const handleInputFocus = () => {
-    if (query.trim().length > 0) {
-      setShowDropdown(true);
-    }
-  };
-
-  const handleResultClick = (result) => {
-    setShowDropdown(false);
-    setQuery('');
-    router.push(result.url);
-  };
-
-  const handleViewAllResults = (searchQuery) => {
-    setShowDropdown(false);
-    setQuery('');
-    router.push(`/publications/?q=${encodeURIComponent(searchQuery)}`);
-  };
+  // Group items preserving order for section labels
+  const grouped = useMemo(() => {
+    const groups = [];
+    const seen = new Map();
+    results.forEach((item, flatIdx) => {
+      const g = item.group || 'Results';
+      if (!seen.has(g)) {
+        const bucket = { name: g, entries: [] };
+        seen.set(g, bucket);
+        groups.push(bucket);
+      }
+      seen.get(g).entries.push({ item, flatIdx });
+    });
+    return groups;
+  }, [results]);
 
   return (
-    <div className="position-relative" ref={dropdownRef}>
-      <div>
-        <Form onSubmit={handleSearch} className="d-flex me-2">
-          <InputGroup>
-            <Form.Control
-              ref={searchInputRef}
-              type="search"
-              placeholder="Search publications... (⌘K)"
-              value={query}
-              onChange={handleInputChange}
-              onFocus={handleInputFocus}
-              style={{ minWidth: '280px' }}
-            />
-            <Button type="submit" variant="outline-secondary">
-              <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-              </svg>
-            </Button>
-          </InputGroup>
-        </Form>
-      </div>
+    <>
+      <button
+        type="button"
+        className="cmd-trigger"
+        onClick={() => setOpen(true)}
+        aria-label="Search site"
+        style={compact ? { width: '100%', justifyContent: 'space-between' } : undefined}
+      >
+        <span className="d-inline-flex align-items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
+          </svg>
+          <span>Search…</span>
+        </span>
+        <span className="cmd-kbd">⌘K</span>
+      </button>
 
-      {showDropdown && (
+      {open && (
         <div
-          className="position-absolute bg-body border rounded shadow-sm"
-          style={{
-            top: '100%',
-            left: 0,
-            right: 0,
-            zIndex: 1050,
-            maxHeight: '400px',
-            overflowY: 'auto'
+          className="cmd-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closePalette();
           }}
         >
-          {results.length > 0 ? (
-            <ListGroup variant="flush" className="mb-0">
-              {results.map((result, idx) => (
-                <ListGroup.Item
-                  key={idx}
-                  action
-                  onClick={() => handleResultClick(result)}
-                  className="d-flex justify-content-between align-items-start border-0 px-3 py-2"
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="ms-2 me-auto">
-                    <div className="fw-bold text-truncate" style={{ maxWidth: '300px' }}>
-                      {result.title}
-                    </div>
-                    <small className="text-muted">
-                      {result.type === 'publication' ? '📄 Publication' : '📝 Blog'}
-                      {result.authors && ` • ${result.authors.split(' ').slice(0, 2).join(' ')}`}
-                      {result.conference && ` • ${result.conference}`}
-                    </small>
-                  </div>
-                </ListGroup.Item>
-              ))}
-              <ListGroup.Item
-                action
-                onClick={() => handleViewAllResults(query)}
-                className="d-flex justify-content-center border-0 px-3 py-2 text-primary"
+          <div className="cmd-modal">
+            <div className="cmd-header">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" style={{ color: 'var(--text-subtle)', flexShrink: 0 }} viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
+              </svg>
+              <input
+                ref={inputRef}
+                type="text"
+                className="cmd-input"
+                placeholder="Search publications, alignment, robotics, DIY projects…"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSelectedIndex(0);
+                }}
+                onKeyDown={handleInputKeyDown}
+              />
+              <button
+                type="button"
+                className="cmd-kbd"
                 style={{ cursor: 'pointer' }}
+                onClick={closePalette}
+                aria-label="Close search"
               >
-                <small>View all matching publications →</small>
-              </ListGroup.Item>
-            </ListGroup>
-          ) : query ? (
-            <div className="p-3 text-muted">
-              No results found for &quot;{query}&quot;
+                ESC
+              </button>
             </div>
-          ) : null}
+
+            <div className="cmd-results">
+              {grouped.length > 0 ? (
+                grouped.map((group) => (
+                  <div key={group.name}>
+                    <div className="cmd-group-label">{group.name}</div>
+                    {group.entries.map(({ item, flatIdx }) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`cmd-item ${flatIdx === selectedIndex ? 'selected' : ''}`}
+                        onMouseEnter={() => setSelectedIndex(flatIdx)}
+                        onClick={() => activateItem(item)}
+                      >
+                        <div className="cmd-item-main">
+                          <div className="cmd-item-title">{item.title}</div>
+                          {item.subtitle && <div className="cmd-item-sub">{item.subtitle}</div>}
+                        </div>
+                        <span className="cmd-item-cat">{item.category}</span>
+                      </button>
+                    ))}
+                  </div>
+                ))
+              ) : (
+                <div className="p-4 text-center" style={{ color: 'var(--text-subtle)', fontSize: '0.9rem' }}>
+                  No results for &quot;{query}&quot;. Press Enter to search all publications.
+                </div>
+              )}
+            </div>
+
+            <div className="cmd-footer">
+              <span>↑↓ navigate · ↵ open · esc close</span>
+              <span>{results.length} {results.length === 1 ? 'item' : 'items'}</span>
+            </div>
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

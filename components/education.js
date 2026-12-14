@@ -1,62 +1,53 @@
-import { Row, Col, Badge } from 'react-bootstrap';
 import educations from '@/content/data/education.json';
 
 export default function Education() {
-    return (
-        <div className="mt-5">
-            <h1 className="mb-3" id="education">
-                Education
-            </h1>
-            {
-                educations.filter(edu => edu.show_on_website !== false).map((education, index) => (
-                    <EducationTile education={education} key={index} />
-                ))
-            }
-        </div>
-    );
-}
+  const visible = educations.filter((edu) => edu.show_on_website !== false);
 
-function EducationTile({ education }) {
-    return (
-        <Row className="mb-3 p-3 experience mx-0">
-            <Col>
-                <Row className="align-items-start g-2">
-                    <Col xs={12} md={8}>
-                        <h5 className="mb-1">{education.university}</h5>
-                    </Col>
-                    <Col xs={12} md={4} className="d-flex justify-content-md-end">
-                        <h5 className="mb-1">
-                            <Badge bg="secondary">
-                                {education.degree}
-                            </Badge>
-                        </h5>
-                    </Col>
-                </Row>
-                <Row className="align-items-center">
-                    <Col xs={12} md={8}>
-                        <i className="text-secondary">
-                            {education.major}
-                        </i>
-                    </Col>
-                    <Col xs={12} md={4} className="d-flex justify-content-md-end">
-                        <b className="small text-muted">
-                            {education.end ? `${education.start} – ${education.end}` : education.start}
-                        </b>
-                    </Col>
-                </Row>
-                {(education.gpa || education.description) && (
-                    <ul className="mt-2 mb-0">
-                        {education.gpa && (
-                            <li>
-                                <b><u>GPA</u></b>: {education.gpa}
-                            </li>
-                        )}
-                        {education.description && (
-                            <li>{education.description}</li>
-                        )}
-                    </ul>
-                )}
-            </Col>
-        </Row>
-    );
+  return (
+    <section>
+      <div className="editorial-section-head">
+        <h2 id="education">Education</h2>
+        <span className="editorial-section-index">Academic Degrees</span>
+      </div>
+
+      <div className="swiss-timeline">
+        {visible.map((education, idx) => {
+          const dateStr = education.end
+            ? `${education.start} – ${education.end}`
+            : education.start;
+          return (
+            <article className="tl-item" key={`${education.university}-${idx}`}>
+              <span className="tl-dot" aria-hidden="true" />
+              <div className="tl-header">
+                <div className="tl-title-group">
+                  <h3 className="tl-role">{education.university}</h3>
+                  {education.degree && (
+                    <span className="editorial-pill editorial-pill-venue">
+                      {education.degree}
+                    </span>
+                  )}
+                </div>
+                {dateStr && <span className="tl-date">{dateStr}</span>}
+              </div>
+
+              {education.major && (
+                <div className="tl-subtitle">{education.major}</div>
+              )}
+
+              {(education.gpa || education.description) && (
+                <ul className="tl-bullets">
+                  {education.gpa && (
+                    <li>
+                      <strong>GPA:</strong> {education.gpa}
+                    </li>
+                  )}
+                  {education.description && <li>{education.description}</li>}
+                </ul>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
 }

@@ -87,17 +87,18 @@ export default function ContactPage() {
   }
 
   return (
-    <Container className='contact mt-5 mb-5' style={{ maxWidth: '880px' }}>
+    <Container className="contact swiss-container mb-5">
       <Seo
         title="Contact"
         path="/contact"
         description={`Contact ${config.name} for research collaborations, talks, or robotics and AI alignment inquiries.`}
       />
 
-      <h1 className="mb-2">{labels.contactHeading}</h1>
-      <p className="text-secondary mb-4" style={{ fontSize: '1.05rem', maxWidth: '680px' }}>
-        {labels.contactIntro}
-      </p>
+      <header className="editorial-page-header">
+        <div className="editorial-page-eyebrow">Get in Touch</div>
+        <h1>{labels.contactHeading}</h1>
+        <p className="editorial-page-subtitle">{labels.contactIntro}</p>
+      </header>
 
       {/* Primary Email & Location Card */}
       <div className="contact-primary-card p-4 mb-4">

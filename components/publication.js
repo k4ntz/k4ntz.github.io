@@ -512,35 +512,42 @@ export default function Publication({ searchQuery, hideGraph = !features.researc
             <div id="poster" className="pub-hash-anchor" />
 
             {/* Title section */}
-            <Row className="align-items-center mb-4">
-                <Col>
-                    <h1 className="mb-0" id="publications">
-                        {heading}
-                    </h1>
-                </Col>
-                
-                {/* View Mode Switcher */}
-                {!hideGraph && (
-                    <Col xs="auto" className="d-flex gap-2">
-                        <Button
-                            variant={viewMode === "graph" ? "secondary" : "outline-secondary"}
-                            size="sm"
-                            onClick={() => handleViewModeChange("graph")}
-                            className="viz-nav-btn"
-                        >
-                            Topic Graph
-                        </Button>
-                        <Button
-                            variant={viewMode === "compact" ? "secondary" : "outline-secondary"}
-                            size="sm"
-                            onClick={() => handleViewModeChange("compact")}
-                            className="viz-nav-btn"
-                        >
-                            Standard Feed
-                        </Button>
+            {selectedOnly ? (
+                <div className="editorial-section-head">
+                    <h2 id="publications">{heading}</h2>
+                    <span className="editorial-section-index">Featured Research</span>
+                </div>
+            ) : (
+                <Row className="align-items-center pb-3 mb-4" style={{ borderBottom: '1px solid var(--border)' }}>
+                    <Col>
+                        <h1 className="mb-0" id="publications">
+                            {heading}
+                        </h1>
                     </Col>
-                )}
-            </Row>
+                    
+                    {/* View Mode Switcher */}
+                    {!hideGraph && (
+                        <Col xs="auto" className="d-flex gap-2">
+                            <Button
+                                variant={viewMode === "graph" ? "primary" : "outline-secondary"}
+                                size="sm"
+                                onClick={() => handleViewModeChange("graph")}
+                                className="viz-nav-btn"
+                            >
+                                Topic Graph
+                            </Button>
+                            <Button
+                                variant={viewMode === "compact" ? "primary" : "outline-secondary"}
+                                size="sm"
+                                onClick={() => handleViewModeChange("compact")}
+                                className="viz-nav-btn"
+                            >
+                                Standard Feed
+                            </Button>
+                        </Col>
+                    )}
+                </Row>
+            )}
 
             {/* Interactive Panel wrapper */}
             {viewMode === "graph" && (

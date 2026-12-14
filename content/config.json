@@ -86,9 +86,7 @@
         }
     },
     "theme": {
-        "headingFont": "Space Grotesk",
-        "accentColor": "#2f6fed",
-        "gradientStart": "#2f6fed",
-        "gradientEnd": "#14b8a6"
+        "headingFont": "Newsreader",
+        "accentColor": "#1d4ed8"
     }
 }

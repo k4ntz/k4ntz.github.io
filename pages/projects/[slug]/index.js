@@ -27,7 +27,7 @@ export async function getStaticProps({ params }) {
 
 export default function ProjectDetailPage({ project }) {
     return (
-        <Container className="robotics-detail project-detail mt-4 mb-5">
+        <Container className="robotics-detail project-detail swiss-container mt-4 mb-5">
             <Seo
                 title={project.title}
                 description={project.description}
@@ -51,7 +51,7 @@ export default function ProjectDetailPage({ project }) {
                     {project.subtitle && (
                         <p className="lead text-secondary mb-3">{project.subtitle}</p>
                     )}
-                    <div className="d-flex flex-wrap align-items-center gap-2 text-muted small mb-3">
+                    <div className="d-flex flex-wrap align-items-center gap-2 text-muted small font-mono-meta mb-3">
                         {project.organization && <span className="fw-semibold">{project.organization}</span>}
                         {project.organization && project.date && <span>·</span>}
                         {project.date && <span>{project.date}</span>}
