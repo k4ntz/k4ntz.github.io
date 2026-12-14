@@ -19,7 +19,7 @@ const HIGHLIGHTS = [
     pill: 'Preprint · 2026',
     pillKind: 'new',
     meta: 'Nature Machine Intelligence',
-    title: 'Reasoning Agents Do Not Listen Yet to Their Own Reasoning',
+    title: 'Reasoning Models Do Not Yet Follow Their Reasoning (KITScenes LongTail)',
   },
   {
     href: '/alignment',

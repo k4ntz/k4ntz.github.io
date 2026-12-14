@@ -14,7 +14,7 @@ const QUICK_ACTIONS = [
   { id: 'nav-alignment', group: 'Navigate', title: 'Agent Alignment', subtitle: 'SCoBots, NUDGE, BlendRL, JAXAtari, Reasoning Faithfulness', category: 'Page', url: '/alignment/' },
   { id: 'nav-robotics', group: 'Navigate', title: 'Robotics', subtitle: 'Google Intrinsic, Thor grasping, Pick-a-Stick, InMoov', category: 'Page', url: '/robotics/' },
   { id: 'nav-projects', group: 'Navigate', title: 'DIY & Maker Projects', subtitle: 'HAIML-9000, TerraForming Mars 3D, Quarto, Chess Table', category: 'Page', url: '/projects/' },
-  { id: 'nav-pubs', group: 'Navigate', title: 'Publications & Topic Graph', subtitle: 'Full list of 34 papers, preprints, and BibTeX', category: 'Page', url: '/publications/' },
+  { id: 'nav-pubs', group: 'Navigate', title: 'Publications & Topic Graph', subtitle: 'Full list of 33 papers, preprints, and BibTeX', category: 'Page', url: '/publications/' },
   { id: 'nav-contact', group: 'Navigate', title: 'Contact', subtitle: 'Email, Google Scholar, GitHub, LinkedIn', category: 'Page', url: '/contact/' },
   ...(config.resume ? [{ id: 'act-cv', group: 'Quick Actions', title: 'Download Full CV (PDF)', subtitle: 'Auto-generated 2-page LaTeX CV', category: 'PDF', url: config.resume, external: true }] : []),
   ...(config.resume_short ? [{ id: 'act-resume', group: 'Quick Actions', title: 'Download 1-Page Resume (PDF)', subtitle: 'Compact 1-page industry resume', category: 'PDF', url: config.resume_short, external: true }] : []),
