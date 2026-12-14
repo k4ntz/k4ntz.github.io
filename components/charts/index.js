@@ -17,9 +17,9 @@ export function StreufertDriverChart() {
   return (
     <ScientificChart
       title="Streufert & Driver's Theory — Optimal Incongruity & ILNM"
-      subtitle="Hover or drag across the curve to explore all four regions, adjust the optimal threshold Eᵣˢ, or toggle NM / FM overlays."
+      subtitle="Hover or drag across the curve to explore all four regions, adjust the optimal incongruity threshold Eᵣ*, or toggle NM / FM overlays."
       height={350}
-      initialProbeX={0.45}
+      initialProbeX={0.34}
       xAxis={{
         label: 'Incongruity / Prediction Error (Eᵣ)',
         shortLabel: 'Incongruity Eᵣ',
@@ -78,7 +78,7 @@ export function StreufertDriverChart() {
       vLines={({ mu }) => [
         {
           x: mu,
-          label: `Optimal Eᵣˢ = ${mu.toFixed(2)}`,
+          label: `Optimal Eᵣ* = ${mu.toFixed(2)}`,
           color: '#2563eb',
         },
       ]}
@@ -122,7 +122,7 @@ export function StreufertDriverChart() {
       controls={[
         {
           key: 'mu',
-          label: 'Optimal Incongruity (Eᵣˢ)',
+          label: 'Optimal Incongruity (Eᵣ*)',
           min: 0.25,
           max: 0.75,
           step: 0.01,

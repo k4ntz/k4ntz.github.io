@@ -85,13 +85,31 @@ The agent estimates probabilities over states **P(e<sup>k</sup>)**, transitions 
   <em>H</em>(<em>E</em>) = &minus;&sum;<sub><em>e</em><sup><em>k</em></sup> &isin; <em>E</em></sub> <em>P</em>(<em>e</em><sup><em>k</em></sup>) &middot; ln <em>P</em>(<em>e</em><sup><em>k</em></sup>)
 </div>
 
-- **Uncertainty Motivation (UM):** Rewards rare, novel events inversely with their observed probability:
-  <div class="math-block"><em>r</em>(<em>e</em><sup><em>k</em></sup>, <em>t</em>) = <em>C</em> &middot; (1 &minus; <em>P</em>(<em>e</em><sup><em>k</em></sup>, <em>t</em>))</div>
-- **Information Gain Motivation (IGM):** Models the *"pleasure of learning"* via reduction in world-model entropy after observing **e<sup>k</sup>**:
-  <div class="math-block"><em>r</em>(<em>e</em><sup><em>k</em></sup>, <em>t</em>) = <em>C</em> &middot; (<em>H</em>(<em>E</em>, <em>t</em>) &minus; <em>H</em>(<em>E</em>, <em>t</em>+1))</div>
-  *(In practice, estimating exact distributions becomes intractable in high-dimensional continuous spaces.)*
-- **Empowerment (EM):** Drives the agent toward states where action sequences **A<sub>t:t+n&minus;1</sub>** transfer maximal mutual information to future sensor observations **S<sub>t+n</sub>** (channel capacity):
-  <div class="math-block"><em>r</em>(<em>A</em><sub><em>t</em>:<em>t</em>+<em>n</em>&minus;1</sub> &rarr; <em>S</em><sub><em>t</em>+<em>n</em></sub>) = max<sub><em>p</em>(<em>a</em>)</sub> <em>I</em>(<em>A</em><sub><em>t</em>:<em>t</em>+<em>n</em>&minus;1</sub> ; <em>S</em><sub><em>t</em>+<em>n</em></sub>)</div>
+#### Uncertainty Motivation (UM)
+
+Rewards rare, novel events inversely with their observed probability:
+
+<div class="math-block">
+  <em>r</em>(<em>e</em><sup><em>k</em></sup>, <em>t</em>) = <em>C</em> &middot; (1 &minus; <em>P</em>(<em>e</em><sup><em>k</em></sup>, <em>t</em>))
+</div>
+
+#### Information Gain Motivation (IGM)
+
+Models the *"pleasure of learning"* via reduction in world-model entropy after observing **e<sup>k</sup>**:
+
+<div class="math-block">
+  <em>r</em>(<em>e</em><sup><em>k</em></sup>, <em>t</em>) = <em>C</em> &middot; (<em>H</em>(<em>E</em>, <em>t</em>) &minus; <em>H</em>(<em>E</em>, <em>t</em>+1))
+</div>
+
+*(In practice, estimating exact distributions becomes intractable in high-dimensional continuous spaces.)*
+
+#### Empowerment (EM)
+
+Drives the agent toward states where action sequences **A<sub>t:t+n&minus;1</sub>** transfer maximal mutual information to future sensor observations **S<sub>t+n</sub>** (channel capacity):
+
+<div class="math-block">
+  <em>r</em>(<em>A</em><sub><em>t</em>:<em>t</em>+<em>n</em>&minus;1</sub> &rarr; <em>S</em><sub><em>t</em>+<em>n</em></sub>) = max<sub><em>p</em>(<em>a</em>)</sub> <em>I</em>(<em>A</em><sub><em>t</em>:<em>t</em>+<em>n</em>&minus;1</sub> ; <em>S</em><sub><em>t</em>+<em>n</em></sub>)
+</div>
 
 <figure class="blog-figure">
   <img src="/images/blogs/empowerment-im.jpg" alt="Empowerment illustration: an agent maximizing the breadth of reachable future states and controllable sensor trajectories" />
@@ -102,23 +120,45 @@ The agent estimates probabilities over states **P(e<sup>k</sup>)**, transitions 
 
 ### 1.2 Predictive Models
 
-Instead of maintaining full probability distributions, the robot trains a forward predictor **&Pi;** (e.g., a neural network) mapping sensorimotor context **SM(&rarr;t)** to predicted next state **&Pi;(SM(&rarr;t)) = &tilde;e<sup>k</sup>(t+1)**, with prediction error:
+Instead of maintaining full probability distributions, the robot trains a forward predictor **&Pi;** (e.g., a neural network) mapping sensorimotor context **SM(&rarr;t)** to predicted next state **&Pi;(SM(&rarr;t)) = e&#771;<sup>k</sup>(t+1)**, with prediction error:
 
 <div class="math-block">
-  <em>E</em><sub><em>r</em></sub>(<em>t</em>) = &parallel; &tilde;<em>e</em><sup><em>k</em></sup>(<em>t</em>+1) &minus; <em>e</em><sup><em>k</em></sup>(<em>t</em>+1) &parallel;
+  <em>E</em><sub><em>r</em></sub>(<em>t</em>) = || <em>e&#771;</em><sup><em>k</em></sup>(<em>t</em>+1) &minus; <em>e</em><sup><em>k</em></sup>(<em>t</em>+1) ||
 </div>
 
-- **Predictive Novelty Motivation (NM):** Rewards high prediction error directly:
-  <div class="math-block"><em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = <em>C</em> &middot; <em>E</em><sub><em>r</em></sub>(<em>t</em>)</div>
-  *(Vulnerable to the "noisy TV" problem: unpredictable random noise yields permanently maximal reward.)*
-- **Intermediate Level of Novelty Motivation (ILNM):** Peaks around an optimal error threshold **E<sub>r</sub><sup>&sigma;</sup>** to avoid both boredom and unlearnable noise — echoing **Streufert &amp; Driver's optimal incongruity curve**:
-  <div class="math-block"><em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = <em>C</em><sub>1</sub> &middot; exp(&minus;<em>C</em><sub>2</sub> &middot; &parallel;<em>E</em><sub><em>r</em></sub>(<em>t</em>) &minus; <em>E</em><sub><em>r</em></sub><sup>&sigma;</sup>&parallel;<sup>2</sup>)</div>
+#### Predictive Novelty Motivation (NM)
+
+Rewards high prediction error directly:
+
+<div class="math-block">
+  <em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = <em>C</em> &middot; <em>E</em><sub><em>r</em></sub>(<em>t</em>)
+</div>
+
+*(Vulnerable to the "noisy TV" problem: unpredictable random noise yields permanently maximal reward.)*
+
+#### Intermediate Level of Novelty Motivation (ILNM)
+
+Peaks around an optimal error threshold **E<sub>r</sub><sup>&sigma;</sup>** to avoid both boredom and unlearnable noise — directly echoing **Streufert &amp; Driver's optimal incongruity curve**:
+
+<div class="math-block">
+  <em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = <em>C</em><sub>1</sub> &middot; exp(&minus;<em>C</em><sub>2</sub> &middot; ||<em>E</em><sub><em>r</em></sub>(<em>t</em>) &minus; <em>E</em><sub><em>r</em></sub><sup>&sigma;</sup>||<sup>2</sup>)
+</div>
 
 <div data-scientific-chart="streufert-driver"></div>
-- **Learning Progress Motivation (LPM):** Avoids manual threshold tuning by rewarding the **decrease in prediction error** over time — either across a single predictor update **E<sub>r</sub>(t) &minus; E'<sub>r</sub>(t)**, or via smoothed regional error derivatives across adaptive sensorimotor regions **R<sub>n</sub>**:
-  <div class="math-block"><em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = &lang;<em>E</em><sub><em>r</em></sub><sup><em>R</em><sub><em>n</em></sub></sup>(<em>t</em> &minus; &theta;)&rang; &minus; &lang;<em>E</em><sub><em>r</em></sub><sup><em>R</em><sub><em>n</em></sub></sup>(<em>t</em>)&rang;</div>
-  Crucially, LPM assigns near-zero reward to *both* completely predictable states (staring at a white wall) and completely unpredictable noise (leaves trembling randomly in the wind), focusing exploration on genuinely learnable niches.
-- **Predictive Familiarity Motivation (FM):** The inverse of NM — **r = C / E<sub>r</sub>(t)** — attracting the agent toward highly predictable, familiar states.
+
+#### Learning Progress Motivation (LPM)
+
+Avoids manual threshold tuning by rewarding the **decrease in prediction error** over time — either across a single predictor update **E<sub>r</sub>(t) &minus; E'<sub>r</sub>(t)**, or via smoothed regional error derivatives across adaptive sensorimotor regions **R<sub>n</sub>**:
+
+<div class="math-block">
+  <em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = &lang;<em>E</em><sub><em>r</em></sub><sup><em>R</em><sub><em>n</em></sub></sup>(<em>t</em> &minus; &theta;)&rang; &minus; &lang;<em>E</em><sub><em>r</em></sub><sup><em>R</em><sub><em>n</em></sub></sup>(<em>t</em>)&rang;
+</div>
+
+Crucially, LPM assigns near-zero reward to *both* completely predictable states (staring at a white wall) and completely unpredictable noise (leaves trembling randomly in the wind), focusing exploration on genuinely learnable niches.
+
+#### Predictive Familiarity Motivation (FM)
+
+The inverse of NM — **r = C / E<sub>r</sub>(t)** — attracting the agent toward highly predictable, familiar states.
 
 ---
 
@@ -131,13 +171,24 @@ These architectures typically operate on **two timescales**:
 2. A **low-level "know-how" module** **KH(t<sub>g</sub>)** plans and learns motor actions to reach **g<sub>k</sub>**, evaluated via goal-reaching error:
 
 <div class="math-block">
-  <em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>) = &parallel; &hat;<em>g</em><sub><em>k</em></sub>(<em>t</em><sub><em>g</em></sub>) &minus; <em>g</em><sub><em>k</em></sub>(<em>t</em><sub><em>g</em></sub>) &parallel;
+  <em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>) = || <em>g&#770;</em><sub><em>k</em></sub>(<em>t</em><sub><em>g</em></sub>) &minus; <em>g</em><sub><em>k</em></sub>(<em>t</em><sub><em>g</em></sub>) ||
 </div>
 
-- **Maximizing Incompetence (IM):** Always selects the hardest, currently least mastered goals:
-  <div class="math-block"><em>r</em>(<em>SM</em>(&rarr;<em>t</em>), <em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>) = <em>C</em> &middot; <em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>)</div>
-- **Maximizing Competence Progress / Flow Motivation (CPM):** Rewards *improvement* in goal-reaching performance over a sliding window **&theta;**, automatically steering the agent into the zone of optimal difficulty without fragile hand-tuned thresholds:
-  <div class="math-block"><em>r</em>(<em>SM</em>(&rarr;<em>t</em>), <em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>) = <em>C</em> &middot; (&lang;<em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub> &minus; &theta;)&rang; &minus; &lang;<em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>)&rang;)</div>
+#### Maximizing Incompetence (IM)
+
+Always selects the hardest, currently least mastered goals:
+
+<div class="math-block">
+  <em>r</em>(<em>SM</em>(&rarr;<em>t</em>), <em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>) = <em>C</em> &middot; <em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>)
+</div>
+
+#### Maximizing Competence Progress / Flow Motivation (CPM)
+
+Rewards *improvement* in goal-reaching performance over a sliding window **&theta;**, automatically steering the agent into the zone of optimal difficulty without fragile hand-tuned thresholds:
+
+<div class="math-block">
+  <em>r</em>(<em>SM</em>(&rarr;<em>t</em>), <em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>) = <em>C</em> &middot; (&lang;<em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub> &minus; &theta;)&rang; &minus; &lang;<em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>)&rang;)
+</div>
 
 *(This competence-progress paradigm directly inspired goal-babbling and open-ended skill discovery architectures such as GRAIL — which I extended for [intrinsically motivated grasping on the Thor robot](/robotics/thor-grasping/).)*
 
@@ -147,11 +198,22 @@ These architectures typically operate on **two timescales**:
 
 Whereas knowledge- and competence-based models compare the present against past memory, **morphological models** evaluate *instantaneous* structural relationships across concurrent sensory and motor channels (e.g., correlating vision and audio, or proprioception and touch).
 
-- **Synchronicity Motivation (SyncM):** Rewards high short-term statistical coupling across sensorimotor channels **SM<sub>i</sub>, SM<sub>j</sub>**, formalized via:
-  - Inverse Crutchfield normalized information distance:
-    <div class="math-block"><em>d</em>(<em>SM</em><sub><em>j</em></sub>, <em>SM</em><sub><em>i</em></sub>) = [<em>H</em>(<em>SM</em><sub><em>i</em></sub> | <em>SM</em><sub><em>j</em></sub>) + <em>H</em>(<em>SM</em><sub><em>j</em></sub> | <em>SM</em><sub><em>i</em></sub>)] / <em>H</em>(<em>SM</em><sub><em>i</em></sub>, <em>SM</em><sub><em>j</em></sub>), &nbsp;&nbsp; <em>s</em><sub>1</sub> = <em>C</em> / <em>d</em></div>
-  - Mutual information:
-    <div class="math-block"><em>s</em><sub>2</sub>(<em>SM</em><sub><em>j</em></sub>, <em>SM</em><sub><em>i</em></sub>) = <em>I</em>(<em>SM</em><sub><em>i</em></sub> ; <em>SM</em><sub><em>j</em></sub>) = <em>H</em>(<em>SM</em><sub><em>i</em></sub>) + <em>H</em>(<em>SM</em><sub><em>j</em></sub>) &minus; <em>H</em>(<em>SM</em><sub><em>i</em></sub>, <em>SM</em><sub><em>j</em></sub>)</div>
-  - Or normalized Pearson time-series correlation across channels.
-- **Stability Motivation (StabM):** Encourages actions that keep the coupled sensorimotor flow stable near its average operating regime:
-  <div class="math-block"><em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = <em>C</em> &middot; &sum;<sub><em>i</em></sub> &sum;<sub><em>j</em></sub> <em>s</em>(<em>SM</em><sub><em>j</em></sub>, <em>SM</em><sub><em>i</em></sub>)</div>
+#### Synchronicity Motivation (SyncM)
+
+Rewards high short-term statistical coupling across sensorimotor channels **SM<sub>i</sub>, SM<sub>j</sub>**, formalized via inverse Crutchfield normalized information distance, mutual information, or normalized Pearson time-series correlation:
+
+<div class="math-block">
+  <em>d</em>(<em>SM</em><sub><em>j</em></sub>, <em>SM</em><sub><em>i</em></sub>) = [<em>H</em>(<em>SM</em><sub><em>i</em></sub> | <em>SM</em><sub><em>j</em></sub>) + <em>H</em>(<em>SM</em><sub><em>j</em></sub> | <em>SM</em><sub><em>i</em></sub>)] / <em>H</em>(<em>SM</em><sub><em>i</em></sub>, <em>SM</em><sub><em>j</em></sub>), &nbsp;&nbsp; <em>s</em><sub>1</sub> = <em>C</em> / <em>d</em>
+</div>
+
+<div class="math-block">
+  <em>s</em><sub>2</sub>(<em>SM</em><sub><em>j</em></sub>, <em>SM</em><sub><em>i</em></sub>) = <em>I</em>(<em>SM</em><sub><em>i</em></sub> ; <em>SM</em><sub><em>j</em></sub>) = <em>H</em>(<em>SM</em><sub><em>i</em></sub>) + <em>H</em>(<em>SM</em><sub><em>j</em></sub>) &minus; <em>H</em>(<em>SM</em><sub><em>i</em></sub>, <em>SM</em><sub><em>j</em></sub>)
+</div>
+
+#### Stability Motivation (StabM)
+
+Encourages actions that keep the coupled sensorimotor flow stable near its average operating regime:
+
+<div class="math-block">
+  <em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = <em>C</em> &middot; &sum;<sub><em>i</em></sub> &sum;<sub><em>j</em></sub> <em>s</em>(<em>SM</em><sub><em>j</em></sub>, <em>SM</em><sub><em>i</em></sub>)
+</div>
