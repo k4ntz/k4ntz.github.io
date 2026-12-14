@@ -62,7 +62,7 @@
         "projects": true,
         "experience": true,
         "education": true,
-        "blogs": false,
+        "blogs": true,
         "news": false,
         "talks": false,
         "services": false,
@@ -85,6 +85,7 @@
             "languages": "Languages"
         }
     },
+    "blogDescription": "Tutorials on ML infrastructure (Docker, GPU clusters), curated learning guides, and structured paper summaries by Quentin Delfosse.",
     "theme": {
         "headingFont": "Newsreader",
         "accentColor": "#2563eb"

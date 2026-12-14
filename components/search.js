@@ -15,6 +15,7 @@ const QUICK_ACTIONS = [
   { id: 'nav-robotics', group: 'Navigate', title: 'Robotics', subtitle: 'Google Intrinsic, Thor grasping, Pick-a-Stick, InMoov', category: 'Page', url: '/robotics/' },
   { id: 'nav-projects', group: 'Navigate', title: 'DIY & Maker Projects', subtitle: 'HAIML-9000, TerraForming Mars 3D, Quarto, Chess Table', category: 'Page', url: '/projects/' },
   { id: 'nav-pubs', group: 'Navigate', title: 'Publications & Topic Graph', subtitle: 'Full list of 33 papers, preprints, and BibTeX', category: 'Page', url: '/publications/' },
+  { id: 'nav-blogs', group: 'Navigate', title: 'Blog', subtitle: 'Docker, rtpt, ML learning resources, and paper summaries', category: 'Page', url: '/blogs/' },
   { id: 'nav-contact', group: 'Navigate', title: 'Contact', subtitle: 'Email, Google Scholar, GitHub, LinkedIn', category: 'Page', url: '/contact/' },
   ...(config.resume ? [{ id: 'act-cv', group: 'Quick Actions', title: 'Download Full CV (PDF)', subtitle: 'Auto-generated 2-page LaTeX CV', category: 'PDF', url: config.resume, external: true }] : []),
   ...(config.resume_short ? [{ id: 'act-resume', group: 'Quick Actions', title: 'Download 1-Page Resume (PDF)', subtitle: 'Compact 1-page industry resume', category: 'PDF', url: config.resume_short, external: true }] : []),
@@ -66,7 +67,15 @@ export default function CommandPalette({ open, onClose }) {
   const router = useRouter();
 
   const searchIndex = useMemo(() => {
-    const items = [...QUICK_ACTIONS];
+    const items = [
+      ...QUICK_ACTIONS,
+      { id: 'blog-docker', group: 'Blog', title: 'Docker for ML Research: A Practical Guide', subtitle: 'Containers, NVIDIA GPU passthrough, and PyTorch/JAX Dockerfiles with uv', category: 'Tutorial', keywords: 'docker uv pytorch jax gpu container dockerfile', url: '/blogs/docker-for-ml-research/' },
+      { id: 'blog-rtpt', group: 'Blog', title: 'Process Naming on Shared GPU Clusters with rtpt', subtitle: 'Readable gpustat output with initials, experiment names, and remaining time', category: 'Tutorial', keywords: 'rtpt gpustat gpu cluster python uv jax pytorch', url: '/blogs/rtpt-shared-gpu-clusters/' },
+      { id: 'blog-roadmap', group: 'Blog', title: 'Foundational Machine Learning & RL Learning Resources', subtitle: 'Curated visual explainers, TensorFlow Playground, Deadly Triad posts, and blogs', category: 'Guide', keywords: 'teaching neural networks transformers reinforcement learning deadly triad', url: '/blogs/ml-and-rl-learning-roadmap/' },
+      { id: 'blog-im', group: 'Blog', title: 'How Can We Define Intrinsic Motivation? — Oudeyer & Kaplan (2008)', subtitle: 'Knowledge-based, competence-based, and morphological intrinsic motivation taxonomy', category: 'Summary', keywords: 'intrinsic motivation berlyne oudeyer kaplan curiosity empowerment flow', url: '/blogs/defining-intrinsic-motivation/' },
+      { id: 'blog-sacx', group: 'Blog', title: 'Learning by Playing (SAC-X) — Riedmiller et al. (2018)', subtitle: 'Scheduled Auxiliary Control for sparse-reward robotic manipulation', category: 'Summary', keywords: 'sac-x learning by playing sparse rewards deepmind riedmiller robotics', url: '/blogs/learning-by-playing-sac-x/' },
+      { id: 'blog-semgrasp', group: 'Blog', title: 'Semantic & Geometric Reasoning for Robotic Grasping — Antanas et al. (2018)', subtitle: 'Probabilistic logic, 3D shape completion, and object-task affordances', category: 'Summary', keywords: 'grasping problog probabilistic logic ontologies point cloud robotics kersting', url: '/blogs/semantic-geometric-robotic-grasping/' },
+    ];
 
     alignmentProjects
       .filter((p) => p.show_on_website !== false)
