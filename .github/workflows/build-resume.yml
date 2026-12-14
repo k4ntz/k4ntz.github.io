@@ -64,10 +64,12 @@ jobs:
           
           # Commit only if there are modifications
           if ! git diff --cached --exit-code; then
-            git commit -m "chore: auto-regenerate resumes from content/ [skip ci]"
+            git commit -m "chore: auto-regenerate resumes from content/"
+            # Discard any non-PDF artifacts touched by generate_resumes.py before rebasing
+            git checkout -- .
             # main may have moved since checkout; rebase the bot commit on top and retry.
             for attempt in 1 2 3; do
-              git pull --rebase origin main && git push && break
+              git pull --rebase --autostash origin main && git push && break
               echo "Push attempt $attempt failed; retrying..."
               sleep 5
             done

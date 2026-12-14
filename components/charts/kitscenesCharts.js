@@ -715,7 +715,7 @@ const TAB3_MODELS = [
   { name: 'Cosmos-Reason2', family: 'Embodied', full: 50.3, fullStd: 2.4, srac: 0.67, srac2: 0.68, mms: 3.65, l2: 8.58, dx: 4, dy: 18, anchor: 'middle' },
   { name: 'Gemini Robotics ER 1.6', family: 'Embodied', full: 43.5, fullStd: 1.8, srac: 0.77, srac2: 0.80, mms: 4.40, l2: 3.85, dx: 0, dy: -12, anchor: 'middle' },
   { name: 'Molmo2-ER', family: 'Embodied', full: 2.7, fullStd: 1.5, srac: 0.50, srac2: 0.51, mms: 2.15, l2: 19.14, dx: 9, dy: 4 },
-  { name: 'GPT-5.6 Luna', family: 'General-purpose', full: 38.9, fullStd: 1.2, srac: 0.73, srac2: 0.76, mms: 4.05, l2: 4.01, dx: -10, dy: -4, anchor: 'end' },
+  { name: 'GPT-5.6 Luna', family: 'General-purpose', full: 38.9, fullStd: 1.2, srac: 0.73, srac2: 0.76, mms: 4.05, l2: 4.01, dx: 9, dy: 2, anchor: 'start' },
   { name: 'Gemini 3.6 Flash', family: 'General-purpose', full: 33.4, fullStd: 2.0, srac: 0.71, srac2: 0.75, mms: 4.18, l2: 4.31, dx: -10, dy: -9, anchor: 'end' },
   { name: 'Claude Haiku 4.5', family: 'General-purpose', full: 29.7, fullStd: 1.3, srac: 0.61, srac2: 0.66, mms: 3.57, l2: 8.36, dx: -10, dy: 4, anchor: 'end' },
 ];
