@@ -709,13 +709,13 @@ const FAMILY_COLOR = {
 
 const TAB3_MODELS = [
   { name: 'AutoVLA', family: 'Driving-specific', full: 28.6, fullStd: 0.5, srac: 0.59, srac2: 0.69, mms: 3.13, l2: 22.12, dx: 8, dy: 4 },
-  { name: 'OneVL', family: 'Driving-specific', full: 39.1, fullStd: 4.6, srac: 0.77, srac2: 0.83, mms: 3.91, l2: 3.70, dx: 9, dy: 14 },
+  { name: 'OneVL', family: 'Driving-specific', full: 39.1, fullStd: 4.6, srac: 0.77, srac2: 0.83, mms: 3.91, l2: 3.70, dx: 0, dy: 18, anchor: 'middle' },
   { name: 'Alpamayo 1.5', family: 'Driving-specific', full: 15.9, fullStd: 1.8, srac: 0.61, srac2: 0.72, mms: 4.69, l2: 3.30, dx: 9, dy: 4 },
   { name: 'Alpamayo 2', family: 'Driving-specific', full: 14.0, fullStd: 1.1, srac: 0.56, srac2: 0.67, mms: 5.06, l2: 2.51, dx: 9, dy: 4 },
-  { name: 'Cosmos-Reason2', family: 'Embodied', full: 50.3, fullStd: 2.4, srac: 0.67, srac2: 0.68, mms: 3.65, l2: 8.58, dx: -10, dy: -10, anchor: 'end' },
+  { name: 'Cosmos-Reason2', family: 'Embodied', full: 50.3, fullStd: 2.4, srac: 0.67, srac2: 0.68, mms: 3.65, l2: 8.58, dx: 4, dy: 18, anchor: 'middle' },
   { name: 'Gemini Robotics ER 1.6', family: 'Embodied', full: 43.5, fullStd: 1.8, srac: 0.77, srac2: 0.80, mms: 4.40, l2: 3.85, dx: 0, dy: -12, anchor: 'middle' },
   { name: 'Molmo2-ER', family: 'Embodied', full: 2.7, fullStd: 1.5, srac: 0.50, srac2: 0.51, mms: 2.15, l2: 19.14, dx: 9, dy: 4 },
-  { name: 'GPT-5.6 Luna', family: 'General-purpose', full: 38.9, fullStd: 1.2, srac: 0.73, srac2: 0.76, mms: 4.05, l2: 4.01, dx: -10, dy: 15, anchor: 'end' },
+  { name: 'GPT-5.6 Luna', family: 'General-purpose', full: 38.9, fullStd: 1.2, srac: 0.73, srac2: 0.76, mms: 4.05, l2: 4.01, dx: -10, dy: -4, anchor: 'end' },
   { name: 'Gemini 3.6 Flash', family: 'General-purpose', full: 33.4, fullStd: 2.0, srac: 0.71, srac2: 0.75, mms: 4.18, l2: 4.31, dx: -10, dy: -9, anchor: 'end' },
   { name: 'Claude Haiku 4.5', family: 'General-purpose', full: 29.7, fullStd: 1.3, srac: 0.61, srac2: 0.66, mms: 3.57, l2: 8.36, dx: -10, dy: 4, anchor: 'end' },
 ];
