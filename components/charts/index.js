@@ -1,0 +1,159 @@
+'use client';
+
+import React from 'react';
+import ScientificChart from '@/components/scientificChart';
+
+/**
+ * Interactive reproduction of Streufert & Driver's Theory (Optimal Incongruity)
+ * coupled directly with Oudeyer & Kaplan's Intermediate Level of Novelty Motivation (ILNM),
+ * with optional toggleable overlays for Predictive Novelty (NM) and Familiarity (FM).
+ */
+export function StreufertDriverChart() {
+  const halfWidth = (sigma) => sigma * Math.sqrt(2 * Math.log(2));
+
+  const affectFn = (x, { mu, sigma }) =>
+    1.9 * Math.exp(-((x - mu) ** 2) / (2 * sigma * sigma)) - 0.95;
+
+  return (
+    <ScientificChart
+      title="Streufert & Driver's Theory — Optimal Incongruity & ILNM"
+      subtitle="Hover or drag across the curve to explore all four regions, adjust the optimal threshold Eᵣˢ, or toggle NM / FM overlays."
+      height={350}
+      initialProbeX={0.45}
+      xAxis={{
+        label: 'Incongruity / Prediction Error (Eᵣ)',
+        shortLabel: 'Incongruity Eᵣ',
+        domain: [0, 1],
+        ticks: [0, 0.25, 0.5, 0.75, 1],
+      }}
+      yAxis={{
+        domain: [-1.05, 1.1],
+        ticks: [-1, -0.5, 0, 0.5, 1],
+        zeroLine: true,
+        bidirectional: true,
+        hideNumericTicks: true,
+        posLabel: 'Positive',
+        zeroLabel: 'Zero',
+        negLabel: 'Negative',
+      }}
+      regions={({ mu, sigma }) => {
+        const hw = halfWidth(sigma);
+        const z1 = Math.max(0.02, mu - hw);
+        const z2 = Math.min(0.98, mu + hw);
+        return [
+          {
+            id: 'r1',
+            x0: 0,
+            x1: z1,
+            label: 'Region 1',
+            tone: 'negative',
+            description: 'Too predictable / trivial — Negative affect (boredom).',
+          },
+          {
+            id: 'r2',
+            x0: z1,
+            x1: mu,
+            label: 'Region 2',
+            tone: 'positive',
+            description: 'Moderate rising incongruity — Positive affect climbing toward optimal curiosity.',
+          },
+          {
+            id: 'r3',
+            x0: mu,
+            x1: z2,
+            label: 'Region 3',
+            tone: 'positive-alt',
+            description: 'Beyond optimal novelty — Positive affect tapering as complexity grows.',
+          },
+          {
+            id: 'r4',
+            x0: z2,
+            x1: 1,
+            label: 'Region 4',
+            tone: 'negative',
+            description: 'Excessive incongruity / random noise — Negative affect (anxiety or unlearnable chaos).',
+          },
+        ];
+      }}
+      vLines={({ mu }) => [
+        {
+          x: mu,
+          label: `Optimal Eᵣˢ = ${mu.toFixed(2)}`,
+          color: '#2563eb',
+        },
+      ]}
+      curves={[
+        {
+          id: 'driver',
+          label: "Streufert & Driver (Affect)",
+          color: '#2563eb',
+          strokeWidth: 2.75,
+          area: true,
+          fn: affectFn,
+        },
+        {
+          id: 'ilnm',
+          label: 'ILNM Reward',
+          color: '#0d9488',
+          strokeWidth: 2,
+          dashed: true,
+          defaultHidden: true,
+          fn: (x, { mu, sigma }) => Math.exp(-((x - mu) ** 2) / (2 * sigma * sigma)),
+        },
+        {
+          id: 'nm',
+          label: 'Novelty (NM)',
+          color: '#d97706',
+          strokeWidth: 1.9,
+          dashed: true,
+          defaultHidden: true,
+          fn: (x) => x,
+        },
+        {
+          id: 'fm',
+          label: 'Familiarity (FM)',
+          color: '#7c3aed',
+          strokeWidth: 1.9,
+          dashed: true,
+          defaultHidden: true,
+          fn: (x) => 1 / (1 + 6 * x),
+        },
+      ]}
+      controls={[
+        {
+          key: 'mu',
+          label: 'Optimal Incongruity (Eᵣˢ)',
+          min: 0.25,
+          max: 0.75,
+          step: 0.01,
+          defaultValue: 0.45,
+        },
+        {
+          key: 'sigma',
+          label: 'Tolerance Width (σ)',
+          min: 0.11,
+          max: 0.30,
+          step: 0.01,
+          defaultValue: 0.20,
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * Registry of named scientific charts embeddable from Markdown via:
+ *   <div data-scientific-chart="streufert-driver"></div>
+ */
+export const SCIENTIFIC_CHARTS = {
+  'streufert-driver': StreufertDriverChart,
+};
+
+export function ScientificChartByName({ name }) {
+  switch (name) {
+    case 'streufert-driver':
+      return <StreufertDriverChart />;
+    default:
+      return null;
+  }
+}

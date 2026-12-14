@@ -2679,3 +2679,291 @@ html[data-bs-theme="dark"] .hljs-function { color: #f8fafc; }
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   Reusable Interactive Scientific Chart Library (.sci-chart-*)
+   ========================================================================== */
+
+.sci-chart-card {
+  margin: 1.75rem 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.sci-chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  padding: 1.1rem 1.3rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.sci-chart-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.sci-chart-subtitle {
+  font-size: 0.83rem;
+  color: var(--text-subtle);
+  margin-top: 0.2rem;
+}
+
+.sci-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.sci-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.sci-legend-pill.active {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+.sci-legend-pill:hover {
+  border-color: var(--accent-border);
+}
+
+.sci-legend-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sci-chart-canvas-wrap {
+  padding: 0.65rem 0.85rem 0.25rem;
+  touch-action: none;
+}
+
+.sci-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.sci-axis-line {
+  stroke: var(--text);
+  stroke-width: 1.4;
+}
+
+.sci-zero-line {
+  stroke: var(--text);
+  stroke-width: 1.35;
+}
+
+.sci-axis-arrow {
+  fill: var(--text);
+}
+
+.sci-grid-line {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.sci-tick-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  fill: var(--text-subtle);
+}
+
+.sci-axis-qual {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  fill: var(--text-muted);
+  font-weight: 500;
+}
+
+.sci-axis-zero-lbl {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.sci-axis-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-muted);
+  font-weight: 600;
+}
+
+.sci-vline-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.sci-region {
+  transition: fill-opacity 0.16s ease;
+}
+
+.sci-region-negative {
+  fill: #ef4444;
+  fill-opacity: 0.03;
+}
+.sci-region-negative.is-active {
+  fill-opacity: 0.095;
+}
+
+.sci-region-positive {
+  fill: #2563eb;
+  fill-opacity: 0.035;
+}
+.sci-region-positive.is-active {
+  fill-opacity: 0.1;
+}
+
+.sci-region-positive-alt {
+  fill: #0d9488;
+  fill-opacity: 0.035;
+}
+.sci-region-positive-alt.is-active {
+  fill-opacity: 0.1;
+}
+
+.sci-region-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-subtle);
+  font-weight: 500;
+  pointer-events: none;
+  transition: fill 0.15s ease;
+}
+
+.sci-region-label.is-active {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+.sci-probe-line {
+  stroke: var(--text-subtle);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.sci-chart-readout {
+  padding: 0.7rem 1.3rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 0.84rem;
+}
+
+.sci-readout-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.sci-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.sci-region-note {
+  color: var(--text-muted);
+  font-size: 0.83rem;
+}
+
+.sci-region-note strong {
+  color: var(--text);
+}
+
+.sci-chart-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.85rem 1.3rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.sci-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem 1.5rem;
+  flex: 1;
+  min-width: 220px;
+}
+
+.sci-slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.sci-slider-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.sci-slider-val {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sci-slider-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.sci-reset-btn {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 0.32rem 0.8rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.sci-reset-btn:hover {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}

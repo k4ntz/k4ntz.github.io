@@ -93,6 +93,11 @@ The agent estimates probabilities over states **P(e<sup>k</sup>)**, transitions 
 - **Empowerment (EM):** Drives the agent toward states where action sequences **A<sub>t:t+n&minus;1</sub>** transfer maximal mutual information to future sensor observations **S<sub>t+n</sub>** (channel capacity):
   <div class="math-block"><em>r</em>(<em>A</em><sub><em>t</em>:<em>t</em>+<em>n</em>&minus;1</sub> &rarr; <em>S</em><sub><em>t</em>+<em>n</em></sub>) = max<sub><em>p</em>(<em>a</em>)</sub> <em>I</em>(<em>A</em><sub><em>t</em>:<em>t</em>+<em>n</em>&minus;1</sub> ; <em>S</em><sub><em>t</em>+<em>n</em></sub>)</div>
 
+<figure class="blog-figure">
+  <img src="/images/blogs/empowerment-im.jpg" alt="Empowerment illustration: an agent maximizing the breadth of reachable future states and controllable sensor trajectories" />
+  <figcaption>Empowerment rewards states from which the agent retains maximal controllable influence over future trajectories and sensor outcomes.</figcaption>
+</figure>
+
 > **Personal Note:** Empowerment feels closer in spirit to a *competence-based* notion than a purely distributional one — maximizing controllable sensor influence helps an agent make wiser downstream decisions, almost like seeking local *"omniscience"* over its immediate surroundings.
 
 ### 1.2 Predictive Models
@@ -106,8 +111,10 @@ Instead of maintaining full probability distributions, the robot trains a forwar
 - **Predictive Novelty Motivation (NM):** Rewards high prediction error directly:
   <div class="math-block"><em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = <em>C</em> &middot; <em>E</em><sub><em>r</em></sub>(<em>t</em>)</div>
   *(Vulnerable to the "noisy TV" problem: unpredictable random noise yields permanently maximal reward.)*
-- **Intermediate Level of Novelty Motivation (ILNM):** Peaks around an optimal error threshold **E<sub>r</sub><sup>&sigma;</sup>** to avoid both boredom and unlearnable noise:
+- **Intermediate Level of Novelty Motivation (ILNM):** Peaks around an optimal error threshold **E<sub>r</sub><sup>&sigma;</sup>** to avoid both boredom and unlearnable noise — echoing **Streufert &amp; Driver's optimal incongruity curve**:
   <div class="math-block"><em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = <em>C</em><sub>1</sub> &middot; exp(&minus;<em>C</em><sub>2</sub> &middot; &parallel;<em>E</em><sub><em>r</em></sub>(<em>t</em>) &minus; <em>E</em><sub><em>r</em></sub><sup>&sigma;</sup>&parallel;<sup>2</sup>)</div>
+
+<div data-scientific-chart="streufert-driver"></div>
 - **Learning Progress Motivation (LPM):** Avoids manual threshold tuning by rewarding the **decrease in prediction error** over time — either across a single predictor update **E<sub>r</sub>(t) &minus; E'<sub>r</sub>(t)**, or via smoothed regional error derivatives across adaptive sensorimotor regions **R<sub>n</sub>**:
   <div class="math-block"><em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = &lang;<em>E</em><sub><em>r</em></sub><sup><em>R</em><sub><em>n</em></sub></sup>(<em>t</em> &minus; &theta;)&rang; &minus; &lang;<em>E</em><sub><em>r</em></sub><sup><em>R</em><sub><em>n</em></sub></sup>(<em>t</em>)&rang;</div>
   Crucially, LPM assigns near-zero reward to *both* completely predictable states (staring at a white wall) and completely unpredictable noise (leaves trembling randomly in the wind), focusing exploration on genuinely learnable niches.
