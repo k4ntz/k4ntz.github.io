@@ -4,7 +4,7 @@
         "organization": "Preprint · Submitted to Nature Machine Intelligence",
         "start": "2026",
         "end": "2026",
-        "image": "/images/alignment/reasoning-faithfulness.svg",
+        "image": "/images/blogs/reasoning-models-autonomous-driving.jpg",
         "skills": [
             "Agent Alignment",
             "Reasoning Faithfulness",
@@ -13,7 +13,9 @@
             "Nature Machine Intelligence (Submitted)"
         ],
         "links": {
-            "arXiv": "https://arxiv.org/abs/2603.23607"
+            "Paper Summary": "/blogs/reasoning-models-autonomous-driving/",
+            "arXiv": "https://arxiv.org/abs/2603.23607",
+            "Dataset": "https://huggingface.co/datasets/kit-mrt/kitscenes-longtail"
         },
         "description": "Introduces the KITScenes LongTail benchmark (Wagner et al., 2026) investigating whether reasoning models faithfully follow their own chain-of-thought reasoning in safety-critical autonomous driving.\nExposes systematic faithfulness gaps between explicit reasoning traces and executed driving actions (submitted to Nature Machine Intelligence).",
         "show_on_website": true,

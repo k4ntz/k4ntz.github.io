@@ -15,7 +15,7 @@ const workExperienceFiltered = workExperience.filter(onHomepage);
 
 const HIGHLIGHTS = [
   {
-    href: '/alignment',
+    href: '/blogs/reasoning-models-autonomous-driving',
     pill: 'Preprint · 2026',
     pillKind: 'new',
     meta: 'Nature Machine Intelligence',

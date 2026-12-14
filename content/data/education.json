@@ -1,14 +1,14 @@
 [
     {
         "university": "Technical University of Darmstadt (AIML & IAS Labs), Germany",
-        "degree": "PhD (Dr. rer. nat.)",
+        "degree": "Doctoral Studies (PhD Candidate)",
         "major": "Computer Science — Agent Alignment & Explainable RL",
         "start": "2020",
         "end": "2026",
-        "description": "Dissertation: \"Detecting and Mitigating Misalignments of Autonomous Agents through Interpretable Policy Design\" (Advisor: Prof. Dr. Kristian Kersting).",
-        "resume_degree": "Ph.D. (Dr. rer. nat.) in Computer Science",
-        "resume_end": "Jan 2026",
-        "resume_details": " — Thesis on Agent Alignment & Interpretable RL",
+        "description": "Doctoral research on \"Detecting and Mitigating Misalignments of Autonomous Agents through Interpretable Policy Design\" (Advisor: Prof. Dr. Kristian Kersting).",
+        "resume_degree": "Doctoral Studies (Ph.D. Candidate) in Computer Science",
+        "resume_end": "2020 -- 2026",
+        "resume_details": " — Research on Agent Alignment & Interpretable RL",
         "show_on_website": true,
         "show_in_resume": true,
         "show_in_resume_short": true

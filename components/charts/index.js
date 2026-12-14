@@ -2,6 +2,14 @@
 
 import React from 'react';
 import ScientificChart from '@/components/scientificChart';
+import {
+  KitscenesScenarioDistChart,
+  KitscenesRQ1MetricsChart,
+  KitscenesRQ2GeneralizationChart,
+  KitscenesRQ3CoherenceChart,
+  KitscenesRQ4KinematicChart,
+  KitscenesRQ5InterventionsChart,
+} from '@/components/charts/kitscenesCharts';
 
 /**
  * Interactive reproduction of Streufert & Driver's Theory (Optimal Incongruity)
@@ -147,12 +155,30 @@ export function StreufertDriverChart() {
  */
 export const SCIENTIFIC_CHARTS = {
   'streufert-driver': StreufertDriverChart,
+  'kitscenes-scenario-dist': KitscenesScenarioDistChart,
+  'kitscenes-rq1-metrics': KitscenesRQ1MetricsChart,
+  'kitscenes-rq2-generalization': KitscenesRQ2GeneralizationChart,
+  'kitscenes-rq3-coherence': KitscenesRQ3CoherenceChart,
+  'kitscenes-rq4-kinematic': KitscenesRQ4KinematicChart,
+  'kitscenes-rq5-interventions': KitscenesRQ5InterventionsChart,
 };
 
 export function ScientificChartByName({ name }) {
   switch (name) {
     case 'streufert-driver':
       return <StreufertDriverChart />;
+    case 'kitscenes-scenario-dist':
+      return <KitscenesScenarioDistChart />;
+    case 'kitscenes-rq1-metrics':
+      return <KitscenesRQ1MetricsChart />;
+    case 'kitscenes-rq2-generalization':
+      return <KitscenesRQ2GeneralizationChart />;
+    case 'kitscenes-rq3-coherence':
+      return <KitscenesRQ3CoherenceChart />;
+    case 'kitscenes-rq4-kinematic':
+      return <KitscenesRQ4KinematicChart />;
+    case 'kitscenes-rq5-interventions':
+      return <KitscenesRQ5InterventionsChart />;
     default:
       return null;
   }

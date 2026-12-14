@@ -16,9 +16,9 @@ export default function AlignmentPage() {
       <div className="content">
         <Experience
           jsonExperiences={alignmentProjects}
-          eyebrow="01 · PhD Research & Open Source"
+          eyebrow="01 · Doctoral Research & Open Source"
           title="Agent Alignment"
-          subtitle="PhD research and open-source frameworks on detecting and mitigating misalignments of autonomous agents through interpretable, concept-based, and neurosymbolic policy design."
+          subtitle="Doctoral research and open-source frameworks on detecting and mitigating misalignments of autonomous agents through interpretable, concept-based, and neurosymbolic policy design."
           layout="split"
         />
       </div>
