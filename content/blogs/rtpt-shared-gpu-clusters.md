@@ -23,10 +23,15 @@ Without `rtpt`, [`gpustat`](https://github.com/wookayin/gpustat) only shows gene
 
 Once the group uses `rtpt`, every GPU line becomes immediately legible at a glance — showing who owns the run, what is training, and how much time remains:
 
-<div class="robotics-gallery">
+<figure class="blog-figure">
   <img src="/images/blogs/rtpt_on.png" alt="gpustat output with rtpt active showing initials, experiment name, and remaining time" />
+  <figcaption>With rtpt active: initials, experiment name, and remaining time appear directly in <code>gpustat</code> (click to enlarge).</figcaption>
+</figure>
+
+<figure class="blog-figure">
   <img src="/images/blogs/rtpt_on_filled.png" alt="Busy multi-GPU cluster monitored via gpustat with rtpt process titles" />
-</div>
+  <figcaption>Even on a fully loaded multi-GPU server, every job stays identifiable at a glance.</figcaption>
+</figure>
 
 ## Installation
 
