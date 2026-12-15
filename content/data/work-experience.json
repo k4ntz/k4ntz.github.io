@@ -19,7 +19,10 @@
         "show_in_resume": true,
         "show_in_resume_short": true,
         "resume_type": "Research Scientist",
-        "resume_skills": "Neurosymbolic AI, Agentic Systems, Industrial Robotics, Python"
+        "resume_skills": "Neurosymbolic AI, Agentic Systems, Industrial Robotics, Python",
+        "resume_short_description": [
+            "Research and software development of neurosymbolic agentic AI and evaluation benchmarks for reliable industrial robot control."
+        ]
     },
     {
         "title": "Research Intern — AI-Assisted Robot Control",
@@ -44,6 +47,7 @@
     },
     {
         "title": "Doctoral Researcher",
+        "resume_title": "Doctoral Researcher — AI Agents Alignment",
         "organization": "TU Darmstadt (AIML & IAS Labs)",
         "start": "2020",
         "end": "2026",
@@ -62,7 +66,11 @@
         "show_in_resume": true,
         "show_in_resume_short": true,
         "resume_type": "Doctoral Researcher (AIML & IAS Labs)",
-        "resume_skills": "Reinforcement Learning, Alignment, PyTorch, JAX, Kubernetes"
+        "resume_skills": "Reinforcement Learning, Alignment, PyTorch, JAX, Kubernetes",
+        "resume_short_description": [
+            "Doctoral research on detecting and mitigating misalignments of autonomous agents via interpretable, neurosymbolic RL (NeurIPS 3x, ICLR 2x Spotlight, ICML, UAI, RLC, ECML, NAACL, TMLR).",
+            "Supervised lectures, theses, and student projects; built open-source RL libraries (OCAtari, HackAtari, JAXAtari, SCoBots, NUDGE) and managed GPU clusters."
+        ]
     },
     {
         "title": "Data Fusion Intern",

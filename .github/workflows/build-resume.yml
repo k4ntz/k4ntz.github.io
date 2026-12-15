@@ -45,7 +45,8 @@ jobs:
             texlive-latex-recommended \
             texlive-fonts-recommended \
             texlive-latex-extra \
-            texlive-fonts-extra
+            texlive-fonts-extra \
+            texlive-pictures
 
       - name: Run Resume Generator and Compiler
         if: steps.content.outputs.present == 'true'

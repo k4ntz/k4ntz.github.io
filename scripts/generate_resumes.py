@@ -1,567 +1,453 @@
 #!/usr/bin/env python3
+"""
+Auto-generates the 1-page BubbleCV Resume and 2-page BubbleCV Full CV directly
+from content/config.json and content/data/*.json, compiling them with pdflatex.
+"""
 import os
-import json
 import re
-import subprocess
+import json
 import shutil
+import subprocess
 
-# Resolve absolute paths relative to project root (where this script's parent directory resides)
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT_DIR = os.path.join(ROOT_DIR, "content")
 JSON_DIR = os.path.join(CONTENT_DIR, "data")
+SCRIPTS_DIR = os.path.join(ROOT_DIR, "scripts")
 LATEX_SRC_DIR = os.path.join(ROOT_DIR, "public", "latex_src")
 PUBLIC_DIR = os.path.join(ROOT_DIR, "public")
-TEMPLATE_PATH = os.path.join(ROOT_DIR, "scripts", "resume_template.tex")
 CONFIG_PATH = os.path.join(CONTENT_DIR, "config.json")
+STY_PATH = os.path.join(SCRIPTS_DIR, "bubblecv.sty")
 
-def load_config():
-    if not os.path.exists(CONFIG_PATH):
-        return {}
-    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
 
-GLOBAL_CONFIG = load_config()
-
-def load_json(filename):
-    path = os.path.join(JSON_DIR, filename)
+def load_json(path, default=None):
     if not os.path.exists(path):
-        return []
+        return default if default is not None else []
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
+
 def tex_escape(text):
     if not isinstance(text, str):
-        return text
-    
-    # 1. Escape '&' if not already escaped
-    text = re.sub(r'(?<!\\)&', r'\&', text)
-    # 2. Escape '%' if not already escaped
-    text = re.sub(r'(?<!\\)%', r'\%', text)
-    # 3. Escape '_' if not already escaped
-    text = re.sub(r'(?<!\\)_', r'\_', text)
-    
-    # 4. Handle '$' (keep math mode like $...$ intact, escape others)
-    parts = re.split(r'(\$.*?\$)', text)
-    for i in range(len(parts)):
-        # If it doesn't look like a math block, escape raw '$' signs
-        if not (parts[i].startswith('$') and parts[i].endswith('$')):
-            parts[i] = re.sub(r'(?<!\\)\$', r'\$', parts[i])
-            # Literal backslash (not a LaTeX command or escape), e.g. "C:\>DIR"
-            parts[i] = re.sub(r'\\(?![A-Za-z&%_$#{}\\])', r'\\textbackslash{}', parts[i])
-            # '<' and '>' render as inverted punctuation in OT1 text mode
-            parts[i] = parts[i].replace('<', r'\textless{}').replace('>', r'\textgreater{}')
-    text = "".join(parts)
-    
-    # Note: We do NOT escape '{' and '}' because they are widely used in LaTeX markup in descriptions.
+        return ""
+    text = re.sub(r'"([^"]+)"', r"``\1''", text)
+    text = text.replace("\\", r"\textbackslash{}")
+    text = text.replace("&", r"\&")
+    text = text.replace("%", r"\%")
+    text = text.replace("$", r"\$")
+    text = text.replace("#", r"\#")
+    text = text.replace("_", r"\_")
+    text = text.replace("{", r"\{")
+    text = text.replace("}", r"\}")
+    text = text.replace("~", r"\textasciitilde{}")
+    text = text.replace("^", r"\textasciicircum{}")
+    text = text.replace("—", "---")
+    text = text.replace("–", "--")
+    text = text.replace("·", r"\textperiodcentered{}")
     return text
 
-def markdown_links_to_latex(text):
-    if not isinstance(text, str):
-        return text
-    # Strip leading bullet/dash if present
-    if text.strip().startswith("- "):
-        text = text.strip()[2:]
-    
-    # Regex for markdown link: [text](url)
-    pattern = r'\[([^\]]+)\]\(([^)]+)\)'
-    matches = list(re.finditer(pattern, text))
-    
-    last_idx = 0
-    result = []
-    for match in matches:
-        start, end = match.span()
-        # Escape preceding text
-        result.append(tex_escape(text[last_idx:start]))
-        
-        link_text = match.group(1)
-        url = match.group(2)
-        
-        # Format as LaTeX href
-        result.append(rf"\href{{{url}}}{{{tex_escape(link_text)}}}")
-        last_idx = end
-        
-    result.append(tex_escape(text[last_idx:]))
-    return "".join(result)
 
-def format_author_name(name):
-    # Underline user based on config name
-    user_name = GLOBAL_CONFIG.get("name", "")
+def is_user_author(name, config):
+    user_name = config.get("name", "")
     user_parts = [p.lower() for p in user_name.split()]
     name_lower = name.lower()
-    is_user = len(user_parts) >= 2 and all(p in name_lower for p in [user_parts[0], user_parts[-1]])
-    
+    if len(user_parts) >= 2 and all(p in name_lower for p in [user_parts[0], user_parts[-1]]):
+        return True
+    for alias in config.get("authorAliases", []):
+        if alias.lower() == name_lower:
+            return True
+    return len(user_parts) >= 2 and user_parts[-1] in name_lower
+
+
+def format_single_author(name, config):
     parts = name.strip().split()
     if len(parts) >= 2:
         last = parts[-1]
-        first = parts[0]
-        middle = parts[1:-1]
-        initials = first[0] + "".join(m[0] for m in middle)
-        formatted = f"{last}, {'.'.join(initials)}."
+        initials = ".".join(p[0] for p in parts[:-1]) + "."
+        formatted = f"{last}, {initials}"
     else:
-        formatted = name
-        
-    if is_user:
-        return rf"\underline{{{formatted}}}"
-    return formatted
+        formatted = name.strip()
+    esc = tex_escape(formatted)
+    return rf"\textbf{{{esc}}}" if is_user_author(name, config) else esc
 
-def resolve_publication_link(pub):
-    # 1. Check for resume_link override
-    if "resume_link" in pub and pub["resume_link"]:
-        return pub["resume_link"]
-    
-    # 2. Check for DOI URL from bibtex
-    if "bibtex" in pub and pub["bibtex"]:
-        doi_match = re.search(r'doi\s*=\s*\{([^}]+)\}', pub["bibtex"])
-        if doi_match:
-            doi = doi_match.group(1).strip()
-            if not doi.startswith("http"):
-                return f"https://doi.org/{doi}"
-            return doi
-            
-    # 3. Check for publication link, preferring the paper itself, else the first link
+
+def format_authors(authors, config):
+    if not authors:
+        return ""
+    formatted = [format_single_author(a, config) for a in authors]
+    if len(authors) <= 5:
+        if len(authors) == 1:
+            return formatted[0]
+        return ", ".join(formatted[:-1]) + r", \& " + formatted[-1]
+    me_idx = next((i for i, a in enumerate(authors) if is_user_author(a, config)), None)
+    if me_idx is not None and me_idx >= 3:
+        return f"{formatted[0]}, {formatted[1]}, \\dots, {formatted[me_idx]}, et al."
+    return ", ".join(formatted[:3]) + ", et al."
+
+
+def extract_year(pub):
+    bib = pub.get("bibtex", "")
+    m = re.search(r"year\s*=\s*[\{\"']?(\d{4})", bib)
+    if m:
+        return m.group(1)
+    conf = pub.get("conference", "")
+    m2 = re.search(r"(20\d{2}|19\d{2})", conf)
+    return m2.group(1) if m2 else ""
+
+
+def short_venue(conf):
+    replacements = [
+        ("Advances in Neural Information Processing Systems (NeurIPS ", "NeurIPS "),
+        ("International Conference on Learning Representations (ICLR ", "ICLR "),
+        ("43rd International Conference on Machine Learning (ICML ", "ICML "),
+        ("Transactions on Machine Learning Research (TMLR ", "TMLR "),
+        ("Conference on Uncertainty in Artificial Intelligence (UAI ", "UAI "),
+        ("Reinforcement Learning Conference / RLJ (RLC ", "RLC / RLJ "),
+        ("European Conference on Machine Learning and Principles and Practice of Knowledge Discovery in Databases (ECML/PKDD ", "ECML/PKDD "),
+        ("Annual Conference of the North American Chapter of the Association for Computational Linguistics (NAACL ", "NAACL "),
+        ("arXiv Preprint — Submitted to Nature Machine Intelligence (2026)", "arXiv 2026 · Submitted to Nature Machine Intelligence"),
+        ("arXiv Preprint (2026)", "arXiv Preprint 2026"),
+        ("arXiv Preprint (2025)", "arXiv Preprint 2025"),
+        ("arXiv Preprint (2024)", "arXiv Preprint 2024"),
+        ("IROS 2019 Workshop on Open-Ended Learning (Macau, 2019)", "IROS 2019 Workshop on Open-Ended Learning"),
+    ]
+    out = conf
+    for old, new in replacements:
+        if old in out:
+            out = out.replace(old, new)
+            if out.endswith(")") and "(" not in out:
+                out = out[:-1]
+    return out
+
+
+def abs_url(url, site_url):
+    if not url:
+        return ""
+    if url.startswith("/"):
+        return site_url.rstrip("/") + url
+    return url
+
+
+def resolve_pub_url(pub, site_url):
+    if pub.get("resume_link"):
+        return abs_url(pub["resume_link"], site_url)
     links = pub.get("links", {})
-    for key in ["View Publication", "View Pre-Print", "View Source", "View Artifact"]:
-        if key in links and links[key]:
-            return links[key]
+    for key in ["View Publication", "arXiv", "Paper", "View Pre-Print", "GitHub"]:
+        if links.get(key):
+            return abs_url(links[key], site_url)
+    for u in links.values():
+        if u:
+            return abs_url(u, site_url)
+    return ""
 
-    return next((url for url in links.values() if url), None)
 
-def format_date_range(start, end):
-    if not end or start == end:
-        return str(start or end or "")
-    # Use double hyphens for ranges (en-dash in LaTeX)
-    date_str = f"{start} -- {end}"
-    date_str = date_str.replace(" - ", " -- ")
-    return date_str
+def resolve_proj_url(proj, site_url):
+    if proj.get("resume_link"):
+        return abs_url(proj["resume_link"], site_url)
+    links = proj.get("links", {})
+    for key in ["GitHub", "GitHub (OCAtari)", "Paper", "arXiv", "Read Write-Up"]:
+        if links.get(key):
+            return abs_url(links[key], site_url)
+    for u in links.values():
+        if u:
+            return abs_url(u, site_url)
+    return ""
 
-def generate_education_section(items, is_short):
-    lines = []
-    lines.append(r"\section{Education}")
-    lines.append(r"{\normalsize")
-    lines.append(r"\begin{itemize}[leftmargin=0.15in, label={}, itemsep=0pt]")
-    
-    for item in items:
-        # Check visibility
-        show = item.get("show_in_resume_short", True) if is_short else item.get("show_in_resume", True)
-        if not show:
-            continue
-            
-        degree = item.get("resume_degree", f"{item.get('degree')}, {item.get('major')}")
-        uni = item.get("university")
-        
-        # GPA formatting
-        gpa_val = item.get("gpa", "")
-        if "resume_gpa" in item:
-            gpa_str = f" (GPA: \\textbf{{{item['resume_gpa']}}})"
-        elif gpa_val:
-            gpa_scale = item.get("gpa_scale", "4.0")
-            gpa_str = f" (GPA: \\textbf{{{gpa_val}/{gpa_scale}}})"
-        else:
-            gpa_str = ""
-            
-        end_date = item.get("resume_end", item.get("end"))
-        if end_date == "Ongoing":
-            end_date = f"Expected: {item.get('end')}"
-            
-        details = item.get("resume_details", "")
-        
-        # Escape fields
-        degree = tex_escape(degree)
-        uni = tex_escape(uni)
-        details = tex_escape(details)
-        end_date = tex_escape(end_date)
-        
-        lines.append(rf"  \item \textbf{{{degree}}}, {uni}{gpa_str}{details} \hfill {end_date}")
-        
-    lines.append(r"\end{itemize}")
-    lines.append(r"}")
-    return "\n".join(lines)
 
-def generate_skills_section(skills_data, is_short):
-    lines = []
-    lines.append(r"\section{Relevant Skills}")
-    lines.append(r"{\normalsize")
-    lines.append(r"\begin{itemize}[leftmargin=0.15in, label={}, itemsep=0pt]")
-    
-    resume_skills = skills_data.get("resume_skills", {})
-    long_overrides = resume_skills.get("resume_skills_long_override", {})
-    # {"From Category": "Into Category"}: categories folded into another on the short resume
-    short_merges = resume_skills.get("resume_skills_short_merge", {})
-    config_keys = ("resume_skills_long_override", "resume_skills_short_merge")
+def parse_languages(langs):
+    levels = {
+        "native": 1.0,
+        "fluent": 0.94,
+        "professional": 0.74,
+        "basic": 0.22,
+    }
+    res = []
+    for item in langs:
+        m = re.match(r"^(.*?)\s*\((.*?)\)$", item.strip())
+        if m:
+            name, lvl = m.group(1).strip(), m.group(2).strip()
+            res.append((name, lvl, levels.get(lvl.lower(), 0.5)))
+    return res
 
-    if is_short and short_merges:
-        resume_skills_modified = {}
-        for category, skills in resume_skills.items():
-            if category in short_merges:
-                continue
-            merged = [s for source, target in short_merges.items() if target == category
-                      for s in resume_skills.get(source, [])]
-            resume_skills_modified[category] = skills + merged if merged else skills
-        resume_skills = resume_skills_modified
 
-    for category, skills in resume_skills.items():
-        if category in config_keys:
-            continue
-            
-        # Check for override if long resume
-        display_skills = skills
-        if not is_short and category in long_overrides:
-            display_skills = long_overrides[category]
-            
-        skills_str = ", ".join(display_skills)
-        lines.append(rf"  \item \textbf{{{tex_escape(category)}}}: {tex_escape(skills_str)}")
-        
-    lines.append(r"\end{itemize}")
-    lines.append(r"}")
-    return "\n".join(lines)
+def project_sort_key(pr):
+    end = str(pr.get("end", ""))
+    start = str(pr.get("start", "0"))
+    end_num = 9999 if end == "Present" else int(re.sub(r"\D", "", end) or re.sub(r"\D", "", start) or 0)
+    start_num = int(re.sub(r"\D", "", start) or 0)
+    return (-end_num, -start_num)
 
-def generate_experience_section(experiences, is_short):
-    lines = []
-    lines.append(r"\section{Research \& Professional Experience}")
-    lines.append(r"{\normalsize")
-    lines.append(r"\resumeSubHeadingList")
-    
-    for exp in experiences:
+
+def build_tex(is_short, config, work, edu, pubs, projects, skills, avatar_filename):
+    site_url = config.get("siteUrl", "https://quentindelfosse.me")
+    pkg_opt = "[compact]" if is_short else ""
+
+    lines = [
+        r"\documentclass[a4paper]{article}",
+        rf"\usepackage{pkg_opt}{{bubblecv}}",
+        r"\begin{document}",
+        "",
+    ]
+
+    # Header
+    name = tex_escape(config.get("name", ""))
+    subtitle = tex_escape(config.get("resume_subtitle") or config.get("title", ""))
+    lines.append(rf"\cvheader{{{avatar_filename}}}{{{name}}}{{{subtitle}}}")
+    lines.append("")
+
+    # Two-column layout: Main (68.5%) + Sidebar (31.5%)
+    lines.append(r"\columnratio{0.685}")
+    lines.append(r"\begin{paracol}{2}")
+    lines.append("")
+
+    # --- WORK EXPERIENCE ---
+    lines.append(r"\cvsection{briefcase}{Work Experience}")
+    for exp in work:
         show = exp.get("show_in_resume_short", False) if is_short else exp.get("show_in_resume", True)
         if not show:
             continue
-            
-        title = exp.get("title")
-        org = exp.get("resume_organization", exp.get("organization"))
-        date_str = format_date_range(exp.get("start"), exp.get("end"))
-        
-        # Format header strings
-        title_formatted = rf"{tex_escape(title)}, \textit{{{tex_escape(org)}}}"
-        date_formatted = tex_escape(date_str)
-        
-        # Choose heading command
-        # Short resume ALWAYS uses resumeSubheadingSmall for work experience
-        # Long resume can use 4-arg resumeSubheading if resume_type and resume_skills are provided
-        t_type = exp.get("resume_type")
-        t_skills = exp.get("resume_skills")
-        
-        if not is_short and t_type and t_skills:
-            lines.append(rf"  \resumeSubheading{{{title_formatted}}}{{{date_formatted}}}{{{tex_escape(t_type)}}}{{{tex_escape(t_skills)}}}")
-        else:
-            lines.append(rf"  \resumeSubheadingSmall{{{title_formatted}}}{{{date_formatted}}}")
-            
-        # Description bullet points
-        desc_list = []
-        if is_short and "resume_short_description" in exp:
-            desc_list = exp["resume_short_description"]
-        elif not is_short and "resume_description" in exp:
-            desc_list = exp["resume_description"]
-        else:
-            desc_list = [p.strip() for p in exp.get("description", "").split("\n") if p.strip()]
-            
-        lines.append(r"  \resumeJustifiedList")
-        for bullet in desc_list:
-            lines.append(rf"    \resumeItem{{{tex_escape(bullet)}}}")
-        lines.append(r"  \end{itemize}")
-        
-    lines.append(r"\resumeSubHeadingListEnd")
-    lines.append(r"}")
-    return "\n".join(lines)
+        start = tex_escape(str(exp.get("start", "")))
+        end_raw = str(exp.get("end", ""))
+        end = "" if (not end_raw or end_raw == exp.get("start")) else tex_escape("Now" if end_raw == "Present" else end_raw)
+        role = tex_escape(exp.get("resume_title", exp.get("title", "")))
+        org = tex_escape(exp.get("resume_organization", exp.get("organization", "")))
+        loc = tex_escape(exp.get("location", "").split(",")[0].strip())
+        org_loc = f"{org} --- {loc}" if loc else org
 
-def generate_publications_section(publications, is_short):
-    lines = []
-    # Title selection
-    title = "Selected Publications" if is_short else "Publications"
-    lines.append(rf"\section{{{title}}}")
-    lines.append(r"{\normalsize")
-    lines.append(r"\begin{itemize}[leftmargin=0.15in, label={}, itemsep=0pt]")
-    
-    for pub in publications:
-        show = pub.get("show_in_resume_short", False) if is_short else pub.get("show_in_resume", True)
+        if is_short and exp.get("resume_short_description"):
+            bullets = exp["resume_short_description"]
+        elif not is_short and exp.get("resume_description"):
+            bullets = exp["resume_description"]
+        else:
+            bullets = [p.strip() for p in exp.get("description", "").split("\n") if p.strip()]
+
+        lines.append(rf"\begin{{cvevent}}{{{start}}}{{{end}}}")
+        lines.append(rf"  \cvname{{{role}}}")
+        lines.append(rf"  \cvorg{{{org_loc}}}")
+        if len(bullets) == 1:
+            lines.append(f"  {tex_escape(bullets[0])}")
+        else:
+            lines.append(r"  \begin{itemize}")
+            for b in bullets:
+                lines.append(rf"    \item {tex_escape(b)}")
+            lines.append(r"  \end{itemize}")
+        lines.append(r"\end{cvevent}")
+        lines.append("")
+
+    # --- EDUCATION ---
+    lines.append(r"\cvsection{graduation-cap}{Education}")
+    for ed in edu:
+        show = ed.get("show_in_resume_short", True) if is_short else ed.get("show_in_resume", True)
         if not show:
             continue
-            
-        pub_title = pub.get("title")
-        url = resolve_publication_link(pub)
-        
-        # Title hyperlink
-        if url:
-            title_str = rf"\href{{{url}}}{{\textbf{{{tex_escape(pub_title)}}}}}"
-        else:
-            title_str = rf"\textbf{{{tex_escape(pub_title)}}}"
+        # On 1-page Resume, Doctoral Research is already covered under Work Experience
+        if is_short and "Doctoral" in ed.get("degree", ""):
+            continue
+        start = tex_escape(str(ed.get("start", "")))
+        end_raw = str(ed.get("end", ""))
+        end = "" if (not end_raw or end_raw == ed.get("start")) else tex_escape(end_raw)
+        deg = tex_escape(ed.get("degree", ""))
+        major = tex_escape(ed.get("major", ""))
+        uni = tex_escape(ed.get("university", ""))
+        desc = tex_escape(ed.get("description", ""))
 
-        spotlight_str = ""
-        badge = pub.get("badge") or ("Spotlight" if pub.get("spotlight") else "")
-        if badge:
-            spotlight_str = rf" \,\textbf{{\textsc{{[{tex_escape(badge)}]}}}}"
-            
-        # Format authors
-        authors = pub.get("authors", [])
-        authors_formatted = [format_author_name(a) for a in authors]
-        if len(authors) <= 4:
-            if len(authors) == 1:
-                authors_str = authors_formatted[0]
-            elif len(authors) == 2:
-                authors_str = rf"{authors_formatted[0]} \& {authors_formatted[1]}"
+        if "Doctoral" in ed.get("degree", ""):
+            heading = r"Doctoral Studies (PhD Candidate), Computer Science"
+        elif "ENSIMAG" in ed.get("university", "") and is_short:
+            heading = r"Dipl\^ome d'Ing\'enieur (B.Sc.\ \& M.Sc.) --- CS \& Applied Math"
+        elif "MoSIG" in ed.get("degree", "") and is_short:
+            heading = r"M.Sc.\ in Artificial Intelligence and the Web (MoSIG)"
+        else:
+            heading = f"{deg} --- {major}"
+
+        lines.append(rf"\begin{{cvevent}}{{{start}}}{{{end}}}")
+        lines.append(rf"  \cvname{{{heading}}}")
+        lines.append(rf"  \cvorg{{{uni}}}")
+        if not is_short:
+            lines.append(f"  {desc}")
+        else:
+            if "Master Thesis" in ed.get("degree", ""):
+                lines.append("  Intrinsically motivated robotic grasping in simulation, transferred to a 3D-printed Thor arm (IROS 2019 Workshop).")
+            elif "MoSIG" in ed.get("degree", ""):
+                lines.append("  International M.Sc. specializing in AI technologies, machine learning, and Web data structures.")
+            elif "ENSIMAG" in ed.get("university", ""):
+                lines.append("  Grande \\'Ecole of Mathematics and Computer Science; ERASMUS exchange at TU Darmstadt.")
             else:
-                authors_str = ", ".join(authors_formatted[:-1]) + rf" \& {authors_formatted[-1]}"
-        else:
-            authors_str = ", ".join(authors_formatted[:3]) + ", et. al."
-            
-        venue = pub.get("conference", "")
-        
-        # Output list item
-        lines.append(rf"  \resumeItem{{{title_str}{spotlight_str}, {authors_str}, \textit{{{tex_escape(venue)}}}}}")
-        
-    lines.append(r"\end{itemize}")
-    lines.append(r"}")
-    return "\n".join(lines)
+                lines.append(f"  {desc}")
+        lines.append(r"\end{cvevent}")
+        lines.append("")
 
-def generate_projects_section(projects, is_short):
-    lines = []
-    lines.append(r"\section{Project Experience}")
-    lines.append(r"{\normalsize")
-    lines.append(r"\resumeSubHeadingList")
-    
-    for proj in projects:
-        show = proj.get("show_in_resume_short", False) if is_short else proj.get("show_in_resume", True)
-        if not show:
-            continue
-            
-        title = proj.get("resume_title", proj.get("title"))
-        
-        # Link check
-        url = proj.get("resume_link")
-        if not url:
-            links = proj.get("links", {})
-            for key in ["GitHub", "Website", "Poster", "Paper"]:
-                if key in links and links[key]:
-                    url = links[key]
-                    break
-                    
-        if url:
-            title_str = rf"\href{{{url}}}{{{tex_escape(title)}}}"
-        else:
-            title_str = tex_escape(title)
-            
-        date_str = format_date_range(proj.get("start"), proj.get("end"))
-        date_formatted = tex_escape(date_str)
-        
-        # Project Type and Skills
-        t_type = proj.get("resume_type_short" if is_short and "resume_type_short" in proj else "resume_type")
-        t_skills = proj.get("resume_skills")
-        
-        if t_type and t_skills:
-            lines.append(rf"  \resumeSubheading{{{title_str}}}{{{date_formatted}}}{{{tex_escape(t_type)}}}{{{tex_escape(t_skills)}}}")
-        else:
-            lines.append(rf"  \resumeSubheadingSmall{{{title_str}}}{{{date_formatted}}}")
-            
-        # Description points
-        desc_list = []
-        if is_short and "resume_short_description" in proj:
-            desc_list = proj["resume_short_description"]
-        elif not is_short and "resume_description" in proj:
-            desc_list = proj["resume_description"]
-        else:
-            desc_list = [p.strip() for p in proj.get("description", "").split("\n") if p.strip()]
-            
-        lines.append(r"  \resumeJustifiedList")
-        for bullet in desc_list:
-            lines.append(rf"    \resumeItem{{{tex_escape(bullet)}}}")
-        lines.append(r"  \end{itemize}")
-        
-    lines.append(r"\resumeSubHeadingListEnd")
-    lines.append(r"}")
-    return "\n".join(lines)
+    # --- SIDEBAR ---
+    lines.append(r"\cvsidebar")
+    lines.append(r"\cvsection{address-card}{Contact}")
+    rc = config.get("resume_contact", {})
+    website = rc.get("website", "")
+    website_url = rc.get("website_url") or (f"https://{website}" if website else "")
+    email = rc.get("email") or config.get("email", "")
+    github = rc.get("github", "")
+    linkedin = rc.get("linkedin", "")
+    scholar = config.get("footerLinks", {}).get("Google Scholar", "")
+    loc = tex_escape(config.get("location", ""))
 
-def generate_awards_section(awards):
-    lines = []
-    lines.append(r"\section{Awards and Honors}")
-    lines.append(r"{\normalsize")
-    lines.append(r"\begin{itemize}[leftmargin=0.15in, label={}, itemsep=0pt]")
-    
-    # Group identical awards
-    groups = {}
-    for award in awards:
-        if not award.get("show_in_resume", True):
-            continue
-        key = (award["title"], award["awarder"])
-        if key not in groups:
-            groups[key] = []
-        groups[key].append(award["date"])
-        
-    for (title, awarder), dates in groups.items():
-        # Sort dates or format range hyphens
-        formatted_dates = []
-        for d in dates:
-            d_formatted = d.replace("-", "--")
-            formatted_dates.append(d_formatted)
-        date_str = ", ".join(formatted_dates)
-        
-        lines.append(rf"  \item \textbf{{{tex_escape(title)}}}, {tex_escape(awarder)} \hfill {tex_escape(date_str)}")
-        
-    lines.append(r"\end{itemize}")
-    lines.append(r"}")
-    return "\n".join(lines)
+    if website:
+        lines.append(rf"\cvcontact{{globe}}{{\href{{{website_url}}}{{{tex_escape(website)}}}}}")
+    if scholar:
+        lines.append(rf"\cvcontact{{graduation-cap}}{{\href{{{scholar}}}{{Google Scholar}}}}")
+    if github:
+        lines.append(rf"\cvcontact{{github}}{{\href{{https://{github}}}{{{tex_escape(github)}}}}}")
+    if linkedin:
+        short_li = linkedin.replace("linkedin.com/", "")
+        lines.append(rf"\cvcontact{{linkedin}}{{\href{{https://{linkedin}}}{{{tex_escape(short_li)}}}}}")
+    if email:
+        lines.append(rf"\cvcontact{{envelope}}{{\href{{mailto:{email}}}{{{tex_escape(email)}}}}}")
+    if loc:
+        lines.append(rf"\cvcontact{{map-marker-alt}}{{{loc}}}")
+    lines.append("")
 
-def generate_service_section(services):
-    lines = []
-    lines.append(r"\section{Service}")
-    lines.append(r"{\normalsize")
-    lines.append(r"\begin{itemize}[leftmargin=0.15in, label={}, itemsep=0.4em]")
-    
-    for cat in services:
-        category = cat.get("category", "")
-        items = cat.get("items", [])
-        if not items:
-            continue
-        lines.append(rf"  \item \textbf{{{tex_escape(category)}}}")
-        lines.append(r"  \begin{itemize}[leftmargin=0.15in, label=\textbullet, itemsep=0pt]")
-        for item in items:
-            name = item.get("name", "")
-            years = item.get("years", [])
-            link = item.get("link", "")
-            year_str = f" ({', '.join(map(str, years))})" if years else ""
-            
-            escaped_name = tex_escape(name)
-            escaped_year_str = tex_escape(year_str)
-            if link:
-                formatted = rf"\href{{{link}}}{{{escaped_name}}}{escaped_year_str}"
-            else:
-                formatted = rf"{escaped_name}{escaped_year_str}"
-            lines.append(rf"    \item {formatted}")
-        lines.append(r"  \end{itemize}")
-        
-    lines.append(r"\end{itemize}")
-    lines.append(r"}")
-    return "\n".join(lines)
+    # Languages
+    langs = parse_languages(skills.get("languages", []))
+    if langs:
+        lines.append(r"\cvsection{language}{Languages}")
+        for lname, llvl, lfrac in langs:
+            lines.append(rf"\cvlang{{{tex_escape(lname)}}}{{{tex_escape(llvl)}}}{{{lfrac}}}")
+        lines.append("")
+
+    # Skills
+    rskills = skills.get("resume_skills", {})
+    if rskills:
+        lines.append(r"\cvsection{wrench}{Skills}")
+        for cat, items in rskills.items():
+            if cat == "Languages" or cat.startswith("resume_skills_"):
+                continue
+            lines.append(rf"\cvskillgroup{{{tex_escape(cat)}}}{{{tex_escape(', '.join(items))}}}")
+        lines.append("")
+
+    # Research Focus box (shown on BOTH 1-page Resume and 2-page Full CV)
+    focus = config.get("resume_focus", "")
+    if focus:
+        lines.append(rf"\cvsidebox{{Research Focus}}{{{tex_escape(focus)}}}")
+        lines.append("")
+
+    lines.append(r"\cvendcolumns")
+    lines.append("")
+
+    # --- PUBLICATIONS & PROJECTS ---
+    if is_short:
+        lines.append(r"\vspace{-0.5mm}")
+        lines.append(r"\cvsection{book-open}{Selected Publications}")
+        selected = [p for p in pubs if p.get("show_in_resume_short", False)]
+        for pub in selected:
+            yr = extract_year(pub)
+            ptitle = tex_escape(pub.get("resume_title", pub.get("title", "")))
+            purl = resolve_pub_url(pub, site_url)
+            badge = tex_escape(pub.get("badge") or ("Spotlight" if pub.get("spotlight") else ""))
+            pauth = format_authors(pub.get("authors", []), config)
+            pven = tex_escape(short_venue(pub.get("conference", "")))
+            lines.append(rf"\cvpub{{{yr}}}{{{ptitle}}}{{{purl}}}{{{badge}}}{{{pauth}}}{{{pven}}}")
+    else:
+        lines.append(r"\newpage")
+        lines.append(r"\vspace*{-2.5mm}")
+        lines.append(r"\cvsection{book-open}{Publications}")
+        full_pubs = [p for p in pubs if p.get("show_in_resume", True)]
+        for pub in full_pubs:
+            yr = extract_year(pub)
+            ptitle = tex_escape(pub.get("resume_title", pub.get("title", "")))
+            purl = resolve_pub_url(pub, site_url)
+            badge = tex_escape(pub.get("badge") or ("Spotlight" if pub.get("spotlight") else ""))
+            pauth = format_authors(pub.get("authors", []), config)
+            pven = tex_escape(short_venue(pub.get("conference", "")))
+            lines.append(rf"\cvpub{{{yr}}}{{{ptitle}}}{{{purl}}}{{{badge}}}{{{pauth}}}{{{pven}}}")
+
+        full_projs = sorted([p for p in projects if p.get("show_in_resume", False)], key=project_sort_key)
+        if full_projs:
+            lines.append("")
+            lines.append(r"\cvsection{code-branch}{Open-Source \& Robotics Projects}")
+            for pr in full_projs:
+                start = tex_escape(str(pr.get("start", "")))
+                end_raw = str(pr.get("end", ""))
+                end = "" if (not end_raw or end_raw == pr.get("start")) else tex_escape("Now" if end_raw == "Present" else end_raw)
+                ptitle = tex_escape(pr.get("resume_title", pr.get("title", "")))
+                purl = resolve_proj_url(pr, site_url)
+                ptag = tex_escape(pr.get("resume_type", pr.get("organization", "")))
+                desc_list = pr.get("resume_description") or [pr.get("description", "").split("\n")[0]]
+                pdesc = tex_escape(" ".join(desc_list))
+                lines.append(rf"\cvproj{{{start}}}{{{end}}}{{{ptitle}}}{{{purl}}}{{{ptag}}}{{{pdesc}}}")
+
+    lines.append("")
+    lines.append(r"\end{document}")
+    return "\n".join(lines) + "\n"
+
 
 def compile_pdf(tex_path, output_pdf_name):
-    # Runs pdflatex or latexmk on the generated tex file and copies the output PDF
     basename = os.path.basename(tex_path)
     jobname = os.path.splitext(basename)[0]
-    
     print(f"Compiling {basename}...")
-    
-    # Run pdflatex twice so hyperref / page layouts settle cleanly
-    cmd = ["pdflatex", "-interaction=nonstopmode", "-output-directory", LATEX_SRC_DIR, tex_path]
+    cmd = ["pdflatex", "-interaction=nonstopmode", basename]
     try:
-        subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
-        subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
-        print(f"Successfully compiled {basename} to PDF.")
+        subprocess.run(cmd, cwd=LATEX_SRC_DIR, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+        subprocess.run(cmd, cwd=LATEX_SRC_DIR, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
-        print(f"Failed to compile with pdflatex: {e}")
-        # print stdout/stderr to help debug
-        if hasattr(e, 'stdout') and e.stdout:
-            print("Output:")
-            print(e.stdout.decode('utf-8', errors='ignore'))
-        return False
-        
-    # Copy PDF to target directory
-    generated_pdf_path = os.path.join(LATEX_SRC_DIR, f"{jobname}.pdf")
-    dest_pdf_path = os.path.join(PUBLIC_DIR, output_pdf_name)
-    
-    if os.path.exists(generated_pdf_path):
-        shutil.copy2(generated_pdf_path, dest_pdf_path)
-        print(f"Copied compiled PDF to {dest_pdf_path}")
-        return True
-    else:
-        print(f"Compiled PDF not found at {generated_pdf_path}")
-        return False
+        print(f"Failed to compile {basename}: {e}")
+        if hasattr(e, "stdout") and e.stdout:
+            print(e.stdout.decode("utf-8", errors="ignore")[-2500:])
+        raise SystemExit(1)
+
+    log_path = os.path.join(LATEX_SRC_DIR, f"{jobname}.log")
+    pages = "?"
+    if os.path.exists(log_path):
+        with open(log_path, "r", encoding="utf-8", errors="ignore") as f:
+            m = re.search(r"Output written on .*?\((\d+) pages?", f.read())
+            if m:
+                pages = m.group(1)
+
+    src_pdf = os.path.join(LATEX_SRC_DIR, f"{jobname}.pdf")
+    dst_pdf = os.path.join(PUBLIC_DIR, output_pdf_name)
+    shutil.copy2(src_pdf, dst_pdf)
+    print(f"Compiled {output_pdf_name} ({pages} pages) -> {dst_pdf}")
+    return True
+
 
 def main():
-    if not os.path.exists(TEMPLATE_PATH):
-        print(f"Error: LaTeX template not found at {TEMPLATE_PATH}")
-        return
-        
-    # Load config and templates
-    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-        config = json.load(f)
-        
-    with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
-        template = f.read()
-        
-    # Load JSON databases
-    education_data = load_json("education.json")
-    skills_data = load_json("skills.json")
-    work_experience_data = load_json("work-experience.json")
-    publications_data = load_json("publications.json")
-    alignment_data = load_json("alignment.json")
-    robotics_data = load_json("robotics.json")
-    projects_data = alignment_data + robotics_data + load_json("projects.json")
-    awards_data = load_json("awards.json")
-    service_data = load_json("service.json")
-    
-    # Replace header contact details
-    resume_contact = config.get("resume_contact", {})
-    header_name = config.get("name", "")
-    header_phone = resume_contact.get("phone", "")
-    header_email = resume_contact.get("email", "")
-    header_linkedin = resume_contact.get("linkedin", "")
-    header_github = resume_contact.get("github", "")
-    header_website = resume_contact.get("website", "")
-    header_website_url = resume_contact.get("website_url") or (f"https://{header_website}" if header_website else "")
-    
-    contact_parts = []
-    if header_phone:
-        contact_parts.append(header_phone)
-    if header_email:
-        contact_parts.append(rf"\href{{mailto:{header_email}}}{{{header_email}}}")
-    if header_linkedin:
-        contact_parts.append(rf"\href{{https://{header_linkedin}}}{{{header_linkedin}}}")
-    if header_github:
-        contact_parts.append(rf"\href{{https://{header_github}}}{{{header_github}}}")
-    if header_website:
-        contact_parts.append(rf"\href{{{header_website_url}}}{{{header_website}}}")
-    contact_line = " $|$ ".join(contact_parts)
+    if not os.path.exists(STY_PATH):
+        raise SystemExit(f"Missing {STY_PATH}")
 
-    # Prepare base template replacements
-    base_template = template
-    base_template = base_template.replace("<<NAME>>", header_name)
-    base_template = base_template.replace("<<CONTACT_LINE>>", contact_line)
-    base_template = base_template.replace("<<PHONE>>", header_phone)
-    base_template = base_template.replace("<<EMAIL>>", header_email)
-    base_template = base_template.replace("<<LINKEDIN>>", header_linkedin)
-    base_template = base_template.replace("<<GITHUB>>", header_github)
-    base_template = base_template.replace("<<WEBSITE>>", header_website)
-    
-    # Target PDF names (strip leading / from config resume paths)
-    long_pdf_name = (config.get("resume") or "").lstrip("/")
-    short_pdf_name = (config.get("resume_short") or "").lstrip("/")
+    config = load_json(CONFIG_PATH, {})
+    work = load_json(os.path.join(JSON_DIR, "work-experience.json"), [])
+    edu = load_json(os.path.join(JSON_DIR, "education.json"), [])
+    pubs = load_json(os.path.join(JSON_DIR, "publications.json"), [])
+    skills = load_json(os.path.join(JSON_DIR, "skills.json"), {})
+    projects = (
+        load_json(os.path.join(JSON_DIR, "alignment.json"), [])
+        + load_json(os.path.join(JSON_DIR, "robotics.json"), [])
+        + load_json(os.path.join(JSON_DIR, "projects.json"), [])
+    )
 
     os.makedirs(LATEX_SRC_DIR, exist_ok=True)
+    shutil.copy2(STY_PATH, os.path.join(LATEX_SRC_DIR, "bubblecv.sty"))
 
-    # Helper to build non-empty sections in CV order (Experience before Education)
-    def build_sections(is_short):
-        secs = []
-        if any(e.get("show_in_resume_short", False) if is_short else e.get("show_in_resume", True) for e in work_experience_data):
-            secs.append(generate_experience_section(work_experience_data, is_short=is_short))
-        if any(e.get("show_in_resume_short", True) if is_short else e.get("show_in_resume", True) for e in education_data):
-            secs.append(generate_education_section(education_data, is_short=is_short))
-        if any(p.get("show_in_resume_short", False) if is_short else p.get("show_in_resume", True) for p in publications_data):
-            secs.append(generate_publications_section(publications_data, is_short=is_short))
-        if any(p.get("show_in_resume_short", False) if is_short else p.get("show_in_resume", True) for p in projects_data):
-            secs.append(generate_projects_section(projects_data, is_short=is_short))
-        if skills_data and skills_data.get("resume_skills"):
-            secs.append(generate_skills_section(skills_data, is_short=is_short))
-        if not is_short and any(a.get("show_in_resume", True) for a in awards_data):
-            secs.append(generate_awards_section(awards_data))
-        if not is_short and any(s.get("items") for s in service_data):
-            secs.append(generate_service_section(service_data))
-        return secs
+    avatar_rel = (config.get("image") or "/images/quentin-delfosse.png").lstrip("/")
+    avatar_src = os.path.join(PUBLIC_DIR, avatar_rel)
+    avatar_ext = os.path.splitext(avatar_src)[1] or ".png"
+    avatar_name = f"avatar{avatar_ext}"
+    if os.path.exists(avatar_src):
+        shutil.copy2(avatar_src, os.path.join(LATEX_SRC_DIR, avatar_name))
+    else:
+        raise SystemExit(f"Avatar image not found: {avatar_src}")
 
-    if short_pdf_name:
-        short_tex_name = os.path.splitext(short_pdf_name)[0] + ".tex"
-        short_tex_content = base_template.replace("<<SECTIONS>>", "\n\n".join(build_sections(is_short=True)))
-        short_tex_path = os.path.join(LATEX_SRC_DIR, short_tex_name)
-        with open(short_tex_path, "w", encoding="utf-8") as f:
-            f.write(short_tex_content)
-        print(f"Generated {short_tex_path}")
-        compile_pdf(short_tex_path, short_pdf_name)
+    short_pdf = (config.get("resume_short") or "").lstrip("/")
+    long_pdf = (config.get("resume") or "").lstrip("/")
 
-    if long_pdf_name:
-        long_tex_name = os.path.splitext(long_pdf_name)[0] + ".tex"
-        long_tex_content = base_template.replace("<<SECTIONS>>", "\n\n".join(build_sections(is_short=False)))
-        long_tex_path = os.path.join(LATEX_SRC_DIR, long_tex_name)
-        with open(long_tex_path, "w", encoding="utf-8") as f:
-            f.write(long_tex_content)
-        print(f"Generated {long_tex_path}")
-        compile_pdf(long_tex_path, long_pdf_name)
+    if short_pdf:
+        short_tex = os.path.join(LATEX_SRC_DIR, os.path.splitext(short_pdf)[0] + ".tex")
+        with open(short_tex, "w", encoding="utf-8") as f:
+            f.write(build_tex(True, config, work, edu, pubs, projects, skills, avatar_name))
+        compile_pdf(short_tex, short_pdf)
+
+    if long_pdf:
+        long_tex = os.path.join(LATEX_SRC_DIR, os.path.splitext(long_pdf)[0] + ".tex")
+        with open(long_tex, "w", encoding="utf-8") as f:
+            f.write(build_tex(False, config, work, edu, pubs, projects, skills, avatar_name))
+        compile_pdf(long_tex, long_pdf)
+
 
 if __name__ == "__main__":
     main()

@@ -92,6 +92,10 @@
                 "type": "string",
                 "description": "Legacy single URL, only used by the generated BibTeX. Prefer links."
             },
+            "resume_title": {
+                "type": "string",
+                "description": "Optional concise title override used on generated resumes."
+            },
             "resume_link": {
                 "type": "string",
                 "description": "URL the resume title links to, overriding the DOI/links lookup."

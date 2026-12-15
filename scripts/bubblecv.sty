@@ -1,0 +1,420 @@
+%========================================================================================
+% BUBBLECV — Minimalist Monochrome + Deep Navy Edition
+% Options: [compact] for 1-page Resume; default for 2-page Full CV.
+%========================================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{bubblecv}[2026/12/15 Upgraded BubbleCV]
+
+\newif\ifcv@compact
+\cv@compactfalse
+\DeclareOption{compact}{\cv@compacttrue}
+\ProcessOptions\relax
+
+%----------------------------------------------------------------------------------------
+% GEOMETRY & CORE PACKAGES
+%----------------------------------------------------------------------------------------
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[T1]{fontenc}
+\RequirePackage{xcolor}
+\ifcv@compact
+  \RequirePackage[a4paper, top=8.5mm, bottom=8.5mm, left=33mm, right=13.5mm]{geometry}
+\else
+  \RequirePackage[a4paper, top=10.5mm, bottom=11mm, left=34mm, right=14mm]{geometry}
+\fi
+\RequirePackage{paracol}
+\RequirePackage{tikz}
+\RequirePackage{eso-pic}
+\RequirePackage{graphicx}
+\RequirePackage{xparse}
+\RequirePackage{ifthen}
+\RequirePackage{tabularx}
+\RequirePackage{enumitem}
+\RequirePackage{fontawesome5}
+\RequirePackage{microtype}
+\RequirePackage{hyperref}
+\RequirePackage{needspace}
+\RequirePackage{lastpage}
+\RequirePackage{refcount}
+\RequirePackage{fancyhdr}
+
+%----------------------------------------------------------------------------------------
+% TYPOGRAPHY & COLOR PALETTE
+% Unified TeX Gyre Pagella throughout; Matte Charcoal + Minimal Deep Navy (#1E3A8A)
+%----------------------------------------------------------------------------------------
+\RequirePackage{tgpagella}
+
+\definecolor{cvprimary}{HTML}{111827}      % Deep Charcoal (headings, titles, bold author)
+\definecolor{cvblack}{HTML}{18181B}        % Matte Black (section icons, small dots, bars)
+\definecolor{cvtext}{HTML}{27272A}         % Graphite Body Copy
+\definecolor{cvmuted}{HTML}{52525B}        % Neutral Slate Meta (orgs, dates, venues)
+\definecolor{cvblue}{HTML}{1E3A8A}         % Deep Navy Blue (links, minimal accents)
+\definecolor{cvbluesoft}{HTML}{F5F7FB}     % Subtle Ice-Navy Tint (focus box, badges)
+\definecolor{cvblueborder}{HTML}{CBD5E1}   % Cool Slate Hairline Border
+\definecolor{cvtimeline}{HTML}{D4D4D8}     % Silver Hairline Timeline
+\definecolor{cvtrack}{HTML}{E4E4E7}        % Progress Bar Track
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=cvblue,
+  urlcolor=cvblue,
+  citecolor=cvblue,
+  pdfborder={0 0 0}
+}
+
+%----------------------------------------------------------------------------------------
+% UNIFIED TYPOGRAPHIC SCALE & MODULAR SPACING
+%----------------------------------------------------------------------------------------
+\newlength{\cvtimelineoffset}
+\newlength{\cvtimelinespace}
+\newlength{\cvdatewidth}
+\newlength{\cvavatarradius}
+\newlength{\cvsecradius}
+\newlength{\cvdotradius}
+\newlength{\cvsidebarsep}
+\newlength{\cvsecgap}
+\newlength{\cvsecafter}
+\newlength{\cveventgap}
+\newlength{\cvpubgap}
+
+\ifcv@compact
+  \setlength{\cvtimelineoffset}{22.5mm}
+  \setlength{\cvtimelinespace}{10.5mm}
+  \setlength{\cvdatewidth}{15mm}
+  \setlength{\cvavatarradius}{11.2mm}
+  \setlength{\cvsecradius}{3.4mm}
+  \setlength{\cvdotradius}{0.95mm}
+  \setlength{\cvsidebarsep}{8.5mm}
+  \setlength{\cvsecgap}{2.2mm}
+  \setlength{\cvsecafter}{1.4mm}
+  \setlength{\cveventgap}{1.5mm}
+  \setlength{\cvpubgap}{1.15mm}
+
+  \newcommand{\cvbodyfont}{\fontsize{7.95}{10.2}\selectfont}
+  \newcommand{\cventryfont}{\fontsize{8.35}{10.2}\selectfont\bfseries}
+  \newcommand{\cvmetafont}{\fontsize{7.85}{9.8}\selectfont\itshape}
+  \newcommand{\cvsecfont}{\fontsize{11.6}{13.0}\selectfont\bfseries}
+  \newcommand{\cvtinyfont}{\fontsize{7.0}{8.3}\selectfont}
+\else
+  \setlength{\cvtimelineoffset}{23.5mm}
+  \setlength{\cvtimelinespace}{10.5mm}
+  \setlength{\cvdatewidth}{15.5mm}
+  \setlength{\cvavatarradius}{12.8mm}
+  \setlength{\cvsecradius}{3.75mm}
+  \setlength{\cvdotradius}{1.05mm}
+  \setlength{\cvsidebarsep}{9.5mm}
+  \setlength{\cvsecgap}{3.2mm}
+  \setlength{\cvsecafter}{1.8mm}
+  \setlength{\cveventgap}{2.15mm}
+  \setlength{\cvpubgap}{1.55mm}
+
+  \newcommand{\cvbodyfont}{\fontsize{8.45}{11.0}\selectfont}
+  \newcommand{\cventryfont}{\fontsize{8.85}{10.9}\selectfont\bfseries}
+  \newcommand{\cvmetafont}{\fontsize{8.25}{10.5}\selectfont\itshape}
+  \newcommand{\cvsecfont}{\fontsize{12.6}{14.2}\selectfont\bfseries}
+  \newcommand{\cvtinyfont}{\fontsize{7.35}{8.6}\selectfont}
+\fi
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnsep}{\cvsidebarsep}
+\setlist[itemize]{noitemsep, topsep=1.2pt, parsep=0pt, partopsep=0pt, leftmargin=1.05em, label={\textcolor{cvmuted}{\scriptsize\textbullet}}}
+
+% Subtle page numbering only when document has > 1 page
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[R]{%
+  \ifthenelse{\equal{\getpagerefnumber{LastPage}}{1}}{}{%
+    \cvtinyfont\textcolor{cvmuted}{\thepage\,/\,\pageref{LastPage}}%
+  }%
+}
+
+%----------------------------------------------------------------------------------------
+% CONTINUOUS CLEAN VERTICAL TIMELINE (ESO-PIC + TIKZ)
+%----------------------------------------------------------------------------------------
+\AddToShipoutPictureBG{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \ifnum\value{page}=1
+      \ifcv@compact
+        \draw[cvtimeline, line width=0.4mm]
+          ([xshift=\cvtimelineoffset, yshift=-20mm]current page.north west) --
+          ([xshift=\cvtimelineoffset, yshift=8.5mm]current page.south west);
+      \else
+        \draw[cvtimeline, line width=0.42mm]
+          ([xshift=\cvtimelineoffset, yshift=-23.5mm]current page.north west) --
+          ([xshift=\cvtimelineoffset, yshift=11mm]current page.south west);
+      \fi
+    \else
+      \draw[cvtimeline, line width=0.42mm]
+        ([xshift=\cvtimelineoffset, yshift=-10.5mm]current page.north west) --
+        ([xshift=\cvtimelineoffset, yshift=11mm]current page.south west);
+    \fi
+  \end{tikzpicture}%
+}
+
+%----------------------------------------------------------------------------------------
+% INTERNAL DRAWING HELPERS (optically centered baselines)
+%----------------------------------------------------------------------------------------
+\newcommand{\cv@drawavatar}[1]{%
+  \begin{tikzpicture}[baseline=(c.center)]
+    \node (c) at (0,0) {};
+    \begin{scope}
+      \clip (0,0) circle (\cvavatarradius);
+      \node at (0,0) {\includegraphics[width=2\cvavatarradius, height=2\cvavatarradius]{#1}};
+    \end{scope}
+    \draw[white, line width=1.05mm] (0,0) circle (\cvavatarradius);
+    \draw[cvblue!45, line width=0.38mm] (0,0) circle (\dimexpr\cvavatarradius+0.52mm\relax);
+  \end{tikzpicture}%
+}
+
+\newcommand{\cv@secbadge}[1]{%
+  \begin{tikzpicture}[baseline={([yshift=-0.62ex]current bounding box.center)}]
+    \fill[white] (0,0) circle (\dimexpr\cvsecradius+0.7mm\relax);
+    \fill[cvblack] (0,0) circle (\cvsecradius);
+    \ifcv@compact
+      \node[white] at (0,0) {\fontsize{8.2}{8.2}\selectfont\faIcon{#1}};
+    \else
+      \node[white] at (0,0) {\fontsize{9.0}{9.0}\selectfont\faIcon{#1}};
+    \fi
+  \end{tikzpicture}%
+}
+
+\newcommand{\cv@eventdot}{%
+  \begin{tikzpicture}[baseline={([yshift=-0.52ex]current bounding box.center)}]
+    \fill[white] (0,0) circle (\dimexpr\cvdotradius+0.55mm\relax);
+    \fill[cvblack] (0,0) circle (\cvdotradius);
+  \end{tikzpicture}%
+}
+
+% Compact pill badge for [Spotlight] / [Oral]
+\newcommand{\cvbadge}[1]{%
+  \tikz[baseline=(b.base)]{%
+    \node[
+      inner xsep=3.0pt, inner ysep=1.0pt,
+      rounded corners=1.2pt,
+      fill=cvbluesoft,
+      draw=cvblueborder,
+      line width=0.3pt,
+      font=\fontsize{6.4}{7}\selectfont\bfseries,
+      text=cvblue
+    ] (b) {#1};%
+  }%
+}
+
+%----------------------------------------------------------------------------------------
+% PUBLIC ENVIRONMENTS & COMMANDS
+%----------------------------------------------------------------------------------------
+\newcommand\iscvsidebar{0}
+\newif\ifcv@firstcolsec
+\cv@firstcolsectrue
+
+% Header: \cvheader{avatar_path}{Name}{Subtitle}
+\newcommand{\cvheader}[3]{%
+  \color{cvtext}\cvbodyfont%
+  \ifcv@compact
+    \vspace*{-2.4mm}%
+  \else
+    \vspace*{-3.0mm}%
+  \fi
+  \noindent\hspace*{-\cvtimelinespace}\hspace*{-\cvavatarradius}%
+  \begin{minipage}[c]{2\cvavatarradius}%
+    \cv@drawavatar{#1}%
+  \end{minipage}%
+  \hspace{5.2mm}%
+  \begin{minipage}[c]{\dimexpr\textwidth+\cvtimelinespace-\cvavatarradius-5.2mm\relax}%
+    \ifcv@compact
+      {\fontsize{20.5}{22}\selectfont\bfseries\textcolor{cvprimary}{#2}}\\[1.4mm]
+      {\fontsize{9.8}{11.5}\selectfont\textcolor{cvmuted}{#3}}\\[1.5mm]
+      {\color{cvblue}\rule{16mm}{0.5mm}}%
+    \else
+      {\fontsize{22.5}{24.5}\selectfont\bfseries\textcolor{cvprimary}{#2}}\\[2.0mm]
+      {\fontsize{10.6}{12.5}\selectfont\textcolor{cvmuted}{#3}}\\[2.0mm]
+      {\color{cvblue}\rule{18mm}{0.55mm}}%
+    \fi
+  \end{minipage}%
+  \ifcv@compact
+    \par\vspace{2.4mm}%
+  \else
+    \par\vspace{4.2mm}%
+  \fi
+  \cv@firstcolsectrue
+}
+
+% Section header: \cvsection{fa-icon-name}{Section Title}
+\newcommand{\cvsection}[2]{%
+  \ifthenelse{\equal{\iscvsidebar}{0}}{%
+    \ifcv@firstcolsec
+      \cv@firstcolsecfalse
+    \else
+      \needspace{3.8\baselineskip}%
+      \par\vspace{\cvsecgap}%
+    \fi
+    \noindent\hspace*{-\cvtimelinespace}\hspace*{-\dimexpr\cvsecradius+0.7mm\relax}%
+    \makebox[\dimexpr2\cvsecradius+1.4mm\relax][c]{\cv@secbadge{#1}}%
+    \hspace*{\dimexpr\cvtimelinespace-\cvsecradius-0.7mm\relax}%
+    {\cvsecfont\textcolor{cvprimary}{#2\strut}}%
+    \par\vspace{\cvsecafter}%
+  }{%
+    \ifcv@firstcolsec
+      \cv@firstcolsecfalse
+    \else
+      \par\vspace{\cvsecgap}%
+    \fi
+    \noindent%
+    \makebox[\dimexpr2\cvsecradius+1.4mm\relax][c]{\cv@secbadge{#1}}%
+    \hspace{2.2mm}%
+    {\cvsecfont\textcolor{cvprimary}{#2\strut}}%
+    \par\vspace{\cvsecafter}%
+  }%
+}
+
+% Switch from left column to sidebar inside paracol
+\newcommand{\cvsidebar}{%
+  \switchcolumn%
+  \renewcommand{\iscvsidebar}{1}%
+  \cv@firstcolsectrue
+}
+\newcommand{\cvendcolumns}{%
+  \end{paracol}%
+  \renewcommand{\iscvsidebar}{0}%
+  \cv@firstcolsecfalse
+}
+
+% Timeline Event: \begin{cvevent}{Start}{End} ... \end{cvevent}
+\NewDocumentEnvironment{cvevent}{m m +b}{%
+  \needspace{3\baselineskip}%
+  \noindent\hspace*{-\cvtimelinespace}\hspace*{-\dimexpr\cvdotradius+0.55mm\relax}\hspace*{-\cvdatewidth}%
+  \begin{minipage}[t]{\cvdatewidth}%
+    \centering\cvtinyfont\bfseries\textcolor{cvmuted}{%
+      \ifthenelse{\equal{#2}{}}{%
+        #1\strut%
+      }{%
+        #2\strut\\[-1.0pt]{\fontsize{6.0}{6.6}\selectfont$\uparrow$}\\[-0.4pt]#1%
+      }%
+    }%
+  \end{minipage}%
+  \makebox[\dimexpr2\cvdotradius+1.1mm\relax][c]{\cv@eventdot}%
+  \hspace*{\dimexpr\cvtimelinespace-\cvdotradius-0.55mm\relax}%
+  \begin{minipage}[t]{\linewidth}%
+    \cvbodyfont\textcolor{cvtext}{#3}%
+  \end{minipage}%
+  \par\vspace{\cveventgap}%
+}{}
+
+\newcommand{\cvname}[1]{%
+  {\cventryfont\textcolor{cvprimary}{#1\strut}}\par\vspace{0.35mm}%
+}
+\newcommand{\cvorg}[1]{%
+  {\cvmetafont\textcolor{cvmuted}{#1\strut}}\par\vspace{0.7mm}%
+}
+
+% Sidebar Contact Item: \cvcontact{fa-icon}{content}
+\newcommand{\cvcontact}[2]{%
+  \noindent%
+  \begin{tabularx}{\linewidth}{@{}p{4.0mm}@{\hspace{1.8mm}}>{\raggedright\arraybackslash}X@{}}
+    \centering\textcolor{cvblue}{\fontsize{7.8}{9.2}\selectfont\faIcon{#1}} &
+    {\cvbodyfont\textcolor{cvtext}{#2}}
+  \end{tabularx}%
+  \par\vspace{\ifcv@compact 0.85mm\else 1.15mm\fi}%
+}
+
+% Sidebar Language Bar: \cvlang{Name}{Level}{fraction}
+\newcommand{\cvlang}[3]{%
+  \noindent%
+  {\cventryfont\textcolor{cvprimary}{#1\strut}\hfill\cvtinyfont\normalfont\textcolor{cvmuted}{#2\strut}}%
+  \par\nointerlineskip\vspace{0.85mm}%
+  \noindent\begin{tikzpicture}[outer sep=0pt]
+    \fill[cvtrack, rounded corners=0.55mm] (0,0) rectangle (\linewidth, 1.25mm);
+    \fill[cvblack, rounded corners=0.55mm] (0,0) rectangle (#3\linewidth, 1.25mm);
+  \end{tikzpicture}%
+  \par\vspace{\ifcv@compact 1.2mm\else 1.55mm\fi}%
+}
+
+% Sidebar Skill Category: \cvskillgroup{Category}{Comma list}
+\newcommand{\cvskillgroup}[2]{%
+  \noindent{\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000%
+    {\cventryfont\textcolor{cvprimary}{#1\strut}}\\[0.35mm]%
+    {\cvbodyfont\textcolor{cvtext}{#2}}\par}%
+  \vspace{\ifcv@compact 1.25mm\else 1.65mm\fi}%
+}
+
+% Sidebar Research Focus Box (exact flush-left & flush-right alignment with sidebar)
+\newcommand{\cvsidebox}[2]{%
+  \par\vspace{\ifcv@compact 1.6mm\else 2.2mm\fi}%
+  \noindent\begin{tikzpicture}[outer sep=0pt]
+    \node[
+      anchor=north west,
+      inner xsep=2.6mm,
+      inner ysep=\ifcv@compact 2.0mm\else 2.4mm\fi,
+      rounded corners=1.2pt,
+      fill=cvbluesoft,
+      draw=cvblueborder,
+      line width=0.35pt,
+      text width=\dimexpr\linewidth-5.2mm-0.4pt\relax,
+      align=flush left
+    ] (box) at (0,0) {%
+      \hyphenpenalty=10000\exhyphenpenalty=10000\sloppy%
+      {\cventryfont\textcolor{cvblue}{#1\strut}}\\[0.7mm]%
+      {\cvbodyfont\textcolor{cvtext}{#2}}%
+    };
+    \fill[cvblue]
+      ([xshift=0.15pt, yshift=-0.15pt]box.north west) rectangle
+      ([xshift=1.7pt, yshift=0.15pt]box.south west);
+  \end{tikzpicture}%
+  \par%
+}
+
+% Publication entry on the left timeline:
+% \cvpub{year}{title}{url}{badge}{authors}{venue}
+\newcommand{\cvpub}[6]{%
+  \needspace{2.2\baselineskip}%
+  \noindent\hspace*{-\cvtimelinespace}\hspace*{-\dimexpr\cvdotradius+0.55mm\relax}\hspace*{-\cvdatewidth}%
+  \begin{minipage}[t]{\cvdatewidth}%
+    \centering\cvtinyfont\bfseries\textcolor{cvmuted}{#1\strut}%
+  \end{minipage}%
+  \makebox[\dimexpr2\cvdotradius+1.1mm\relax][c]{\cv@eventdot}%
+  \hspace*{\dimexpr\cvtimelinespace-\cvdotradius-0.55mm\relax}%
+  \begin{minipage}[t]{\linewidth}%
+    \cvbodyfont%
+    \ifthenelse{\equal{#3}{}}{%
+      \textbf{\textcolor{cvprimary}{#2\strut}}%
+    }{%
+      \href{#3}{\textbf{\textcolor{cvblue}{#2\strut}}}%
+    }%
+    \ifthenelse{\equal{#4}{}}{}{\;\cvbadge{#4}}%
+    \\[-0.15mm]%
+    \textcolor{cvtext}{#5}\;\textcolor{cvmuted}{\textperiodcentered\;\textit{#6}}%
+  \end{minipage}%
+  \par\vspace{\cvpubgap}%
+}
+
+% Project entry on the left timeline (for 2-page Full CV):
+% \cvproj{start}{end}{title}{url}{venue_or_tag}{summary}
+\newcommand{\cvproj}[6]{%
+  \needspace{2.5\baselineskip}%
+  \noindent\hspace*{-\cvtimelinespace}\hspace*{-\dimexpr\cvdotradius+0.55mm\relax}\hspace*{-\cvdatewidth}%
+  \begin{minipage}[t]{\cvdatewidth}%
+    \centering\cvtinyfont\bfseries\textcolor{cvmuted}{%
+      \ifthenelse{\equal{#2}{}}{%
+        #1\strut%
+      }{%
+        #2\strut\\[-1.0pt]{\fontsize{6.0}{6.6}\selectfont$\uparrow$}\\[-0.4pt]#1%
+      }%
+    }%
+  \end{minipage}%
+  \makebox[\dimexpr2\cvdotradius+1.1mm\relax][c]{\cv@eventdot}%
+  \hspace*{\dimexpr\cvtimelinespace-\cvdotradius-0.55mm\relax}%
+  \begin{minipage}[t]{\linewidth}%
+    \cvbodyfont%
+    \ifthenelse{\equal{#4}{}}{%
+      \textbf{\textcolor{cvprimary}{#3\strut}}%
+    }{%
+      \href{#4}{\textbf{\textcolor{cvblue}{#3\strut}}}%
+    }%
+    \ifthenelse{\equal{#5}{}}{}{\;\textcolor{cvmuted}{\textperiodcentered\;\textit{#5}}}%
+    \\[-0.1mm]%
+    \textcolor{cvtext}{#6}%
+  \end{minipage}%
+  \par\vspace{1.65mm}%
+}

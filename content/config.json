@@ -28,6 +28,8 @@
     ],
     "resume": "/Quentin_Delfosse_CV.pdf",
     "resume_short": "/Quentin_Delfosse_Resume.pdf",
+    "resume_subtitle": "Safe agentic AI for robot control",
+    "resume_focus": "Neurosymbolic & agentic AI for industrial robotics, interpretable concept bottlenecks, reasoning faithfulness, and detecting/mitigating reward hacking in autonomous RL & LLM agents.",
     "resume_contact": {
         "website": "quentindelfosse.me",
         "website_url": "https://quentindelfosse.me",

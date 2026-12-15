@@ -114,6 +114,10 @@
                 "description": "Include in the short resume.",
                 "default": false
             },
+            "resume_title": {
+                "type": "string",
+                "description": "Optional role title override used on generated resumes."
+            },
             "resume_organization": {
                 "type": "string",
                 "description": "Shorter organization name for the resumes, e.g. \"Reliable ML Lab\" instead of \"Reliable ML Lab, Example University\"."

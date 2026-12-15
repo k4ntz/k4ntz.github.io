@@ -125,6 +125,14 @@
             "type": "string",
             "description": "Short resume PDF path under public/ (e.g. \"/Jane_Doe_Resume.pdf\"). Adds a second hero button; generated like resume."
         },
+        "resume_subtitle": {
+            "type": "string",
+            "description": "Optional subtitle displayed directly under your name on generated resumes (defaults to title)."
+        },
+        "resume_focus": {
+            "type": "string",
+            "description": "Optional short Research Focus paragraph displayed in the resume sidebar."
+        },
         "resume_contact": {
             "type": "object",
             "description": "Contact line of the generated resumes. Also used for the llms.txt links.",

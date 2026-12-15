@@ -1,171 +1,120 @@
-\documentclass[letterpaper,10pt]{article}
-
-\usepackage{latexsym}
-\usepackage[empty]{fullpage}
-\usepackage{titlesec}
-\usepackage{marvosym}
-\usepackage[usenames,dvipsnames]{color}
-\usepackage{verbatim}
-\usepackage{enumitem}
-\usepackage[hidelinks]{hyperref}
-\usepackage{fancyhdr}
-\usepackage[english]{babel}
-\usepackage{tabularx}
-\input{glyphtounicode}
-
-\usepackage[sfdefault]{roboto}  % Sans-serif font
-
-\pagestyle{fancy}
-\fancyhf{}
-\fancyfoot{}
-\renewcommand{\headrulewidth}{0pt}
-\renewcommand{\footrulewidth}{0pt}
-
-\addtolength{\oddsidemargin}{-0.5in}
-\addtolength{\evensidemargin}{-0.5in}
-\addtolength{\textwidth}{1in}
-\addtolength{\topmargin}{-.5in}
-\addtolength{\textheight}{1.0in}
-
-\urlstyle{same}
-\raggedbottom
-\raggedright
-\setlength{\tabcolsep}{0in}
-
-\titleformat{\section}{\Large\bfseries\scshape\raggedright}{}{0em}{}[\titlerule]
-
-\pdfgentounicode=1
-
-% Custom list commands
-\newcommand{\resumeItem}[1]{\item\small{#1} \vspace{-3pt}}
-\newcommand{\resumeSubheading}[4]{%
-  \vspace{-1pt}\item
-  \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
-    \textbf{#1} & #2 \\
-    \textit{#3} & \textit{#4} \\
-  \end{tabular*}\vspace{-7pt}}
-\newcommand{\resumeSubheadingNoItal}[4]{%
-  \vspace{-1pt}\item
-  \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
-    \textbf{#1} & #2 \\
-    #3 & #4 \\
-  \end{tabular*}\vspace{-7pt}}
-\newcommand{\resumeSubheadingSmall}[2]{%
-  \vspace{-1pt}\item
-  \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
-    \textbf{#1} & #2 \\
-  \end{tabular*}\vspace{-7pt}}
-\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
-\newcommand{\resumeSubHeadingList}{\begin{itemize}[leftmargin=0.15in, label={}, labelsep=0.15in]}
-\newcommand{\resumeJustifiedList}{\begin{itemize}[leftmargin=0.3in, label=\textbullet, labelsep=0.1in]}
-\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
-\newcommand{\resumeItemDash}[1]{\item\small{\hspace{-0.1cm} -- #1} \vspace{-3pt}}
-
+\documentclass[a4paper]{article}
+\usepackage{bubblecv}
 \begin{document}
 
-{\Large
-\begin{center}
-  \textbf{\Huge Quentin Delfosse} \\
-  \small \href{mailto:q.delfosse@gmail.com}{q.delfosse@gmail.com} $|$ \href{https://linkedin.com/in/quentin-delfosse1}{linkedin.com/in/quentin-delfosse1} $|$ \href{https://github.com/k4ntz}{github.com/k4ntz} $|$ \href{https://quentindelfosse.me}{quentindelfosse.me}
-\end{center}
-}
+\cvheader{avatar.png}{Quentin Delfosse}{Safe agentic AI for robot control}
 
-\section{Research \& Professional Experience}
-{\normalsize
-\resumeSubHeadingList
-  \resumeSubheading{Research Scientist — Agentic AI for Robotics, \textit{Google Intrinsic}}{2026 -- Present}{Research Scientist}{Neurosymbolic AI, Agentic Systems, Industrial Robotics, Python}
-  \resumeJustifiedList
-    \resumeItem{Research and software development of neurosymbolic agentic AI systems applied to industrial robot control.}
-    \resumeItem{Design and development of evaluation systems and benchmarks for reliable robotic task execution.}
-  \end{itemize}
-  \resumeSubheading{Research Intern — AI-Assisted Robot Control, \textit{Google Intrinsic}}{2025}{Research Internship}{LLMs, Neurosymbolic Planning, Optimization, Robotics}
-  \resumeJustifiedList
-    \resumeItem{Designed a neurosymbolic framework combining LLM-based code generation for high-level planning with efficient parameter optimization for low-level control adjustments.}
-  \end{itemize}
-  \resumeSubheading{Doctoral Researcher, \textit{TU Darmstadt (AIML \& IAS Labs)}}{2020 -- 2026}{Doctoral Researcher (AIML \& IAS Labs)}{Reinforcement Learning, Alignment, PyTorch, JAX, Kubernetes}
-  \resumeJustifiedList
-    \resumeItem{Conducted doctoral research on detecting and mitigating misalignments of autonomous agents through interpretable and neurosymbolic reinforcement learning.}
-    \resumeItem{Published at NeurIPS (3x), ICLR (2x Spotlight), ICML, UAI, RLC, ECML, NAACL, and TMLR.}
-    \resumeItem{Supervised lectures, student internships, B.Sc./M.Sc. theses, and research projects; developed widely used open-source RL libraries (OCAtari, HackAtari, JAXAtari, SCoBots, NUDGE) and managed GPU computing clusters.}
-  \end{itemize}
-  \resumeSubheading{Data Fusion Intern, \textit{Qarnot Computing}}{2018}{Research \& Engineering Internship}{Python, Data Fusion, Machine Learning}
-  \resumeJustifiedList
-    \resumeItem{Developed data cleaning, multi-sensor data fusion, and machine learning pipelines for privacy-preserving smart home environments.}
-  \end{itemize}
-\resumeSubHeadingListEnd
-}
+\columnratio{0.685}
+\begin{paracol}{2}
 
-\section{Education}
-{\normalsize
-\begin{itemize}[leftmargin=0.15in, label={}, itemsep=0pt]
-  \item \textbf{Doctoral Studies (Ph.D. Candidate) in Computer Science}, Technical University of Darmstadt (AIML \& IAS Labs), Germany — Research on Agent Alignment \& Interpretable RL \hfill 2020 -- 2026
-  \item \textbf{Master Thesis in Robotics}, Technical University of Darmstadt (IAS Lab), Germany (Advisor: Prof. Jan Peters) \hfill 2019
-  \item \textbf{M.Sc. in Artificial Intelligence and the Web (MoSIG)}, Grenoble Alpes University, France \hfill 2017 -- 2019
-  \item \textbf{B.Sc. \& M.Sc. (Diplôme d'Ingénieur), Computer Science \& Applied Math}, ENSIMAG — Grenoble INP, France \hfill 2016 -- 2019
-\end{itemize}
-}
+\cvsection{briefcase}{Work Experience}
+\begin{cvevent}{2026}{Now}
+  \cvname{Research Scientist --- Agentic AI for Robotics}
+  \cvorg{Google Intrinsic --- Munich}
+  \begin{itemize}
+    \item Research and software development of neurosymbolic agentic AI systems applied to industrial robot control.
+    \item Design and development of evaluation systems and benchmarks for reliable robotic task execution.
+  \end{itemize}
+\end{cvevent}
 
-\section{Publications}
-{\normalsize
-\begin{itemize}[leftmargin=0.15in, label={}, itemsep=0pt]
-  \resumeItem{\href{https://arxiv.org/abs/2610.23650}{\textbf{JAXAtari: High-Throughput and Easy-to-Modify Arcade Learning Environment}}, \underline{Delfosse, Q.}, Emunds, R., Seitz, P., et. al., \textit{Advances in Neural Information Processing Systems (NeurIPS 2026)}}
-  \resumeItem{\href{/blogs/reasoning-models-autonomous-driving/}{\textbf{Reasoning Models Do Not Yet Follow Their Reasoning in Autonomous Driving: The KITScenes LongTail Dataset}}, Wagner, R., Tas, O.S., Villa, J., et. al., \textit{arXiv Preprint — Submitted to Nature Machine Intelligence (2026)}}
-  \resumeItem{\href{https://arxiv.org/abs/2511.09771}{\textbf{STORM: Segment, Track, and Object Re-Localization from a Single Image}}, Deng, Y., Cao, T., Shindo, H., et. al., \textit{43rd International Conference on Machine Learning (ICML 2026)}}
-  \resumeItem{\href{https://arxiv.org/abs/2504.03024}{\textbf{Do Object Channels Improve Robustness in Deep Reinforcement Learning?}}, Blüml, J., Derstroff, C., Gregori, B., et. al., \textit{Transactions on Machine Learning Research (TMLR 2026)}}
-  \resumeItem{\href{https://arxiv.org/abs/2604.15149}{\textbf{LLMs Gaming Verifiers: RLVR can Lead to Reward Hacking}}, Helff, L., \underline{Delfosse, Q.}, Steinmann, D., et. al., \textit{arXiv Preprint (2026)}}
-  \resumeItem{\href{https://openreview.net/forum?id=60i0ksMAhd}{\textbf{BlendRL: A Framework for Merging Symbolic and Neural Policy Learning}} \,\textbf{\textsc{[Spotlight]}}, Shindo, H., \underline{Delfosse, Q.}, Dhami, D.S. \& Kersting, K., \textit{International Conference on Learning Representations (ICLR 2025)}}
-  \resumeItem{\href{https://arxiv.org/abs/2505.21731}{\textbf{Deep Reinforcement Learning Agents Are Not Even Close to Human Intelligence}}, \underline{Delfosse, Q.}, Blüml, J., Tatai, F., et. al., \textit{arXiv Preprint (2025)}}
-  \resumeItem{\href{https://neurips.cc/virtual/2024/poster/94653}{\textbf{Interpretable Concept Bottlenecks to Align Reinforcement Learning Agents}}, \underline{Delfosse, Q.}, Sztwiertnia, S., Rothermel, M., et. al., \textit{Advances in Neural Information Processing Systems (NeurIPS 2024)}}
-  \resumeItem{\href{https://openreview.net/pdf?id=g90ysX1sVs}{\textbf{Adaptive Rational Activations to Boost Deep Reinforcement Learning}} \,\textbf{\textsc{[Spotlight]}}, \underline{Delfosse, Q.}, Schramowski, P., Mundt, M., et. al., \textit{International Conference on Learning Representations (ICLR 2024)}}
-  \resumeItem{\href{https://arxiv.org/abs/2306.08649}{\textbf{OCAtari: Object-Centric Atari 2600 Reinforcement Learning Environments}}, \underline{Delfosse, Q.}, Blüml, J., Gregori, B., et. al., \textit{Reinforcement Learning Conference / RLJ (RLC 2024)}}
-  \resumeItem{\href{https://arxiv.org/abs/2402.08280}{\textbf{Pix2Code: Learning to Compose Neural Visual Concepts as Programs}}, Wüst, A., Stammer, W., \underline{Delfosse, Q.}, et. al., \textit{Conference on Uncertainty in Artificial Intelligence (UAI 2024)}}
-  \resumeItem{\href{https://arxiv.org/abs/2406.03997}{\textbf{HackAtari: Atari Learning Environments for Robust and Continual Reinforcement Learning}}, \underline{Delfosse, Q.}, Blüml, J., Gregori, B. \& Kersting, K., \textit{arXiv Preprint (2024)}}
-  \resumeItem{\href{https://neurips.cc/virtual/2023/poster/71758}{\textbf{Interpretable and Explainable Logical Policies via Neurally Guided Symbolic Abstraction}}, \underline{Delfosse, Q.}, Shindo, H., Dhami, D.S. \& Kersting, K., \textit{Advances in Neural Information Processing Systems (NeurIPS 2023)}}
-  \resumeItem{\href{https://arxiv.org/abs/2211.09771}{\textbf{Boosting Object Representation Learning via Motion and Object Continuity}}, \underline{Delfosse, Q.}, Stammer, W., Rothenbacher, T., et. al., \textit{European Conference on Machine Learning and Principles and Practice of Knowledge Discovery in Databases (ECML/PKDD 2023)}}
-  \resumeItem{\href{https://arxiv.org/abs/2205.01549}{\textbf{Adaptable Adapters}}, Moosavi, N.S., \underline{Delfosse, Q.}, Kersting, K. \& Gurevych, I., \textit{Annual Conference of the North American Chapter of the Association for Computational Linguistics (NAACL 2022)}}
-  \resumeItem{\href{https://arxiv.org/abs/2110.03331}{\textbf{CLEVA-Compass: A Continual Learning Evaluation Assessment Compass to Promote Research Transparency and Comparability}}, Mundt, M., Lang, S., \underline{Delfosse, Q.} \& Kersting, K., \textit{International Conference on Learning Representations (ICLR 2022)}}
-  \resumeItem{\href{/papers/Paper_open_ended_grasping.pdf}{\textbf{Open-Ended Learning of Grasp Strategies using Intrinsically Motivated Self-Supervision}}, \underline{Delfosse, Q.}, Stark, S., Tanneberg, D., et. al., \textit{IROS 2019 Workshop on Open-Ended Learning (Macau, 2019)}}
-\end{itemize}
-}
+\begin{cvevent}{2025}{}
+  \cvname{Research Intern --- AI-Assisted Robot Control}
+  \cvorg{Google Intrinsic --- Munich}
+  Designed a neurosymbolic framework combining LLM-based code generation for high-level planning with efficient parameter optimization for low-level control adjustments.
+\end{cvevent}
 
-\section{Project Experience}
-{\normalsize
-\resumeSubHeadingList
-  \resumeSubheading{\href{https://github.com/k4ntz/JAXtari}{JAXAtari — High-Throughput \& Modifiable Arcade Environments}}{2025 -- Present}{NeurIPS 2026 · Open-Source JAX Library}{JAX, Python, Accelerated RL, Benchmarks}
-  \resumeJustifiedList
-    \resumeItem{Pure-JAX high-throughput reimplementation of Atari with native object-centric state access and modular environment edits for alignment testing (NeurIPS 2026).}
+\begin{cvevent}{2020}{2026}
+  \cvname{Doctoral Researcher --- AI Agents Alignment}
+  \cvorg{TU Darmstadt (AIML \& IAS Labs) --- Darmstadt}
+  \begin{itemize}
+    \item Conducted doctoral research on detecting and mitigating misalignments of autonomous agents through interpretable and neurosymbolic reinforcement learning.
+    \item Published at NeurIPS (3x), ICLR (2x Spotlight), ICML, UAI, RLC, ECML, NAACL, and TMLR.
+    \item Supervised lectures, student internships, B.Sc./M.Sc. theses, and research projects; developed widely used open-source RL libraries (OCAtari, HackAtari, JAXAtari, SCoBots, NUDGE) and managed GPU computing clusters.
   \end{itemize}
-  \resumeSubheading{\href{https://github.com/k4ntz/SCoBots}{SCoBots — Concept Bottlenecks for RL Alignment}}{2024}{NeurIPS 2024 · Open-Source Framework}{Python, PyTorch, Concept Bottlenecks, RL Alignment}
-  \resumeJustifiedList
-    \resumeItem{Successive Concept Bottleneck Agents (SCoBots) enabling human inspection and concept-level intervention to detect and realign shortcut-learning RL agents.}
-  \end{itemize}
-  \resumeSubheading{\href{https://github.com/k4ntz/NUDGE}{NUDGE — Neurally Guided Symbolic Abstraction}}{2023}{NeurIPS 2023 · Open-Source Framework}{Python, PyTorch, Differentiable ILP, Neurosymbolic RL}
-  \resumeJustifiedList
-    \resumeItem{Learns interpretable first-order logic policies via neurally guided symbolic abstraction with strong zero-shot generalization across relational RL tasks.}
-  \end{itemize}
-  \resumeSubheading{\href{https://github.com/ml-research/blendrl}{BlendRL — Merging Symbolic \& Neural Policy Learning}}{2024 -- 2025}{ICLR 2025 Spotlight}{Python, PyTorch, Neurosymbolic RL}
-  \resumeJustifiedList
-    \resumeItem{End-to-end differentiable blending of symbolic logic rules and neural policies combining deep RL performance with logical interpretability.}
-  \end{itemize}
-  \resumeSubheading{OCAtari \& HackAtari — Object-Centric RL \& Alignment Benchmarks}{2023 -- Present}{RLC 2024 · Open-Source Benchmark Suite}{Python, Gymnasium, Atari ALE, Object-Centric RL}
-  \resumeJustifiedList
-    \resumeItem{Open-source Atari object-centric state extraction (OCAtari) and customizable reward/dynamics shift benchmark suite (HackAtari) for diagnosing RL misalignment.}
-  \end{itemize}
-  \resumeSubheading{Intrinsically Motivated Grasping on Thor}{2019}{Master Thesis \& IROS 2019 Workshop}{Python, ROS, V-REP, Intrinsic Motivation, Sim-to-Real}
-  \resumeJustifiedList
-    \resumeItem{Extended GRAIL with dynamic goal instantiation and cross-expert transfer; trained task-space grasp offsets in V-REP (KUKA) and transferred directly to a 3D-printed Thor arm.}
-  \end{itemize}
-\resumeSubHeadingListEnd
-}
+\end{cvevent}
 
-\section{Relevant Skills}
-{\normalsize
-\begin{itemize}[leftmargin=0.15in, label={}, itemsep=0pt]
-  \item \textbf{Programming \& ML}: Python, PyTorch, JAX, C, C++, Reinforcement Learning, Neurosymbolic \& Agentic AI
-  \item \textbf{Systems \& Infra}: Linux, Bash, Docker, Kubernetes, Ansible
-  \item \textbf{Robotics \& Hardware}: Robotics, ROS, 3D CAD Design, 3D Printing, Smart Home Systems
-  \item \textbf{Languages}: French (Native), English (Fluent), German (Professional), Italian (Basic)
-\end{itemize}
-}
+\begin{cvevent}{2018}{}
+  \cvname{Data Fusion Intern}
+  \cvorg{Qarnot Computing --- Paris}
+  Developed data cleaning, multi-sensor data fusion, and machine learning pipelines for privacy-preserving smart home environments.
+\end{cvevent}
+
+\cvsection{graduation-cap}{Education}
+\begin{cvevent}{2020}{2026}
+  \cvname{Doctoral Studies (PhD Candidate), Computer Science}
+  \cvorg{Technical University of Darmstadt (AIML \& IAS Labs), Germany}
+  Doctoral research on ``Detecting and Mitigating Misalignments of Autonomous Agents through Interpretable Policy Design'' (Advisor: Prof. Dr. Kristian Kersting).
+\end{cvevent}
+
+\begin{cvevent}{2019}{}
+  \cvname{Master Thesis --- Intrinsically Motivated Robotic Grasping}
+  \cvorg{Technical University of Darmstadt (IAS Lab), Germany}
+  Open-ended self-supervised learning of grasping strategies in simulation, transferred to a 3D-printed Thor robotic arm (published at IROS 2019 Workshop).
+\end{cvevent}
+
+\begin{cvevent}{2017}{2019}
+  \cvname{Master of Science (MoSIG) --- Artificial Intelligence and the Web}
+  \cvorg{Grenoble Alpes University, France}
+  Double-degree Master of Science specializing in AI technologies, machine learning, and web data structures.
+\end{cvevent}
+
+\begin{cvevent}{2016}{2019}
+  \cvname{Diplôme d'Ingénieur (B.Sc. \& M.Sc.) --- Applied Mathematics and Computer Science}
+  \cvorg{ENSIMAG --- Grenoble INP, France}
+  Grande École of Mathematics and Computer Science; ERASMUS exchange semester at TU Darmstadt (2018).
+\end{cvevent}
+
+\cvsidebar
+\cvsection{address-card}{Contact}
+\cvcontact{globe}{\href{https://quentindelfosse.me}{quentindelfosse.me}}
+\cvcontact{graduation-cap}{\href{https://scholar.google.com/citations?user=k1E0FgIAAAAJ}{Google Scholar}}
+\cvcontact{github}{\href{https://github.com/k4ntz}{github.com/k4ntz}}
+\cvcontact{linkedin}{\href{https://linkedin.com/in/quentin-delfosse1}{in/quentin-delfosse1}}
+\cvcontact{envelope}{\href{mailto:q.delfosse@gmail.com}{q.delfosse@gmail.com}}
+\cvcontact{map-marker-alt}{Munich, Germany}
+
+\cvsection{language}{Languages}
+\cvlang{French}{Native}{1.0}
+\cvlang{English}{Fluent}{0.94}
+\cvlang{German}{Professional}{0.74}
+\cvlang{Italian}{Basic}{0.22}
+
+\cvsection{wrench}{Skills}
+\cvskillgroup{Programming \& ML}{Python, PyTorch, JAX, C, C++, Reinforcement Learning, Neurosymbolic \& Agentic AI}
+\cvskillgroup{Systems \& Infra}{Linux, Bash, Docker, Kubernetes, Ansible}
+\cvskillgroup{Robotics \& Hardware}{Robotics, ROS, 3D CAD Design, 3D Printing, Smart Home Systems}
+
+\cvsidebox{Research Focus}{Neurosymbolic \& agentic AI for industrial robotics, interpretable concept bottlenecks, reasoning faithfulness, and detecting/mitigating reward hacking in autonomous RL \& LLM agents.}
+
+\cvendcolumns
+
+\newpage
+\vspace*{-2.5mm}
+\cvsection{book-open}{Publications}
+\cvpub{2026}{JAXAtari: High-Throughput and Easy-to-Modify Arcade Learning Environment}{https://arxiv.org/abs/2610.23650}{}{\textbf{Delfosse, Q.}, Emunds, R., Seitz, P., et al.}{NeurIPS 2026}
+\cvpub{2026}{Reasoning Models Do Not Yet Follow Their Reasoning in Autonomous Driving}{https://arxiv.org/abs/2603.23607}{}{Wagner, R., Tas, O.S., \dots, \textbf{Delfosse, Q.}, et al.}{arXiv 2026 \textperiodcentered{} Submitted to Nature Machine Intelligence}
+\cvpub{2026}{STORM: Segment, Track, and Object Re-Localization from a Single Image}{https://arxiv.org/abs/2511.09771}{}{Deng, Y., Cao, T., \dots, \textbf{Delfosse, Q.}, et al.}{ICML 2026}
+\cvpub{2026}{Do Object Channels Improve Robustness in Deep Reinforcement Learning?}{https://arxiv.org/abs/2504.03024}{}{Blüml, J., Derstroff, C., \dots, \textbf{Delfosse, Q.}, et al.}{TMLR 2026}
+\cvpub{2026}{LLMs Gaming Verifiers: RLVR can Lead to Reward Hacking}{https://arxiv.org/abs/2604.15149}{}{Helff, L., \textbf{Delfosse, Q.}, Steinmann, D., et al.}{arXiv Preprint 2026}
+\cvpub{2025}{BlendRL: A Framework for Merging Symbolic and Neural Policy Learning}{https://openreview.net/forum?id=60i0ksMAhd}{Spotlight}{Shindo, H., \textbf{Delfosse, Q.}, Dhami, D.S., \& Kersting, K.}{ICLR 2025}
+\cvpub{2025}{Deep Reinforcement Learning Agents Are Not Even Close to Human Intelligence}{https://arxiv.org/abs/2505.21731}{}{\textbf{Delfosse, Q.}, Blüml, J., Tatai, F., et al.}{arXiv Preprint 2025}
+\cvpub{2024}{Interpretable Concept Bottlenecks to Align Reinforcement Learning Agents}{https://neurips.cc/virtual/2024/poster/94653}{}{\textbf{Delfosse, Q.}, Sztwiertnia, S., Rothermel, M., Stammer, W., \& Kersting, K.}{NeurIPS 2024}
+\cvpub{2024}{Adaptive Rational Activations to Boost Deep Reinforcement Learning}{https://openreview.net/pdf?id=g90ysX1sVs}{Spotlight}{\textbf{Delfosse, Q.}, Schramowski, P., Mundt, M., Molina, A., \& Kersting, K.}{ICLR 2024}
+\cvpub{2024}{OCAtari: Object-Centric Atari 2600 Reinforcement Learning Environments}{https://arxiv.org/abs/2306.08649}{}{\textbf{Delfosse, Q.}, Blüml, J., Gregori, B., Sztwiertnia, S., \& Kersting, K.}{RLC / RLJ 2024}
+\cvpub{2024}{Pix2Code: Learning to Compose Neural Visual Concepts as Programs}{https://arxiv.org/abs/2402.08280}{Oral}{Wüst, A., Stammer, W., \textbf{Delfosse, Q.}, Dhami, D.S., \& Kersting, K.}{UAI 2024}
+\cvpub{2024}{HackAtari: Atari Learning Environments for Robust and Continual Reinforcement Learning}{https://arxiv.org/abs/2406.03997}{}{\textbf{Delfosse, Q.}, Blüml, J., Gregori, B., \& Kersting, K.}{arXiv Preprint 2024}
+\cvpub{2023}{Interpretable and Explainable Logical Policies via Neurally Guided Symbolic Abstraction}{https://neurips.cc/virtual/2023/poster/71758}{}{\textbf{Delfosse, Q.}, Shindo, H., Dhami, D.S., \& Kersting, K.}{NeurIPS 2023}
+\cvpub{2023}{Boosting Object Representation Learning via Motion and Object Continuity}{https://arxiv.org/abs/2211.09771}{}{\textbf{Delfosse, Q.}, Stammer, W., Rothenbacher, T., Vittal, D., \& Kersting, K.}{ECML/PKDD 2023}
+\cvpub{2022}{Adaptable Adapters}{https://arxiv.org/abs/2205.01549}{}{Moosavi, N.S., \textbf{Delfosse, Q.}, Kersting, K., \& Gurevych, I.}{NAACL 2022}
+\cvpub{2022}{CLEVA-Compass: A Continual Learning Evaluation Assessment Compass to Promote Research Transparency and Comparability}{https://arxiv.org/abs/2110.03331}{}{Mundt, M., Lang, S., \textbf{Delfosse, Q.}, \& Kersting, K.}{ICLR 2022}
+\cvpub{2019}{Open-Ended Learning of Grasp Strategies using Intrinsically Motivated Self-Supervision}{https://quentindelfosse.me/papers/Paper_open_ended_grasping.pdf}{}{\textbf{Delfosse, Q.}, Stark, S., Tanneberg, D., Santucci, V.G., \& Peters, J.}{IROS 2019 Workshop on Open-Ended Learning}
+
+\cvsection{code-branch}{Open-Source \& Robotics Projects}
+\cvproj{2025}{Now}{JAXAtari --- High-Throughput \& Modifiable Arcade Environments}{https://github.com/k4ntz/JAXtari}{NeurIPS 2026 \textperiodcentered{} Open-Source JAX Library}{Pure-JAX high-throughput reimplementation of Atari with native object-centric state access and modular environment edits for alignment testing (NeurIPS 2026).}
+\cvproj{2023}{Now}{OCAtari \& HackAtari --- Object-Centric RL \& Alignment Benchmarks}{https://github.com/k4ntz/OC_Atari}{RLC 2024 \textperiodcentered{} Open-Source Benchmark Suite}{Open-source Atari object-centric state extraction (OCAtari) and customizable reward/dynamics shift benchmark suite (HackAtari) for diagnosing RL misalignment.}
+\cvproj{2024}{2025}{BlendRL --- Merging Symbolic \& Neural Policy Learning}{https://github.com/ml-research/blendrl}{ICLR 2025 Spotlight}{End-to-end differentiable blending of symbolic logic rules and neural policies combining deep RL performance with logical interpretability.}
+\cvproj{2024}{}{SCoBots --- Concept Bottlenecks for RL Alignment}{https://github.com/k4ntz/SCoBots}{NeurIPS 2024 \textperiodcentered{} Open-Source Framework}{Successive Concept Bottleneck Agents (SCoBots) enabling human inspection and concept-level intervention to detect and realign shortcut-learning RL agents.}
+\cvproj{2023}{}{NUDGE --- Neurally Guided Symbolic Abstraction}{https://github.com/k4ntz/NUDGE}{NeurIPS 2023 \textperiodcentered{} Open-Source Framework}{Learns interpretable first-order logic policies via neurally guided symbolic abstraction with strong zero-shot generalization across relational RL tasks.}
+\cvproj{2019}{}{Intrinsically Motivated Grasping on Thor}{https://quentindelfosse.me/robotics/thor-grasping}{Master Thesis \& IROS 2019 Workshop}{Extended GRAIL with dynamic goal instantiation and cross-expert transfer; trained task-space grasp offsets in V-REP (KUKA) and transferred directly to a 3D-printed Thor arm.}
 
 \end{document}
