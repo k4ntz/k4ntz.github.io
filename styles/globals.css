@@ -5527,3 +5527,106 @@ html[data-bs-theme="dark"] .nudge-rule-w {
     grid-template-columns: 3rem 64px 1fr;
   }
 }
+
+
+/* Toolbar, Pane Badges & Footer Polish for JAXtari / NUDGE Live Players */
+.atari-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  flex-wrap: wrap;
+}
+
+.atari-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+}
+
+.atari-toolbar-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 0.1rem;
+}
+
+.atari-pane-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.atari-pane-badge {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 0.12rem 0.42rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.atari-pane-badge.is-ok {
+  border-color: rgba(5, 150, 105, 0.35);
+  background: rgba(5, 150, 105, 0.1);
+  color: #047857;
+}
+
+.atari-pane-badge.is-info {
+  border-color: rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+}
+
+.atari-pane-badge.is-warn {
+  border-color: rgba(234, 88, 12, 0.4);
+  background: rgba(234, 88, 12, 0.1);
+  color: #c2410c;
+}
+
+html[data-bs-theme="dark"] .atari-pane-badge.is-ok {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.18);
+}
+
+html[data-bs-theme="dark"] .atari-pane-badge.is-info {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.18);
+}
+
+html[data-bs-theme="dark"] .atari-pane-badge.is-warn {
+  color: #fdba74;
+  background: rgba(234, 88, 12, 0.18);
+}
+
+.atari-pane-ctrls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.atari-pane-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.atari-pane-foot strong {
+  color: var(--text);
+}

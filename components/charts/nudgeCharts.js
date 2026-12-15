@@ -757,81 +757,81 @@ export function NudgeArchDiagram() {
             </text>
 
             {/* Neural Policy Oracle */}
-            <rect x="26" y="48" width="142" height="86" rx="4" className="jax-arch-box is-amber" />
-            <text x="97" y="70" textAnchor="middle" className="jax-arch-lbl">
+            <rect x="24" y="48" width="136" height="86" rx="4" className="jax-arch-box is-amber" />
+            <text x="92" y="70" textAnchor="middle" className="jax-arch-lbl">
               Pretrained Neural π_θ
             </text>
-            <text x="97" y="88" textAnchor="middle" className="jax-arch-sub">
+            <text x="92" y="88" textAnchor="middle" className="jax-arch-sub">
               Oracle action guidance
             </text>
-            <text x="97" y="108" textAnchor="middle" className="jax-arch-code">
+            <text x="92" y="108" textAnchor="middle" className="jax-arch-code">
               eval(R, π_θ, X)
             </text>
-            <text x="97" y="122" textAnchor="middle" className="jax-arch-sub">
+            <text x="92" y="122" textAnchor="middle" className="jax-arch-sub">
               Top-k clause search
             </text>
 
             <path
-              d="M 168 91 L 204 91"
+              d="M 160 91 L 190 91"
               stroke={COLORS.amber}
               strokeWidth="2.2"
               strokeDasharray="4 3"
               className="fig1-flow-line"
             />
-            <polygon points="208,91 200,87 200,95" fill={COLORS.amber} />
+            <polygon points="194,91 186,87 186,95" fill={COLORS.amber} />
 
             {/* Candidate Weighted Rules (Logic Actor) */}
             <rect
-              x="212"
+              x="198"
               y="42"
-              width="454"
+              width="488"
               height="96"
               rx="4"
               className={`jax-arch-box ${isAct('learn') ? 'is-cobalt' : ''}`}
             />
-            <text x="439" y="59" textAnchor="middle" className="jax-arch-lbl">
+            <text x="442" y="59" textAnchor="middle" className="jax-arch-lbl">
               Differentiable Logic Policy (Actor · Rules C + Weights W)
             </text>
-            <text x="226" y="80" className="jax-arch-code">
+            <text x="210" y="80" className="jax-arch-code" style={{ fontSize: '8.4px' }}>
               0.98 : right⁽¹⁾(agent) :- type(O1,agent), type(O2,key), ¬has_key(O1), on_right(O2,O1).
             </text>
-            <text x="226" y="100" className="jax-arch-code">
+            <text x="210" y="100" className="jax-arch-code" style={{ fontSize: '8.4px' }}>
               0.96 : right⁽²⁾(agent) :- type(O1,agent), type(O2,door), has_key(O1), on_right(O2,O1).
             </text>
-            <text x="226" y="120" className="jax-arch-code">
+            <text x="210" y="120" className="jax-arch-code" style={{ fontSize: '8.4px' }}>
               0.65 : jump⁽¹⁾(agent)  :- type(O1,agent), type(O2,enemy), closeby(O2,O1).
             </text>
 
             {/* Double loop with Neural Critic */}
             <path
-              d="M 666 82 L 704 82"
+              d="M 686 82 L 716 82"
               stroke={COLORS.cobalt}
               strokeWidth="2"
               strokeDasharray="4 3"
               className="fig1-flow-line"
             />
-            <polygon points="708,82 700,78 700,86" fill={COLORS.cobalt} />
+            <polygon points="720,82 712,78 712,86" fill={COLORS.cobalt} />
             <path
-              d="M 708 102 L 670 102"
+              d="M 720 102 L 690 102"
               stroke={COLORS.teal}
               strokeWidth="2"
               strokeDasharray="4 3"
               className="fig1-flow-line"
             />
-            <polygon points="666,102 674,98 674,106" fill={COLORS.teal} />
+            <polygon points="686,102 694,98 694,106" fill={COLORS.teal} />
 
             {/* Neural Critic */}
-            <rect x="712" y="48" width="142" height="86" rx="4" className="jax-arch-box is-teal" />
-            <text x="783" y="70" textAnchor="middle" className="jax-arch-lbl">
+            <rect x="724" y="48" width="132" height="86" rx="4" className="jax-arch-box is-teal" />
+            <text x="790" y="70" textAnchor="middle" className="jax-arch-lbl">
               Neural Critic v_φ
             </text>
-            <text x="783" y="90" textAnchor="middle" className="jax-arch-sub">
+            <text x="790" y="90" textAnchor="middle" className="jax-arch-sub">
               PPO advantage δ
             </text>
-            <text x="783" y="108" textAnchor="middle" className="jax-arch-code">
+            <text x="790" y="108" textAnchor="middle" className="jax-arch-code">
               ∇_W ln π_(C,W)(sₜ)
             </text>
-            <text x="783" y="122" textAnchor="middle" className="jax-arch-sub">
+            <text x="790" y="122" textAnchor="middle" className="jax-arch-sub">
               Optimizes W end-to-end
             </text>
           </g>
