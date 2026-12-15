@@ -3618,7 +3618,7 @@ html[data-bs-theme="dark"] .fig1-cap-link.is-executed {
   padding: 0.65rem 0.72rem 0.72rem;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--surface-alt);
+  background: var(--bg-subtle);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -3671,7 +3671,7 @@ html[data-bs-theme="dark"] .fig1-cap-link.is-executed {
   padding: 0.12rem 0.42rem;
   border-radius: 3px;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--bg-elevated);
   color: var(--text-muted);
 }
 
@@ -3725,7 +3725,7 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
   justify-content: center;
   border-radius: 4px;
   border: 1px dashed var(--border-strong);
-  background: var(--surface-alt);
+  background: var(--bg-subtle);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 0.8rem;
@@ -3739,7 +3739,7 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
   padding: 0.45rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--surface-alt);
+  background: var(--bg-subtle);
 }
 
 .atari-btn {
@@ -3749,7 +3749,7 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
   padding: 0.26rem 0.62rem;
   border: 1px solid var(--border-strong);
   border-radius: 3px;
-  background: var(--surface);
+  background: var(--bg-elevated);
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 0.74rem;
@@ -3826,7 +3826,7 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
   padding: 0.24rem 0.56rem;
   border: 1px solid var(--border);
   border-radius: 3px;
-  background: var(--surface);
+  background: var(--bg-elevated);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 0.74rem;
@@ -3841,7 +3841,7 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
 }
 
 .atari-hm-pill.is-active {
-  background: var(--surface-alt);
+  background: var(--bg-subtle);
   border-color: var(--text);
   color: var(--text);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
@@ -3865,7 +3865,7 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--surface);
+  background: var(--bg-elevated);
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -3910,7 +3910,7 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
 
 .atari-attr-row:hover,
 .atari-attr-row.is-emph {
-  background: var(--surface-alt);
+  background: var(--bg-subtle);
 }
 
 .atari-attr-row.is-muted {
@@ -3930,7 +3930,7 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
 .atari-attr-track {
   height: 7px;
   border-radius: 2px;
-  background: var(--surface-alt);
+  background: var(--bg-subtle);
   border: 1px solid var(--border);
   overflow: hidden;
 }
@@ -3954,7 +3954,7 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
 .atari-dt-card {
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--surface);
+  background: var(--bg-elevated);
   padding: 0.65rem 0.8rem 0.55rem;
   display: flex;
   flex-direction: column;
@@ -4028,7 +4028,7 @@ html[data-bs-theme="dark"] .atari-pruned-pill {
   padding: 0.14rem 0.48rem;
   border-radius: 3px;
   border: 1px solid var(--border);
-  background: var(--surface-alt);
+  background: var(--bg-subtle);
   color: var(--text-muted);
 }
 
@@ -4079,7 +4079,7 @@ html[data-bs-theme="dark"] .atari-dt-branch-lbl.is-active {
 }
 
 .atari-dt-node {
-  fill: var(--surface-alt);
+  fill: var(--bg-subtle);
   stroke: var(--border-strong);
   stroke-width: 1.1;
   transition: all 0.14s ease;
@@ -4120,7 +4120,7 @@ html[data-bs-theme="dark"] .atari-dt-node-val {
 }
 
 .atari-dt-leaf {
-  fill: var(--surface-alt);
+  fill: var(--bg-subtle);
   stroke: var(--border-strong);
   stroke-width: 1.1;
   transition: all 0.14s ease;

@@ -141,8 +141,10 @@ function layoutDecisionTree(nodes) {
 }
 
 function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, otherActionLabel, concepts, onHoverPruned }) {
-  const nodes = tree?.nodes || [];
-  const { positions, width, height } = useMemo(() => layoutDecisionTree(nodes), [nodes]);
+  const { nodes, positions, width, height } = useMemo(() => {
+    const nList = tree?.nodes || [];
+    return { nodes: nList, ...layoutDecisionTree(nList) };
+  }, [tree]);
 
   if (!nodes.length) return null;
 
@@ -287,8 +289,9 @@ function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, otherActionLabel,
 
           const check = checkById[n.id];
           const featShort = shortFeatName(n.feat);
-          const boxW = Math.max(110, Math.min(146, featShort.length * 6.5 + 34));
-          const boxH = isActive && check ? 32 : 24;
+          const labelStr = `${featShort} ≤ ${n.thresh}`;
+          const boxW = Math.max(118, Math.min(168, labelStr.length * 6.5 + 24));
+          const boxH = isActive && check ? 34 : 25;
           return (
             <g key={`n-${n.id}`} transform={`translate(${pos.x}, ${pos.y})`}>
               <rect
@@ -300,14 +303,14 @@ function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, otherActionLabel,
                 className={`atari-dt-node ${isActive ? 'is-active' : ''}`}
               />
               <text
-                y={isActive && check ? -2 : 3.5}
+                y={isActive && check ? -2.5 : 3.5}
                 textAnchor="middle"
                 className={`atari-dt-node-txt ${isActive ? 'is-active' : ''}`}
               >
-                {featShort} ≤ {n.thresh}
+                {labelStr}
               </text>
               {isActive && check && (
-                <text y="10.5" textAnchor="middle" className="atari-dt-node-val">
+                <text y="11" textAnchor="middle" className="atari-dt-node-val">
                   val={check.val >= 0 ? `+${check.val}` : check.val} → {check.dir === 'L' ? 'True' : 'False'}
                 </text>
               )}
@@ -400,9 +403,10 @@ export function ScobotsFig1Interactive() {
   const rightFrame = rightTrack?.frames?.[curIdx] || null;
   const prevRightFrame = rightTrack?.frames?.[Math.max(0, curIdx - 1)] || null;
 
-  const actionLabels = bundle?.meta?.action_labels || ['NOOP', 'FIRE', 'UP', 'DOWN', 'UP+FIRE', 'DOWN+FIRE'];
-  const leftAction = leftFrame ? (leftFrame.dt?.label || actionLabels[leftFrame.a] || 'NOOP') : '—';
-  const rightAction = rightFrame ? (rightFrame.dt?.label || actionLabels[rightFrame.a] || 'NOOP') : '—';
+  // Effective Pong action labels (FIRE/UP+FIRE/DOWN+FIRE act identically to NOOP/UP/DOWN mid-rally)
+  const pongActionLabels = ['NOOP', 'NOOP', 'UP', 'DOWN', 'UP', 'DOWN'];
+  const leftAction = leftFrame ? (leftFrame.dt?.label || pongActionLabels[leftFrame.a] || 'NOOP') : '—';
+  const rightAction = rightFrame ? (rightFrame.dt?.label || pongActionLabels[rightFrame.a] || 'NOOP') : '—';
 
   // Detect frames where LazyEnemy is visibly frozen (ball moving toward player & enemy paddle stationary)
   const isLazyEnemyFrozen = useMemo(() => {
