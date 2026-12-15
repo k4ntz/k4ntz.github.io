@@ -189,7 +189,7 @@ export function KitscenesFig1Interactive() {
           </div>
 
           {/* RIGHT PANEL: What the model executes */}
-          <div className={`fig1-panel fig1-panel-executed ${isExecuted ? 'is-emph' : ''} ${dimExecuted ? 'is-dim' : ''}`}>
+          <div className={`fig1-panel fig1-panel-executed ${isExecuted ? 'is-emph' : ''}`}>
             <div className="fig1-panel-head">
               <span className="fig1-accent-bar" style={{ background: '#ea580c' }} />
               <span className="fig1-panel-title">
@@ -425,7 +425,7 @@ export function KitscenesFig1Interactive() {
               </svg>
             </div>
 
-            <div className="fig1-chip-row">
+            <div className={`fig1-chip-row ${dimExecuted ? 'is-dim-row' : ''}`}>
               <span className="fig1-chip-label">executed:</span>
               <button
                 type="button"
