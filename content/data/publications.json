@@ -43,6 +43,7 @@
             "Benchmarks"
         ],
         "links": {
+            "Paper Summary": "/blogs/jaxatari-high-throughput-arcade/",
             "arXiv": "https://arxiv.org/abs/2610.23650",
             "GitHub": "https://github.com/k4ntz/JAXtari"
         },
@@ -738,6 +739,7 @@
             "Explainable RL"
         ],
         "links": {
+            "Paper Summary": "/blogs/nudge-differentiable-logic-policies/",
             "View Publication": "https://neurips.cc/virtual/2023/poster/71758",
             "arXiv": "https://arxiv.org/abs/2306.01439",
             "GitHub": "https://github.com/k4ntz/NUDGE"

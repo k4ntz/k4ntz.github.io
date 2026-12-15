@@ -1,0 +1,1854 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import AtariScenePlayer from '@/components/charts/AtariScenePlayer';
+
+/* ==========================================================================
+   NUDGE — Reusable Interactive Scientific Figures
+   Exact data extracted from Delfosse*, Shindo*, Dhami & Kersting
+   (NeurIPS 2023), arXiv:2306.01439.
+   Zero external dependencies; fully responsive SVG + Swiss Editorial tokens.
+   ========================================================================== */
+
+const COLORS = {
+  cobalt: '#2563eb',
+  sky: '#0284c7',
+  teal: '#0d9488',
+  emerald: '#059669',
+  amber: '#d97706',
+  orange: '#ea580c',
+  violet: '#7c3aed',
+  rose: '#e11d48',
+  slate: '#64748b',
+};
+
+function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
+  return (
+    <figure className="sci-chart-card">
+      <div className="sci-chart-header">
+        <div className="sci-chart-title-row">
+          <div>
+            {title && <div className="sci-chart-title">{title}</div>}
+            {subtitle && <div className="sci-chart-subtitle">{subtitle}</div>}
+          </div>
+          {tabs && tabs.length > 0 && (
+            <div className="sci-chart-tabs" role="tablist">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === t.id}
+                  className={`sci-chart-tab ${activeTab === t.id ? 'is-active' : ''}`}
+                  onClick={() => onTabChange(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {legend && <div className="sci-chart-legend">{legend}</div>}
+      </div>
+
+      <div className="sci-chart-stage">{children}</div>
+      {readout && <div className="sci-chart-readout">{readout}</div>}
+    </figure>
+  );
+}
+
+/* ==========================================================================
+   FIGURE 1 — Interactive Differentiable Logic & Input-Gradient Playground
+   Tab 1: GetOut (Paper Fig. 1, Fig. 4, App. Fig. B.2 — 3 real paper states)
+   Tab 2: Freeway (Live JAXAtari Differentiable Logic + real jax.grad!)
+   Tab 3: Asterix (Live JAXAtari Differentiable Logic + real jax.grad!)
+   ========================================================================== */
+
+const GETOUT_STATES = [
+  {
+    id: 'right_key',
+    label: 'State 1 · Go Right to Key (Fig. 1 & 4)',
+    hasKey: false,
+    agentX: 62,
+    agentY: 132,
+    keyX: 158,
+    enemyX: 242,
+    doorX: 320,
+    action: 'right',
+    activeRuleIdx: 1,
+    actionProbs: [
+      { a: 'jump', p: 0.1 },
+      { a: 'right', p: 0.85 },
+      { a: 'left', p: 0.04 },
+      { a: 'idle', p: 0.01 },
+    ],
+    grads: [
+      { atom: '¬has_key(agent)', g: 0.42, objs: ['agent'], key: true },
+      { atom: 'on_right(obj2, obj1)', g: 0.41, objs: ['agent', 'key'], key: true },
+      { atom: 'type(obj1, agent)', g: 0.38, objs: ['agent'], key: true },
+      { atom: 'type(obj2, key)', g: 0.37, objs: ['key'], key: true },
+      { atom: 'closeby(obj1, obj4)', g: 0.0, objs: ['agent', 'enemy'], key: false },
+    ],
+    explanation: '“The agent goes right because it does not have the key (0.42) and the key is on its right (0.41).”',
+    arrow: { from: 'agent', to: 'key', color: COLORS.cobalt, label: 'on_right(key, agent)' },
+  },
+  {
+    id: 'jump_enemy',
+    label: 'State 2 · Jump Over Enemy (App. B.2)',
+    hasKey: true,
+    agentX: 170,
+    agentY: 108,
+    keyX: null,
+    enemyX: 204,
+    doorX: 120,
+    action: 'jump',
+    activeRuleIdx: 0,
+    actionProbs: [
+      { a: 'jump', p: 0.52 },
+      { a: 'right', p: 0.08 },
+      { a: 'left', p: 0.35 },
+      { a: 'idle', p: 0.05 },
+    ],
+    grads: [
+      { atom: 'type(obj1, agent)', g: 0.54, objs: ['agent'], key: true },
+      { atom: 'type(obj4, enemy)', g: 0.53, objs: ['enemy'], key: true },
+      { atom: 'closeby(obj1, obj4)', g: 0.5, objs: ['agent', 'enemy'], key: true },
+      { atom: 'has_key(agent)', g: 0.0, objs: ['agent'], key: false },
+      { atom: 'on_left(obj3, obj1)', g: 0.0, objs: ['agent', 'door'], key: false },
+    ],
+    explanation: '“The agent jumps because the enemy is close to the agent (0.50) — preempting the door-seeking rule.”',
+    arrow: { from: 'agent', to: 'enemy', color: COLORS.orange, label: 'closeby(agent, enemy)' },
+  },
+  {
+    id: 'left_key',
+    label: 'State 3 · Go Left to Key (App. B.2)',
+    hasKey: false,
+    agentX: 238,
+    agentY: 132,
+    keyX: 162,
+    enemyX: 308,
+    doorX: 106,
+    action: 'left',
+    activeRuleIdx: 3,
+    actionProbs: [
+      { a: 'jump', p: 0.22 },
+      { a: 'right', p: 0.12 },
+      { a: 'left', p: 0.54 },
+      { a: 'idle', p: 0.12 },
+    ],
+    grads: [
+      { atom: 'on_left(obj2, obj1)', g: 0.15, objs: ['agent', 'key'], key: true },
+      { atom: 'type(obj2, key)', g: 0.15, objs: ['key'], key: true },
+      { atom: 'type(obj1, agent)', g: 0.14, objs: ['agent'], key: true },
+      { atom: '¬has_key(agent)', g: 0.13, objs: ['agent'], key: true },
+      { atom: 'closeby(obj1, obj4)', g: 0.0, objs: ['agent', 'enemy'], key: false },
+    ],
+    explanation: '“The agent moves left because it does not have the key (0.13) and the key lies to its left (0.15).”',
+    arrow: { from: 'agent', to: 'key', color: COLORS.teal, label: 'on_left(key, agent)' },
+  },
+];
+
+const GETOUT_RULES = [
+  { w: '0.57', head: 'jump(X)', body: 'type(O1,agent), type(O2,enemy), closeby(O1,O2).' },
+  { w: '0.29', head: 'right[key](X)', body: 'type(O1,agent), type(O2,key), on_right(O2,O1), ¬has_key(O1).' },
+  { w: '0.56', head: 'right[door](X)', body: 'type(O1,agent), type(O2,door), on_right(O2,O1), has_key(O1).' },
+  { w: '0.32', head: 'left[key](X)', body: 'type(O1,agent), type(O2,key), on_left(O2,O1), ¬has_key(O1).' },
+  { w: '0.30', head: 'left[door](X)', body: 'type(O1,agent), type(O2,door), on_left(O2,O1), has_key(O1).' },
+];
+
+export function NudgeFig1Interactive() {
+  const [tab, setTab] = useState('getout');
+  const [getoutIdx, setGetoutIdx] = useState(0);
+  const [hoveredObjs, setHoveredObjs] = useState([]);
+
+  const [bundle, setBundle] = useState(null);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(0.6);
+  const [frameIdx, setFrameIdx] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/data/nudge_atari_scenes.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json) setBundle(json);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isAtari = tab === 'freeway' || tab === 'asterix';
+  const atariGame = isAtari ? bundle?.games?.[tab] || null : null;
+  const atariFrames = atariGame?.tracks?.nudge?.frames || [];
+  const totalFrames = atariFrames.length || 1;
+  const fps = atariGame?.fps || 12;
+
+  const rafRef = useRef(null);
+  const lastRef = useRef(0);
+  useEffect(() => {
+    if (!isAtari || !atariGame || !playing || totalFrames <= 1) return undefined;
+    const stepMs = 1000 / Math.max(1, fps * speed);
+    const tick = (ts) => {
+      if (!lastRef.current) lastRef.current = ts;
+      if (ts - lastRef.current >= stepMs) {
+        lastRef.current = ts;
+        setFrameIdx((prev) => (prev + 1) % totalFrames);
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      lastRef.current = 0;
+    };
+  }, [isAtari, atariGame, playing, speed, fps, totalFrames]);
+
+  const safeIdx = frameIdx % totalFrames;
+  const curAtari = atariFrames[safeIdx] || null;
+  const goState = GETOUT_STATES[getoutIdx] || GETOUT_STATES[0];
+
+  const atariArrows = useMemo(() => {
+    if (!curAtari?.rel) return [];
+    const isDanger = curAtari.rel.label.includes('incoming') || curAtari.rel.label.includes('dodge');
+    return [
+      {
+        from: curAtari.rel.from,
+        to: curAtari.rel.to,
+        color: isDanger ? COLORS.orange : COLORS.sky,
+        label: curAtari.rel.label,
+        emphasis: true,
+      },
+    ];
+  }, [curAtari]);
+
+  const maxGradAtari = useMemo(() => {
+    if (!curAtari?.grads?.length) return 1;
+    return Math.max(0.1, ...curAtari.grads);
+  }, [curAtari]);
+
+  return (
+    <ChartCard
+      title="Figure 1 · NUDGE: Interpretable Weighted Rules & Gradient-Based Explanations"
+      subtitle="Explore GetOut (Paper Fig. 1 & 4) or watch real JAXAtari Freeway & Asterix rollouts controlled live by differentiable first-order logic with exact jax.grad atom attributions."
+      tabs={[
+        { id: 'getout', label: 'GetOut (Paper Fig. 1)' },
+        { id: 'freeway', label: 'Freeway (JAXAtari Live)' },
+        { id: 'asterix', label: 'Asterix (JAXAtari Live)' },
+      ]}
+      activeTab={tab}
+      onTabChange={(next) => {
+        setTab(next);
+        setFrameIdx(0);
+        setHoveredObjs([]);
+      }}
+      readout={
+        !isAtari ? (
+          <>
+            <strong>Gradient Explanation ({goState.action.toUpperCase()}):</strong> {goState.explanation} Hover any input-atom bar to highlight the responsible objects in the scene.
+          </>
+        ) : (
+          <>
+            <strong>Live Differentiable Logic ({tab === 'freeway' ? 'Freeway' : 'Asterix'}):</strong>{' '}
+            At frame <strong>{safeIdx + 1}/{totalFrames}</strong>, NUDGE executes{' '}
+            <strong>{curAtari?.al || '—'}</strong> (score <strong>{curAtari?.sc ?? 0}</strong>) by differentiating <code>v_A</code> directly w.r.t. fuzzy input atoms <code>v⁽⁰⁾</code> via <code>jax.grad</code>.
+          </>
+        )
+      }
+    >
+      {!isAtari ? (
+        <div className="nudge-fig1-wrap">
+          {/* State selector pills */}
+          <div className="atari-toolbar">
+            <div className="atari-toolbar-group">
+              <span className="atari-toolbar-lbl">Paper State:</span>
+              {GETOUT_STATES.map((st, idx) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  className={`atari-hm-pill ${getoutIdx === idx ? 'is-active' : ''}`}
+                  onClick={() => setGetoutIdx(idx)}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="nudge-fig1-grid">
+            {/* Left: Crisp Swiss Editorial GetOut Scene + Action Distribution */}
+            <div className="nudge-stage-col">
+              <div className="nudge-pane-kicker">
+                <span>Input State · GetOut</span>
+                <span className="atari-action-pill">
+                  Action: <strong>{goState.action.toUpperCase()}</strong>
+                </span>
+              </div>
+              <svg
+                viewBox="0 0 380 185"
+                className="nudge-getout-svg"
+                role="img"
+                aria-label="Interactive GetOut relational state with agent, key, enemy, and door"
+              >
+                {/* Sky & grass floor */}
+                <rect x="0" y="0" width="380" height="154" rx="4" className="nudge-go-sky" />
+                <rect x="0" y="152" width="380" height="33" rx="2" className="nudge-go-ground" />
+                <line x1="0" y1="152" x2="380" y2="152" stroke="#16a34a" strokeWidth="3" />
+
+                {/* Door */}
+                <g opacity={hoveredObjs.length && !hoveredObjs.includes('door') ? 0.32 : 1}>
+                  <rect x={goState.doorX - 16} y="98" width="32" height="54" rx="5" fill="#92400e" stroke="#451a03" strokeWidth="1.5" />
+                  <circle cx={goState.doorX + 8} cy="126" r="2.6" fill="#fbbf24" />
+                  <text x={goState.doorX} y="170" textAnchor="middle" className="nudge-go-lbl">
+                    door (obj3)
+                  </text>
+                  {hoveredObjs.includes('door') && (
+                    <rect x={goState.doorX - 20} y="94" width="40" height="62" rx="4" fill="none" stroke={COLORS.amber} strokeWidth="2" strokeDasharray="4 2" />
+                  )}
+                </g>
+
+                {/* Key (if not yet collected) */}
+                {goState.keyX !== null && (
+                  <g opacity={hoveredObjs.length && !hoveredObjs.includes('key') ? 0.32 : 1}>
+                    <circle cx={goState.keyX - 7} cy="138" r="6" fill="none" stroke={COLORS.amber} strokeWidth="3" />
+                    <line x1={goState.keyX - 1} y1="138" x2={goState.keyX + 14} y2="138" stroke={COLORS.amber} strokeWidth="3" strokeLinecap="round" />
+                    <line x1={goState.keyX + 8} y1="138" x2={goState.keyX + 8} y2="144" stroke={COLORS.amber} strokeWidth="2.5" />
+                    <line x1={goState.keyX + 13} y1="138" x2={goState.keyX + 13} y2="144" stroke={COLORS.amber} strokeWidth="2.5" />
+                    <text x={goState.keyX + 2} y="170" textAnchor="middle" className="nudge-go-lbl">
+                      key (obj2)
+                    </text>
+                    {hoveredObjs.includes('key') && (
+                      <rect x={goState.keyX - 18} y="124" width="38" height="28" rx="4" fill="none" stroke={COLORS.amber} strokeWidth="2" strokeDasharray="4 2" />
+                    )}
+                  </g>
+                )}
+
+                {/* Enemy slime */}
+                <g opacity={hoveredObjs.length && !hoveredObjs.includes('enemy') ? 0.32 : 1}>
+                  <path
+                    d={`M ${goState.enemyX - 14} 151 Q ${goState.enemyX - 14} 129 ${goState.enemyX} 129 Q ${goState.enemyX + 14} 129 ${goState.enemyX + 14} 151 Z`}
+                    fill={COLORS.orange}
+                    stroke="#9a3412"
+                    strokeWidth="1.4"
+                  />
+                  <circle cx={goState.enemyX - 4} cy="141" r="2.2" fill="#fff" />
+                  <circle cx={goState.enemyX + 4} cy="141" r="2.2" fill="#fff" />
+                  <text x={goState.enemyX} y="170" textAnchor="middle" className="nudge-go-lbl">
+                    enemy (obj4)
+                  </text>
+                  {hoveredObjs.includes('enemy') && (
+                    <rect x={goState.enemyX - 19} y="124" width="38" height="31" rx="4" fill="none" stroke={COLORS.orange} strokeWidth="2" strokeDasharray="4 2" />
+                  )}
+                </g>
+
+                {/* Agent */}
+                <g opacity={hoveredObjs.length && !hoveredObjs.includes('agent') ? 0.32 : 1}>
+                  <circle cx={goState.agentX} cy={goState.agentY - 12} r="10.5" fill={COLORS.cobalt} stroke="#1e3a8a" strokeWidth="1.5" />
+                  <rect x={goState.agentX - 9} y={goState.agentY - 2} width="18" height="21" rx="5" fill={COLORS.sky} stroke="#1e3a8a" strokeWidth="1.4" />
+                  <circle cx={goState.agentX - 3.5} cy={goState.agentY - 13} r="2" fill="#fff" />
+                  <circle cx={goState.agentX + 3.5} cy={goState.agentY - 13} r="2" fill="#fff" />
+                  {goState.hasKey && (
+                    <circle cx={goState.agentX + 13} cy={goState.agentY + 4} r="4" fill={COLORS.amber} stroke="#78350f" strokeWidth="1" />
+                  )}
+                  <text x={goState.agentX} y="170" textAnchor="middle" className="nudge-go-lbl is-bold">
+                    agent (obj1)
+                  </text>
+                  {hoveredObjs.includes('agent') && (
+                    <rect x={goState.agentX - 16} y={goState.agentY - 27} width="32" height="51" rx="4" fill="none" stroke={COLORS.cobalt} strokeWidth="2" strokeDasharray="4 2" />
+                  )}
+                </g>
+
+                {/* Animated relational concept arc */}
+                {(() => {
+                  const targetX =
+                    goState.arrow.to === 'key'
+                      ? goState.keyX
+                      : goState.arrow.to === 'enemy'
+                      ? goState.enemyX
+                      : goState.doorX;
+                  if (targetX == null) return null;
+                  const midX = (goState.agentX + targetX) * 0.5;
+                  return (
+                    <g>
+                      <path
+                        d={`M ${goState.agentX} ${goState.agentY - 28} Q ${midX} 44 ${targetX} 116`}
+                        fill="none"
+                        stroke={goState.arrow.color}
+                        strokeWidth="2.2"
+                        strokeDasharray="5 3"
+                        className="fig1-flow-line is-fast"
+                      />
+                      <rect
+                        x={midX - 58}
+                        y="24"
+                        width="116"
+                        height="17"
+                        rx="3"
+                        fill="var(--bg-elevated)"
+                        stroke={goState.arrow.color}
+                        strokeWidth="1"
+                      />
+                      <text x={midX} y="35.5" textAnchor="middle" className="nudge-go-pill-txt">
+                        {goState.arrow.label}
+                      </text>
+                    </g>
+                  );
+                })()}
+              </svg>
+
+              {/* Action probability bar strip */}
+              <div className="nudge-prob-strip">
+                {goState.actionProbs.map((ap) => (
+                  <div key={ap.a} className={`nudge-prob-cell ${ap.a === goState.action ? 'is-best' : ''}`}>
+                    <span className="nudge-prob-act">{ap.a}</span>
+                    <div className="atari-attr-track">
+                      <div
+                        className="atari-attr-fill"
+                        style={{
+                          width: `${Math.round(ap.p * 100)}%`,
+                          background: ap.a === goState.action ? COLORS.cobalt : COLORS.slate,
+                        }}
+                      />
+                    </div>
+                    <span className="nudge-prob-num">{ap.p.toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right: Top = Weighted Prolog Rules (Interpretability), Bottom = Input Gradients (Explainability) */}
+            <div className="nudge-logic-col">
+              <div className="nudge-panel-box">
+                <div className="nudge-pane-kicker">
+                  <span>1. Interpretability · Weighted FOL Rules</span>
+                  <span className="nudge-tag">Global Policy</span>
+                </div>
+                <div className="nudge-rule-list">
+                  {GETOUT_RULES.map((r, idx) => {
+                    const isActive = idx === goState.activeRuleIdx;
+                    return (
+                      <div key={r.head} className={`nudge-rule-row ${isActive ? 'is-firing' : ''}`}>
+                        <span className="nudge-rule-w">{r.w}</span>
+                        <span className="nudge-rule-code">
+                          <strong>{r.head}</strong> :- {r.body}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="nudge-panel-box">
+                <div className="nudge-pane-kicker">
+                  <span>2. Explainability · Input Gradients ∂v_A / ∂v⁽⁰⁾</span>
+                  <span className="nudge-tag is-amber">Hover Atom</span>
+                </div>
+                <div className="nudge-grad-list">
+                  {goState.grads.map((item) => (
+                    <div
+                      key={item.atom}
+                      className={`nudge-grad-row ${item.key ? 'is-key' : ''}`}
+                      onMouseEnter={() => setHoveredObjs(item.objs)}
+                      onMouseLeave={() => setHoveredObjs([])}
+                    >
+                      <span className="nudge-grad-atom">{item.atom}</span>
+                      <div className="atari-attr-track">
+                        <div
+                          className="atari-attr-fill"
+                          style={{
+                            width: `${Math.min(100, Math.round((item.g / 0.56) * 100))}%`,
+                            background: item.key ? COLORS.amber : COLORS.slate,
+                          }}
+                        />
+                      </div>
+                      <span className="nudge-grad-val">{item.g.toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="nudge-fig1-wrap">
+          <div className="atari-toolbar">
+            <div className="atari-toolbar-group">
+              <button
+                type="button"
+                className="atari-btn"
+                onClick={() => setPlaying((p) => !p)}
+              >
+                {playing ? '❚❚ Pause' : '▶ Play'}
+              </button>
+              <button
+                type="button"
+                className="atari-mini-btn"
+                onClick={() => {
+                  setPlaying(false);
+                  setFrameIdx((f) => (f - 1 + totalFrames) % totalFrames);
+                }}
+                aria-label="Previous frame"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className="atari-mini-btn"
+                onClick={() => {
+                  setPlaying(false);
+                  setFrameIdx((f) => (f + 1) % totalFrames);
+                }}
+                aria-label="Next frame"
+              >
+                ›
+              </button>
+              <span className="atari-frame-counter">
+                f {safeIdx + 1}/{totalFrames}
+              </span>
+            </div>
+            <label className="atari-speed-wrap" title="Adjust playback speed (0.1× to 1.0×)">
+              <span className="atari-speed-lbl">{speed.toFixed(1)}×</span>
+              <input
+                type="range"
+                min={0.1}
+                max={1.0}
+                step={0.1}
+                value={speed}
+                onChange={(e) => setSpeed(Number(e.target.value))}
+                className="atari-speed-slider"
+                aria-label="Playback speed"
+              />
+            </label>
+          </div>
+
+          <div className="nudge-atari-grid">
+            {/* Live JAXAtari Player */}
+            <div className="atari-pane">
+              <div className="atari-pane-head">
+                <div className="atari-pane-title-group">
+                  <span className="atari-pane-title">
+                    {tab === 'freeway' ? 'Freeway' : 'Asterix'} (NUDGE Policy)
+                  </span>
+                  <span className="atari-pane-badge is-ok">
+                    Score: {curAtari?.sc ?? 0}
+                  </span>
+                </div>
+                <span className="atari-action-pill">
+                  <strong>{curAtari?.al || '—'}</strong>
+                </span>
+              </div>
+              <div className="jax-scene-frame">
+                <AtariScenePlayer
+                  bundle={atariGame}
+                  trackName="nudge"
+                  frameIndex={safeIdx}
+                  aspectScaleX={1.0}
+                  arrows={atariArrows}
+                  ariaLabel={`Live JAXAtari ${tab} controlled by a differentiable NUDGE logic policy`}
+                />
+              </div>
+              {atariGame?.actions && curAtari?.probs && (
+                <div className="nudge-prob-strip">
+                  {atariGame.actions.map((actLbl, idx) => {
+                    const p = curAtari.probs[idx] ?? 0;
+                    const isBest = idx === curAtari.a;
+                    return (
+                      <div key={actLbl} className={`nudge-prob-cell ${isBest ? 'is-best' : ''}`}>
+                        <span className="nudge-prob-act">{actLbl}</span>
+                        <div className="atari-attr-track">
+                          <div
+                            className="atari-attr-fill"
+                            style={{
+                              width: `${Math.round(p * 100)}%`,
+                              background: isBest ? COLORS.cobalt : COLORS.slate,
+                            }}
+                          />
+                        </div>
+                        <span className="nudge-prob-num">{p.toFixed(2)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Live Firing Rules + Exact jax.grad Input-Atom Explanations */}
+            <div className="nudge-logic-col">
+              <div className="nudge-panel-box">
+                <div className="nudge-pane-kicker">
+                  <span>Active Weighted Rules (Eq. 3–7)</span>
+                  <span className="nudge-tag">Firing Clause</span>
+                </div>
+                <div className="nudge-rule-list">
+                  {(atariGame?.rules || []).map((r, idx) => {
+                    const val = curAtari?.rv?.[idx] ?? 0;
+                    const isTop = idx === curAtari?.tr;
+                    return (
+                      <div key={r.id} className={`nudge-rule-row ${isTop ? 'is-firing' : ''}`}>
+                        <span className="nudge-rule-w">{val.toFixed(2)}</span>
+                        <span className="nudge-rule-code">{r.text}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="nudge-panel-box">
+                <div className="nudge-pane-kicker">
+                  <span>Live jax.grad Attribution ∂v_A / ∂v⁽⁰⁾</span>
+                  <span className="nudge-tag is-amber">Exact Backprop</span>
+                </div>
+                <div className="nudge-grad-list">
+                  {(atariGame?.atoms || []).map((atom, idx) => {
+                    const g = curAtari?.grads?.[idx] ?? 0;
+                    const v0 = curAtari?.v0?.[idx] ?? 0;
+                    const pct = Math.min(100, Math.round((g / maxGradAtari) * 100));
+                    return (
+                      <div key={atom} className={`nudge-grad-row ${g >= maxGradAtari * 0.45 ? 'is-key' : ''}`}>
+                        <span className="nudge-grad-atom">
+                          {atom} <em className="nudge-v0-tag">v={v0.toFixed(2)}</em>
+                        </span>
+                        <div className="atari-attr-track">
+                          <div
+                            className="atari-attr-fill"
+                            style={{
+                              width: `${pct}%`,
+                              background: g >= maxGradAtari * 0.45 ? COLORS.amber : COLORS.slate,
+                            }}
+                          />
+                        </div>
+                        <span className="nudge-grad-val">{g.toFixed(2)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   FIGURE 2 — NUDGE Two-Stage Architecture (Paper Fig. 2)
+   Top: Policy Learning (Neural Oracle -> Top-k Abstraction -> Logic Actor / Neural Critic)
+   Bottom: Policy Reasoning ((1) Relational Perception -> (2) Differentiable Forward Chaining -> (3) Action Extractor)
+   ========================================================================== */
+
+const ARCH_STAGES = [
+  {
+    id: 'learn',
+    title: 'Policy Learning · Neurally-Guided Top-k Abstraction',
+    detail:
+      'A pretrained neural policy π_θ acts as an oracle to score refined first-order clauses (Eq. 2–3), avoiding the exponential rule explosion of template-based ∂ILP. Random rule weights W are then trained end-to-end with a PPO Neural Critic (Logic Actor – Neural Critic).',
+  },
+  {
+    id: 'perceive',
+    title: '(1) Relational Perception · f^perceive_Θ(sₜ) → v⁽⁰⁾',
+    detail:
+      'Detected object entities (type, position, inventory) are mapped via differentiable predicate functions into an initial probabilistic valuation vector v⁽⁰⁾ ∈ [0,1]^G (e.g., 0.99:type(obj1,agent), 0.93:closeby(obj1,obj2), 0.89:¬has_key(obj1)).',
+  },
+  {
+    id: 'reason',
+    title: '(2) Differentiable Forward Reasoning · v⁽⁰⁾ → v⁽ᵀ⁾ → v_A',
+    detail:
+      'Clauses are compiled into index tensors; body atoms are conjoined via product t-norm, existential substitutions combined with smooth softor^γ, and M rule slots softly selected via softmax(W) over T forward-chaining steps.',
+  },
+  {
+    id: 'act',
+    title: '(3) Action Extractor · f^act(v_A) → p(aₜ | sₜ)',
+    detail:
+      'Multiple purpose-specific action atoms for the same game action (e.g., right[to_key] and right[to_door]) are aggregated via log-sum-exp softor^γ and normalized with softmax into the final action distribution.',
+  },
+];
+
+export function NudgeArchDiagram() {
+  const [stageIdx, setStageIdx] = useState(0);
+  const [autoCycle, setAutoCycle] = useState(true);
+
+  useEffect(() => {
+    if (!autoCycle) return undefined;
+    const id = setInterval(() => {
+      setStageIdx((prev) => (prev + 1) % ARCH_STAGES.length);
+    }, 3400);
+    return () => clearInterval(id);
+  }, [autoCycle]);
+
+  const activeStage = ARCH_STAGES[stageIdx];
+  const isAct = (id) => activeStage.id === id;
+
+  return (
+    <ChartCard
+      title="Figure 2 · NUDGE Two-Stage Framework: Policy Learning & Differentiable Reasoning (Paper Fig. 2)"
+      subtitle="Click any module or step through the 4 stages to inspect how neurally-guided abstraction connects to end-to-end differentiable forward chaining."
+      readout={
+        <>
+          <strong>{activeStage.title}:</strong> {activeStage.detail}
+        </>
+      }
+    >
+      <div className="jax-arch-wrap">
+        <div className="atari-toolbar">
+          <div className="atari-toolbar-group">
+            <button
+              type="button"
+              className="atari-btn"
+              onClick={() => setAutoCycle((v) => !v)}
+            >
+              {autoCycle ? '❚❚ Pause' : '▶ Auto-Step'}
+            </button>
+            <button
+              type="button"
+              className="atari-mini-btn"
+              onClick={() => {
+                setAutoCycle(false);
+                setStageIdx((i) => (i + 1) % ARCH_STAGES.length);
+              }}
+              aria-label="Next pipeline stage"
+            >
+              ›
+            </button>
+          </div>
+          <div className="atari-toolbar-group">
+            {ARCH_STAGES.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`atari-hm-pill ${stageIdx === idx ? 'is-active' : ''}`}
+                onClick={() => {
+                  setAutoCycle(false);
+                  setStageIdx(idx);
+                }}
+              >
+                {idx === 0 ? 'Learning' : `(${idx}) ${s.id === 'perceive' ? 'Perceive' : s.id === 'reason' ? 'Reason' : 'Act'}`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <svg
+          viewBox="0 0 880 356"
+          className="sci-svg-responsive"
+          role="img"
+          aria-label="NUDGE architecture: Policy Learning loop on top and 3-stage Differentiable Policy Reasoning pipeline on bottom"
+        >
+          {/* TOP BAND: POLICY LEARNING */}
+          <g
+            style={{ cursor: 'pointer' }}
+            onClick={() => {
+              setAutoCycle(false);
+              setStageIdx(0);
+            }}
+          >
+            <rect
+              x="10"
+              y="10"
+              width="860"
+              height="142"
+              rx="5"
+              className={`jax-arch-col ${isAct('learn') ? 'is-highlight-cobalt' : ''}`}
+            />
+            <rect x="10" y="10" width="132" height="22" rx="4" fill={COLORS.cobalt} />
+            <text x="76" y="24.5" textAnchor="middle" fill="#ffffff" style={{ fontSize: '10.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+              POLICY LEARNING
+            </text>
+
+            {/* Neural Policy Oracle */}
+            <rect x="26" y="48" width="142" height="86" rx="4" className="jax-arch-box is-amber" />
+            <text x="97" y="70" textAnchor="middle" className="jax-arch-lbl">
+              Pretrained Neural π_θ
+            </text>
+            <text x="97" y="88" textAnchor="middle" className="jax-arch-sub">
+              Oracle action guidance
+            </text>
+            <text x="97" y="108" textAnchor="middle" className="jax-arch-code">
+              eval(R, π_θ, X)
+            </text>
+            <text x="97" y="122" textAnchor="middle" className="jax-arch-sub">
+              Top-k clause search
+            </text>
+
+            <path
+              d="M 168 91 L 204 91"
+              stroke={COLORS.amber}
+              strokeWidth="2.2"
+              strokeDasharray="4 3"
+              className="fig1-flow-line"
+            />
+            <polygon points="208,91 200,87 200,95" fill={COLORS.amber} />
+
+            {/* Candidate Weighted Rules (Logic Actor) */}
+            <rect
+              x="212"
+              y="42"
+              width="454"
+              height="96"
+              rx="4"
+              className={`jax-arch-box ${isAct('learn') ? 'is-cobalt' : ''}`}
+            />
+            <text x="439" y="59" textAnchor="middle" className="jax-arch-lbl">
+              Differentiable Logic Policy (Actor · Rules C + Weights W)
+            </text>
+            <text x="226" y="80" className="jax-arch-code">
+              0.98 : right⁽¹⁾(agent) :- type(O1,agent), type(O2,key), ¬has_key(O1), on_right(O2,O1).
+            </text>
+            <text x="226" y="100" className="jax-arch-code">
+              0.96 : right⁽²⁾(agent) :- type(O1,agent), type(O2,door), has_key(O1), on_right(O2,O1).
+            </text>
+            <text x="226" y="120" className="jax-arch-code">
+              0.65 : jump⁽¹⁾(agent)  :- type(O1,agent), type(O2,enemy), closeby(O2,O1).
+            </text>
+
+            {/* Double loop with Neural Critic */}
+            <path
+              d="M 666 82 L 704 82"
+              stroke={COLORS.cobalt}
+              strokeWidth="2"
+              strokeDasharray="4 3"
+              className="fig1-flow-line"
+            />
+            <polygon points="708,82 700,78 700,86" fill={COLORS.cobalt} />
+            <path
+              d="M 708 102 L 670 102"
+              stroke={COLORS.teal}
+              strokeWidth="2"
+              strokeDasharray="4 3"
+              className="fig1-flow-line"
+            />
+            <polygon points="666,102 674,98 674,106" fill={COLORS.teal} />
+
+            {/* Neural Critic */}
+            <rect x="712" y="48" width="142" height="86" rx="4" className="jax-arch-box is-teal" />
+            <text x="783" y="70" textAnchor="middle" className="jax-arch-lbl">
+              Neural Critic v_φ
+            </text>
+            <text x="783" y="90" textAnchor="middle" className="jax-arch-sub">
+              PPO advantage δ
+            </text>
+            <text x="783" y="108" textAnchor="middle" className="jax-arch-code">
+              ∇_W ln π_(C,W)(sₜ)
+            </text>
+            <text x="783" y="122" textAnchor="middle" className="jax-arch-sub">
+              Optimizes W end-to-end
+            </text>
+          </g>
+
+          {/* Vertical bidirectional link between Learning & Reasoning */}
+          <path
+            d="M 439 152 L 439 178"
+            stroke={COLORS.cobalt}
+            strokeWidth="2.2"
+            strokeDasharray="4 3"
+            className="fig1-flow-line"
+          />
+          <polygon points="439,181 435,173 443,173" fill={COLORS.cobalt} />
+
+          {/* BOTTOM BAND: POLICY REASONING */}
+          <rect x="10" y="182" width="860" height="164" rx="5" className="jax-arch-col" />
+          <rect x="10" y="182" width="146" height="22" rx="4" fill={COLORS.teal} />
+          <text x="83" y="196.5" textAnchor="middle" fill="#ffffff" style={{ fontSize: '10.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+            POLICY REASONING
+          </text>
+
+          {/* Stage (1) Relational Perception */}
+          <g
+            style={{ cursor: 'pointer' }}
+            onClick={() => {
+              setAutoCycle(false);
+              setStageIdx(1);
+            }}
+          >
+            <rect
+              x="26"
+              y="214"
+              width="228"
+              height="118"
+              rx="4"
+              className={`jax-arch-box ${isAct('perceive') ? 'is-cobalt' : ''}`}
+            />
+            <text x="140" y="232" textAnchor="middle" className="jax-arch-lbl">
+              (1) Relational Perception · v⁽⁰⁾
+            </text>
+            <text x="38" y="253" className="jax-arch-code">0.99 : type(obj1, agent)</text>
+            <text x="38" y="269" className="jax-arch-code">0.99 : type(obj2, enemy)</text>
+            <text x="38" y="285" className="jax-arch-code">0.99 : type(obj3, key)</text>
+            <text x="38" y="301" className="jax-arch-code">0.93 : closeby(obj1, obj2)</text>
+            <text x="38" y="317" className="jax-arch-code">0.89 : ¬has_key(obj1)</text>
+          </g>
+
+          <path
+            d="M 254 273 L 288 273"
+            stroke={COLORS.cobalt}
+            strokeWidth="2.2"
+            strokeDasharray="4 3"
+            className="fig1-flow-line"
+          />
+          <polygon points="292,273 284,269 284,277" fill={COLORS.cobalt} />
+
+          {/* Stage (2) Differentiable Forward Reasoning */}
+          <g
+            style={{ cursor: 'pointer' }}
+            onClick={() => {
+              setAutoCycle(false);
+              setStageIdx(2);
+            }}
+          >
+            <rect
+              x="296"
+              y="214"
+              width="278"
+              height="118"
+              rx="4"
+              className={`jax-arch-box ${isAct('reason') ? 'is-amber' : ''}`}
+            />
+            <text x="435" y="232" textAnchor="middle" className="jax-arch-lbl">
+              (2) Differentiable Forward Chaining · v_A
+            </text>
+            <text x="435" y="249" textAnchor="middle" className="jax-arch-sub">
+              gather → prod (AND) → softor^γ (OR) → softmax(W)
+            </text>
+            <text x="312" y="272" className="jax-arch-code">0.89 : right⁽¹⁾(agent)  [to_key]</text>
+            <text x="312" y="289" className="jax-arch-code">0.08 : right⁽²⁾(agent)  [to_door]</text>
+            <text x="312" y="306" className="jax-arch-code">0.32 : jump⁽¹⁾(agent)   [dodge]</text>
+            <text x="312" y="322" className="jax-arch-code">0.00 : left⁽¹⁾ / idle⁽¹⁾(agent)</text>
+          </g>
+
+          <path
+            d="M 574 273 L 608 273"
+            stroke={COLORS.teal}
+            strokeWidth="2.2"
+            strokeDasharray="4 3"
+            className="fig1-flow-line"
+          />
+          <polygon points="612,273 604,269 604,277" fill={COLORS.teal} />
+
+          {/* Stage (3) Action Extractor */}
+          <g
+            style={{ cursor: 'pointer' }}
+            onClick={() => {
+              setAutoCycle(false);
+              setStageIdx(3);
+            }}
+          >
+            <rect
+              x="616"
+              y="214"
+              width="238"
+              height="118"
+              rx="4"
+              className={`jax-arch-box ${isAct('act') ? 'is-teal' : ''}`}
+            />
+            <text x="735" y="232" textAnchor="middle" className="jax-arch-lbl">
+              (3) Action Extractor · p(aₜ|sₜ)
+            </text>
+            <text x="735" y="248" textAnchor="middle" className="jax-arch-sub">
+              softor^γ per action → softmax
+            </text>
+            <text x="642" y="272" className="jax-arch-code" style={{ fontWeight: 700, fill: COLORS.cobalt }}>
+              0.95 : RIGHT   ████████████
+            </text>
+            <text x="642" y="290" className="jax-arch-code">0.05 : JUMP    █</text>
+            <text x="642" y="307" className="jax-arch-code">0.00 : LEFT</text>
+            <text x="642" y="323" className="jax-arch-code">0.00 : IDLE</text>
+          </g>
+        </svg>
+      </div>
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   Q1 — Performance vs. Neural & Logic Baselines (Paper Fig. 3 & Table 1)
+   ========================================================================== */
+
+const NUDGE_Q1_CURVES = {
+  GetOut: {
+    steps: [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800],
+    logX: false,
+    human: 13.7,
+    random: -22.62,
+    yDomain: [-26, 26],
+    series: [
+      { id: 'top1', label: 'NUDGE (top-1)', color: COLORS.cobalt, vals: [-23.04, -2.9, 13.66, 20.06, 22.15, 22.91, 23.23, 23.4, 23.3, 23.19, 23.14, 23.19, 23.32, 23.24, 23.22, 23.23, 23.25] },
+      { id: 'top3', label: 'NUDGE (top-3)', color: COLORS.sky, vals: [-23.1, -5.94, 11.27, 18.1, 20.87, 21.87, 22.35, 22.49, 22.65, 22.51, 22.71, 22.74, 22.42, 22.64, 22.57, 22.61, 22.74] },
+      { id: 'es', label: 'NUDGE (E.S.)', color: COLORS.teal, vals: [-24.08, -13.43, 4.06, 13.27, 17.37, 19.24, 20.03, 20.74, 20.37, 20.16, 20.77, 20.78, 21.31, 21.13, 19.93, 19.53, 19.83] },
+      { id: 'ppo', label: 'Neural PPO', color: COLORS.orange, vals: [-24.29, -23.68, -20.91, -16.19, -13.49, -12.0, -10.44, -9.11, -8.26, -7.16, -6.17, -5.17, -4.6, -3.44, -3.16, -2.41, -1.59] },
+      { id: 'nlrl', label: 'Neural Logic RL', color: COLORS.violet, dash: '5 3', vals: [-22.74, -20.18, -17.74, -17.11, -18.03, -18.1, -18.07, -17.51, -17.73, -17.45, -17.67, -17.45, -17.27, -17.26, -17.17, -17.31, -17.28] },
+    ],
+  },
+  '3Fishes': {
+    steps: [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800],
+    logX: false,
+    human: 0.8,
+    random: -0.86,
+    yDomain: [-1.0, 0.95],
+    series: [
+      { id: 'es', label: 'NUDGE (E.S.)', color: COLORS.teal, vals: [-0.87, -0.73, -0.39, -0.13, -0.02, 0.01, 0.1, 0.13, 0.05, 0.09, 0.07, 0.09, 0.09, 0.07, 0.16, 0.24, 0.42] },
+      { id: 'top1', label: 'NUDGE (top-1)', color: COLORS.cobalt, vals: [-0.83, -0.68, -0.5, -0.36, -0.3, -0.25, -0.2, -0.11, -0.1, -0.07, -0.09, -0.07, -0.02, -0.07, -0.03, -0.02, 0.0] },
+      { id: 'top3', label: 'NUDGE (top-3)', color: COLORS.sky, vals: [-0.8, -0.68, -0.54, -0.42, -0.29, -0.22, -0.22, -0.21, -0.27, -0.28, -0.3, -0.24, -0.22, -0.24, -0.18, -0.17, -0.15] },
+      { id: 'ppo', label: 'Neural PPO', color: COLORS.orange, vals: [-0.61, -0.61, -0.61, -0.62, -0.6, -0.57, -0.6, -0.59, -0.56, -0.53, -0.49, -0.5, -0.46, -0.43, -0.48, -0.44, -0.37] },
+      { id: 'nlrl', label: 'Neural Logic RL', color: COLORS.violet, dash: '5 3', vals: [-0.79, -0.78, -0.71, -0.64, -0.65, -0.63, -0.63, -0.6, -0.6, -0.58, -0.59, -0.55, -0.57, -0.58, -0.6, -0.59, -0.57] },
+    ],
+  },
+  Loot: {
+    logX: true,
+    human: 5.6,
+    random: 0.74,
+    yDomain: [-0.4, 6.4],
+    series: [
+      { id: 'top1', label: 'NUDGE (top-1)', color: COLORS.cobalt, pts: [[2000, 0.39], [5428, 0.53], [14734, 1.04], [24274, 1.81], [39993, 2.9], [65891, 4.04], [108559, 4.98], [178856, 5.48], [294675, 5.64], [485493, 5.65], [799875, 5.65]] },
+      { id: 'es', label: 'NUDGE (E.S.)', color: COLORS.teal, pts: [[2000, 0.31], [8943, 0.32], [24274, 0.41], [39993, 0.72], [65891, 1.71], [108559, 3.13], [178856, 4.36], [294675, 5.44], [485493, 5.62], [799875, 5.62]] },
+      { id: 'top3', label: 'NUDGE (top-3)', color: COLORS.sky, pts: [[2000, 0.97], [8943, 1.13], [24276, 1.95], [39996, 2.96], [65897, 4.0], [108570, 4.74], [178877, 5.14], [294714, 5.42], [800000, 5.53]] },
+      { id: 'ppo', label: 'Neural PPO (5M)', color: COLORS.orange, pts: [[2000, 0.04], [14140, -0.01], [52093, -0.11], [99986, -0.15], [191914, -0.1], [368358, 0.31], [707026, 0.85], [1357064, 1.77], [2604746, 4.39], [4999544, 5.83]] },
+      { id: 'nlrl', label: 'Neural Logic RL', color: COLORS.violet, dash: '5 3', pts: [[2000, 0.55], [14734, 0.46], [39993, 0.34], [65891, 0.66], [108559, 0.88], [178856, 1.01], [294675, 2.58], [485493, 3.03], [799875, 3.14]] },
+    ],
+  },
+};
+
+export function NudgeRQ1PerformanceChart() {
+  const [tab, setTab] = useState('curves');
+  const [env, setEnv] = useState('GetOut');
+  const [probeIdx, setProbeIdx] = useState(16);
+
+  const cfg = NUDGE_Q1_CURVES[env];
+  const W = 740;
+  const H = 290;
+  const padL = 56;
+  const padR = 26;
+  const padT = 18;
+  const padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const [yMin, yMax] = cfg.yDomain;
+
+  const yPos = (v) => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+  const xLin = (idx) => padL + (idx / 16) * plotW;
+  const xLog = (step) => {
+    const lo = Math.log10(2000);
+    const hi = Math.log10(5000000);
+    return padL + ((Math.log10(Math.max(2000, step)) - lo) / (hi - lo)) * plotW;
+  };
+
+  const handleMove = (e) => {
+    if (cfg.logX) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = ((e.clientX - rect.left) / rect.width) * W;
+    const idx = Math.round(((relX - padL) / plotW) * 16);
+    setProbeIdx(Math.max(0, Math.min(16, idx)));
+  };
+
+  return (
+    <ChartCard
+      title="Q1 · NUDGE vs. Neural & Logic Baselines (Paper Fig. 3 & Table 1)"
+      subtitle="Learning curves across 3 relational logic benchmarks (GetOut, 3Fishes, Loot) plus Atari OCAtari & Classic Discrete Logic ablations."
+      tabs={[
+        { id: 'curves', label: 'Logic Learning Curves (Fig. 3)' },
+        { id: 'table1', label: 'Atari & Classic Logic (Table 1)' },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+      legend={
+        tab === 'curves' ? (
+          cfg.series.map((s) => (
+            <span key={s.id} className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: s.color }} />
+              {s.label}
+            </span>
+          ))
+        ) : null
+      }
+      readout={
+        tab === 'curves' ? (
+          cfg.logX ? (
+            <>
+              <strong>Loot (log-scale steps):</strong> NUDGE (top-1) solves Loot to Human parity (<strong>5.64</strong> vs. 5.60) in under <strong>300k steps</strong> using just <strong>8 rules</strong>, whereas Neural PPO sits at <strong>0.85</strong> at 700k and needs <strong>5M steps</strong> (~17× more samples) to match it.
+            </>
+          ) : (
+            <>
+              <strong>
+                {env} at {cfg.steps[probeIdx]}k steps:
+              </strong>{' '}
+              {cfg.series
+                .map((s) => `${s.label} ${s.vals[probeIdx].toFixed(2)}`)
+                .join(' · ')}{' '}
+              (Human {cfg.human.toFixed(1)}, Random {cfg.random.toFixed(2)}).
+            </>
+          )
+        ) : (
+          <>
+            <strong>Table 1 Takeaways:</strong> On Atari (OCAtari), NUDGE outperforms DQN dramatically on <strong>Asterix (6,259 ± 1,150 vs. 124.5)</strong> and competes closely on <strong>Freeway (21.4 ± 0.8 vs. 25.8)</strong>. Fixing rule weights to <code>1.0</code> (Classic discrete logic) severely degrades return across all 3 logic environments — proving differentiable weight learning is essential.
+          </>
+        )
+      }
+    >
+      {tab === 'curves' ? (
+        <div className="jax-rq1-wrap">
+          <div className="jax-game-chip-row">
+            {['GetOut', '3Fishes', 'Loot'].map((eName) => (
+              <button
+                key={eName}
+                type="button"
+                className={`jax-game-chip ${env === eName ? 'is-active' : ''}`}
+                onClick={() => {
+                  setEnv(eName);
+                  setProbeIdx(16);
+                }}
+              >
+                {eName} {eName === 'Loot' ? '(log steps · 17× faster)' : ''}
+              </button>
+            ))}
+          </div>
+
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="sci-svg-responsive"
+            onMouseMove={handleMove}
+            role="img"
+            aria-label={`NUDGE learning curves on ${env} compared with Neural PPO and Neural Logic RL`}
+          >
+            {/* Y grid */}
+            {[0, 0.25, 0.5, 0.75, 1].map((t, i) => {
+              const v = yMin + t * (yMax - yMin);
+              const py = yPos(v);
+              return (
+                <g key={i}>
+                  <line x1={padL} y1={py} x2={W - padR} y2={py} className="sci-grid-line" />
+                  <text x={padL - 8} y={py + 3.5} textAnchor="end" className="sci-tick-lbl">
+                    {Math.abs(yMax - yMin) < 5 ? v.toFixed(2) : v.toFixed(0)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* X grid */}
+            {!cfg.logX
+              ? [0, 4, 8, 12, 16].map((idx) => (
+                  <g key={idx}>
+                    <line x1={xLin(idx)} y1={padT} x2={xLin(idx)} y2={H - padB} className="sci-grid-line" opacity="0.45" />
+                    <text x={xLin(idx)} y={H - padB + 16} textAnchor="middle" className="sci-tick-lbl">
+                      {cfg.steps[idx]}k
+                    </text>
+                  </g>
+                ))
+              : [
+                  [2000, '2k'],
+                  [10000, '10k'],
+                  [50000, '50k'],
+                  [200000, '200k'],
+                  [800000, '800k'],
+                  [5000000, '5M'],
+                ].map(([st, lbl]) => (
+                  <g key={st}>
+                    <line x1={xLog(st)} y1={padT} x2={xLog(st)} y2={H - padB} className="sci-grid-line" opacity="0.45" />
+                    <text x={xLog(st)} y={H - padB + 16} textAnchor="middle" className="sci-tick-lbl">
+                      {lbl}
+                    </text>
+                  </g>
+                ))}
+
+            <text x={padL + plotW / 2} y={H - 5} textAnchor="middle" className="sci-axis-lbl">
+              {cfg.logX ? 'Environment Steps (log₁₀ scale)' : 'Environment Steps'}
+            </text>
+
+            {/* Human & Random reference lines */}
+            <line
+              x1={padL}
+              y1={yPos(cfg.human)}
+              x2={W - padR}
+              y2={yPos(cfg.human)}
+              stroke={COLORS.rose}
+              strokeWidth="1.2"
+              strokeDasharray="4 3"
+              opacity="0.7"
+            />
+            <text x={W - padR - 4} y={yPos(cfg.human) - 4} textAnchor="end" className="sci-annot-lbl" fill={COLORS.rose}>
+              Human ({cfg.human.toFixed(1)})
+            </text>
+
+            <line
+              x1={padL}
+              y1={yPos(cfg.random)}
+              x2={W - padR}
+              y2={yPos(cfg.random)}
+              stroke={COLORS.slate}
+              strokeWidth="1.1"
+              strokeDasharray="3 3"
+              opacity="0.7"
+            />
+            <text x={W - padR - 4} y={yPos(cfg.random) - 4} textAnchor="end" className="sci-annot-lbl" fill={COLORS.slate}>
+              Random ({cfg.random.toFixed(2)})
+            </text>
+
+            {/* Probe line for linear plots */}
+            {!cfg.logX && (
+              <line
+                x1={xLin(probeIdx)}
+                y1={padT}
+                x2={xLin(probeIdx)}
+                y2={H - padB}
+                stroke="var(--text-subtle)"
+                strokeWidth="1.1"
+                strokeDasharray="3 3"
+              />
+            )}
+
+            {/* Series paths */}
+            {cfg.series.map((s) => {
+              const d = !cfg.logX
+                ? s.vals
+                    .map((v, i) => `${i === 0 ? 'M' : 'L'} ${xLin(i).toFixed(1)},${yPos(v).toFixed(1)}`)
+                    .join(' ')
+                : s.pts
+                    .map(([st, v], i) => `${i === 0 ? 'M' : 'L'} ${xLog(st).toFixed(1)},${yPos(v).toFixed(1)}`)
+                    .join(' ');
+              return (
+                <g key={s.id}>
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth={s.id.startsWith('top') || s.id === 'es' ? 2.6 : 2.1}
+                    strokeDasharray={s.dash || undefined}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  {!cfg.logX && (
+                    <circle
+                      cx={xLin(probeIdx)}
+                      cy={yPos(s.vals[probeIdx])}
+                      r="4.3"
+                      fill={s.color}
+                      stroke="var(--bg-elevated)"
+                      strokeWidth="1.5"
+                    />
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      ) : (
+        <div className="nudge-t1-grid">
+          <div className="nudge-t1-card">
+            <div className="nudge-pane-kicker">
+              <span>Table 1 (Left) · Atari 2600 (OCAtari)</span>
+              <span className="nudge-tag">Score ↑</span>
+            </div>
+            <table className="jax-parity-table">
+              <thead>
+                <tr>
+                  <th>Atari Game</th>
+                  <th className="num">Random</th>
+                  <th className="num">DQN</th>
+                  <th className="num">NUDGE (E.S.)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Asterix</strong></td>
+                  <td className="num muted">235 ± 134</td>
+                  <td className="num" style={{ color: COLORS.orange }}>124.5</td>
+                  <td className="num" style={{ color: COLORS.cobalt }}><strong>6,259 ± 1,150</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Freeway</strong></td>
+                  <td className="num muted">0.0 ± 0</td>
+                  <td className="num" style={{ color: COLORS.orange }}><strong>25.8</strong></td>
+                  <td className="num" style={{ color: COLORS.cobalt }}>21.4 ± 0.8</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="nudge-t1-card">
+            <div className="nudge-pane-kicker">
+              <span>Table 1 (Right) · Differentiable vs. Classic Logic (w=1.0)</span>
+              <span className="nudge-tag">Score ↑</span>
+            </div>
+            <table className="jax-parity-table">
+              <thead>
+                <tr>
+                  <th>Logic Env</th>
+                  <th className="num">Random</th>
+                  <th className="num">Classic (w=1)</th>
+                  <th className="num">NUDGE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>GetOut</strong></td>
+                  <td className="num muted">−22.50 ± 0.41</td>
+                  <td className="num" style={{ color: COLORS.violet }}>11.59 ± 4.29</td>
+                  <td className="num" style={{ color: COLORS.cobalt }}><strong>17.86 ± 2.86</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>3Fishes</strong></td>
+                  <td className="num muted">−0.73 ± 0.05</td>
+                  <td className="num" style={{ color: COLORS.violet }}>−0.24 ± 0.29</td>
+                  <td className="num" style={{ color: COLORS.cobalt }}><strong>+0.05 ± 0.27</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Loot</strong></td>
+                  <td className="num muted">0.57 ± 0.39</td>
+                  <td className="num" style={{ color: COLORS.violet }}>0.51 ± 0.74</td>
+                  <td className="num" style={{ color: COLORS.cobalt }}><strong>5.66 ± 0.59</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   Q2 — Zero-Shot Adaptation to Environment Shifts & Loot-Hard (Table 2 & 3)
+   ========================================================================== */
+
+const ADAPT_ROWS = [
+  {
+    env: '3Fishes-C',
+    shift: 'Predicate swap: is_bigger → same_color (zero retraining)',
+    random: -0.64,
+    rStd: 0.17,
+    ppo: -0.37,
+    pStd: 0.1,
+    nudge: 3.26,
+    nStd: 0.2,
+    range: [-1.0, 3.8],
+    note: 'Swapping a single predicate symbol lets NUDGE surge to +3.26 (easier than dodging a large fish), while opaque Neural PPO cannot be edited and stays stuck at −0.37.',
+  },
+  {
+    env: 'GetOut+',
+    shift: 'Zero edits · larger world scaled from 1 → 5 enemies',
+    random: -22.5,
+    rStd: 0.41,
+    ppo: -20.88,
+    pStd: 0.57,
+    nudge: 3.6,
+    nStd: 2.93,
+    range: [-25, 8],
+    note: 'First-order quantification generalizes natively over arbitrary entity counts: NUDGE retains positive return (+3.60) with 5 enemies, while Neural PPO collapses near random (−20.88).',
+  },
+  {
+    env: 'Loot-C',
+    shift: 'Zero edits · recolored chests & matching keys',
+    random: 0.56,
+    rStd: 0.29,
+    ppo: 0.83,
+    pStd: 0.49,
+    nudge: 5.63,
+    nStd: 0.33,
+    range: [0, 6.4],
+    note: 'Relational matching predicates preserve full performance (+5.63 vs. original 5.66), while Neural PPO drops drastically to +0.83.',
+  },
+  {
+    env: 'Loot-Hard',
+    shift: 'Multi-stage task · keys → matching chests → final exit tile',
+    random: 1.2,
+    rStd: 0.4,
+    ppo: 8.4,
+    pStd: 3.2,
+    nudge: 9.2,
+    nStd: 2.0,
+    range: [0, 12],
+    note: 'Even on multi-stage sequential planning (Loot-Hard), NUDGE outperforms Neural PPO (9.2 ± 2.0 vs. 8.4 ± 3.2) with lower variance.',
+  },
+];
+
+const TABLE3_METHODS = [
+  { name: 'NLRL', fol: true, ng: false, int: true, exp: false },
+  { name: 'NeSyRL', fol: true, ng: false, int: true, exp: false },
+  { name: 'DiffSES', fol: false, ng: true, int: true, exp: false },
+  { name: 'NUDGE (ours)', fol: true, ng: true, int: true, exp: true, highlight: true },
+];
+
+export function NudgeRQ2AdaptationChart() {
+  const [selected, setSelected] = useState(0);
+  const active = ADAPT_ROWS[selected] || ADAPT_ROWS[0];
+
+  return (
+    <ChartCard
+      title="Q2 · Zero-Shot Adaptation to Environment Shifts & Framework Capabilities (Tables 2 & 3)"
+      subtitle="Zero-shot transfer without retraining on shifted environments (3Fishes-C, GetOut+, Loot-C) plus Loot-Hard. Click or hover any row to inspect the shift."
+      legend={
+        <>
+          <span className="sci-legend-pill">
+            <span className="sci-legend-swatch" style={{ background: COLORS.cobalt }} />
+            NUDGE (Differentiable FOL)
+          </span>
+          <span className="sci-legend-pill">
+            <span className="sci-legend-swatch" style={{ background: COLORS.orange }} />
+            Neural PPO
+          </span>
+          <span className="sci-legend-pill">
+            <span className="sci-legend-swatch" style={{ background: COLORS.slate }} />
+            Random
+          </span>
+        </>
+      }
+      readout={
+        <>
+          <strong>{active.env}</strong> ({active.shift}): {active.note}
+        </>
+      }
+    >
+      <div className="nudge-q2-wrap">
+        <div className="nudge-adapt-grid">
+          {ADAPT_ROWS.map((row, idx) => {
+            const [lo, hi] = row.range;
+            const pct = (v) => Math.max(2, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+            const isSel = selected === idx;
+            return (
+              <div
+                key={row.env}
+                className={`nudge-adapt-card ${isSel ? 'is-selected' : ''}`}
+                onMouseEnter={() => setSelected(idx)}
+                onClick={() => setSelected(idx)}
+              >
+                <div className="nudge-adapt-head">
+                  <strong>{row.env}</strong>
+                  <span className="nudge-adapt-shift">{row.shift}</span>
+                </div>
+
+                {[
+                  { lbl: 'NUDGE', val: row.nudge, std: row.nStd, col: COLORS.cobalt, bold: true },
+                  { lbl: 'Neural PPO', val: row.ppo, std: row.pStd, col: COLORS.orange, bold: false },
+                  { lbl: 'Random', val: row.random, std: row.rStd, col: COLORS.slate, bold: false },
+                ].map((m) => (
+                  <div key={m.lbl} className="nudge-adapt-bar-row">
+                    <span className="nudge-adapt-lbl">{m.lbl}</span>
+                    <div className="atari-attr-track">
+                      <div
+                        className="atari-attr-fill"
+                        style={{ width: `${pct(m.val)}%`, background: m.col }}
+                      />
+                    </div>
+                    <span className={`nudge-adapt-num ${m.bold ? 'is-bold' : ''}`}>
+                      {m.val >= 0 ? `+${m.val.toFixed(2)}` : m.val.toFixed(2)} ± {m.std.toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Compact Table 3 Capability Comparison Strip */}
+        <div className="nudge-t3-wrap">
+          <span className="jax-pytree-kicker">Table 3 · Logic RL Capabilities:</span>
+          <div className="nudge-t3-pills">
+            {TABLE3_METHODS.map((m) => (
+              <div key={m.name} className={`nudge-t3-card ${m.highlight ? 'is-ours' : ''}`}>
+                <strong>{m.name}</strong>
+                <span>FOL {m.fol ? '✓' : '✕'}</span>
+                <span>N.G. {m.ng ? '✓' : '✕'}</span>
+                <span>Int. {m.int ? '✓' : '✕'}</span>
+                <span>Exp. {m.exp ? '✓' : '✕'}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   Q3 — Interpretability & Gradient Explainability (Paper Figs. 4, 5, 6)
+   Tab 1: Exact 5×9 Input-Atom Gradient Matrix (Fig. 4) vs. Neural PPO failure
+   Tab 2: Exact Verbatim Learned Weighted Rules across GetOut, 3Fishes, Loot (Fig. 5 & App. B.3)
+   Tab 3: Softmax Rule Weight Specialization Before vs. After Training (Fig. 6)
+   ========================================================================== */
+
+const FIG4_ATOMS = [
+  'closeby(o1,o4)',
+  'has_key(ag)',
+  '¬has_key(ag)',
+  'on_left(o4,o1)',
+  'on_right(o2,o1)',
+  'type(o1,agent)',
+  'type(o2,key)',
+  'type(o4,enemy)',
+  'type(o4,key)',
+];
+
+const FIG4_MATRIX = [
+  { act: 'jump', vals: [0.23, 0, 0, 0, 0, 0.04, 0, 0.04, 0], selected: false },
+  { act: 'left[to_key]', vals: [0, 0, 0.01, 0.01, 0, 0.01, 0, 0, 0.1], selected: false },
+  { act: 'right[to_key]', vals: [0, 0, 0.42, 0, 0.41, 0.38, 0.37, 0, 0], selected: true },
+  { act: 'left[to_door]', vals: [0, 0, 0, 0, 0, 0, 0, 0, 0], selected: false },
+  { act: 'right[to_door]', vals: [0, 0.01, 0, 0, 0, 0, 0, 0, 0], selected: false },
+];
+
+const PPO_GRADS_SAME_STATE = [
+  { feat: 'key_x (relevant)', val: 1.22, spurious: false },
+  { feat: 'key_vx (spurious! key is static)', val: 1.21, spurious: true },
+  { feat: 'enemy_vy (spurious! irrelevant)', val: 1.1, spurious: true },
+  { feat: 'door_x (secondary)', val: 0.77, spurious: false },
+  { feat: 'agent_x (MISSING from top scores!)', val: 0.14, spurious: true },
+];
+
+const LEARNED_POLICIES = {
+  GetOut: [
+    { w: 0.574, head: 'jump(X)', body: 'closeby(O1,O2), type(O1,agent), type(O2,enemy).', gloss: 'Jump whenever the enemy approaches closely.' },
+    { w: 0.562, head: 'right_go_to_door(X)', body: 'have_key(X), on_left(O1,O2), type(O1,agent), type(O2,door).', gloss: 'Once holding the key, head right toward the door.' },
+    { w: 0.315, head: 'left_go_get_key(X)', body: 'not_have_key(X), on_right(O1,O2), type(O1,agent), type(O2,key).', gloss: 'Without the key, go left if the key is to the left.' },
+    { w: 0.296, head: 'left_go_to_door(X)', body: 'have_key(X), on_left(O2,O1), type(O1,agent), type(O2,door).', gloss: 'With the key, head left if the door is on the left.' },
+    { w: 0.291, head: 'right_go_get_key(X)', body: 'not_have_key(X), on_left(O1,O2), type(O1,agent), type(O2,key).', gloss: 'Without the key, go right if the key is on the right.' },
+  ],
+  '3Fishes': [
+    { w: 0.779, head: 'right_to_eat(X)', body: 'is_bigger_than(O1,O2), on_left(O2,O1), type(O1,agent), type(O2,fish).', gloss: 'Swim right to eat a smaller fish.' },
+    { w: 0.699, head: 'up_to_dodge(X)', body: 'closeby(O2,O1), is_smaller_than(O1,O2), low_level(O2,O1), type(O1,agent), type(O2,fish).', gloss: 'Evade upward when a larger fish approaches from below.' },
+    { w: 0.601, head: 'up_to_eat(X)', body: 'is_bigger_than(O2,O1), on_left(O2,O1), type(O1,agent), type(O2,fish).', gloss: 'Swim up to pursue an edible fish.' },
+    { w: 0.581, head: 'left_to_eat(X)', body: 'closeby(O1,O2), on_right(O1,O2), type(O1,agent), type(O2,fish).', gloss: 'Move left toward a nearby target fish.' },
+    { w: 0.579, head: 'down_to_eat(X)', body: 'high_level(O1,O2), is_smaller_than(O2,O1), type(O1,agent), type(O2,fish).', gloss: 'Dive downward when a smaller fish is below.' },
+    { w: 0.445, head: 'down_to_dodge(X)', body: 'is_bigger_than(O2,O1), on_left(O2,O1), type(O1,agent), type(O2,fish).', gloss: 'Dive downward to evade a larger fish.' },
+  ],
+  Loot: [
+    { w: 0.995, head: 'left_to_door(X)', body: 'close(O1,O2), have_key(O2), on_left(O2,O1), type(O1,agent), type(O2,door).', gloss: 'Move left to unlock matching chest once key is held.' },
+    { w: 0.992, head: 'down_to_door(X)', body: 'close(O1,O2), have_key(O2), on_top(O1,O2), type(O1,agent), type(O2,door).', gloss: 'Move down toward matching unlocked chest.' },
+    { w: 0.844, head: 'up_to_door(X)', body: 'close(O1,O2), have_key(O2), on_top(O2,O1), type(O1,agent), type(O2,door).', gloss: 'Move up toward matching chest when holding its key.' },
+    { w: 0.732, head: 'right_to_door(X)', body: 'close(O1,O2), have_key(O2), on_left(O1,O2), type(O1,agent), type(O2,door).', gloss: 'Move right toward matching chest.' },
+    { w: 0.508, head: 'up_to_key(X)', body: 'close(O1,O2), on_top(O2,O1), type(O1,agent), type(O2,key).', gloss: 'Head up to pick up a nearby key.' },
+    { w: 0.447, head: 'left_to_key(X)', body: 'close(O1,O2), on_left(O2,O1), type(O1,agent), type(O2,key).', gloss: 'Head left to pick up a nearby key.' },
+    { w: 0.414, head: 'down_to_key(X)', body: 'close(O1,O2), on_top(O1,O2), type(O1,agent), type(O2,key).', gloss: 'Head down to pick up a nearby key.' },
+    { w: 0.268, head: 'right_to_key(X)', body: 'close(O1,O2), on_right(O2,O1), type(O1,agent), type(O2,key).', gloss: 'Head right to pick up a nearby key.' },
+  ],
+};
+
+// Paper Fig. 6 (weights_on_action_rules.pdf): Max softmax weight across w_0..w_4 per candidate rule C_0..C_9
+const RULE_WEIGHT_SPEC = [
+  { id: 'C_0', name: 'Jump', useful: true, before: 0.09, after: 0.98, slot: 'w₂' },
+  { id: 'C_1', name: 'Left_key', useful: true, before: 0.17, after: 0.48, slot: 'w₃' },
+  { id: 'C_2', name: 'Right_key', useful: true, before: 0.13, after: 0.46, slot: 'w₃' },
+  { id: 'C_3', name: 'Left_door', useful: true, before: 0.23, after: 0.88, slot: 'w₄' },
+  { id: 'C_4', name: 'Right_door', useful: true, before: 0.17, after: 0.86, slot: 'w₀' },
+  { id: 'C_5', name: 'Stay', useful: false, before: 0.35, after: 0.02, slot: 'pruned' },
+  { id: 'C_6', name: 'Jump_door', useful: false, before: 0.1, after: 0.27, slot: 'w₁ (low)' },
+  { id: 'C_7', name: 'Left_nothing', useful: false, before: 0.1, after: 0.03, slot: 'pruned' },
+  { id: 'C_8', name: 'Right_enemy', useful: false, before: 0.59, after: 0.03, slot: 'pruned' },
+  { id: 'C_9', name: 'Stay_nothing', useful: false, before: 0.2, after: 0.02, slot: 'pruned' },
+];
+
+export function NudgeRQ3ExplainabilityChart() {
+  const [tab, setTab] = useState('grad');
+  const [ruleEnv, setRuleEnv] = useState('GetOut');
+  const [trained, setTrained] = useState(true);
+  const [hoveredCell, setHoveredCell] = useState(null);
+
+  return (
+    <ChartCard
+      title="Q3 · Interpretability, Faithful Input-Atom Gradients & Weight Pruning (Figs. 4, 5 & 6)"
+      subtitle="Inspect exact action-atom gradient explanations vs. Neural PPO’s spurious gradients, read verbatim weighted Prolog policies, or toggle before/after training weights."
+      tabs={[
+        { id: 'grad', label: 'Gradients vs. Neural PPO (Fig. 4)' },
+        { id: 'rules', label: 'Learned Weighted Rules (Fig. 5)' },
+        { id: 'weights', label: 'Weight Specialization (Fig. 6)' },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+      readout={
+        tab === 'grad' ? (
+          hoveredCell ? (
+            <>
+              <strong>
+                ∂v({hoveredCell.act}) / ∂({hoveredCell.atom}) = {hoveredCell.val.toFixed(2)}
+              </strong>{' '}
+              — {hoveredCell.val >= 0.3 ? 'Core causal precondition driving the selected action right[to_key].' : 'Low or zero attribution for this state.'}
+            </>
+          ) : (
+            <>
+              <strong>Why Faithful Explanations Matter:</strong> On the exact same GetOut state, NUDGE cleanly attributes <code>right[to_key]</code> to <code>¬has_key</code> (0.42), <code>on_right(key,agent)</code> (0.41), <code>type(agent)</code> (0.38), and <code>type(key)</code> (0.37) — while Neural PPO places top input gradients on irrelevant concepts like <code>key_vx</code> (1.21) and <code>enemy_vy</code> (1.10) while missing <code>agent_x</code> entirely.
+            </>
+          )
+        ) : tab === 'rules' ? (
+          <>
+            <strong>Compact Global Policies ({ruleEnv}):</strong> NUDGE (top-1) solves {ruleEnv} with just{' '}
+            <strong>{LEARNED_POLICIES[ruleEnv].length} weighted first-order rules</strong> using human-meaningful predicates — zero uninterpretable invented predicates.
+          </>
+        ) : (
+          <>
+            <strong>Automatic Rule Pruning (GetOut · Paper Fig. 6):</strong>{' '}
+            {trained
+              ? 'After PPO weight training, each softmax weight slot specializes onto the 5 useful rules (C_0..C_4 up to 0.98) while redundant candidates (Stay, Right_enemy, Stay_nothing) collapse to ≤ 0.03.'
+              : 'Before training, random softmax initialization assigns highest weight (0.59) to the harmful redundant rule C_8 Right_enemy and 0.35 to C_5 Stay.'}
+          </>
+        )
+      }
+    >
+      {tab === 'grad' ? (
+        <div className="nudge-q3-grad-grid">
+          {/* Left: Exact 5x9 Heatmap */}
+          <div className="nudge-panel-box">
+            <div className="nudge-pane-kicker">
+              <span>NUDGE Action Gradients ∂v_A / ∂v⁽⁰⁾ (Fig. 4)</span>
+              <span className="nudge-tag">Selected: right[to_key]</span>
+            </div>
+            <svg
+              viewBox="0 0 510 236"
+              className="sci-svg-responsive"
+              role="img"
+              aria-label="5 by 9 heatmap of action gradients with respect to input logic atoms"
+            >
+              {FIG4_MATRIX.map((row, rIdx) => {
+                const y = 12 + rIdx * 28;
+                return (
+                  <g key={row.act}>
+                    <text
+                      x="92"
+                      y={y + 17}
+                      textAnchor="end"
+                      className="sci-tick-lbl"
+                      style={{
+                        fontWeight: row.selected ? 700 : 500,
+                        fill: row.selected ? 'var(--text)' : undefined,
+                      }}
+                    >
+                      {row.act}
+                    </text>
+                    {row.vals.map((val, cIdx) => {
+                      const x = 98 + cIdx * 44;
+                      const alpha = val === 0 ? 0.04 : Math.min(0.95, 0.16 + (val / 0.44) * 0.8);
+                      return (
+                        <g
+                          key={cIdx}
+                          style={{ cursor: 'pointer' }}
+                          onMouseEnter={() => setHoveredCell({ act: row.act, atom: FIG4_ATOMS[cIdx], val })}
+                          onMouseLeave={() => setHoveredCell(null)}
+                        >
+                          <rect
+                            x={x}
+                            y={y}
+                            width="41"
+                            height="25"
+                            rx="2.5"
+                            fill={COLORS.cobalt}
+                            fillOpacity={alpha}
+                            stroke="var(--border)"
+                            strokeWidth="0.7"
+                          />
+                          {val > 0 && (
+                            <text
+                              x={x + 20.5}
+                              y={y + 16}
+                              textAnchor="middle"
+                              style={{
+                                fontFamily: 'var(--font-mono)',
+                                fontSize: '9.5px',
+                                fontWeight: 700,
+                                fill: val >= 0.2 ? '#ffffff' : 'var(--text)',
+                              }}
+                            >
+                              {val.toFixed(2).replace(/^0/, '')}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    })}
+                    {row.selected && (
+                      <rect
+                        x="96"
+                        y={y - 1.5}
+                        width={9 * 44 - 1}
+                        height="28"
+                        rx="3"
+                        fill="none"
+                        stroke={COLORS.amber}
+                        strokeWidth="2.2"
+                        pointerEvents="none"
+                      />
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* Rotated bottom atom labels */}
+              {FIG4_ATOMS.map((atom, cIdx) => {
+                const cx = 98 + cIdx * 44 + 20;
+                const isKey = [2, 4, 5, 6].includes(cIdx);
+                return (
+                  <text
+                    key={atom}
+                    x={cx}
+                    y={162}
+                    textAnchor="end"
+                    transform={`rotate(-34 ${cx} 162)`}
+                    className="sci-tick-lbl"
+                    style={{
+                      fontWeight: isKey ? 700 : 400,
+                      fill: isKey ? 'var(--text)' : undefined,
+                      fontSize: '9px',
+                    }}
+                  >
+                    {atom}
+                  </text>
+                );
+              })}
+            </svg>
+          </div>
+
+          {/* Right: Neural PPO Spurious Input-Gradient Baseline */}
+          <div className="nudge-panel-box">
+            <div className="nudge-pane-kicker">
+              <span>Neural PPO Input Gradients (Same State)</span>
+              <span className="atari-pane-badge is-warn">Unfaithful</span>
+            </div>
+            <div className="nudge-grad-list">
+              {PPO_GRADS_SAME_STATE.map((item) => (
+                <div key={item.feat} className="nudge-ppo-grad-row">
+                  <div className="nudge-ppo-grad-top">
+                    <span className="nudge-grad-atom">{item.feat}</span>
+                    <span
+                      className="nudge-grad-val"
+                      style={{ color: item.spurious ? COLORS.rose : COLORS.slate }}
+                    >
+                      {item.val.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="atari-attr-track">
+                    <div
+                      className="atari-attr-fill"
+                      style={{
+                        width: `${Math.round((item.val / 1.3) * 100)}%`,
+                        background: item.spurious ? COLORS.rose : COLORS.slate,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : tab === 'rules' ? (
+        <div className="jax-rq1-wrap">
+          <div className="jax-game-chip-row">
+            {['GetOut', '3Fishes', 'Loot'].map((eName) => (
+              <button
+                key={eName}
+                type="button"
+                className={`jax-game-chip ${ruleEnv === eName ? 'is-active' : ''}`}
+                onClick={() => setRuleEnv(eName)}
+              >
+                {eName} ({LEARNED_POLICIES[eName].length} rules)
+              </button>
+            ))}
+          </div>
+
+          <div className="nudge-prolog-table">
+            {LEARNED_POLICIES[ruleEnv].map((r) => (
+              <div key={`${r.head}-${r.w}`} className="nudge-prolog-item">
+                <div className="nudge-prolog-top">
+                  <span className="nudge-rule-w">{r.w.toFixed(3)}</span>
+                  <div className="nudge-prolog-bar">
+                    <div
+                      className="atari-attr-fill"
+                      style={{ width: `${Math.round(r.w * 100)}%`, background: COLORS.cobalt }}
+                    />
+                  </div>
+                  <span className="nudge-prolog-gloss">{r.gloss}</span>
+                </div>
+                <div className="nudge-prolog-code">
+                  <strong>{r.head}</strong> :- {r.body}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="jax-rq1-wrap">
+          <div className="atari-toolbar">
+            <div className="atari-toolbar-group">
+              <span className="atari-toolbar-lbl">Training Stage:</span>
+              <button
+                type="button"
+                className={`atari-hm-pill ${!trained ? 'is-active' : ''}`}
+                onClick={() => setTrained(false)}
+              >
+                Before Training (Random Softmax)
+              </button>
+              <button
+                type="button"
+                className={`atari-hm-pill ${trained ? 'is-active' : ''}`}
+                onClick={() => setTrained(true)}
+              >
+                After PPO Training (Specialized)
+              </button>
+            </div>
+          </div>
+
+          <svg
+            viewBox="0 0 740 245"
+            className="sci-svg-responsive"
+            role="img"
+            aria-label="Peak rule weights across 10 candidate clauses before and after NUDGE training"
+          >
+            {/* Useful vs Redundant background bands */}
+            <rect x="46" y="14" width="335" height="176" rx="4" fill={COLORS.cobalt} fillOpacity="0.06" />
+            <text x="213" y="29" textAnchor="middle" className="sci-annot-lbl" fill={COLORS.cobalt} style={{ fontWeight: 700 }}>
+              Useful Action Rules (C₀ – C₄)
+            </text>
+            <rect x="387" y="14" width="335" height="176" rx="4" fill={COLORS.rose} fillOpacity="0.05" />
+            <text x="554" y="29" textAnchor="middle" className="sci-annot-lbl" fill={COLORS.rose} style={{ fontWeight: 700 }}>
+              Redundant / Harmful Candidates (C₅ – C₉)
+            </text>
+
+            {/* Horizontal Y grid */}
+            {[0, 0.25, 0.5, 0.75, 1.0].map((v) => {
+              const py = 190 - v * 150;
+              return (
+                <g key={v}>
+                  <line x1="46" y1={py} x2="722" y2={py} className="sci-grid-line" />
+                  <text x="38" y={py + 3.5} textAnchor="end" className="sci-tick-lbl">
+                    {v.toFixed(2)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {RULE_WEIGHT_SPEC.map((r, i) => {
+              const val = trained ? r.after : r.before;
+              const cx = 80 + i * 67;
+              const barH = val * 150;
+              const barY = 190 - barH;
+              const fill = r.useful ? COLORS.cobalt : COLORS.rose;
+              return (
+                <g key={r.id}>
+                  <rect
+                    x={cx - 17}
+                    y={barY}
+                    width="34"
+                    height={Math.max(2, barH)}
+                    rx="2.5"
+                    fill={fill}
+                    opacity={trained && !r.useful && val < 0.05 ? 0.35 : 0.88}
+                    style={{ transition: 'all 0.25s ease' }}
+                  />
+                  <text
+                    x={cx}
+                    y={barY - 5}
+                    textAnchor="middle"
+                    className="sci-annot-lbl"
+                    style={{ fontWeight: 700, fill }}
+                  >
+                    {val.toFixed(2)}
+                  </text>
+                  <text x={cx} y="207" textAnchor="middle" className="sci-tick-lbl" style={{ fontWeight: 700 }}>
+                    {r.id}
+                  </text>
+                  <text x={cx} y="221" textAnchor="middle" className="sci-annot-lbl">
+                    {r.name}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
+    </ChartCard>
+  );
+}

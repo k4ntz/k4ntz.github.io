@@ -20,6 +20,20 @@ import {
   ScobotsRQ4NoiseChart,
   ScobotsRQ5RelationsChart,
 } from '@/components/charts/scobotsCharts';
+import {
+  JaxatariFig1Showcase,
+  JaxatariArchDiagram,
+  JaxatariRQ1ParityChart,
+  JaxatariRQ2ThroughputChart,
+  JaxatariRQ3ModsChart,
+} from '@/components/charts/jaxatariCharts';
+import {
+  NudgeFig1Interactive,
+  NudgeArchDiagram,
+  NudgeRQ1PerformanceChart,
+  NudgeRQ2AdaptationChart,
+  NudgeRQ3ExplainabilityChart,
+} from '@/components/charts/nudgeCharts';
 
 /**
  * Interactive reproduction of Streufert & Driver's Theory (Optimal Incongruity)
@@ -179,6 +193,16 @@ export const SCIENTIFIC_CHARTS = {
   'scobots-rq3-guidance': ScobotsRQ3GuidanceChart,
   'scobots-rq4-noise': ScobotsRQ4NoiseChart,
   'scobots-rq5-relations': ScobotsRQ5RelationsChart,
+  'jaxatari-fig1': JaxatariFig1Showcase,
+  'jaxatari-architecture': JaxatariArchDiagram,
+  'jaxatari-rq1-parity': JaxatariRQ1ParityChart,
+  'jaxatari-rq2-throughput': JaxatariRQ2ThroughputChart,
+  'jaxatari-rq3-mods': JaxatariRQ3ModsChart,
+  'nudge-fig1': NudgeFig1Interactive,
+  'nudge-architecture': NudgeArchDiagram,
+  'nudge-rq1-performance': NudgeRQ1PerformanceChart,
+  'nudge-rq2-adaptation': NudgeRQ2AdaptationChart,
+  'nudge-rq3-explainability': NudgeRQ3ExplainabilityChart,
 };
 
 export function ScientificChartByName({ name }) {
@@ -213,6 +237,26 @@ export function ScientificChartByName({ name }) {
       return <ScobotsRQ4NoiseChart />;
     case 'scobots-rq5-relations':
       return <ScobotsRQ5RelationsChart />;
+    case 'jaxatari-fig1':
+      return <JaxatariFig1Showcase />;
+    case 'jaxatari-architecture':
+      return <JaxatariArchDiagram />;
+    case 'jaxatari-rq1-parity':
+      return <JaxatariRQ1ParityChart />;
+    case 'jaxatari-rq2-throughput':
+      return <JaxatariRQ2ThroughputChart />;
+    case 'jaxatari-rq3-mods':
+      return <JaxatariRQ3ModsChart />;
+    case 'nudge-fig1':
+      return <NudgeFig1Interactive />;
+    case 'nudge-architecture':
+      return <NudgeArchDiagram />;
+    case 'nudge-rq1-performance':
+      return <NudgeRQ1PerformanceChart />;
+    case 'nudge-rq2-adaptation':
+      return <NudgeRQ2AdaptationChart />;
+    case 'nudge-rq3-explainability':
+      return <NudgeRQ3ExplainabilityChart />;
     default:
       return null;
   }

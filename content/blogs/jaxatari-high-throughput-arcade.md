@@ -1,0 +1,68 @@
+---
+title: "JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment"
+date: "10/16/2026"
+category: "Paper Summaries"
+tags: ["Paper Summaries", "JAX", "Object-Centric RL", "Agent Alignment", "Benchmarks", "JAXtari"]
+authors: ["Quentin Delfosse"]
+image: "/images/blogs/jaxatari-high-throughput-arcade.jpg"
+description: "Summary of JAXtari (NeurIPS 2026): a pure-JAX reimplementation of 45+ Atari 2600 environments achieving up to 479M steps/sec on a single GPU, with native object-centric states and source-level modifications for alignment and shortcut probing."
+---
+
+<div class="paper-callout">
+  <div class="paper-callout-label">NeurIPS 2026 · Paper Summary</div>
+  <div class="paper-callout-title">JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment</div>
+  <div class="paper-callout-authors"><strong>Quentin Delfosse</strong>*, Raban Emunds*, Paul Seitz*, Sebastian Wette*, Jannis Blüml, Daniel Kirn, Dominik Mandok &amp; Kristian Kersting · <em>Advances in Neural Information Processing Systems (NeurIPS 2026)</em></div>
+  <div class="paper-callout-links">
+    <a href="https://arxiv.org/abs/2610.23650" target="_blank" rel="noopener noreferrer">arXiv Paper (2610.23650) ↗</a>
+    <a href="https://arxiv.org/pdf/2610.23650" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+    <a href="https://github.com/k4ntz/JAXtari" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
+    <a href="https://github.com/k4ntz/jaxatari-viz" target="_blank" rel="noopener noreferrer">Visualizer ↗</a>
+  </div>
+</div>
+
+## Motivation & Problem
+
+For over a decade, the **Arcade Learning Environment (ALE)** has anchored deep reinforcement learning research because its Atari 2600 games were designed by professional studios for human players — making them rich in relational, long-horizon tasks and inherently free of experimenter bias. Yet recent studies show that superhuman ALE scores routinely conceal **shortcut learning**, where policies overfit brittle visual cues and collapse under minor visual perturbations or task simplifications. Diagnosing and fixing these failures requires controlled counterfactual interventions and structured object-level state access, both of which ALE obstructs: it emulates closed-source binary ROMs whose internal logic is opaque (limiting RAM-hacking tools like HackAtari to RAM-exposed bytes) and whose **CPU-bound emulation** saturates at ~280–370k steps per second while forcing continuous CPU–GPU host-device synchronization. **JAXtari** resolves this bottleneck by reimplementing 45+ Atari games from the ground up as pure-JAX functional environments — uniting accelerator-native GPU parallelization, native object-centric states, and source-level modifications in a single open-source suite.
+
+<div data-scientific-chart="jaxatari-fig1"></div>
+
+## Method
+
+- **Purely Functional, Stateless JAX Game Logic:** Rather than wrapping legacy binary ROMs, JAXtari reimplements physics, collisions, scoring, and termination rules as pure JAX array transitions `step(state, action) → (obs, next_state, reward, done, info)` over immutable `PyTreeNode` state structs with explicit `PRNGKey` threading. Every step compiles into a single XLA graph and vectorizes across thousands to a million parallel environments via `jax.jit` and `jax.vmap` directly on GPU/TPU.
+- **Dual Observation Modes (Native Object-Centric & Differentiable Pixels):** Because every entity's coordinates, velocities, and status already live in the `PyTreeNode` state, `ObjectCentricWrapper` exposes structured object observations natively with **zero rendering overhead** (~4× more parallel environments in VRAM than pixels). Standard convolutional agents remain fully supported via `JAXGameRenderer`, which renders authentic Atari frames (with frame-skipping and native downscaling) entirely on-device — and both modes can be queried jointly for neurosymbolic RL.
+- **Modular Source-Level Modification API:** Instead of reverse-engineering 6502 RAM offsets, researchers inject compositional Python/JAX plugins at two hooks: **Internal Mods** (applied at environment construction time to alter fixed geometry like Kangaroo's ladders, paddle sizes, gravity, sprites, or reward rules) and **Post-Step Mods** (applied directly to `stateₜ₊₁` after each step for clean state interventions like freezing enemies or relocating objects).
+- **Human + Agentic Validation & JAXtari-15 Benchmark:** To ensure behavioral and learning-task parity with ALE without sacrificing GPU throughput, each environment passes a multi-stage LLM-specification + human audit against ALE manuals and ROMs, benchmarked across **JAXtari-15** (15 games spanning 6 control categories, paired with 44 pre-implemented semantic and visual modifications).
+
+<div data-scientific-chart="jaxatari-architecture"></div>
+
+## Experimental Evaluation
+
+### RQ1: Does JAXtari provide environments that are functionally equivalent to the original ALE?
+
+<div data-scientific-chart="jaxatari-rq1-parity"></div>
+
+### RQ2: Can JAXtari significantly improve training speeds?
+
+<div data-scientific-chart="jaxatari-rq2-throughput"></div>
+
+### RQ3: Does JAXtari's modification system allow probing agent alignment, robustness, and shortcut learning behaviors?
+
+<div data-scientific-chart="jaxatari-rq3-mods"></div>
+
+## Conclusion
+
+JAXtari modernizes the Arcade Learning Environment into a fast, transparent, and source-editable benchmark substrate for scalable reinforcement learning and alignment research. Across the **JAXtari-15** suite, pixel-based PPO achieves learning-task parity with ALE while running **5×+ faster on average with pixels (`2.21M` vs. `371k` SPS)** and **up to `28.2M` SPS on average (`479.3M` SPS at 1M parallel Pong environments) using native object-centric observations** — compressing 100M-step PPO runs on a single A100 GPU to **under 17 minutes (OC)** and **under an hour (pixels)**. Crucially, zero-shot evaluation across 44 source-level modifications exposes pervasive shortcut learning: pixel policies suffer systematic drops (`PC = −0.424`) under pure visual shifts like recoloring Breakout's ball (`−86%`) or swapping Kangaroo's sprites (`−95%`), while even OC policies collapse (`−100%`) when tasks are simplified by removing enemies — turning systematic alignment stress-testing from multi-day CPU jobs into interactive single-session experiments.
+
+## Paper & Resources
+
+<div class="paper-callout">
+  <div class="paper-callout-label">NeurIPS 2026 · Full Paper &amp; Code</div>
+  <div class="paper-callout-title">JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment</div>
+  <div class="paper-callout-authors">Delfosse*, Emunds*, Seitz*, Wette*, Blüml, Kirn, Mandok &amp; Kersting (2026) · <em>NeurIPS 2026</em> · <em>arXiv:2610.23650</em></div>
+  <div class="paper-callout-links">
+    <a href="https://arxiv.org/abs/2610.23650" target="_blank" rel="noopener noreferrer">arXiv Abstract ↗</a>
+    <a href="https://arxiv.org/pdf/2610.23650" target="_blank" rel="noopener noreferrer">Download Full PDF ↗</a>
+    <a href="https://github.com/k4ntz/JAXtari" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
+    <a href="https://github.com/k4ntz/jaxatari-viz" target="_blank" rel="noopener noreferrer">JAXtari Visualizer ↗</a>
+  </div>
+</div>

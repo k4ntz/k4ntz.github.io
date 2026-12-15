@@ -4709,3 +4709,821 @@ html[data-bs-theme="dark"] .arch-mt-node.is-active {
     margin: 0 auto;
   }
 }
+
+
+/* ==========================================================================
+   JAXTARI & NUDGE PAPER SUMMARY INTERACTIVE CHART STYLES
+   Swiss Editorial tokens · seamless Light + Dark mode · crisp radii
+   ========================================================================== */
+
+.sci-svg-responsive {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sci-grid-line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.sci-tick-lbl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--text-subtle);
+}
+
+.sci-axis-lbl {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.sci-annot-lbl {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-muted);
+}
+
+.jax-mod-kind {
+  opacity: 0.72;
+  font-weight: 500;
+}
+
+.jax-fig1-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.jax-fig1-readout-sub {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.jax-scene-frame {
+  max-width: 245px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.jax-pytree-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-subtle);
+}
+
+.jax-pytree-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.jax-pytree-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.jax-pytree-chip {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.14rem 0.45rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+/* Architecture SVG & Sunburst */
+.jax-arch-wrap {
+  padding: 0.75rem 0.9rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.jax-arch-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.jax-arch-col {
+  fill: var(--bg-subtle);
+  stroke: var(--border);
+  stroke-width: 1.2;
+}
+
+.jax-arch-col.is-highlight-cobalt {
+  stroke: #2563eb;
+  stroke-width: 1.8;
+}
+
+.jax-arch-col-title {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.jax-arch-box {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+  transition: stroke 0.18s ease, fill 0.18s ease;
+}
+
+.jax-arch-box.is-cobalt {
+  stroke: #2563eb;
+  fill: rgba(37, 99, 235, 0.08);
+  stroke-width: 1.6;
+}
+
+.jax-arch-box.is-teal {
+  stroke: #0d9488;
+  fill: rgba(13, 148, 136, 0.08);
+  stroke-width: 1.6;
+}
+
+.jax-arch-box.is-amber {
+  stroke: #d97706;
+  fill: rgba(217, 119, 6, 0.09);
+  stroke-width: 1.6;
+}
+
+html[data-bs-theme="dark"] .jax-arch-box.is-cobalt {
+  fill: rgba(59, 130, 246, 0.18);
+  stroke: #60a5fa;
+}
+
+html[data-bs-theme="dark"] .jax-arch-box.is-teal {
+  fill: rgba(20, 184, 166, 0.18);
+  stroke: #2dd4bf;
+}
+
+html[data-bs-theme="dark"] .jax-arch-box.is-amber {
+  fill: rgba(245, 158, 11, 0.18);
+  stroke: #fbbf24;
+}
+
+.jax-arch-lbl {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.jax-arch-sub {
+  font-family: var(--font-sans);
+  font-size: 9.2px;
+  fill: var(--text-muted);
+}
+
+.jax-arch-code {
+  font-family: var(--font-mono);
+  font-size: 9.2px;
+  fill: var(--text);
+}
+
+.jax-arch-jit-tag {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  fill: #2563eb;
+}
+
+html[data-bs-theme="dark"] .jax-arch-jit-tag {
+  fill: #93c5fd;
+}
+
+.jax-arch-arrow {
+  stroke: var(--text-subtle);
+  stroke-width: 1.4;
+  fill: none;
+}
+
+.jax-arch-pill-node {
+  fill: #334155;
+  stroke: var(--bg-elevated);
+  stroke-width: 1.6;
+}
+
+.jax-arch-pill-node.is-orange {
+  fill: #ea580c;
+}
+
+.jax-arch-pill-node.is-amber {
+  fill: #d97706;
+}
+
+.jax-arch-pill-node.is-teal {
+  fill: #0d9488;
+}
+
+.jax-arch-pill-txt {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: #ffffff;
+}
+
+/* Sunburst Grid */
+.jax-sunburst-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 355px) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 0.9rem;
+}
+
+.jax-sunburst-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.jax-sunburst-track {
+  fill: var(--bg-subtle);
+  stroke: var(--bg-elevated);
+  stroke-width: 1;
+}
+
+.jax-sunburst-center {
+  fill: var(--bg-elevated);
+  stroke: var(--border);
+  stroke-width: 1.2;
+}
+
+.jax-sunburst-center-num {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.jax-sunburst-center-sub {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  fill: var(--text-subtle);
+}
+
+.jax-sunburst-axis-lbl {
+  font-family: var(--font-mono);
+  font-size: 9.3px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.jax-sunburst-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.jax-fw-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.jax-axis-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.jax-axis-row {
+  display: grid;
+  grid-template-columns: 7.8rem 1fr 3.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+}
+
+.jax-axis-name {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.jax-axis-val {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+/* Game selector chips & Parity Table */
+.jax-rq1-wrap {
+  padding: 0.7rem 0.9rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.jax-game-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.34rem;
+}
+
+.jax-game-chip {
+  padding: 0.24rem 0.56rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.jax-game-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.jax-game-chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.jax-table-wrap {
+  padding: 0.65rem 0.85rem;
+  overflow-x: auto;
+}
+
+.jax-parity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin: 0 !important;
+}
+
+.jax-parity-table th,
+.jax-parity-table td {
+  padding: 0.42rem 0.55rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.jax-parity-table th {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-subtle);
+  background: var(--bg-subtle);
+}
+
+.jax-parity-table th.num,
+.jax-parity-table td.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.jax-parity-table td.muted {
+  color: var(--text-subtle);
+}
+
+.jax-parity-table tbody tr:hover,
+.jax-parity-table tbody tr.is-selected {
+  background: var(--accent-soft);
+}
+
+/* NUDGE Interactive Logic & Gradient Components */
+.nudge-fig1-wrap,
+.nudge-q2-wrap {
+  padding: 0.75rem 0.9rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.nudge-fig1-grid {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.96fr) minmax(0, 1.18fr);
+  gap: 0.8rem;
+  align-items: stretch;
+}
+
+.nudge-atari-grid {
+  display: grid;
+  grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: stretch;
+}
+
+.nudge-stage-col,
+.nudge-panel-box {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  padding: 0.6rem 0.72rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.nudge-logic-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.nudge-pane-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.nudge-tag {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+}
+
+.nudge-tag.is-amber {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.4);
+  color: #b45309;
+}
+
+html[data-bs-theme="dark"] .nudge-tag.is-amber {
+  color: #fbbf24;
+}
+
+.nudge-getout-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.nudge-go-sky {
+  fill: #eef2ff;
+}
+
+html[data-bs-theme="dark"] .nudge-go-sky {
+  fill: #1e293b;
+}
+
+.nudge-go-ground {
+  fill: #dcfce7;
+}
+
+html[data-bs-theme="dark"] .nudge-go-ground {
+  fill: #14532d;
+}
+
+.nudge-go-lbl {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-muted);
+}
+
+.nudge-go-lbl.is-bold {
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.nudge-go-pill-txt {
+  font-family: var(--font-mono);
+  font-size: 8.6px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.nudge-prob-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.nudge-prob-cell {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr 2.5rem;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.nudge-prob-cell.is-best {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.nudge-prob-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nudge-rule-list,
+.nudge-grad-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.nudge-rule-row {
+  display: grid;
+  grid-template-columns: 2.7rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.28rem 0.42rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  transition: all 0.14s ease;
+}
+
+.nudge-rule-row.is-firing {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--text);
+}
+
+html[data-bs-theme="dark"] .nudge-rule-row.is-firing {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: #60a5fa;
+}
+
+.nudge-rule-w {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #2563eb;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-bs-theme="dark"] .nudge-rule-w {
+  color: #93c5fd;
+}
+
+.nudge-rule-code {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.nudge-grad-row {
+  display: grid;
+  grid-template-columns: minmax(115px, 1.3fr) 1fr 2.4rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.16rem 0.3rem;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.nudge-grad-row:hover {
+  background: var(--bg-subtle);
+}
+
+.nudge-grad-row.is-key .nudge-grad-atom {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.nudge-grad-atom {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.nudge-v0-tag {
+  font-style: normal;
+  font-size: 0.65rem;
+  color: var(--text-subtle);
+  margin-left: 0.25rem;
+}
+
+.nudge-grad-val {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: right;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* NUDGE Tables & Adaptation Cards */
+.nudge-t1-grid,
+.nudge-adapt-grid,
+.nudge-q3-grad-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.nudge-t1-grid {
+  padding: 0.7rem 0.9rem;
+}
+
+.nudge-q3-grad-grid {
+  padding: 0.7rem 0.9rem;
+  grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.85fr);
+}
+
+.nudge-t1-card,
+.nudge-adapt-card {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: border-color 0.16s ease;
+}
+
+.nudge-adapt-card {
+  cursor: pointer;
+}
+
+.nudge-adapt-card.is-selected,
+.nudge-adapt-card:hover {
+  border-color: var(--accent);
+}
+
+.nudge-adapt-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+.nudge-adapt-shift {
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+}
+
+.nudge-adapt-bar-row {
+  display: grid;
+  grid-template-columns: 4.9rem 1fr 5.9rem;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.73rem;
+}
+
+.nudge-adapt-lbl {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.nudge-adapt-num {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.nudge-adapt-num.is-bold {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.nudge-t3-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-subtle);
+}
+
+.nudge-t3-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  flex: 1;
+}
+
+.nudge-t3-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.24rem 0.52rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.nudge-t3-card.is-ours {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--text);
+}
+
+.nudge-ppo-grad-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.22rem 0;
+}
+
+.nudge-ppo-grad-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.nudge-prolog-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.nudge-prolog-item {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  padding: 0.5rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.nudge-prolog-top {
+  display: grid;
+  grid-template-columns: 3.1rem 86px 1fr;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.nudge-prolog-bar {
+  height: 7px;
+  border-radius: 2px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.nudge-prolog-gloss {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.nudge-prolog-code {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text);
+  background: var(--bg-subtle);
+  padding: 0.3rem 0.48rem;
+  border-radius: 3px;
+  overflow-x: auto;
+}
+
+@media (max-width: 860px) {
+  .jax-sunburst-grid,
+  .nudge-fig1-grid,
+  .nudge-atari-grid,
+  .nudge-t1-grid,
+  .nudge-adapt-grid,
+  .nudge-q3-grad-grid {
+    grid-template-columns: 1fr;
+  }
+  .nudge-prolog-top {
+    grid-template-columns: 3rem 64px 1fr;
+  }
+}

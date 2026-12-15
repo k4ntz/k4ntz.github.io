@@ -27,7 +27,7 @@
         "organization": "NeurIPS 2026 · Open Source",
         "start": "2025",
         "end": "Present",
-        "image": "/images/alignment/jaxatari.png",
+        "image": "/images/blogs/jaxatari-high-throughput-arcade.jpg",
         "skills": [
             "NeurIPS 2026",
             "JAX",
@@ -36,6 +36,7 @@
             "Modifiable Benchmarks"
         ],
         "links": {
+            "Paper Summary": "/blogs/jaxatari-high-throughput-arcade/",
             "arXiv": "https://arxiv.org/abs/2610.23650",
             "GitHub": "https://github.com/k4ntz/JAXtari",
             "Visualizer": "https://github.com/k4ntz/jaxatari-viz"
@@ -83,9 +84,7 @@
         "organization": "NeurIPS 2023",
         "start": "2023",
         "end": "2023",
-        "image": "/images/alignment/nudge.png",
-        "imageFit": "contain",
-        "imageBg": "#ffffff",
+        "image": "/images/blogs/nudge-differentiable-logic-policies.jpg",
         "skills": [
             "Neurosymbolic RL",
             "Differentiable Logic",
@@ -93,6 +92,7 @@
             "First-Order Logic"
         ],
         "links": {
+            "Paper Summary": "/blogs/nudge-differentiable-logic-policies/",
             "Paper": "https://arxiv.org/abs/2306.01439",
             "GitHub": "https://github.com/k4ntz/NUDGE",
             "Poster": "https://neurips.cc/virtual/2023/poster/71758"
