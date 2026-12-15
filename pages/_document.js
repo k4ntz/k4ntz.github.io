@@ -47,7 +47,7 @@ export default function Document() {
   };
 
   return (
-    <Html lang="en">
+    <Html lang="en" data-bs-theme="light">
       <Head>
         {/* Global stylesheets belong here rather than in next/head, so every page loads the heading font. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -65,10 +65,10 @@ export default function Document() {
         />
       </Head>
       <body>
-        {/* Apply saved color theme before first paint (Swiss Editorial defaults to light) */}
+        {/* Apply saved color theme before first paint (defaults to light; only switches to dark if explicitly chosen) */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme')||'light';var d=t==='dark'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-bs-theme',d?'dark':'light');}catch(e){}})();`
+            __html: `(function(){try{var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-bs-theme',t==='dark'?'dark':'light');}catch(e){}})();`
           }}
         />
         <script

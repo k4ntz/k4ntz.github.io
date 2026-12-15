@@ -7,10 +7,9 @@ import { useEffect, useState, useCallback } from 'react';
 import CommandPalette, { CommandTrigger } from './search';
 import config, { features } from '@/lib/content';
 
-const THEME_ORDER = ['light', 'dark', 'auto'];
-
 function ThemeIcon({ mode }) {
-  if (mode === 'light') {
+  // Show the target mode icon: Moon in light mode (click for dark), Sun in dark mode (click for light)
+  if (mode === 'dark') {
     return (
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="4" />
@@ -18,17 +17,9 @@ function ThemeIcon({ mode }) {
       </svg>
     );
   }
-  if (mode === 'dark') {
-    return (
-      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-      </svg>
-    );
-  }
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" />
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   );
 }
@@ -43,24 +34,21 @@ export default function Topbar() {
   const name = config.name || '';
   const initials = config.initials || name.split(/\s+/).filter(Boolean).map((w) => w[0].toUpperCase()).join('');
 
-  const applyEffectiveTheme = useCallback((mode) => {
-    const isDark = mode === 'dark' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
+  const applyTheme = useCallback((mode) => {
+    const resolved = mode === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-bs-theme', resolved);
   }, []);
 
   useEffect(() => {
-    const saved = localStorage.getItem('theme') || 'light';
+    const raw = localStorage.getItem('theme');
+    const saved = raw === 'dark' ? 'dark' : 'light';
+    if (raw && raw !== saved) {
+      localStorage.setItem('theme', saved);
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- theme preference is read from localStorage after hydration
     setTheme(saved);
-    applyEffectiveTheme(saved);
-
-    if (saved === 'auto') {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      const onChange = () => applyEffectiveTheme('auto');
-      mq.addEventListener('change', onChange);
-      return () => mq.removeEventListener('change', onChange);
-    }
-  }, [applyEffectiveTheme]);
+    applyTheme(saved);
+  }, [applyTheme]);
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 24);
@@ -80,11 +68,11 @@ export default function Topbar() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const cycleTheme = () => {
-    const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('theme', next);
     setTheme(next);
-    applyEffectiveTheme(next);
+    applyTheme(next);
   };
 
   const isActive = (path) => {
@@ -104,7 +92,7 @@ export default function Topbar() {
     { href: '/contact', label: 'Contact', enabled: features.contact },
   ].filter((item) => item.enabled);
 
-  const themeTitle = `Theme: ${theme.charAt(0).toUpperCase() + theme.slice(1)} (click to switch)`;
+  const themeTitle = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
 
   return (
     <>
@@ -123,7 +111,7 @@ export default function Topbar() {
             <button
               type="button"
               className="theme-cycle-btn"
-              onClick={cycleTheme}
+              onClick={toggleTheme}
               title={themeTitle}
               aria-label={themeTitle}
             >
@@ -178,7 +166,7 @@ export default function Topbar() {
                 <button
                   type="button"
                   className="theme-cycle-btn"
-                  onClick={cycleTheme}
+                  onClick={toggleTheme}
                   title={themeTitle}
                   aria-label={themeTitle}
                 >
