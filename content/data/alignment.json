@@ -55,7 +55,7 @@
         "organization": "NeurIPS 2024",
         "start": "2024",
         "end": "2024",
-        "image": "/images/alignment/scobots.svg",
+        "image": "/images/blogs/scobots-concept-bottlenecks.jpg",
         "skills": [
             "Agent Alignment",
             "Concept Bottlenecks",
@@ -63,6 +63,7 @@
             "Human-in-the-Loop"
         ],
         "links": {
+            "Paper Summary": "/blogs/scobots-concept-bottlenecks/",
             "Paper": "https://arxiv.org/abs/2401.05821",
             "GitHub": "https://github.com/k4ntz/SCoBots",
             "Poster": "https://neurips.cc/virtual/2024/poster/94653"

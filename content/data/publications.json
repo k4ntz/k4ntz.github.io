@@ -473,6 +473,7 @@
             "Explainable RL"
         ],
         "links": {
+            "Paper Summary": "/blogs/scobots-concept-bottlenecks/",
             "View Publication": "https://neurips.cc/virtual/2024/poster/94653",
             "arXiv": "https://arxiv.org/abs/2401.05821",
             "GitHub": "https://github.com/k4ntz/SCoBots"

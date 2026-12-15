@@ -11,6 +11,15 @@ import {
   KitscenesRQ4KinematicChart,
   KitscenesRQ5InterventionsChart,
 } from '@/components/charts/kitscenesCharts';
+import {
+  ScobotsFig1Interactive,
+  ScobotsArchDiagram,
+  ScobotsRQ1PerformanceChart,
+  ScobotsRQ2InspectionChart,
+  ScobotsRQ3GuidanceChart,
+  ScobotsRQ4NoiseChart,
+  ScobotsRQ5RelationsChart,
+} from '@/components/charts/scobotsCharts';
 
 /**
  * Interactive reproduction of Streufert & Driver's Theory (Optimal Incongruity)
@@ -163,6 +172,13 @@ export const SCIENTIFIC_CHARTS = {
   'kitscenes-rq3-coherence': KitscenesRQ3CoherenceChart,
   'kitscenes-rq4-kinematic': KitscenesRQ4KinematicChart,
   'kitscenes-rq5-interventions': KitscenesRQ5InterventionsChart,
+  'scobots-fig1': ScobotsFig1Interactive,
+  'scobots-architecture': ScobotsArchDiagram,
+  'scobots-rq1-performance': ScobotsRQ1PerformanceChart,
+  'scobots-rq2-inspection': ScobotsRQ2InspectionChart,
+  'scobots-rq3-guidance': ScobotsRQ3GuidanceChart,
+  'scobots-rq4-noise': ScobotsRQ4NoiseChart,
+  'scobots-rq5-relations': ScobotsRQ5RelationsChart,
 };
 
 export function ScientificChartByName({ name }) {
@@ -183,6 +199,20 @@ export function ScientificChartByName({ name }) {
       return <KitscenesRQ4KinematicChart />;
     case 'kitscenes-rq5-interventions':
       return <KitscenesRQ5InterventionsChart />;
+    case 'scobots-fig1':
+      return <ScobotsFig1Interactive />;
+    case 'scobots-architecture':
+      return <ScobotsArchDiagram />;
+    case 'scobots-rq1-performance':
+      return <ScobotsRQ1PerformanceChart />;
+    case 'scobots-rq2-inspection':
+      return <ScobotsRQ2InspectionChart />;
+    case 'scobots-rq3-guidance':
+      return <ScobotsRQ3GuidanceChart />;
+    case 'scobots-rq4-noise':
+      return <ScobotsRQ4NoiseChart />;
+    case 'scobots-rq5-relations':
+      return <ScobotsRQ5RelationsChart />;
     default:
       return null;
   }

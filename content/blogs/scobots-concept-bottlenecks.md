@@ -1,0 +1,76 @@
+---
+title: "Detecting and Correcting Misalignment with Concept Bottlenecks"
+date: "01/11/2024"
+category: "Paper Summaries"
+tags: ["Paper Summaries", "Agent Alignment", "Concept Bottlenecks", "Explainable RL", "SCoBots"]
+authors: ["Quentin Delfosse"]
+image: "/images/blogs/scobots-concept-bottlenecks.jpg"
+description: "Summary of SCoBots (NeurIPS 2024): decomposing visual RL policies into successive object and relational concept bottlenecks to detect hidden shortcuts — like Pong's enemy-tracking misalignment — and fix them via human intervention."
+---
+
+<div class="paper-callout">
+  <div class="paper-callout-label">NeurIPS 2024 · Paper Summary</div>
+  <div class="paper-callout-title">Interpretable Concept Bottlenecks to Align Reinforcement Learning Agents</div>
+  <div class="paper-callout-authors"><strong>Quentin Delfosse</strong>*, Sebastian Sztwiertnia*, Mark Rothermel*, Wolfgang Stammer &amp; Kristian Kersting · <em>Advances in Neural Information Processing Systems (NeurIPS 2024)</em></div>
+  <div class="paper-callout-links">
+    <a href="https://arxiv.org/abs/2401.05821" target="_blank" rel="noopener noreferrer">arXiv Paper (2401.05821) ↗</a>
+    <a href="https://arxiv.org/pdf/2401.05821" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+    <a href="https://github.com/k4ntz/SCoBots" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
+    <a href="https://neurips.cc/virtual/2024/poster/94653" target="_blank" rel="noopener noreferrer">NeurIPS Poster ↗</a>
+  </div>
+</div>
+
+## Motivation & Problem
+
+Deep reinforcement learning (RL) agents routinely suffer from **goal misalignment** (optimizing a training-time proxy instead of the intended task), ill-defined rewards, reward sparsity, and difficult credit assignment — failure modes concealed by opaque neural networks and unfaithful post-hoc saliency maps. Even in a game as iconic and simple as **Pong**, deep RL agents whose importance maps highlight all three moving objects and appear entirely sensible secretly track the **enemy paddle's vertical position** (which correlates with the flickering ball at **99.6% Pearson / 99.5% Spearman**) rather than the ball itself, causing them to collapse to random performance the moment the enemy paddle is hidden (`NoEnemy`) or stops moving (`LazyEnemy`). Because standard Concept Bottleneck Models (CBMs) represent only isolated object attributes in static image classification, RL requires **relational reasoning** over dynamically interacting objects — motivating **Successive Concept Bottleneck Agents (SCoBots)** so human experts can inspect decision rules directly and prune or reshape misaligned concepts.
+
+<div data-scientific-chart="scobots-fig1"></div>
+
+## Method
+
+- **Successive Interpretable Concept Bottlenecks (`sₜ → Ωₜ → Γₜ → aₜ`):** SCoBots decompose a classic black-box policy `π_θ` into three inspectable stages: an **object extractor** (`ω`) mapping raw frames `sₜ` into structured object properties `Ωₜ` (class, `(x, y)` coordinates, position history, orientation, RGB via OCAtari or learned detectors), a **relation extractor** (`μ_F`) applying transparent unary and `n`-ary relational functions `F` (signed `Dₓ/Dᵧ`, Euclidean distance, speed, velocity, trajectory landing point, center, color, top-`k`) to produce relational concepts `Γₜ`, and an **action selector** (`ρ`).
+- **Transparent Action Selection via Decision-Tree Distillation:** To combine gradient-based RL optimization with full inspectability, SCoBots train a compact ReLU MLP action selector (`2×64`) using PPO (`20M` frames), then distill it into an inherently interpretable **VIPER decision tree** `ρ` whose every decision branch can be backtracked to specific object relations.
+- **Concept Pruning (`Ω̄, F̄, Γ̄, Ā`):** Because every intermediate bottleneck is human-understandable, experts can directly prune irrelevant objects or properties (e.g., scores, RGB), discard irrelevant relational functions (e.g., `color()` in Pong), block spurious object pairs (e.g., pruning the `enemy` paddle in Pong to eliminate shortcut learning), and remove redundant no-op actions.
+- **Object-Centric Expert Reward Shaping:** Extracted relational concepts `Γₜ` enable concise intermediate expert rewards `R_exp(Γₜ) = ∑ α · gₜ` (e.g., progress toward the captive joey in Kangaroo, or slalom flag proximity plus downward velocity in Skiing) to resolve ill-defined objectives, delayed credit assignment, and sparse reward signals.
+
+<div data-scientific-chart="scobots-architecture"></div>
+
+## Experimental Evaluation
+
+### RQ1: Are concept-based agents able to learn competitive policies across diverse RL environments?
+
+<div data-scientific-chart="scobots-rq1-performance"></div>
+
+### RQ2: Does the inspectable nature of SCoBots allow detecting hidden issues in their decision processes?
+
+<div data-scientific-chart="scobots-rq2-inspection"></div>
+
+### RQ3: Can concept-based guidance mitigate goal misalignment, ill-defined rewards, and delayed credit assignment?
+
+<div data-scientific-chart="scobots-rq3-guidance"></div>
+
+### RQ4: Can SCoBots learn effectively with imperfect, noisy object extractors?
+
+<div data-scientific-chart="scobots-rq4-noise"></div>
+
+### RQ5: How crucial is the explicit relation extractor for transparent SCoBots?
+
+<div data-scientific-chart="scobots-rq5-relations"></div>
+
+## Conclusion
+
+Successive Concept Bottleneck Agents (SCoBots) demonstrate that decomposing visual RL policies into object and relational concept bottlenecks achieves performance on par with — and frequently superior to — black-box deep CNN agents while training faster on average (`7.5 h` vs. `10.8 h`). Crucially, inspecting SCoBots' transparent decision trees uncovered a previously unknown goal misalignment in **Pong** (relying on the enemy paddle's `99.6%`-correlated position rather than the ball) as well as monkey-farming reward hacking in **Kangaroo**, and enabled experts to correct misalignment, ill-defined rewards, and delayed credit assignment directly through minimal concept pruning and object-centric reward shaping. Explicit relational bottlenecks prove essential for transparent decision-tree policies (preventing drops on `6/9` environments) while remaining resilient to noisy object detection on `8/9` games — charting a practical path toward human-inspectable, human-aligned RL agents.
+
+## Paper & Resources
+
+<div class="paper-callout">
+  <div class="paper-callout-label">NeurIPS 2024 · Full Paper &amp; Code</div>
+  <div class="paper-callout-title">Interpretable Concept Bottlenecks to Align Reinforcement Learning Agents</div>
+  <div class="paper-callout-authors">Delfosse, Sztwiertnia, Rothermel, Stammer &amp; Kersting (2024) · <em>NeurIPS 2024</em> · <em>arXiv:2401.05821</em></div>
+  <div class="paper-callout-links">
+    <a href="https://arxiv.org/abs/2401.05821" target="_blank" rel="noopener noreferrer">arXiv Abstract ↗</a>
+    <a href="https://arxiv.org/pdf/2401.05821" target="_blank" rel="noopener noreferrer">Download Full PDF ↗</a>
+    <a href="https://github.com/k4ntz/SCoBots" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
+    <a href="https://neurips.cc/virtual/2024/poster/94653" target="_blank" rel="noopener noreferrer">NeurIPS 2024 Poster ↗</a>
+  </div>
+</div>
