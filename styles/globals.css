@@ -3547,10 +3547,3 @@ html[data-bs-theme="dark"] .fig1-cap-link.is-executed {
     display: none;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .fig1-flow-curve,
-  .fig1-flow-line {
-    animation: none;
-  }
-}
