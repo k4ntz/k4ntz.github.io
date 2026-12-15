@@ -428,7 +428,7 @@ def main():
     os.makedirs(LATEX_SRC_DIR, exist_ok=True)
     shutil.copy2(STY_PATH, os.path.join(LATEX_SRC_DIR, "bubblecv.sty"))
 
-    avatar_rel = (config.get("image") or "/images/quentin-delfosse.png").lstrip("/")
+    avatar_rel = (config.get("image") or "/images/quentin-delfosse.jpg").lstrip("/")
     avatar_src = os.path.join(PUBLIC_DIR, avatar_rel)
     avatar_ext = os.path.splitext(avatar_src)[1] or ".png"
     avatar_name = f"avatar{avatar_ext}"
