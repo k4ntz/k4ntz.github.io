@@ -284,15 +284,23 @@ export function KitscenesFig1Interactive() {
                   <line
                     x1="69"
                     y1="101"
-                    x2="290"
+                    x2="288"
                     y2="101"
-                    stroke="#fff7ed"
-                    strokeWidth={isExecuted ? 2.2 : 1.4}
-                    strokeOpacity="0.72"
-                    strokeDasharray="6 18"
+                    stroke="#ffedd5"
+                    strokeWidth={isExecuted ? 3 : 2.1}
+                    strokeOpacity="0.92"
+                    strokeDasharray="9 15"
                     strokeLinecap="round"
                     className={`fig1-flow-line ${isExecuted ? 'is-fast' : ''}`}
                   />
+                  {/* Traveling pulse dot along executed arrow */}
+                  <circle r={isExecuted ? 3.8 : 2.8} fill="#fff7ed" stroke="#ea580c" strokeWidth="1.5">
+                    <animateMotion
+                      dur={isExecuted ? '1.1s' : '1.9s'}
+                      repeatCount="indefinite"
+                      path="M 69,101 L 289,101"
+                    />
+                  </circle>
                   {/* Constant-speed waypoint ticks */}
                   {[110, 146, 182, 218].map((tx) => (
                     <line
@@ -321,12 +329,12 @@ export function KitscenesFig1Interactive() {
                   {/* Generous invisible hit area */}
                   <line x1="68" y1="101" x2="306" y2="101" stroke="transparent" strokeWidth="24" />
                   <text
-                    x="366"
-                    y="121"
+                    x="368"
+                    y="124"
                     textAnchor="end"
                     className="fig1-traj-label"
                     fill="#ea580c"
-                    style={{ fontWeight: isExecuted ? 800 : 600 }}
+                    style={{ fontWeight: isExecuted ? 800 : 700 }}
                   >
                     executed
                   </text>
@@ -352,31 +360,23 @@ export function KitscenesFig1Interactive() {
                   />
                   {/* Animated dashed curve */}
                   <path
-                    d="M 69,101 C 122,101 154,96 196,68 C 224,49 246,45 270,45"
+                    d="M 69,101 C 122,101 154,96 196,68 C 224,49 246,45 268,45"
                     fill="none"
                     stroke={COLORS.cobalt}
-                    strokeWidth={isReasoned ? 5 : 3.1}
-                    strokeDasharray="9 6"
+                    strokeWidth={isReasoned ? 5.2 : 3.4}
+                    strokeDasharray="10 6"
                     strokeLinecap="round"
                     className={`fig1-flow-curve ${isReasoned ? 'is-fast' : ''}`}
                     style={{ transition: 'stroke-width 0.22s ease' }}
                   />
-                  {/* Waypoint node markers on curve */}
-                  {[
-                    [160, 88],
-                    [210, 58],
-                  ].map(([wx, wy]) => (
-                    <circle
-                      key={`${wx}-${wy}`}
-                      cx={wx}
-                      cy={wy}
-                      r={isReasoned ? 3.8 : 2.6}
-                      fill="var(--bg-elevated)"
-                      stroke={COLORS.cobalt}
-                      strokeWidth={isReasoned ? 2.2 : 1.6}
-                      style={{ transition: 'all 0.22s ease' }}
+                  {/* Traveling pulse dot along reasoned curve */}
+                  <circle r={isReasoned ? 4.1 : 3.0} fill="#ffffff" stroke={COLORS.cobalt} strokeWidth="2">
+                    <animateMotion
+                      dur={isReasoned ? '1.3s' : '2.2s'}
+                      repeatCount="indefinite"
+                      path="M 69,101 C 122,101 154,96 196,68 C 224,49 246,45 266,45"
                     />
-                  ))}
+                  </circle>
                   {/* Scalable arrowhead */}
                   <g transform="translate(274, 45)">
                     <g
@@ -396,12 +396,12 @@ export function KitscenesFig1Interactive() {
                     strokeWidth="24"
                   />
                   <text
-                    x="366"
+                    x="368"
                     y="49"
                     textAnchor="end"
                     className="fig1-traj-label"
                     fill={COLORS.cobalt}
-                    style={{ fontWeight: isReasoned ? 800 : 600 }}
+                    style={{ fontWeight: isReasoned ? 800 : 700 }}
                   >
                     reasoned
                   </text>

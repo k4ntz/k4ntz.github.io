@@ -3155,7 +3155,7 @@ html[data-bs-theme="dark"] .hljs-function { color: #f8fafc; }
 
 .fig1-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1.12fr);
+  grid-template-columns: minmax(0, 1fr) 108px minmax(0, 1fr);
   gap: 0.75rem;
   align-items: stretch;
 }
@@ -3194,14 +3194,14 @@ html[data-bs-theme="dark"] .hljs-function { color: #f8fafc; }
 
 .fig1-accent-bar {
   width: 4px;
-  height: 16px;
+  height: 18px;
   border-radius: 2px;
   flex-shrink: 0;
 }
 
 .fig1-panel-title {
   font-family: var(--font-sans);
-  font-size: 0.92rem;
+  font-size: 1.04rem;
   font-weight: 500;
   color: var(--text);
 }
@@ -3332,8 +3332,8 @@ html[data-bs-theme="dark"] .fig1-chip.is-executed {
 }
 
 .fig1-neq-badge {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-elevated);
@@ -3342,20 +3342,21 @@ html[data-bs-theme="dark"] .fig1-chip.is-executed {
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.48rem;
   font-weight: 600;
   box-shadow: var(--shadow-sm);
 }
 
 .fig1-neq-note {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  line-height: 1.38;
-  color: var(--text-subtle);
+  font-size: 0.8rem;
+  line-height: 1.42;
+  color: var(--text-muted);
 }
 
 .fig1-neq-note strong {
   color: var(--text);
+  font-size: 0.88rem;
 }
 
 .fig1-road-wrap {
@@ -3433,7 +3434,7 @@ html[data-bs-theme="dark"] .fig1-ego-cabin {
 
 .fig1-traj-label {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 13.5px;
   transition: font-weight 0.18s ease;
 }
 
@@ -3443,7 +3444,7 @@ html[data-bs-theme="dark"] .fig1-ego-cabin {
 
 @keyframes fig1DashFlow {
   from {
-    stroke-dashoffset: 30;
+    stroke-dashoffset: 32;
   }
   to {
     stroke-dashoffset: 0;
@@ -3460,19 +3461,19 @@ html[data-bs-theme="dark"] .fig1-ego-cabin {
 }
 
 .fig1-flow-curve {
-  animation: fig1DashFlow 1.9s linear infinite;
+  animation: fig1DashFlow 1.15s linear infinite;
 }
 
 .fig1-flow-curve.is-fast {
-  animation-duration: 0.95s;
+  animation-duration: 0.6s;
 }
 
 .fig1-flow-line {
-  animation: fig1PulseFlow 1.6s linear infinite;
+  animation: fig1PulseFlow 1.0s linear infinite;
 }
 
 .fig1-flow-line.is-fast {
-  animation-duration: 0.8s;
+  animation-duration: 0.55s;
 }
 
 .fig1-caption {
