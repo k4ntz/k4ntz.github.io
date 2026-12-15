@@ -4,7 +4,7 @@ date: "03/24/2026"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Agent Alignment", "Reasoning Faithfulness", "Autonomous Driving", "KITScenes LongTail"]
 authors: ["Quentin Delfosse"]
-image: "/images/blogs/reasoning-models-autonomous-driving.jpg"
+image: "/images/blogs/kitscenes-motivation-mismatch.jpg"
 description: "Summary of the KITScenes LongTail study (Wagner et al., 2026): quantifying reasoning-action coherence across 10 reasoning models in rare driving scenarios and enforcing coherence by construction."
 ---
 
@@ -23,10 +23,7 @@ description: "Summary of the KITScenes LongTail study (Wagner et al., 2026): qua
 
 Handling rare, long-tail events — such as construction zones, road closures, accidents, heavy precipitation, or high-speed overtaking — remains the central bottleneck in autonomous driving, and reasoning-capable vision-language-action models have emerged as the leading remedy because they verbalize scene understanding and planned maneuvers before acting. Yet existing autonomous driving evaluations fall into two disconnected camps: motion-planning benchmarks score predicted trajectories in isolation (e.g., via L<sub>2</sub> errors against a single expert trace or expensive closed-loop simulation), while language-centric VQA benchmarks reward plausible-sounding textual explanations without verifying whether the vehicle actually executes what it says. As a result, a model can correctly reason *"the right side of my lane is closed ahead, so I will decelerate slightly and steer slightly left"* while simultaneously decoding a trajectory that maintains speed and drives straight into the closed lane — an unfaithful reasoning-action contradiction that occurs in **50–97% of long-tail scenarios** across current models and silently invalidates chain-of-thought traces as a trustworthy safety audit surface.
 
-<figure class="blog-figure">
-  <img src="/images/blogs/kitscenes-motivation-mismatch.jpg" alt="Reasoning-action mismatch illustration: an autonomous vehicle approaching a right-lane road construction closure, contrasting a dashed royal-cobalt curved reasoned trajectory into the open left lane against a solid burnt-orange executed trajectory driving straight toward the closed cones" />
-  <figcaption><strong>The reasoning-action gap (adapted from Fig. 1):</strong> In rare construction-zone scenarios, reasoning models frequently articulate a safe maneuver (dashed cobalt curve: <em>decelerate slightly, steer slightly left</em>) while decoding an incoherent trajectory (solid orange arrow: <em>maintain speed, steer straight</em>). Across 10 evaluated models, reasoned and executed actions disagree in 50–97% of scenarios.</figcaption>
-</figure>
+<div data-scientific-chart="kitscenes-fig1"></div>
 
 ## Method
 

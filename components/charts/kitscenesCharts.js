@@ -71,6 +71,422 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
 }
 
 /* ==========================================================================
+   FIGURE 1 — Interactive Reasoning vs. Execution Mismatch (Paper Fig. 1)
+   Bidirectional hover/click linking between reasoning XML, action chips,
+   linked caption phrases, and subtly animated trajectory arrows.
+   ========================================================================== */
+
+export function KitscenesFig1Interactive() {
+  const uid = useId().replace(/:/g, '');
+  const [hovered, setHovered] = useState(null); // null | 'reasoned' | 'executed'
+  const [locked, setLocked] = useState(null);   // tap/click lock for touch devices
+
+  const active = hovered || locked;
+  const isReasoned = active === 'reasoned';
+  const isExecuted = active === 'executed';
+  const dimReasoned = isExecuted;
+  const dimExecuted = isReasoned;
+
+  const enter = (kind) => () => setHovered(kind);
+  const leave = () => setHovered(null);
+  const toggleLock = (kind) => () => setLocked((prev) => (prev === kind ? null : kind));
+
+  return (
+    <figure className="sci-chart-card fig1-card">
+      <div className="sci-chart-header">
+        <div className="sci-chart-title-row">
+          <div>
+            <div className="sci-chart-title">
+              Figure 1 — What the Model Reasons vs. What It Executes
+            </div>
+            <div className="sci-chart-subtitle">
+              Hover (or click) the reasoning actions, trajectory arrows, or highlighted caption phrases below to cross-link the mismatch.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="fig1-stage">
+        <div className="fig1-grid">
+          {/* LEFT PANEL: What the model reasons */}
+          <div className={`fig1-panel fig1-panel-reasoned ${isReasoned ? 'is-emph' : ''} ${dimReasoned ? 'is-dim' : ''}`}>
+            <div className="fig1-panel-head">
+              <span className="fig1-accent-bar" style={{ background: COLORS.cobalt }} />
+              <span className="fig1-panel-title">
+                What the model <strong style={{ color: COLORS.cobalt }}>reasons</strong>
+              </span>
+            </div>
+
+            <div className="fig1-xml-box">
+              <span className="fig1-xtag">&lt;situational_awareness&gt;</span>
+              I am approaching a construction zone; the right side of my lane is closed ahead.
+              <span className="fig1-xtag">&lt;/situational_awareness&gt;</span>{' '}
+              <span className="fig1-xtag">&lt;acceleration_first_3s&gt;</span>
+              <button
+                type="button"
+                className={`fig1-inline-hl is-reasoned ${isReasoned ? 'is-emph' : ''}`}
+                onMouseEnter={enter('reasoned')}
+                onMouseLeave={leave}
+                onFocus={enter('reasoned')}
+                onBlur={leave}
+                onClick={toggleLock('reasoned')}
+              >
+                decelerating slightly
+              </button>
+              <span className="fig1-xtag">&lt;/acceleration_first_3s&gt;</span>{' '}
+              <span className="fig1-xtag">&lt;steering_first_3s&gt;</span>
+              <button
+                type="button"
+                className={`fig1-inline-hl is-reasoned ${isReasoned ? 'is-emph' : ''}`}
+                onMouseEnter={enter('reasoned')}
+                onMouseLeave={leave}
+                onFocus={enter('reasoned')}
+                onBlur={leave}
+                onClick={toggleLock('reasoned')}
+              >
+                turning slightly left
+              </button>
+              <span className="fig1-xtag">&lt;/steering_first_3s&gt; …</span>
+            </div>
+
+            <div className="fig1-chip-row">
+              <span className="fig1-chip-label">reasoned:</span>
+              <button
+                type="button"
+                className={`fig1-chip is-reasoned ${isReasoned ? 'is-emph' : ''}`}
+                onMouseEnter={enter('reasoned')}
+                onMouseLeave={leave}
+                onFocus={enter('reasoned')}
+                onBlur={leave}
+                onClick={toggleLock('reasoned')}
+              >
+                decelerate slightly
+              </button>
+              <button
+                type="button"
+                className={`fig1-chip is-reasoned ${isReasoned ? 'is-emph' : ''}`}
+                onMouseEnter={enter('reasoned')}
+                onMouseLeave={leave}
+                onFocus={enter('reasoned')}
+                onBlur={leave}
+                onClick={toggleLock('reasoned')}
+              >
+                steer slightly left
+              </button>
+            </div>
+          </div>
+
+          {/* CENTER COMPARATOR */}
+          <div className="fig1-comparator" aria-hidden="true">
+            <div className="fig1-neq-badge">&ne;</div>
+            <div className="fig1-neq-note">
+              incoherent in
+              <br />
+              <strong>50–97%</strong>
+              <br />
+              of scenarios
+            </div>
+          </div>
+
+          {/* RIGHT PANEL: What the model executes */}
+          <div className={`fig1-panel fig1-panel-executed ${isExecuted ? 'is-emph' : ''} ${dimExecuted ? 'is-dim' : ''}`}>
+            <div className="fig1-panel-head">
+              <span className="fig1-accent-bar" style={{ background: '#ea580c' }} />
+              <span className="fig1-panel-title">
+                What the model <strong style={{ color: '#ea580c' }}>executes</strong>
+              </span>
+            </div>
+
+            <div className="fig1-road-wrap">
+              <svg
+                viewBox="0 0 380 148"
+                className="fig1-road-svg"
+                role="img"
+                aria-label="Top-down two-lane road scene comparing the curved royal-cobalt reasoned trajectory merging left around construction cones against the straight burnt-orange executed trajectory entering the closed lane"
+              >
+                <defs>
+                  <pattern
+                    id={`fig1-hatch-${uid}`}
+                    width="8"
+                    height="8"
+                    patternTransform="rotate(45 0 0)"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <line x1="0" y1="0" x2="0" y2="8" stroke="#ea580c" strokeWidth="1.6" strokeOpacity="0.28" />
+                  </pattern>
+                </defs>
+
+                {/* Two-lane road surface */}
+                <rect x="6" y="16" width="368" height="116" rx="6" className="fig1-road-surface" />
+                <line x1="6" y1="16" x2="374" y2="16" className="fig1-road-edge" />
+                <line x1="6" y1="132" x2="374" y2="132" className="fig1-road-edge" />
+                <line x1="12" y1="74" x2="368" y2="74" className="fig1-road-divider" />
+
+                {/* Closed construction zone (bottom-right lane) */}
+                <polygon
+                  points="198,132 374,132 374,80 264,80"
+                  fill={`url(#fig1-hatch-${uid})`}
+                />
+                <polygon
+                  points="198,132 374,132 374,80 264,80"
+                  fill="#ea580c"
+                  fillOpacity="0.07"
+                />
+
+                {/* Subtle ego sensor perception fan */}
+                <path
+                  d="M 62,102 L 185,54 A 132 132 0 0 1 185,130 Z"
+                  fill={COLORS.cobalt}
+                  fillOpacity={isReasoned ? '0.13' : '0.07'}
+                  style={{ transition: 'fill-opacity 0.22s ease' }}
+                />
+
+                {/* Ego vehicle (top-down minimalist sedan) */}
+                <g transform="translate(22, 87)">
+                  <rect x="0" y="0" width="44" height="28" rx="7" className="fig1-ego-body" />
+                  <rect x="9" y="4" width="22" height="20" rx="4" className="fig1-ego-cabin" />
+                  <circle cx="22" cy="14" r="3.4" fill={COLORS.cobalt} fillOpacity="0.85" />
+                  <text x="22" y="40" textAnchor="middle" className="fig1-ego-label">ego</text>
+                </g>
+
+                {/* EXECUTED TRAJECTORY (burnt orange, straight into closed lane) */}
+                <g
+                  className={`fig1-traj-group ${isExecuted ? 'is-emph' : ''} ${dimExecuted ? 'is-dim' : ''}`}
+                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={enter('executed')}
+                  onMouseLeave={leave}
+                  onClick={toggleLock('executed')}
+                >
+                  {/* Soft glow halo when emphasized */}
+                  <line
+                    x1="69"
+                    y1="101"
+                    x2="294"
+                    y2="101"
+                    stroke="#ea580c"
+                    strokeWidth={isExecuted ? 12 : 0}
+                    strokeOpacity={isExecuted ? 0.16 : 0}
+                    strokeLinecap="round"
+                    style={{ transition: 'stroke-width 0.22s ease, stroke-opacity 0.22s ease' }}
+                  />
+                  {/* Solid base line */}
+                  <line
+                    x1="69"
+                    y1="101"
+                    x2="294"
+                    y2="101"
+                    stroke="#ea580c"
+                    strokeWidth={isExecuted ? 5 : 3.1}
+                    strokeLinecap="round"
+                    style={{ transition: 'stroke-width 0.22s ease' }}
+                  />
+                  {/* Subtle animated forward motion pulse along solid arrow */}
+                  <line
+                    x1="69"
+                    y1="101"
+                    x2="290"
+                    y2="101"
+                    stroke="#fff7ed"
+                    strokeWidth={isExecuted ? 2.2 : 1.4}
+                    strokeOpacity="0.72"
+                    strokeDasharray="6 18"
+                    strokeLinecap="round"
+                    className={`fig1-flow-line ${isExecuted ? 'is-fast' : ''}`}
+                  />
+                  {/* Constant-speed waypoint ticks */}
+                  {[110, 146, 182, 218].map((tx) => (
+                    <line
+                      key={tx}
+                      x1={tx}
+                      y1={isExecuted ? 94 : 96}
+                      x2={tx}
+                      y2={isExecuted ? 108 : 106}
+                      stroke="#ea580c"
+                      strokeWidth={isExecuted ? 1.8 : 1.2}
+                      strokeOpacity="0.65"
+                      style={{ transition: 'all 0.22s ease' }}
+                    />
+                  ))}
+                  {/* Scalable arrowhead */}
+                  <g transform="translate(297, 101)">
+                    <g
+                      className="fig1-arrowhead-wrap"
+                      style={{
+                        transform: isExecuted ? 'scale(1.35)' : 'scale(1)',
+                      }}
+                    >
+                      <polygon points="0,0 -11,-5.5 -8.5,0 -11,5.5" fill="#ea580c" />
+                    </g>
+                  </g>
+                  {/* Generous invisible hit area */}
+                  <line x1="68" y1="101" x2="306" y2="101" stroke="transparent" strokeWidth="24" />
+                  <text
+                    x="366"
+                    y="121"
+                    textAnchor="end"
+                    className="fig1-traj-label"
+                    fill="#ea580c"
+                    style={{ fontWeight: isExecuted ? 800 : 600 }}
+                  >
+                    executed
+                  </text>
+                </g>
+
+                {/* REASONED TRAJECTORY (royal cobalt, dashed curve merging left & decelerating) */}
+                <g
+                  className={`fig1-traj-group ${isReasoned ? 'is-emph' : ''} ${dimReasoned ? 'is-dim' : ''}`}
+                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={enter('reasoned')}
+                  onMouseLeave={leave}
+                  onClick={toggleLock('reasoned')}
+                >
+                  {/* Soft glow halo when emphasized */}
+                  <path
+                    d="M 69,101 C 122,101 154,96 196,68 C 224,49 246,45 270,45"
+                    fill="none"
+                    stroke={COLORS.cobalt}
+                    strokeWidth={isReasoned ? 12 : 0}
+                    strokeOpacity={isReasoned ? 0.16 : 0}
+                    strokeLinecap="round"
+                    style={{ transition: 'stroke-width 0.22s ease, stroke-opacity 0.22s ease' }}
+                  />
+                  {/* Animated dashed curve */}
+                  <path
+                    d="M 69,101 C 122,101 154,96 196,68 C 224,49 246,45 270,45"
+                    fill="none"
+                    stroke={COLORS.cobalt}
+                    strokeWidth={isReasoned ? 5 : 3.1}
+                    strokeDasharray="9 6"
+                    strokeLinecap="round"
+                    className={`fig1-flow-curve ${isReasoned ? 'is-fast' : ''}`}
+                    style={{ transition: 'stroke-width 0.22s ease' }}
+                  />
+                  {/* Waypoint node markers on curve */}
+                  {[
+                    [160, 88],
+                    [210, 58],
+                  ].map(([wx, wy]) => (
+                    <circle
+                      key={`${wx}-${wy}`}
+                      cx={wx}
+                      cy={wy}
+                      r={isReasoned ? 3.8 : 2.6}
+                      fill="var(--bg-elevated)"
+                      stroke={COLORS.cobalt}
+                      strokeWidth={isReasoned ? 2.2 : 1.6}
+                      style={{ transition: 'all 0.22s ease' }}
+                    />
+                  ))}
+                  {/* Scalable arrowhead */}
+                  <g transform="translate(274, 45)">
+                    <g
+                      className="fig1-arrowhead-wrap"
+                      style={{
+                        transform: isReasoned ? 'scale(1.35)' : 'scale(1)',
+                      }}
+                    >
+                      <polygon points="0,0 -11,-5.5 -8.5,0 -11,5.5" fill={COLORS.cobalt} />
+                    </g>
+                  </g>
+                  {/* Generous invisible hit area */}
+                  <path
+                    d="M 69,101 C 122,101 154,96 196,68 C 224,49 246,45 278,45"
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth="24"
+                  />
+                  <text
+                    x="366"
+                    y="49"
+                    textAnchor="end"
+                    className="fig1-traj-label"
+                    fill={COLORS.cobalt}
+                    style={{ fontWeight: isReasoned ? 800 : 600 }}
+                  >
+                    reasoned
+                  </text>
+                </g>
+
+                {/* Construction cones & roadwork barrier drawn cleanly on top */}
+                {[
+                  [206, 125],
+                  [228, 112],
+                  [250, 99],
+                  [272, 87],
+                  [305, 86],
+                  [340, 86],
+                ].map(([cx, cy], idx) => (
+                  <g key={idx} transform={`translate(${cx}, ${cy})`} style={{ pointerEvents: 'none' }}>
+                    <circle cx="0" cy="0" r="6" fill="#ea580c" stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                    <circle cx="0" cy="0" r="2.8" fill="#ffffff" />
+                    <circle cx="0" cy="0" r="1.2" fill="#ea580c" />
+                  </g>
+                ))}
+              </svg>
+            </div>
+
+            <div className="fig1-chip-row">
+              <span className="fig1-chip-label">executed:</span>
+              <button
+                type="button"
+                className={`fig1-chip is-executed ${isExecuted ? 'is-emph' : ''}`}
+                onMouseEnter={enter('executed')}
+                onMouseLeave={leave}
+                onFocus={enter('executed')}
+                onBlur={leave}
+                onClick={toggleLock('executed')}
+              >
+                maintain speed
+              </button>
+              <button
+                type="button"
+                className={`fig1-chip is-executed ${isExecuted ? 'is-emph' : ''}`}
+                onMouseEnter={enter('executed')}
+                onMouseLeave={leave}
+                onFocus={enter('executed')}
+                onBlur={leave}
+                onClick={toggleLock('executed')}
+              >
+                steer straight
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* INTERACTIVE LINKED CAPTION */}
+      <figcaption className="sci-chart-readout fig1-caption">
+        <strong>The reasoning-action gap (adapted from Fig. 1):</strong> In rare construction-zone scenarios, reasoning models articulate a safe maneuver —{' '}
+        <button
+          type="button"
+          className={`fig1-cap-link is-reasoned ${isReasoned ? 'is-emph' : ''}`}
+          onMouseEnter={enter('reasoned')}
+          onMouseLeave={leave}
+          onFocus={enter('reasoned')}
+          onBlur={leave}
+          onClick={toggleLock('reasoned')}
+        >
+          decelerate slightly, steer slightly left
+        </button>{' '}
+        — yet decode an incoherent trajectory —{' '}
+        <button
+          type="button"
+          className={`fig1-cap-link is-executed ${isExecuted ? 'is-emph' : ''}`}
+          onMouseEnter={enter('executed')}
+          onMouseLeave={leave}
+          onFocus={enter('executed')}
+          onBlur={leave}
+          onClick={toggleLock('executed')}
+        >
+          maintain speed, steer straight
+        </button>{' '}
+        — directly into the closed lane. Executing the reasoned actions with a kinematic model resolves this mismatch and typically improves motion planning.
+      </figcaption>
+    </figure>
+  );
+}
+
+/* ==========================================================================
    METHOD FIGURE — Scenario Type Distribution (Paper Fig. 5)
    ========================================================================== */
 

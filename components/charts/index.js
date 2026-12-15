@@ -3,6 +3,7 @@
 import React from 'react';
 import ScientificChart from '@/components/scientificChart';
 import {
+  KitscenesFig1Interactive,
   KitscenesScenarioDistChart,
   KitscenesRQ1MetricsChart,
   KitscenesRQ2GeneralizationChart,
@@ -155,6 +156,7 @@ export function StreufertDriverChart() {
  */
 export const SCIENTIFIC_CHARTS = {
   'streufert-driver': StreufertDriverChart,
+  'kitscenes-fig1': KitscenesFig1Interactive,
   'kitscenes-scenario-dist': KitscenesScenarioDistChart,
   'kitscenes-rq1-metrics': KitscenesRQ1MetricsChart,
   'kitscenes-rq2-generalization': KitscenesRQ2GeneralizationChart,
@@ -167,6 +169,8 @@ export function ScientificChartByName({ name }) {
   switch (name) {
     case 'streufert-driver':
       return <StreufertDriverChart />;
+    case 'kitscenes-fig1':
+      return <KitscenesFig1Interactive />;
     case 'kitscenes-scenario-dist':
       return <KitscenesScenarioDistChart />;
     case 'kitscenes-rq1-metrics':

@@ -3145,3 +3145,406 @@ html[data-bs-theme="dark"] .hljs-function { color: #f8fafc; }
   font-size: 0.72rem;
   color: var(--text-subtle);
 }
+
+/* ==========================================================================
+   Interactive Figure 1 — Reasoning vs. Execution Mismatch (KITScenes)
+   ========================================================================== */
+.fig1-stage {
+  padding: 1.05rem 1.15rem 1.1rem;
+}
+
+.fig1-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1.12fr);
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.fig1-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.fig1-panel.is-dim {
+  opacity: 0.62;
+}
+
+.fig1-panel-reasoned.is-emph {
+  border-color: rgba(37, 99, 235, 0.55);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.fig1-panel-executed.is-emph {
+  border-color: rgba(234, 88, 12, 0.55);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.1);
+}
+
+.fig1-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fig1-accent-bar {
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.fig1-panel-title {
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.fig1-xml-box {
+  font-size: 0.8rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.8rem;
+}
+
+.fig1-xtag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+}
+
+.fig1-inline-hl {
+  display: inline;
+  padding: 0.06rem 0.32rem;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.fig1-inline-hl.is-reasoned {
+  background: rgba(37, 99, 235, 0.11);
+  color: #1d4ed8;
+  border-bottom: 1.5px solid rgba(37, 99, 235, 0.45);
+}
+
+.dark .fig1-inline-hl.is-reasoned {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+  border-bottom-color: rgba(96, 165, 250, 0.55);
+}
+
+.fig1-inline-hl.is-reasoned.is-emph {
+  background: #2563eb;
+  color: #ffffff;
+  border-bottom-color: #2563eb;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+}
+
+.fig1-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fig1-chip-label {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-subtle);
+  margin-right: 0.1rem;
+}
+
+.fig1-chip {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.24rem 0.58rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.fig1-chip.is-reasoned {
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, 0.24);
+}
+
+.dark .fig1-chip.is-reasoned {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.34);
+}
+
+.fig1-chip.is-reasoned.is-emph {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.fig1-chip.is-executed {
+  background: rgba(234, 88, 12, 0.1);
+  color: #c2410c;
+  border-color: rgba(234, 88, 12, 0.24);
+}
+
+.dark .fig1-chip.is-executed {
+  background: rgba(234, 88, 12, 0.2);
+  color: #fdba74;
+  border-color: rgba(251, 146, 60, 0.35);
+}
+
+.fig1-chip.is-executed.is-emph {
+  background: #ea580c;
+  color: #ffffff;
+  border-color: #ea580c;
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+}
+
+.fig1-comparator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  text-align: center;
+}
+
+.fig1-neq-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.fig1-neq-note {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.38;
+  color: var(--text-subtle);
+}
+
+.fig1-neq-note strong {
+  color: var(--text);
+}
+
+.fig1-road-wrap {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.4rem;
+}
+
+.fig1-road-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.fig1-road-surface {
+  fill: #f1f5f9;
+}
+
+.dark .fig1-road-surface {
+  fill: #161c28;
+}
+
+.fig1-road-edge {
+  stroke: #cbd5e1;
+  stroke-width: 1.2;
+}
+
+.dark .fig1-road-edge {
+  stroke: #334155;
+}
+
+.fig1-road-divider {
+  stroke: #94a3b8;
+  stroke-width: 1.2;
+  stroke-dasharray: 9 7;
+  opacity: 0.7;
+}
+
+.fig1-ego-body {
+  fill: #ffffff;
+  stroke: #334155;
+  stroke-width: 1.6;
+}
+
+.dark .fig1-ego-body {
+  fill: #1e293b;
+  stroke: #cbd5e1;
+}
+
+.fig1-ego-cabin {
+  fill: #e2e8f0;
+  stroke: #64748b;
+  stroke-width: 1;
+}
+
+.dark .fig1-ego-cabin {
+  fill: #0f172a;
+  stroke: #64748b;
+}
+
+.fig1-ego-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-subtle);
+}
+
+.fig1-traj-group {
+  transition: opacity 0.22s ease;
+}
+
+.fig1-traj-group.is-dim {
+  opacity: 0.3;
+}
+
+.fig1-traj-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  transition: font-weight 0.18s ease;
+}
+
+.fig1-arrowhead-wrap {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fig1DashFlow {
+  from {
+    stroke-dashoffset: 30;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fig1PulseFlow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.fig1-flow-curve {
+  animation: fig1DashFlow 1.9s linear infinite;
+}
+
+.fig1-flow-curve.is-fast {
+  animation-duration: 0.95s;
+}
+
+.fig1-flow-line {
+  animation: fig1PulseFlow 1.6s linear infinite;
+}
+
+.fig1-flow-line.is-fast {
+  animation-duration: 0.8s;
+}
+
+.fig1-caption {
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+.fig1-caption strong {
+  color: var(--text);
+}
+
+.fig1-cap-link {
+  display: inline;
+  padding: 0.06rem 0.38rem;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-style: italic;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.fig1-cap-link.is-reasoned {
+  background: rgba(37, 99, 235, 0.09);
+  color: #1d4ed8;
+  border-bottom: 1.5px dashed rgba(37, 99, 235, 0.6);
+}
+
+.dark .fig1-cap-link.is-reasoned {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+  border-bottom-color: rgba(96, 165, 250, 0.65);
+}
+
+.fig1-cap-link.is-reasoned.is-emph {
+  background: #2563eb;
+  color: #ffffff;
+  border-bottom-color: #2563eb;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.32);
+}
+
+.fig1-cap-link.is-executed {
+  background: rgba(234, 88, 12, 0.09);
+  color: #c2410c;
+  border-bottom: 1.5px dashed rgba(234, 88, 12, 0.6);
+}
+
+.dark .fig1-cap-link.is-executed {
+  background: rgba(234, 88, 12, 0.18);
+  color: #fdba74;
+  border-bottom-color: rgba(251, 146, 60, 0.65);
+}
+
+.fig1-cap-link.is-executed.is-emph {
+  background: #ea580c;
+  color: #ffffff;
+  border-bottom-color: #ea580c;
+  box-shadow: 0 2px 10px rgba(234, 88, 12, 0.32);
+}
+
+@media (max-width: 780px) {
+  .fig1-grid {
+    grid-template-columns: 1fr;
+  }
+  .fig1-comparator {
+    flex-direction: row;
+    padding: 0.25rem 0;
+  }
+  .fig1-neq-note br {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fig1-flow-curve,
+  .fig1-flow-line {
+    animation: none;
+  }
+}
