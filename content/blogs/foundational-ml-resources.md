@@ -1,14 +1,14 @@
 ---
-title: "Foundational Machine Learning & RL Learning Resources"
+title: "Foundational Machine Learning Resources"
 date: "10/19/2019"
 category: "Learning Guides"
-tags: ["Learning Guides", "Deep Learning", "Reinforcement Learning", "Neural Networks"]
+tags: ["Learning Guides", "Machine Learning", "Deep Learning", "Neural Networks"]
 authors: ["Quentin Delfosse"]
-image: "/images/blogs/ml-and-rl-learning-roadmap.jpg"
-description: "A curated roadmap of visual video explainers, interactive playgrounds, blogs, and reinforcement learning resources for building strong AI intuition."
+image: "/images/blogs/foundational-ml-resources.jpg"
+description: "Curated visual video explainers, interactive playgrounds, neuroscience-inspired talks, and blogs for building strong intuition in machine learning and neural networks."
 ---
 
-Building strong intuition before diving into dense equations makes machine learning and reinforcement learning dramatically easier to retain. Below is a curated collection of the visual explainers, interactive tools, blogs, and RL essays I regularly share with students starting out in deep learning and RL.
+Building strong intuition before diving into dense equations makes machine learning and deep learning dramatically easier to retain. Below is a curated collection of the visual explainers, interactive playgrounds, neuroscience-inspired talks, and essays I regularly share with students starting out in ML. *(Looking specifically for RL? See the companion [Reinforcement Learning Resources](/blogs/reinforcement-learning-resources/) guide.)*
 
 ## 1. Intuition Behind Neural Networks
 
@@ -89,54 +89,10 @@ How do artificial neural networks compare to biological neurons, associative mem
   </div>
 </div>
 
-## 3. Understanding Reinforcement Learning
+## 3. Recommended ML Blogs & Next Steps
 
-Three concise introductions to Markov decision processes, RL algorithm families, and watching an RL agent learn continuous control from scratch:
-
-<div class="blog-video-grid">
-  <div class="blog-video-card">
-    <div class="video-embed">
-      <iframe title="Arxiv Insights — An introduction to Reinforcement Learning" src="https://www.youtube.com/embed/JgvyzIkgxF0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
-    </div>
-    <div class="blog-video-meta">
-      <div class="blog-video-title">An Introduction to Reinforcement Learning</div>
-      <div class="blog-video-author">Arxiv Insights</div>
-    </div>
-  </div>
-  <div class="blog-video-card">
-    <div class="video-embed">
-      <iframe title="Steve Brunton — Reinforcement Learning Overview of Methods" src="https://www.youtube.com/embed/i7q8bISGwMQ" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
-    </div>
-    <div class="blog-video-meta">
-      <div class="blog-video-title">Reinforcement Learning Series: Overview of Methods</div>
-      <div class="blog-video-author">Steve Brunton</div>
-    </div>
-  </div>
-  <div class="blog-video-card">
-    <div class="video-embed">
-      <iframe title="Yosh — AI Learns to Drive From Scratch in Trackmania" src="https://www.youtube.com/embed/SX08NT55YhA" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
-    </div>
-    <div class="blog-video-meta">
-      <div class="blog-video-title">AI Learns to Drive From Scratch in Trackmania</div>
-      <div class="blog-video-author">Yosh</div>
-    </div>
-  </div>
-</div>
-
-## 4. My External RL Deep-Dive Articles
-
-I also published a two-part walkthrough on Medium / Towards Data Science unpacking the **Deadly Triad** of reinforcement learning (function approximation + bootstrapping + off-policy learning):
-
-- [**Introduction to the Deadly Triad Issue of Reinforcement Learning**](https://towardsdatascience.com/introduction-to-the-deadly-triad-issue-of-reinforcement-learning-53613d6d11db) — Why combining off-policy learning, bootstrapping, and function approximation can cause value divergence.
-- [**Why Is There a Deadly Triad Issue and How to Handle It?**](https://k4ntz.medium.com/why-is-there-a-deadly-triad-issue-and-how-to-handle-it-e1839b1a8b40) — Practical stabilization mechanisms (target networks, replay buffers, double Q-learning, and architectural choices).
-
-## 5. Recommended Blogs & Technical References
-
-- [**Lil'Log (Lilian Weng)**](https://lilianweng.github.io/) — Consistently one of the clearest, deepest technical ML/RL/LLM blogs online.
-- [**OpenAI Spinning Up in Deep RL**](https://spinningup.openai.com/) — Concise mathematical and practical guide to modern deep RL algorithms.
-- [**Brian Douglas — Control Systems**](https://www.engineeringmediallc.com/) — Outstanding intuition on classical and optimal control theory.
+- [**Lil'Log (Lilian Weng)**](https://lilianweng.github.io/) — Consistently one of the clearest, deepest technical ML, deep learning, and LLM blogs online.
 - [**Distill.pub**](https://distill.pub/) — Interactive visual essays on neural networks, interpretability, and optimization.
+- [**Reinforcement Learning Resources**](/blogs/reinforcement-learning-resources/) — Companion guide covering RL fundamentals, the Deadly Triad, and control theory references.
 
-## About My Paper Summaries
-
-Alongside tutorials, this blog includes detailed **paper summaries** (see the *Paper Summaries* filter on the [Blog index](/blogs/)). Unlike high-level popularizations, these notes aim to preserve the core mathematical formulations, assumptions, and algorithmic structure so you can grasp a foundational paper quickly — with full credit always belonging to the original authors.
+Alongside these learning guides, this blog features detailed **paper summaries** (see the *Paper Summaries* filter on the [Blog index](/blogs/)) preserving core mathematical formulations, experimental findings, and interactive figures — with full credit always belonging to the original authors.
