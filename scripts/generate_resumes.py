@@ -104,7 +104,7 @@ def short_venue(conf):
         ("Reinforcement Learning Conference / RLJ (RLC ", "RLC / RLJ "),
         ("European Conference on Machine Learning and Principles and Practice of Knowledge Discovery in Databases (ECML/PKDD ", "ECML/PKDD "),
         ("Annual Conference of the North American Chapter of the Association for Computational Linguistics (NAACL ", "NAACL "),
-        ("arXiv Preprint — Submitted to Nature Machine Intelligence (2026)", "arXiv 2026 · Submitted to Nature Machine Intelligence"),
+        ("arXiv Preprint — Submitted to Nature Machine Intelligence (2026)", "Submitted to Nature Machine Intelligence"),
         ("arXiv Preprint (2026)", "arXiv Preprint 2026"),
         ("arXiv Preprint (2025)", "arXiv Preprint 2025"),
         ("arXiv Preprint (2024)", "arXiv Preprint 2024"),
@@ -194,12 +194,12 @@ def build_tex(is_short, config, work, edu, pubs, projects, skills, avatar_filena
     lines.append(rf"\cvheader{{{avatar_filename}}}{{{name}}}{{{subtitle}}}")
     lines.append("")
 
-    # Two-column layout: Main (68.5%) + Sidebar (31.5%)
-    lines.append(r"\columnratio{0.685}")
+    # Two-column layout: Row 1 = Work Experience | Contact + Languages
+    lines.append(r"\columnratio{0.70}" if is_short else r"\columnratio{0.685}")
     lines.append(r"\begin{paracol}{2}")
     lines.append("")
 
-    # --- WORK EXPERIENCE ---
+    # --- ROW 1 LEFT: WORK EXPERIENCE ---
     lines.append(r"\cvsection{briefcase}{Work Experience}")
     for exp in work:
         show = exp.get("show_in_resume_short", False) if is_short else exp.get("show_in_resume", True)
@@ -223,61 +223,15 @@ def build_tex(is_short, config, work, edu, pubs, projects, skills, avatar_filena
         lines.append(rf"\begin{{cvevent}}{{{start}}}{{{end}}}")
         lines.append(rf"  \cvname{{{role}}}")
         lines.append(rf"  \cvorg{{{org_loc}}}")
-        if len(bullets) == 1:
-            lines.append(f"  {tex_escape(bullets[0])}")
-        else:
-            lines.append(r"  \begin{itemize}")
-            for b in bullets:
-                lines.append(rf"    \item {tex_escape(b)}")
-            lines.append(r"  \end{itemize}")
+        for idx, b in enumerate(bullets):
+            if idx > 0:
+                lines.append(r"  \par\vspace{0.55mm}")
+            lines.append(f"  {tex_escape(b)}")
         lines.append(r"\end{cvevent}")
         lines.append("")
 
-    # --- EDUCATION ---
-    lines.append(r"\cvsection{graduation-cap}{Education}")
-    for ed in edu:
-        show = ed.get("show_in_resume_short", True) if is_short else ed.get("show_in_resume", True)
-        if not show:
-            continue
-        # On 1-page Resume, Doctoral Research is already covered under Work Experience
-        if is_short and "Doctoral" in ed.get("degree", ""):
-            continue
-        start = tex_escape(str(ed.get("start", "")))
-        end_raw = str(ed.get("end", ""))
-        end = "" if (not end_raw or end_raw == ed.get("start")) else tex_escape(end_raw)
-        deg = tex_escape(ed.get("degree", ""))
-        major = tex_escape(ed.get("major", ""))
-        uni = tex_escape(ed.get("university", ""))
-        desc = tex_escape(ed.get("description", ""))
-
-        if "Doctoral" in ed.get("degree", ""):
-            heading = r"Doctoral Studies (PhD Candidate), Computer Science"
-        elif "ENSIMAG" in ed.get("university", "") and is_short:
-            heading = r"Dipl\^ome d'Ing\'enieur (B.Sc.\ \& M.Sc.) --- CS \& Applied Math"
-        elif "MoSIG" in ed.get("degree", "") and is_short:
-            heading = r"M.Sc.\ in Artificial Intelligence and the Web (MoSIG)"
-        else:
-            heading = f"{deg} --- {major}"
-
-        lines.append(rf"\begin{{cvevent}}{{{start}}}{{{end}}}")
-        lines.append(rf"  \cvname{{{heading}}}")
-        lines.append(rf"  \cvorg{{{uni}}}")
-        if not is_short:
-            lines.append(f"  {desc}")
-        else:
-            if "Master Thesis" in ed.get("degree", ""):
-                lines.append("  Intrinsically motivated robotic grasping in simulation, transferred to a 3D-printed Thor arm (IROS 2019 Workshop).")
-            elif "MoSIG" in ed.get("degree", ""):
-                lines.append("  International M.Sc. specializing in AI technologies, machine learning, and Web data structures.")
-            elif "ENSIMAG" in ed.get("university", ""):
-                lines.append("  Grande \\'Ecole of Mathematics and Computer Science; ERASMUS exchange at TU Darmstadt.")
-            else:
-                lines.append(f"  {desc}")
-        lines.append(r"\end{cvevent}")
-        lines.append("")
-
-    # --- SIDEBAR ---
-    lines.append(r"\cvsidebar")
+    # --- ROW 1 RIGHT: CONTACT + LANGUAGES ---
+    lines.append(r"\cvfirstsidebar")
     lines.append(r"\cvsection{address-card}{Contact}")
     rc = config.get("resume_contact", {})
     website = rc.get("website", "")
@@ -303,7 +257,6 @@ def build_tex(is_short, config, work, edu, pubs, projects, skills, avatar_filena
         lines.append(rf"\cvcontact{{map-marker-alt}}{{{loc}}}")
     lines.append("")
 
-    # Languages
     langs = parse_languages(skills.get("languages", []))
     if langs:
         lines.append(r"\cvsection{language}{Languages}")
@@ -311,7 +264,54 @@ def build_tex(is_short, config, work, edu, pubs, projects, skills, avatar_filena
             lines.append(rf"\cvlang{{{tex_escape(lname)}}}{{{tex_escape(llvl)}}}{{{lfrac}}}")
         lines.append("")
 
-    # Skills
+    # --- ROW 2 (SYNCED HORIZONTALLY): EDUCATION | SKILLS (+ Research Focus on 2p) ---
+    lines.append(r"\cvnextrow")
+    lines.append(r"\cvsection{graduation-cap}{Education}")
+    for ed in edu:
+        show = ed.get("show_in_resume_short", True) if is_short else ed.get("show_in_resume", True)
+        if not show:
+            continue
+        if is_short and "Doctoral" in ed.get("degree", ""):
+            continue
+        start = tex_escape(str(ed.get("start", "")))
+        end_raw = str(ed.get("end", ""))
+        end = "" if (not end_raw or end_raw == ed.get("start")) else tex_escape(end_raw)
+        deg = tex_escape(ed.get("degree", ""))
+        major = tex_escape(ed.get("major", ""))
+        uni = tex_escape(ed.get("university", ""))
+        desc = tex_escape(ed.get("description", ""))
+
+        if "Doctoral" in ed.get("degree", ""):
+            heading = r"Doctoral Studies (PhD Candidate), Computer Science"
+        elif "ENSIMAG" in ed.get("university", ""):
+            heading = r"Dipl\^ome d'Ing\'enieur (B.Sc.\ \& M.Sc.) --- CS \& Applied Math"
+        elif "MoSIG" in ed.get("degree", "") and is_short:
+            heading = r"M.Sc.\ in Artificial Intelligence and the Web (MoSIG)"
+        else:
+            heading = f"{deg} --- {major}"
+
+        lines.append(rf"\begin{{cvevent}}{{{start}}}{{{end}}}")
+        lines.append(rf"  \cvname{{{heading}}}")
+        lines.append(rf"  \cvorg{{{uni}}}")
+        if not is_short:
+            if "Doctoral" in ed.get("degree", ""):
+                lines.append("  Doctoral research on interpretable and neurosymbolic policy design for agent alignment (Advisor: Prof. Dr. Kristian Kersting).")
+            else:
+                lines.append(f"  {desc}")
+        else:
+            if "Master Thesis" in ed.get("degree", ""):
+                lines.append("  Intrinsically motivated robotic grasping in simulation, transferred to a 3D-printed Thor arm (IROS 2019 Workshop).")
+            elif "MoSIG" in ed.get("degree", ""):
+                lines.append("  International M.Sc. specializing in AI technologies and Web data structures.")
+            elif "ENSIMAG" in ed.get("university", ""):
+                lines.append("  Grande \\'Ecole of Mathematics and Computer Science (ERASMUS at TU Darmstadt).")
+            else:
+                lines.append(f"  {desc}")
+        lines.append(r"\end{cvevent}")
+        lines.append("")
+
+    # --- ROW 2 RIGHT: SKILLS (aligned horizontally with Education!) ---
+    lines.append(r"\cvsidebar")
     rskills = skills.get("resume_skills", {})
     if rskills:
         lines.append(r"\cvsection{wrench}{Skills}")
@@ -321,18 +321,14 @@ def build_tex(is_short, config, work, edu, pubs, projects, skills, avatar_filena
             lines.append(rf"\cvskillgroup{{{tex_escape(cat)}}}{{{tex_escape(', '.join(items))}}}")
         lines.append("")
 
-    # Research Focus box (shown on BOTH 1-page Resume and 2-page Full CV)
     focus = config.get("resume_focus", "")
-    if focus:
+    if not is_short and focus:
         lines.append(rf"\cvsidebox{{Research Focus}}{{{tex_escape(focus)}}}")
         lines.append("")
 
-    lines.append(r"\cvendcolumns")
-    lines.append("")
-
-    # --- PUBLICATIONS & PROJECTS ---
     if is_short:
-        lines.append(r"\vspace{-0.5mm}")
+        # --- ROW 3 (1-PAGE RESUME): SELECTED PUBLICATIONS | RESEARCH FOCUS (aligned!) ---
+        lines.append(r"\cvnextrow")
         lines.append(r"\cvsection{book-open}{Selected Publications}")
         selected = [p for p in pubs if p.get("show_in_resume_short", False)]
         for pub in selected:
@@ -343,7 +339,14 @@ def build_tex(is_short, config, work, edu, pubs, projects, skills, avatar_filena
             pauth = format_authors(pub.get("authors", []), config)
             pven = tex_escape(short_venue(pub.get("conference", "")))
             lines.append(rf"\cvpub{{{yr}}}{{{ptitle}}}{{{purl}}}{{{badge}}}{{{pauth}}}{{{pven}}}")
+
+        if focus:
+            lines.append(r"\cvsidebar")
+            lines.append(rf"\cvsidebox[\cvsecgap]{{Research Focus}}{{{tex_escape(focus)}}}")
+        lines.append(r"\cvendcolumns")
     else:
+        lines.append(r"\cvendcolumns")
+        lines.append("")
         lines.append(r"\newpage")
         lines.append(r"\vspace*{-2.5mm}")
         lines.append(r"\cvsection{book-open}{Publications}")

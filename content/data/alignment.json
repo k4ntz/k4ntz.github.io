@@ -104,7 +104,7 @@
         "resume_type": "NeurIPS 2023 · Open-Source Framework",
         "resume_skills": "Python, PyTorch, Differentiable ILP, Neurosymbolic RL",
         "resume_description": [
-            "Learns interpretable first-order logic policies via neurally guided symbolic abstraction with strong zero-shot generalization across relational RL tasks."
+            "Learns interpretable first-order logic policies via neurally guided symbolic abstraction with strong zero-shot generalization."
         ]
     },
     {
@@ -131,7 +131,7 @@
         "resume_type": "ICLR 2025 Spotlight",
         "resume_skills": "Python, PyTorch, Neurosymbolic RL",
         "resume_description": [
-            "End-to-end differentiable blending of symbolic logic rules and neural policies combining deep RL performance with logical interpretability."
+            "End-to-end differentiable blending of symbolic logic rules and neural policies for transparent, high-performing RL."
         ]
     },
     {
@@ -183,7 +183,7 @@
         "resume_type": "RLC 2024 · Open-Source Benchmark Suite",
         "resume_skills": "Python, Gymnasium, Atari ALE, Object-Centric RL",
         "resume_description": [
-            "Open-source Atari object-centric state extraction (OCAtari) and customizable reward/dynamics shift benchmark suite (HackAtari) for diagnosing RL misalignment."
+            "Open-source Atari object-centric extraction (OCAtari) and customizable dynamics/reward shift benchmarks (HackAtari) for diagnosing RL misalignment."
         ]
     },
     {

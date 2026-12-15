@@ -722,6 +722,7 @@
     },
     {
         "title": "Interpretable and Explainable Logical Policies via Neurally Guided Symbolic Abstraction",
+        "resume_title": "Interpretable Logical Policies via Neurally Guided Symbolic Abstraction",
         "authors": [
             "Quentin Delfosse",
             "Hikaru Shindo",
@@ -800,6 +801,7 @@
     },
     {
         "title": "CLEVA-Compass: A Continual Learning Evaluation Assessment Compass to Promote Research Transparency and Comparability",
+        "resume_title": "CLEVA-Compass: A Continual Learning Evaluation Assessment Compass",
         "authors": [
             "Martin Mundt",
             "Steven Lang",

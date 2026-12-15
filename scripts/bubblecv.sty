@@ -269,11 +269,20 @@
   }%
 }
 
-% Switch from left column to sidebar inside paracol
-\newcommand{\cvsidebar}{%
+\newcommand{\cvfirstsidebar}{%
   \switchcolumn%
   \renewcommand{\iscvsidebar}{1}%
   \cv@firstcolsectrue
+}
+\newcommand{\cvsidebar}{%
+  \switchcolumn%
+  \renewcommand{\iscvsidebar}{1}%
+  \cv@firstcolsecfalse
+}
+\newcommand{\cvnextrow}{%
+  \switchcolumn[0]*%
+  \renewcommand{\iscvsidebar}{0}%
+  \cv@firstcolsecfalse
 }
 \newcommand{\cvendcolumns}{%
   \end{paracol}%
@@ -297,7 +306,8 @@
   \makebox[\dimexpr2\cvdotradius+1.1mm\relax][c]{\cv@eventdot}%
   \hspace*{\dimexpr\cvtimelinespace-\cvdotradius-0.55mm\relax}%
   \begin{minipage}[t]{\linewidth}%
-    \cvbodyfont\textcolor{cvtext}{#3}%
+    \raggedright\hyphenpenalty=10000\exhyphenpenalty=10000%
+    \cvbodyfont#3%
   \end{minipage}%
   \par\vspace{\cveventgap}%
 }{}
@@ -339,9 +349,9 @@
   \vspace{\ifcv@compact 1.25mm\else 1.65mm\fi}%
 }
 
-% Sidebar Research Focus Box (exact flush-left & flush-right alignment with sidebar)
-\newcommand{\cvsidebox}[2]{%
-  \par\vspace{\ifcv@compact 1.6mm\else 2.2mm\fi}%
+% Sidebar Research Focus Box (optional #1 = top vspace, default standard gap)
+\NewDocumentCommand{\cvsidebox}{O{\ifcv@compact 1.6mm\else 2.2mm\fi} m m}{%
+  \par\vspace{#1}%
   \noindent\begin{tikzpicture}[outer sep=0pt]
     \node[
       anchor=north west,
@@ -355,8 +365,8 @@
       align=flush left
     ] (box) at (0,0) {%
       \hyphenpenalty=10000\exhyphenpenalty=10000\sloppy%
-      {\cventryfont\textcolor{cvblue}{#1\strut}}\\[0.7mm]%
-      {\cvbodyfont\textcolor{cvtext}{#2}}%
+      {\cventryfont\textcolor{cvblue}{#2\strut}}\\[0.7mm]%
+      {\cvbodyfont\textcolor{cvtext}{#3}}%
     };
     \fill[cvblue]
       ([xshift=0.15pt, yshift=-0.15pt]box.north west) rectangle
@@ -376,15 +386,16 @@
   \makebox[\dimexpr2\cvdotradius+1.1mm\relax][c]{\cv@eventdot}%
   \hspace*{\dimexpr\cvtimelinespace-\cvdotradius-0.55mm\relax}%
   \begin{minipage}[t]{\linewidth}%
+    \raggedright\hyphenpenalty=10000\exhyphenpenalty=10000%
     \cvbodyfont%
     \ifthenelse{\equal{#3}{}}{%
       \textbf{\textcolor{cvprimary}{#2\strut}}%
     }{%
       \href{#3}{\textbf{\textcolor{cvblue}{#2\strut}}}%
     }%
-    \ifthenelse{\equal{#4}{}}{}{\;\cvbadge{#4}}%
+    \ifthenelse{\equal{#4}{}}{}{\ \cvbadge{#4}}%
     \\[-0.15mm]%
-    \textcolor{cvtext}{#5}\;\textcolor{cvmuted}{\textperiodcentered\;\textit{#6}}%
+    \textcolor{cvtext}{#5}\ \textcolor{cvmuted}{\textperiodcentered\ \textit{#6}}%
   \end{minipage}%
   \par\vspace{\cvpubgap}%
 }
@@ -406,6 +417,7 @@
   \makebox[\dimexpr2\cvdotradius+1.1mm\relax][c]{\cv@eventdot}%
   \hspace*{\dimexpr\cvtimelinespace-\cvdotradius-0.55mm\relax}%
   \begin{minipage}[t]{\linewidth}%
+    \raggedright\hyphenpenalty=10000\exhyphenpenalty=10000%
     \cvbodyfont%
     \ifthenelse{\equal{#4}{}}{%
       \textbf{\textcolor{cvprimary}{#3\strut}}%

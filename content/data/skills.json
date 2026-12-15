@@ -47,7 +47,8 @@
             "Bash",
             "Docker",
             "Kubernetes",
-            "Ansible"
+            "Ansible",
+            "Git"
         ],
         "Robotics & Hardware": [
             "Robotics",

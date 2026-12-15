@@ -21,7 +21,7 @@
         "resume_type": "Research Scientist",
         "resume_skills": "Neurosymbolic AI, Agentic Systems, Industrial Robotics, Python",
         "resume_short_description": [
-            "Research and software development of neurosymbolic agentic AI and evaluation benchmarks for reliable industrial robot control."
+            "Research and software development of neurosymbolic agentic AI and evaluation systems for industrial robot control."
         ]
     },
     {
@@ -43,7 +43,13 @@
         "show_in_resume": true,
         "show_in_resume_short": true,
         "resume_type": "Research Internship",
-        "resume_skills": "LLMs, Neurosymbolic Planning, Optimization, Robotics"
+        "resume_skills": "LLMs, Neurosymbolic Planning, Optimization, Robotics",
+        "resume_description": [
+            "Designed a neurosymbolic framework combining LLM-based code generation for high-level planning with parameter optimization for low-level control."
+        ],
+        "resume_short_description": [
+            "Designed a neurosymbolic framework combining LLM-based code generation for high-level planning with parameter optimization for low-level control."
+        ]
     },
     {
         "title": "Doctoral Researcher",
@@ -67,6 +73,11 @@
         "show_in_resume_short": true,
         "resume_type": "Doctoral Researcher (AIML & IAS Labs)",
         "resume_skills": "Reinforcement Learning, Alignment, PyTorch, JAX, Kubernetes",
+        "resume_description": [
+            "Conducted doctoral research on detecting and mitigating misalignments of autonomous agents via interpretable, neurosymbolic RL.",
+            "Published at NeurIPS (3x), ICLR (2x Spotlight), ICML, UAI, RLC, ECML, NAACL, and TMLR.",
+            "Supervised lectures, student internships, B.Sc./M.Sc. theses, and research projects; built open-source RL libraries (OCAtari, HackAtari, JAXAtari, SCoBots, NUDGE) and managed GPU computing clusters."
+        ],
         "resume_short_description": [
             "Doctoral research on detecting and mitigating misalignments of autonomous agents via interpretable, neurosymbolic RL (NeurIPS 3x, ICLR 2x Spotlight, ICML, UAI, RLC, ECML, NAACL, TMLR).",
             "Supervised lectures, theses, and student projects; built open-source RL libraries (OCAtari, HackAtari, JAXAtari, SCoBots, NUDGE) and managed GPU clusters."
