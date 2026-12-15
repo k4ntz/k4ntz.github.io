@@ -78,7 +78,7 @@ export default function AtariScenePlayer({
   trackName = 'main',
   frameIndex: controlledFrameIndex,
   onFrameChange,
-  aspectScaleX = 1.75,
+  aspectScaleX = 1.0,
   paletteOverrides = null,
   heatmapLayers = [],
   heatmapColors = DEFAULT_HEATMAP_COLORS,
@@ -175,17 +175,21 @@ export default function AtariScenePlayer({
   const activeHeatmaps = heatmapLayers.filter((name) => frame.hm?.objs?.[name]);
   const hasHeatmaps = activeHeatmaps.length > 0;
 
+  const blurStd = aspectScaleX < 1.2 ? 4.0 : 5.5;
+  const labelScale = aspectScaleX < 1.2 ? 0.88 : 1.0;
+
   return (
     <div className={`atari-player-wrap ${className}`}>
       <svg
         viewBox={`0 0 ${viewW} ${viewH}`}
         className="atari-player-svg"
+        style={{ aspectRatio: `${viewW} / ${viewH}` }}
         role="img"
         aria-label={ariaLabel}
       >
         <defs>
           <filter id={blurFilterId} x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="5.5" />
+            <feGaussianBlur stdDeviation={blurStd} />
           </filter>
           <filter id={glowFilterId} x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="2.2" result="blur" />
@@ -354,12 +358,15 @@ export default function AtariScenePlayer({
         {prunedObjects.map((name) => {
           const box = getObjectCenter(objects[name], aspectScaleX);
           if (!box) return null;
-          const pad = 4;
+          const pad = 3.5;
           const rx = box.x - pad;
           const ry = box.y - pad;
           const rw = box.w + pad * 2;
           const rh = box.h + pad * 2;
           const isHov = hoveredObject === name;
+          const bw = 36;
+          const bx = Math.max(3, Math.min(viewW - bw - 3, box.cx - bw * 0.5));
+          const by = Math.min(viewH - 14, ry + rh + 4);
           return (
             <g
               key={`pruned-${name}`}
@@ -372,37 +379,37 @@ export default function AtariScenePlayer({
                 y={ry}
                 width={rw}
                 height={rh}
-                rx="2.5"
+                rx="2"
                 fill="rgba(234, 88, 12, 0.14)"
                 stroke="#f97316"
-                strokeWidth={isHov ? 1.8 : 1.3}
-                strokeDasharray="3 2.5"
+                strokeWidth={isHov ? 1.8 : 1.25}
+                strokeDasharray="3 2"
               />
               <line
-                x1={rx - 2}
-                y1={ry + rh + 2}
-                x2={rx + rw + 2}
-                y2={ry - 2}
+                x1={rx - 1.5}
+                y1={ry + rh + 1.5}
+                x2={rx + rw + 1.5}
+                y2={ry - 1.5}
                 stroke="#f97316"
-                strokeWidth="1.6"
+                strokeWidth="1.5"
                 strokeLinecap="round"
               />
               <rect
-                x={Math.max(4, box.cx - 21)}
-                y={Math.min(viewH - 16, ry + rh + 4)}
-                width="42"
-                height="12"
+                x={bx}
+                y={by}
+                width={bw}
+                height="11.5"
                 rx="2"
-                fill="rgba(15, 23, 42, 0.86)"
+                fill="rgba(15, 23, 42, 0.88)"
                 stroke="#f97316"
-                strokeWidth="0.8"
+                strokeWidth="0.75"
               />
               <text
-                x={Math.max(25, box.cx)}
-                y={Math.min(viewH - 7, ry + rh + 12.6)}
+                x={bx + bw * 0.5}
+                y={by + 8.3}
                 textAnchor="middle"
                 fill="#fdba74"
-                style={{ fontSize: '7.6px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}
+                style={{ fontSize: `${7.2 * labelScale}px`, fontWeight: 700, fontFamily: 'var(--font-mono)' }}
               >
                 PRUNED
               </text>
@@ -410,28 +417,28 @@ export default function AtariScenePlayer({
           );
         })}
 
-        {/* LAYER 4: Custom Semantic Object Micro-Badges (e.g. "FROZEN" on LazyEnemy) */}
+        {/* LAYER 4: Custom Semantic Object Micro-Badges (e.g. "FROZEN", "HIDDEN") */}
         {objectBadges &&
           Object.entries(objectBadges).map(([name, cfg]) => {
             if (!cfg) return null;
             const box = getObjectCenter(objects[name], aspectScaleX);
             if (!box) return null;
             const label = cfg.label || name;
-            const badgeW = Math.max(38, label.length * 5.2 + 10);
-            const bx = Math.max(4, Math.min(viewW - badgeW - 4, box.cx - badgeW * 0.5));
-            const by = box.y > 48 ? box.y - 17 : box.y + box.h + 5;
+            const badgeW = Math.max(32, label.length * 4.5 + 8);
+            const bx = Math.max(3, Math.min(viewW - badgeW - 3, box.cx - badgeW * 0.5));
+            const by = box.y > 50 ? box.y - 16 : box.y + box.h + 5;
             return (
               <g key={`badge-${name}`} pointerEvents="none">
                 {cfg.ring && (
                   <rect
-                    x={box.x - 3}
-                    y={box.y - 3}
-                    width={box.w + 6}
-                    height={box.h + 6}
+                    x={box.x - 2.5}
+                    y={box.y - 2.5}
+                    width={box.w + 5}
+                    height={box.h + 5}
                     rx="2"
-                    fill="none"
+                    fill={cfg.fill || 'none'}
                     stroke={cfg.color || '#f97316'}
-                    strokeWidth="1.3"
+                    strokeWidth="1.2"
                     strokeDasharray="3 2"
                   />
                 )}
@@ -439,18 +446,18 @@ export default function AtariScenePlayer({
                   x={bx}
                   y={by}
                   width={badgeW}
-                  height="12.5"
+                  height="11.5"
                   rx="2"
                   fill="rgba(15, 23, 42, 0.88)"
                   stroke={cfg.color || '#f97316'}
-                  strokeWidth="0.85"
+                  strokeWidth="0.8"
                 />
                 <text
                   x={bx + badgeW * 0.5}
-                  y={by + 9}
+                  y={by + 8.3}
                   textAnchor="middle"
                   fill={cfg.textColor || '#ffffff'}
-                  style={{ fontSize: '7.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}
+                  style={{ fontSize: `${7.1 * labelScale}px`, fontWeight: 700, fontFamily: 'var(--font-mono)' }}
                 >
                   {label}
                 </text>
@@ -466,46 +473,49 @@ export default function AtariScenePlayer({
           const geom = buildArrowGeometry(fromPt, toPt, arr.curved, arr.curveOffset ?? 26);
           const color = arr.color || '#38bdf8';
           const isEmph = Boolean(arr.emphasis);
+          const pillW = Math.max(46, (arr.label?.length || 0) * 4.7 + 10);
+          const lx = Math.max(4, Math.min(viewW - pillW - 4, geom.midX - pillW * 0.5));
+          const ly = Math.max(36, Math.min(viewH - 18, geom.midY - 8));
           return (
             <g key={`arr-${idx}`} pointerEvents="none">
               <path
                 d={geom.d}
                 fill="none"
                 stroke="rgba(15, 23, 42, 0.65)"
-                strokeWidth={isEmph ? 5.2 : 3.8}
+                strokeWidth={isEmph ? 4.4 : 3.4}
                 strokeLinecap="round"
               />
               <path
                 d={geom.d}
                 fill="none"
                 stroke={color}
-                strokeWidth={isEmph ? 2.8 : 2.1}
-                strokeDasharray="6 4"
+                strokeWidth={isEmph ? 2.4 : 1.9}
+                strokeDasharray="5 3.5"
                 strokeLinecap="round"
                 className={`fig1-flow-line ${isEmph ? 'is-fast' : ''}`}
                 filter={`url(#${glowFilterId})`}
               />
               <g transform={`translate(${geom.tipX.toFixed(1)}, ${geom.tipY.toFixed(1)}) rotate(${geom.angle.toFixed(1)})`}>
-                <polygon points="0,0 -7.5,-3.8 -5.5,0 -7.5,3.8" fill={color} />
+                <polygon points="0,0 -6.5,-3.2 -4.8,0 -6.5,3.2" fill={color} />
               </g>
               {arr.label && (
                 <g>
                   <rect
-                    x={Math.max(6, Math.min(viewW - 72, geom.midX - 34))}
-                    y={Math.max(36, Math.min(viewH - 18, geom.midY - 8.5))}
-                    width="68"
-                    height="12.5"
+                    x={lx}
+                    y={ly}
+                    width={pillW}
+                    height="11.5"
                     rx="2"
-                    fill="rgba(15, 23, 42, 0.86)"
+                    fill="rgba(15, 23, 42, 0.88)"
                     stroke={color}
-                    strokeWidth="0.8"
+                    strokeWidth="0.75"
                   />
                   <text
-                    x={Math.max(40, Math.min(viewW - 38, geom.midX))}
-                    y={Math.max(45, Math.min(viewH - 9, geom.midY + 0.5))}
+                    x={lx + pillW * 0.5}
+                    y={ly + 8.3}
                     textAnchor="middle"
                     fill="#f8fafc"
-                    style={{ fontSize: '7.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}
+                    style={{ fontSize: `${7.0 * labelScale}px`, fontWeight: 700, fontFamily: 'var(--font-mono)' }}
                   >
                     {arr.label}
                   </text>

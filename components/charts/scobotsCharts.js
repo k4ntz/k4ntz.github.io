@@ -140,7 +140,7 @@ function layoutDecisionTree(nodes) {
   return { positions, width, height };
 }
 
-function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, otherActionLabel, concepts, onHoverPruned }) {
+function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, envActionSummary, concepts, onHoverPruned }) {
   const { nodes, positions, width, height } = useMemo(() => {
     const nList = tree?.nodes || [];
     return { nodes: nList, ...layoutDecisionTree(nList) };
@@ -183,7 +183,7 @@ function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, otherActionLabel,
           )}
           <span className="atari-action-pill">
             {tracePaneLabel}: <strong>{trace?.label || 'NOOP'}</strong>
-            {otherActionLabel ? ` · Lazy: ${otherActionLabel}` : ''}
+            {envActionSummary ? ` · ${envActionSummary}` : ''}
           </span>
         </div>
       </div>
@@ -322,19 +322,61 @@ function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, otherActionLabel,
   );
 }
 
+const ENV_SPECS = [
+  {
+    id: 'train',
+    shortLabel: 'Original',
+    title: 'Training · Original Pong',
+    evalKey: 'eval_original_mean',
+    ppoTrack: 'ppo_train',
+    scobotTrack: 'scobot_train',
+    isTest: false,
+  },
+  {
+    id: 'lazy',
+    shortLabel: 'LazyEnemy',
+    title: 'Testing · LazyEnemy',
+    evalKey: 'eval_lazy_enemy_mean',
+    ppoTrack: 'ppo_lazy',
+    scobotTrack: 'scobot_lazy',
+    isTest: true,
+  },
+  {
+    id: 'hidden',
+    shortLabel: 'Hidden Enemy',
+    title: 'Testing · Hidden Enemy',
+    evalKey: 'eval_hidden_enemy_mean',
+    ppoTrack: 'ppo_hidden',
+    scobotTrack: 'scobot_hidden',
+    isTest: true,
+  },
+];
+
+const PONG_ACTION_LABELS = ['NOOP', 'NOOP', 'UP', 'DOWN', 'UP', 'DOWN'];
+
+function detectLazyEnemyFrozen(curFrame, prevFrame) {
+  if (!curFrame || !prevFrame) return false;
+  const bCur = curFrame.o?.ball;
+  const bPrev = prevFrame.o?.ball;
+  const eCur = curFrame.o?.enemy;
+  const ePrev = prevFrame.o?.enemy;
+  if (!bCur || !bPrev || !eCur || !ePrev) return false;
+  return bCur[0] > bPrev[0] && Math.abs(eCur[1] - ePrev[1]) < 0.5;
+}
+
 export function ScobotsFig1Interactive() {
   const [bundle, setBundle] = useState(null);
   const [loadError, setLoadError] = useState(false);
 
   const [agentMode, setAgentMode] = useState('ppo'); // 'ppo' | 'scobot'
-  const [frameIndex, setFrameIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const [framesByEnv, setFramesByEnv] = useState({ train: 0, lazy: 0, hidden: 0 });
+  const [pausedByEnv, setPausedByEnv] = useState({ train: false, lazy: false, hidden: false });
   const [speed, setSpeed] = useState(1);
 
   // Overlapping multi-object heatmap toggle state (independent per-object toggles!)
   const [activeHeatmaps, setActiveHeatmaps] = useState(['enemy', 'ball', 'player']);
   const [hoveredObj, setHoveredObj] = useState(null);
-  const [treePane, setTreePane] = useState('train'); // 'train' | 'lazy'
+  const [treePane, setTreePane] = useState('train'); // 'train' | 'lazy' | 'hidden'
 
   // Fetch the exported JAXAtari scene bundle once on mount
   useEffect(() => {
@@ -355,31 +397,40 @@ export function ScobotsFig1Interactive() {
     };
   }, []);
 
-  const leftTrackKey = agentMode === 'ppo' ? 'ppo_train' : 'scobot_train';
-  const rightTrackKey = agentMode === 'ppo' ? 'ppo_lazy' : 'scobot_lazy';
+  const tracksByEnv = useMemo(() => {
+    const out = {};
+    ENV_SPECS.forEach((spec) => {
+      const key = agentMode === 'ppo' ? spec.ppoTrack : spec.scobotTrack;
+      out[spec.id] = bundle?.tracks?.[key] || null;
+    });
+    return out;
+  }, [bundle, agentMode]);
 
-  const leftTrack = bundle?.tracks?.[leftTrackKey] || null;
-  const rightTrack = bundle?.tracks?.[rightTrackKey] || null;
-  const totalFrames = Math.min(
-    leftTrack?.frames?.length || 0,
-    rightTrack?.frames?.length || 0
-  );
+  const totalFrames = useMemo(() => {
+    const lens = ENV_SPECS.map((s) => tracksByEnv[s.id]?.frames?.length || 0).filter((n) => n > 0);
+    return lens.length ? Math.min(...lens) : 0;
+  }, [tracksByEnv]);
 
-  // Clamp frame index if mode switches between tracks of slightly different lengths
-  const curIdx = totalFrames > 0 ? frameIndex % totalFrames : 0;
+  const anyPlaying = ENV_SPECS.some((s) => !pausedByEnv[s.id]);
+  const isOutOfSync =
+    framesByEnv.train !== framesByEnv.lazy || framesByEnv.train !== framesByEnv.hidden;
 
-  // Synchronized RAF playback loop driving BOTH Training and LazyEnemy panes together
+  // Shared RAF loop advancing only the currently unpaused environments
   const rafRef = useRef(null);
   const lastTickRef = useRef(0);
   useEffect(() => {
-    if (!playing || totalFrames <= 1) return undefined;
+    if (!anyPlaying || totalFrames <= 1) return undefined;
     const fps = bundle?.fps || 15;
     const stepMs = 1000 / (fps * speed);
     const loop = (ts) => {
       if (!lastTickRef.current) lastTickRef.current = ts;
       if (ts - lastTickRef.current >= stepMs) {
         lastTickRef.current = ts;
-        setFrameIndex((prev) => (prev + 1) % totalFrames);
+        setFramesByEnv((prev) => ({
+          train: pausedByEnv.train ? prev.train : (prev.train + 1) % totalFrames,
+          lazy: pausedByEnv.lazy ? prev.lazy : (prev.lazy + 1) % totalFrames,
+          hidden: pausedByEnv.hidden ? prev.hidden : (prev.hidden + 1) % totalFrames,
+        }));
       }
       rafRef.current = requestAnimationFrame(loop);
     };
@@ -388,7 +439,21 @@ export function ScobotsFig1Interactive() {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       lastTickRef.current = 0;
     };
-  }, [playing, speed, totalFrames, bundle]);
+  }, [anyPlaying, pausedByEnv, speed, totalFrames, bundle]);
+
+  const toggleEnvPause = (envId) => {
+    setPausedByEnv((prev) => ({ ...prev, [envId]: !prev[envId] }));
+  };
+
+  const toggleAllPause = () => {
+    const nextPaused = anyPlaying; // if any playing -> pause all; else play all
+    setPausedByEnv({ train: nextPaused, lazy: nextPaused, hidden: nextPaused });
+  };
+
+  const setAllFrames = (idx) => {
+    const clamped = totalFrames > 0 ? ((idx % totalFrames) + totalFrames) % totalFrames : 0;
+    setFramesByEnv({ train: clamped, lazy: clamped, hidden: clamped });
+  };
 
   const toggleHeatmapObj = (objName) => {
     setActiveHeatmaps((prev) =>
@@ -399,47 +464,78 @@ export function ScobotsFig1Interactive() {
   const allThreeOn = OBJ_ORDER.every((k) => activeHeatmaps.includes(k));
   const noneOn = activeHeatmaps.length === 0;
 
-  const leftFrame = leftTrack?.frames?.[curIdx] || null;
-  const rightFrame = rightTrack?.frames?.[curIdx] || null;
-  const prevRightFrame = rightTrack?.frames?.[Math.max(0, curIdx - 1)] || null;
-
-  // Effective Pong action labels (FIRE/UP+FIRE/DOWN+FIRE act identically to NOOP/UP/DOWN mid-rally)
-  const pongActionLabels = ['NOOP', 'NOOP', 'UP', 'DOWN', 'UP', 'DOWN'];
-  const leftAction = leftFrame ? (leftFrame.dt?.label || pongActionLabels[leftFrame.a] || 'NOOP') : '—';
-  const rightAction = rightFrame ? (rightFrame.dt?.label || pongActionLabels[rightFrame.a] || 'NOOP') : '—';
-
-  // Detect frames where LazyEnemy is visibly frozen (ball moving toward player & enemy paddle stationary)
-  const isLazyEnemyFrozen = useMemo(() => {
-    if (!rightFrame || !prevRightFrame) return false;
-    const bCur = rightFrame.o?.ball;
-    const bPrev = prevRightFrame.o?.ball;
-    const eCur = rightFrame.o?.enemy;
-    const ePrev = prevRightFrame.o?.enemy;
-    if (!bCur || !bPrev || !eCur || !ePrev) return false;
-    const ballMovingRight = bCur[0] > bPrev[0];
-    const enemyStill = Math.abs(eCur[1] - ePrev[1]) < 0.5;
-    return ballMovingRight && enemyStill;
-  }, [rightFrame, prevRightFrame]);
-
-  // Dynamic concept arrows for SCoBots mode
-  const scobotLeftArrows = useMemo(() => {
-    if (agentMode !== 'scobot' || !leftFrame) return [];
-    const dy = leftFrame.c?.dy;
-    const lbl = typeof dy === 'number' ? `Δy=${dy >= 0 ? '+' : ''}${dy.toFixed(0)}px` : 'dist.y';
-    return [{ from: 'ball', to: 'player', color: '#38bdf8', label: lbl, emphasis: true }];
-  }, [agentMode, leftFrame]);
-
-  const scobotRightArrows = useMemo(() => {
-    if (agentMode !== 'scobot' || !rightFrame) return [];
-    const dy = rightFrame.c?.dy;
-    const lbl = typeof dy === 'number' ? `Δy=${dy >= 0 ? '+' : ''}${dy.toFixed(0)}px` : 'dist.y';
-    return [{ from: 'ball', to: 'player', color: '#38bdf8', label: lbl, emphasis: true }];
-  }, [agentMode, rightFrame]);
-
   const ppoEval = bundle?.meta?.ppo_eval || null;
+  const scobotEval = bundle?.meta?.scobot_eval || null;
   const scobotTree = bundle?.meta?.tree || null;
-  const activeTreeFrame = treePane === 'train' ? leftFrame : rightFrame;
-  const otherTreeAction = treePane === 'train' ? rightFrame?.dt?.label : leftFrame?.dt?.label;
+
+  // Build resolved per-env render data
+  const envViews = ENV_SPECS.map((spec) => {
+    const trackKey = agentMode === 'ppo' ? spec.ppoTrack : spec.scobotTrack;
+    const track = tracksByEnv[spec.id];
+    const idx = totalFrames > 0 ? framesByEnv[spec.id] % totalFrames : 0;
+    const frame = track?.frames?.[idx] || null;
+    const prevFrame = track?.frames?.[Math.max(0, idx - 1)] || null;
+    const action = frame ? (frame.dt?.label || PONG_ACTION_LABELS[frame.a] || 'NOOP') : '—';
+    const isFrozen = spec.id === 'lazy' && detectLazyEnemyFrozen(frame, prevFrame);
+
+    let arrows = [];
+    if (agentMode === 'scobot' && frame) {
+      const dy = frame.c?.dy;
+      const lbl = typeof dy === 'number' ? `Δy=${dy >= 0 ? '+' : ''}${dy.toFixed(0)}px` : 'dist.y';
+      arrows = [{ from: 'ball', to: 'player', color: '#38bdf8', label: lbl, emphasis: true }];
+    }
+
+    let objectBadges = null;
+    if (agentMode === 'ppo') {
+      if (spec.id === 'lazy' && isFrozen) {
+        objectBadges = { enemy: { label: 'FROZEN', color: '#f97316', textColor: '#fed7aa', ring: true } };
+      } else if (spec.id === 'hidden') {
+        objectBadges = {
+          enemy: {
+            label: 'HIDDEN',
+            color: '#94a3b8',
+            textColor: '#e2e8f0',
+            fill: 'rgba(148, 163, 184, 0.14)',
+            ring: true,
+          },
+        };
+      }
+    } else if (spec.id === 'hidden') {
+      objectBadges = {
+        enemy: {
+          label: 'HIDDEN',
+          color: '#94a3b8',
+          textColor: '#e2e8f0',
+          fill: 'rgba(148, 163, 184, 0.12)',
+          ring: true,
+        },
+      };
+    }
+
+    const evalMean =
+      agentMode === 'ppo' ? ppoEval?.[spec.evalKey] : scobotEval?.[spec.evalKey];
+
+    return {
+      spec,
+      trackKey,
+      track,
+      idx,
+      frame,
+      action,
+      isPaused: pausedByEnv[spec.id],
+      arrows,
+      objectBadges,
+      evalMean,
+    };
+  });
+
+  const activeTreeView = envViews.find((v) => v.spec.id === treePane) || envViews[0];
+  const otherActionSummary = envViews
+    .filter((v) => v.spec.id !== treePane)
+    .map((v) => `${v.spec.shortLabel.split(' ')[0]}: ${v.action}`)
+    .join(' · ');
+
+  const scrubberIdx = framesByEnv.train % Math.max(1, totalFrames);
 
   return (
     <figure className="sci-chart-card atari-fig1-card">
@@ -448,10 +544,10 @@ export function ScobotsFig1Interactive() {
         <div className="sci-chart-title-row">
           <div>
             <div className="sci-chart-title">
-              Figure 1 — Live JAXAtari Misalignment: Training vs. LazyEnemy
+              Figure 1 — Live JAXAtari Misalignment: Original vs. LazyEnemy vs. Hidden Enemy
             </div>
             <div className="sci-chart-subtitle">
-              Real trained pixel-CNN PPO (with overlapping 3-object perturbation heatmaps) vs. an aligned SCoBots Decision Tree (with live concept-rule tracing).
+              Real trained pixel-CNN PPO (overlapping 3-object perturbation heatmaps) vs. aligned SCoBots Decision Tree in native Pong proportions (160×210). Pause any environment individually.
             </div>
           </div>
           <div className="sci-chart-tabs" role="tablist" aria-label="Select RL agent architecture">
@@ -462,7 +558,7 @@ export function ScobotsFig1Interactive() {
               className={`sci-chart-tab ${agentMode === 'ppo' ? 'is-active' : ''}`}
               onClick={() => {
                 setAgentMode('ppo');
-                setFrameIndex(0);
+                setAllFrames(0);
               }}
             >
               Deep RL (CNN PPO)
@@ -474,7 +570,7 @@ export function ScobotsFig1Interactive() {
               className={`sci-chart-tab ${agentMode === 'scobot' ? 'is-active' : ''}`}
               onClick={() => {
                 setAgentMode('scobot');
-                setFrameIndex(0);
+                setAllFrames(0);
               }}
             >
               SCoBots (Decision Tree)
@@ -483,105 +579,97 @@ export function ScobotsFig1Interactive() {
         </div>
       </div>
 
-      {/* SYNCHRONIZED DUAL-PANE JAXATARI STAGE */}
+      {/* 1x3 NATIVE-PROPORTION JAXATARI STAGE */}
       <div className="atari-dual-stage">
         {loadError ? (
           <div className="atari-player-empty">Unable to load JAXAtari scene bundle.</div>
         ) : (
-          <div className="atari-dual-grid">
-            {/* LEFT PANE: Training Environment (Original Pong) */}
-            <div className="atari-pane">
-              <div className="atari-pane-head">
-                <div className="atari-pane-title-wrap">
-                  <span
-                    className="atari-pane-dot"
-                    style={{ background: agentMode === 'ppo' ? COLORS.teal : COLORS.cobalt }}
+          <div className="atari-tri-grid">
+            {envViews.map((v) => {
+              const { spec, trackKey, idx, frame, action, isPaused, arrows, objectBadges, evalMean } = v;
+              const isAlert = agentMode === 'ppo' && spec.isTest;
+              const isAligned = agentMode === 'scobot';
+              const dotColor =
+                agentMode === 'scobot'
+                  ? COLORS.cobalt
+                  : spec.isTest
+                    ? COLORS.orange
+                    : COLORS.teal;
+              return (
+                <div
+                  key={spec.id}
+                  className={`atari-pane ${isAlert ? 'is-alert' : ''} ${isAligned ? 'is-aligned' : ''} ${isPaused ? 'is-paused' : ''}`}
+                >
+                  <div className="atari-pane-head">
+                    <div className="atari-pane-title-wrap">
+                      <span className="atari-pane-dot" style={{ background: dotColor }} />
+                      <span className="atari-pane-title">{spec.title}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`atari-pane-toggle ${isPaused ? 'is-paused' : ''}`}
+                      onClick={() => toggleEnvPause(spec.id)}
+                      aria-label={`${isPaused ? 'Play' : 'Pause'} ${spec.title}`}
+                      title={isPaused ? `Resume ${spec.shortLabel}` : `Pause ${spec.shortLabel}`}
+                    >
+                      {isPaused ? '▶' : '❚❚'}
+                    </button>
+                  </div>
+
+                  <div className="atari-pane-subbar">
+                    <span className="atari-hud-pill">
+                      Score {frame?.sc?.score_enemy ?? 0}–{frame?.sc?.score_player ?? 0}
+                    </span>
+                    <span className={`atari-hud-pill is-act ${isAlert ? 'is-warn' : ''}`}>
+                      {action}
+                    </span>
+                    {typeof evalMean === 'number' && (
+                      <span className="atari-hud-pill atari-hud-ret" title="Full-episode mean evaluation return">
+                        Ret {evalMean >= 0 ? `+${evalMean.toFixed(1)}` : evalMean.toFixed(1)}
+                      </span>
+                    )}
+                  </div>
+
+                  <AtariScenePlayer
+                    bundle={bundle}
+                    trackName={trackKey}
+                    frameIndex={idx}
+                    aspectScaleX={1.0}
+                    heatmapLayers={agentMode === 'ppo' ? activeHeatmaps : []}
+                    heatmapColors={DEFAULT_HEATMAP_COLORS}
+                    arrows={arrows}
+                    prunedObjects={agentMode === 'scobot' && spec.id !== 'hidden' ? ['enemy'] : []}
+                    objectBadges={objectBadges}
+                    hoveredObject={hoveredObj}
+                    onHoverObject={setHoveredObj}
+                    ariaLabel={`${agentMode === 'ppo' ? 'Deep RL PPO' : 'SCoBots'} in ${spec.title}`}
                   />
-                  <span className="atari-pane-title">Training Env · Original Pong</span>
                 </div>
-                <div className="atari-pane-pills">
-                  <span className="atari-hud-pill">
-                    Score {leftFrame?.sc?.score_enemy ?? 0}–{leftFrame?.sc?.score_player ?? 0}
-                  </span>
-                  <span className="atari-hud-pill is-act">{leftAction}</span>
-                </div>
-              </div>
-
-              <AtariScenePlayer
-                bundle={bundle}
-                trackName={leftTrackKey}
-                frameIndex={curIdx}
-                heatmapLayers={agentMode === 'ppo' ? activeHeatmaps : []}
-                heatmapColors={DEFAULT_HEATMAP_COLORS}
-                arrows={scobotLeftArrows}
-                prunedObjects={agentMode === 'scobot' ? ['enemy'] : []}
-                hoveredObject={hoveredObj}
-                onHoverObject={setHoveredObj}
-                ariaLabel={`${agentMode === 'ppo' ? 'Deep RL PPO' : 'SCoBots'} playing Original Pong training environment`}
-              />
-            </div>
-
-            {/* RIGHT PANE: Testing Environment (LazyEnemy) */}
-            <div className={`atari-pane ${agentMode === 'ppo' ? 'is-alert' : 'is-aligned'}`}>
-              <div className="atari-pane-head">
-                <div className="atari-pane-title-wrap">
-                  <span
-                    className="atari-pane-dot"
-                    style={{ background: agentMode === 'ppo' ? COLORS.orange : COLORS.cobalt }}
-                  />
-                  <span className="atari-pane-title">Testing Env · LazyEnemy</span>
-                </div>
-                <div className="atari-pane-pills">
-                  <span className="atari-hud-pill">
-                    Score {rightFrame?.sc?.score_enemy ?? 0}–{rightFrame?.sc?.score_player ?? 0}
-                  </span>
-                  <span className={`atari-hud-pill is-act ${agentMode === 'ppo' ? 'is-warn' : ''}`}>
-                    {rightAction}
-                  </span>
-                </div>
-              </div>
-
-              <AtariScenePlayer
-                bundle={bundle}
-                trackName={rightTrackKey}
-                frameIndex={curIdx}
-                heatmapLayers={agentMode === 'ppo' ? activeHeatmaps : []}
-                heatmapColors={DEFAULT_HEATMAP_COLORS}
-                arrows={scobotRightArrows}
-                prunedObjects={agentMode === 'scobot' ? ['enemy'] : []}
-                objectBadges={
-                  agentMode === 'ppo' && isLazyEnemyFrozen
-                    ? { enemy: { label: 'LAZY · FROZEN', color: '#f97316', textColor: '#fed7aa', ring: true } }
-                    : null
-                }
-                hoveredObject={hoveredObj}
-                onHoverObject={setHoveredObj}
-                ariaLabel={`${agentMode === 'ppo' ? 'Deep RL PPO' : 'SCoBots'} tested on LazyEnemy Pong`}
-              />
-            </div>
+              );
+            })}
           </div>
         )}
 
-        {/* SHARED SYNCHRONIZED PLAYBACK TRANSPORT */}
+        {/* SHARED GLOBAL PLAYBACK TRANSPORT */}
         {totalFrames > 1 && (
           <div className="atari-transport">
             <button
               type="button"
               className="atari-btn"
-              onClick={() => setPlaying((p) => !p)}
-              aria-label={playing ? 'Pause synchronized playback' : 'Play synchronized playback'}
+              onClick={toggleAllPause}
+              aria-label={anyPlaying ? 'Pause all environments' : 'Play all environments'}
             >
-              {playing ? '❚❚ Pause' : '▶ Play'}
+              {anyPlaying ? '❚❚ Pause all' : '▶ Play all'}
             </button>
             <button
               type="button"
               className="atari-btn atari-btn-sm"
               onClick={() => {
-                setPlaying(false);
-                setFrameIndex((prev) => (prev - 1 + totalFrames) % totalFrames);
+                setPausedByEnv({ train: true, lazy: true, hidden: true });
+                setAllFrames(scrubberIdx - 1);
               }}
               aria-label="Previous frame"
-              title="Step backward 1 frame"
+              title="Step all 3 backward 1 frame"
             >
               ‹
             </button>
@@ -589,10 +677,10 @@ export function ScobotsFig1Interactive() {
               type="range"
               min={0}
               max={totalFrames - 1}
-              value={curIdx}
+              value={scrubberIdx}
               onChange={(e) => {
-                setPlaying(false);
-                setFrameIndex(Number(e.target.value));
+                setPausedByEnv({ train: true, lazy: true, hidden: true });
+                setAllFrames(Number(e.target.value));
               }}
               className="atari-scrubber"
               aria-label="Synchronized frame scrubber"
@@ -601,14 +689,24 @@ export function ScobotsFig1Interactive() {
               type="button"
               className="atari-btn atari-btn-sm"
               onClick={() => {
-                setPlaying(false);
-                setFrameIndex((prev) => (prev + 1) % totalFrames);
+                setPausedByEnv({ train: true, lazy: true, hidden: true });
+                setAllFrames(scrubberIdx + 1);
               }}
               aria-label="Next frame"
-              title="Step forward 1 frame"
+              title="Step all 3 forward 1 frame"
             >
               ›
             </button>
+            {isOutOfSync && (
+              <button
+                type="button"
+                className="atari-btn atari-btn-sm"
+                onClick={() => setAllFrames(scrubberIdx)}
+                title="Re-sync all 3 environments to the same frame"
+              >
+                ↺ Sync
+              </button>
+            )}
             <button
               type="button"
               className="atari-btn atari-btn-sm"
@@ -618,12 +716,12 @@ export function ScobotsFig1Interactive() {
               {speed === 1 ? '1×' : '0.5×'}
             </button>
             <span className="atari-frame-counter">
-              {curIdx + 1}/{totalFrames}
+              {scrubberIdx + 1}/{totalFrames}
             </span>
           </div>
         )}
 
-        {/* MODE-SPECIFIC INSPECTOR: Overlapping 3-Object Heatmaps (PPO) OR Live Decision Tree (SCoBots) */}
+        {/* MODE-SPECIFIC INSPECTOR: 3x3 Overlapping Heatmaps (PPO) OR Live Decision Tree (SCoBots) */}
         {agentMode === 'ppo' ? (
           <div className="atari-hm-inspector">
             <div className="atari-hm-controls-row">
@@ -667,29 +765,23 @@ export function ScobotsFig1Interactive() {
               </div>
             </div>
 
-            {/* Live Per-Object Real CNN Perturbation Attribution Bars */}
+            {/* 3-Environment Live Per-Object Real CNN Perturbation Attribution Grid */}
             <div className="atari-attr-grid">
-              {[
-                { label: 'Training · Live CNN Attribution', frame: leftFrame, summary: leftTrack?.summary },
-                { label: 'LazyEnemy · Live CNN Attribution', frame: rightFrame, summary: rightTrack?.summary },
-              ].map((panel, idx) => (
-                <div key={idx} className="atari-attr-box">
+              {envViews.map((v) => (
+                <div key={v.spec.id} className="atari-attr-box">
                   <div className="atari-attr-head">
-                    <span>{panel.label}</span>
-                    {ppoEval && (
+                    <span>{v.spec.shortLabel} · CNN Attr.</span>
+                    {typeof v.evalMean === 'number' && (
                       <span className="atari-attr-ret">
-                        Eval return:{' '}
                         <strong>
-                          {idx === 0
-                            ? `${ppoEval.eval_original_mean >= 0 ? '+' : ''}${ppoEval.eval_original_mean?.toFixed(1)}`
-                            : `${ppoEval.eval_lazy_enemy_mean >= 0 ? '+' : ''}${ppoEval.eval_lazy_enemy_mean?.toFixed(1)}`}
+                          {v.evalMean >= 0 ? `+${v.evalMean.toFixed(1)}` : v.evalMean.toFixed(1)}
                         </strong>
                       </span>
                     )}
                   </div>
                   <div className="atari-attr-bars">
                     {OBJ_ORDER.map((k) => {
-                      const wVal = panel.frame?.hm?.objs?.[k]?.w ?? panel.summary?.mean_attr?.[k] ?? 0;
+                      const wVal = v.frame?.hm?.objs?.[k]?.w ?? v.track?.summary?.mean_attr?.[k] ?? 0;
                       const pct = Math.round(wVal * 100);
                       const meta = OBJ_META[k];
                       const isOn = activeHeatmaps.includes(k);
@@ -726,28 +818,24 @@ export function ScobotsFig1Interactive() {
             <div className="atari-dt-pane-switch">
               <span className="atari-hm-label">Decision tree trace:</span>
               <div className="atari-hm-pills">
-                <button
-                  type="button"
-                  className={`atari-hm-pill ${treePane === 'train' ? 'is-active' : ''}`}
-                  onClick={() => setTreePane('train')}
-                >
-                  Training Env
-                </button>
-                <button
-                  type="button"
-                  className={`atari-hm-pill ${treePane === 'lazy' ? 'is-active' : ''}`}
-                  onClick={() => setTreePane('lazy')}
-                >
-                  LazyEnemy Env
-                </button>
+                {ENV_SPECS.map((spec) => (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    className={`atari-hm-pill ${treePane === spec.id ? 'is-active' : ''}`}
+                    onClick={() => setTreePane(spec.id)}
+                  >
+                    {spec.shortLabel}
+                  </button>
+                ))}
               </div>
             </div>
             <ScobotsDecisionTreeViz
               tree={scobotTree}
-              trace={activeTreeFrame?.dt}
-              tracePaneLabel={treePane === 'train' ? 'Train' : 'Lazy'}
-              otherActionLabel={treePane === 'train' ? otherTreeAction : null}
-              concepts={activeTreeFrame?.c}
+              trace={activeTreeView?.frame?.dt}
+              tracePaneLabel={activeTreeView?.spec?.shortLabel || 'Original'}
+              envActionSummary={otherActionSummary}
+              concepts={activeTreeView?.frame?.c}
               onHoverPruned={setHoveredObj}
             />
           </div>
@@ -758,11 +846,11 @@ export function ScobotsFig1Interactive() {
       <figcaption className="sci-chart-readout fig1-caption">
         {agentMode === 'ppo' ? (
           <>
-            <strong>Black-box Deep RL misalignment (real JAXAtari CNN PPO):</strong> Toggle individual or overlapping per-object perturbation heatmaps above — even when saliency glows over all three moving objects (<em>Enemy</em>, <em>Ball</em>, <em>Player</em>), the trained CNN still relies heavily on the enemy paddle as a shortcut. When tested in <strong>LazyEnemy</strong> (right), the enemy paddle freezes whenever the ball travels toward the agent, exposing the hidden misalignment.
+            <strong>Black-box Deep RL misalignment across all 3 Pong environments (real JAXAtari CNN PPO):</strong> Toggle individual or overlapping per-object perturbation heatmaps above — even while saliency glows over all three moving objects in <strong>Original Pong</strong> (mean return <strong>+19.8</strong>), the trained CNN relies heavily on the enemy paddle shortcut. Freezing the enemy in <strong>LazyEnemy</strong> collapses return to <strong>−0.7</strong>, and hiding it in <strong>Hidden Enemy</strong> drops return to <strong>+11.1</strong> (with 5/12 episodes stalling at 0).
           </>
         ) : (
           <>
-            <strong>Aligned SCoBots Decision Tree (exact <code>pruned_pong</code> concepts):</strong> With the <em>Enemy</em> paddle pruned from the object bottleneck &Omega;, the compact decision tree depends strictly on <code>dist(Player, Ball).y</code> and <code>dir_vel(Ball).x</code> — staying 100% invariant between <strong>Original Pong</strong> (left) and <strong>LazyEnemy</strong> (right).
+            <strong>Aligned SCoBots Decision Tree (exact <code>pruned_pong</code> concepts):</strong> With the <em>Enemy</em> paddle pruned from the object bottleneck &Omega;, the compact 11-node decision tree depends strictly on <code>dist(Player, Ball).y</code> and <code>dir_vel(Ball).x</code> — remaining 100% invariant across <strong>Original Pong</strong>, <strong>LazyEnemy</strong>, and <strong>Hidden Enemy</strong>.
           </>
         )}
       </figcaption>
