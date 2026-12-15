@@ -1,0 +1,559 @@
+'use client';
+
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+
+/* ==========================================================================
+   <AtariScenePlayer> — Reusable Layered Vector Player for JAXAtari Bundles
+   Consumes JSON scene bundles exported by `jaxatari.animation` (`atlas` +
+   `tracks`). Renders crisp authentic Atari 2600 pixel sprites in exact 4:3
+   CRT aspect ratio, layered with interactive Swiss Editorial overlays:
+     • Overlapping per-object spatial perturbation saliency heatmaps
+     • Live animated relational concept arrows between semantic objects
+     • Pruned / frozen / highlighted semantic object annotations
+     • Optional standalone playback controls or external frame sync
+   ========================================================================== */
+
+export const DEFAULT_HEATMAP_COLORS = {
+  enemy: { core: '#ff5a1f', halo: '#fb923c', label: 'Enemy' },
+  ball: { core: '#0ea5e9', halo: '#38bdf8', label: 'Ball' },
+  player: { core: '#10b981', halo: '#34d399', label: 'Player' },
+};
+
+function getObjectCenter(objArr, sx) {
+  if (!objArr || objArr[4] === 0) return null;
+  const [x, y, w, h] = objArr;
+  return {
+    x: x * sx,
+    y,
+    w: w * sx,
+    h,
+    cx: (x + w * 0.5) * sx,
+    cy: y + h * 0.5,
+  };
+}
+
+function buildArrowGeometry(fromPt, toPt, curved = false, curveOffset = 22) {
+  const dx = toPt.cx - fromPt.cx;
+  const dy = toPt.cy - fromPt.cy;
+  const dist = Math.hypot(dx, dy) || 1;
+  // Pull endpoints slightly off sprite centers so arrows kiss sprite edges cleanly
+  const padStart = Math.min(8, dist * 0.18);
+  const padEnd = Math.min(11, dist * 0.22);
+  const ux = dx / dist;
+  const uy = dy / dist;
+
+  const x1 = fromPt.cx + ux * padStart;
+  const y1 = fromPt.cy + uy * padStart;
+  const x2 = toPt.cx - ux * padEnd;
+  const y2 = toPt.cy - uy * padEnd;
+
+  if (!curved) {
+    const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+    return {
+      d: `M ${x1.toFixed(1)},${y1.toFixed(1)} L ${x2.toFixed(1)},${y2.toFixed(1)}`,
+      tipX: x2,
+      tipY: y2,
+      angle,
+      midX: (x1 + x2) * 0.5,
+      midY: (y1 + y2) * 0.5 - 8,
+    };
+  }
+
+  // Quadratic curve arched neatly toward bottom/top of playfield
+  const mx = (x1 + x2) * 0.5;
+  const my = (y1 + y2) * 0.5 + curveOffset;
+  const angle = (Math.atan2(y2 - my, x2 - mx) * 180) / Math.PI;
+  return {
+    d: `M ${x1.toFixed(1)},${y1.toFixed(1)} Q ${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+    tipX: x2,
+    tipY: y2,
+    angle,
+    midX: mx,
+    midY: (y1 + 2 * my + y2) * 0.25 + (curveOffset > 0 ? 11 : -8),
+  };
+}
+
+export default function AtariScenePlayer({
+  bundle,
+  trackName = 'main',
+  frameIndex: controlledFrameIndex,
+  onFrameChange,
+  aspectScaleX = 1.75,
+  paletteOverrides = null,
+  heatmapLayers = [],
+  heatmapColors = DEFAULT_HEATMAP_COLORS,
+  heatmapOpacity = 0.88,
+  arrows = [],
+  prunedObjects = [],
+  objectBadges = null,
+  hoveredObject = null,
+  onHoverObject = null,
+  showControls = false,
+  autoPlay = true,
+  fpsOverride = null,
+  ariaLabel = 'Interactive JAXAtari animation',
+  className = '',
+}) {
+  const uid = useId().replace(/:/g, '');
+  const blurFilterId = `atari-hm-blur-${uid}`;
+  const glowFilterId = `atari-glow-${uid}`;
+
+  const track = bundle?.tracks?.[trackName] || null;
+  const frames = track?.frames || [];
+  const totalFrames = frames.length;
+  const isControlled = typeof controlledFrameIndex === 'number';
+
+  const [internalFrame, setInternalFrame] = useState(0);
+  const [playing, setPlaying] = useState(autoPlay);
+  const [speed, setSpeed] = useState(1);
+
+  const curIdx = isControlled
+    ? Math.max(0, Math.min(totalFrames - 1, controlledFrameIndex))
+    : Math.max(0, Math.min(totalFrames - 1, internalFrame));
+
+  const targetFps = fpsOverride || bundle?.fps || 15;
+
+  // Standalone playback loop when not controlled by a parent synchronizer
+  const rafRef = useRef(null);
+  const lastTickRef = useRef(0);
+  useEffect(() => {
+    if (isControlled || !playing || totalFrames <= 1) return undefined;
+    const stepMs = 1000 / (targetFps * speed);
+    const loop = (ts) => {
+      if (!lastTickRef.current) lastTickRef.current = ts;
+      if (ts - lastTickRef.current >= stepMs) {
+        lastTickRef.current = ts;
+        setInternalFrame((prev) => {
+          const next = (prev + 1) % totalFrames;
+          if (onFrameChange) onFrameChange(next);
+          return next;
+        });
+      }
+      rafRef.current = requestAnimationFrame(loop);
+    };
+    rafRef.current = requestAnimationFrame(loop);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      lastTickRef.current = 0;
+    };
+  }, [isControlled, playing, speed, targetFps, totalFrames, onFrameChange]);
+
+  const frame = frames[curIdx] || null;
+  const nativeW = bundle?.w || 160;
+  const nativeH = bundle?.h || 210;
+  const viewW = Math.round(nativeW * aspectScaleX);
+  const viewH = nativeH;
+
+  // Resolve active palette (authentic Atari 2600 + dynamic per-frame updates + optional overrides)
+  const resolvedPalette = useMemo(() => {
+    const base = bundle?.atlas?.palette ? [...bundle.atlas.palette] : [];
+    if (frame?.pu) {
+      for (const [idx, newCid] of frame.pu) {
+        if (base[newCid]) base[idx] = base[newCid];
+      }
+    }
+    if (paletteOverrides) {
+      for (const [idxStr, hex] of Object.entries(paletteOverrides)) {
+        base[Number(idxStr)] = hex;
+      }
+    }
+    return base;
+  }, [bundle, frame, paletteOverrides]);
+
+  const sprites = bundle?.atlas?.sprites || {};
+
+  if (!bundle || !track || !frame) {
+    return (
+      <div className={`atari-player-empty ${className}`}>
+        <span>Loading JAXAtari scene…</span>
+      </div>
+    );
+  }
+
+  const bgSprite = frame.bg ? sprites[frame.bg] : null;
+  const objects = frame.o || {};
+  const activeHeatmaps = heatmapLayers.filter((name) => frame.hm?.objs?.[name]);
+  const hasHeatmaps = activeHeatmaps.length > 0;
+
+  return (
+    <div className={`atari-player-wrap ${className}`}>
+      <svg
+        viewBox={`0 0 ${viewW} ${viewH}`}
+        className="atari-player-svg"
+        role="img"
+        aria-label={ariaLabel}
+      >
+        <defs>
+          <filter id={blurFilterId} x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5.5" />
+          </filter>
+          <filter id={glowFilterId} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.2" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* LAYER 1: Authentic JAXAtari Pixel Sprites (scaled to 4:3 Atari CRT aspect) */}
+        <g transform={`scale(${aspectScaleX}, 1)`} shapeRendering="crispEdges">
+          {/* Background */}
+          {bgSprite &&
+            bgSprite.p.map(([cid, d], i) => (
+              <path key={`bg-${i}`} d={d} fill={resolvedPalette[cid] || '#000000'} />
+            ))}
+
+          {/* Dynamic sprites & primitives */}
+          {frame.d.map((draw, i) => {
+            if (draw.k === 'rect') {
+              return (
+                <rect
+                  key={`r-${i}`}
+                  x={draw.x}
+                  y={draw.y}
+                  width={draw.w}
+                  height={draw.h}
+                  fill={resolvedPalette[draw.c] || '#ffffff'}
+                />
+              );
+            }
+            const sp = sprites[draw.s];
+            if (!sp) return null;
+            const tag = draw.t || null;
+            const isPruned = tag && prunedObjects.includes(tag);
+            const isHovered = tag && hoveredObject === tag;
+            return (
+              <g
+                key={`s-${i}`}
+                transform={`translate(${draw.x}, ${draw.y})`}
+                data-object-tag={tag || undefined}
+                opacity={isPruned ? 0.34 : 1}
+                style={{ cursor: tag && onHoverObject ? 'pointer' : 'default' }}
+                onMouseEnter={tag && onHoverObject ? () => onHoverObject(tag) : undefined}
+                onMouseLeave={tag && onHoverObject ? () => onHoverObject(null) : undefined}
+              >
+                {sp.p.map(([cid, d], j) => (
+                  <path key={j} d={d} fill={resolvedPalette[cid] || '#ffffff'} />
+                ))}
+                {/* Generous invisible hit area for hovering tiny sprites like the Pong ball */}
+                {tag && onHoverObject && (
+                  <rect
+                    x={-6}
+                    y={-6}
+                    width={(sp.w || 4) + 12}
+                    height={(sp.h || 4) + 12}
+                    fill="transparent"
+                  />
+                )}
+                {isHovered && (
+                  <rect
+                    x={-1.5}
+                    y={-1.5}
+                    width={(sp.w || 4) + 3}
+                    height={(sp.h || 4) + 3}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth="0.9"
+                    strokeDasharray="2 1.5"
+                  />
+                )}
+              </g>
+            );
+          })}
+        </g>
+
+        {/* LAYER 2: Subtle Contrast Scrim + Real Overlapping Per-Object Perturbation Heatmaps */}
+        {hasHeatmaps && (
+          <g className="atari-hm-root" pointerEvents="none">
+            <rect
+              x="0"
+              y="0"
+              width={viewW}
+              height={viewH}
+              fill="#0b1120"
+              fillOpacity={0.22}
+            />
+            {activeHeatmaps.map((objName) => {
+              const hmObj = frame.hm.objs[objName];
+              const gs = frame.hm.gs || 7;
+              const [bx0, by0, bx1, by1] = hmObj.box;
+              const grid = hmObj.g || [];
+              const palette = heatmapColors[objName] || DEFAULT_HEATMAP_COLORS.enemy;
+              const isDimmed = hoveredObject && hoveredObject !== objName;
+              const isFocused = hoveredObject === objName;
+              const cellStepX = ((bx1 - bx0) * aspectScaleX) / Math.max(1, gs - 1);
+              const cellStepY = (by1 - by0) / Math.max(1, gs - 1);
+              const baseR = Math.max(cellStepX, cellStepY) * 0.82;
+
+              // Boost intensity slightly so individual or overlapping maps look rich and faithful
+              const layerAlpha =
+                (isDimmed ? 0.25 : isFocused ? 1.0 : heatmapOpacity) *
+                Math.min(1.0, 0.52 + (hmObj.w || 0.3) * 0.95);
+
+              return (
+                <g
+                  key={`hm-${objName}`}
+                  style={{ mixBlendMode: 'screen', transition: 'opacity 0.16s ease' }}
+                  opacity={layerAlpha}
+                >
+                  <g filter={`url(#${blurFilterId})`}>
+                    {grid.map((val, idx) => {
+                      if (val < 7) return null;
+                      const gy = Math.floor(idx / gs);
+                      const gx = idx % gs;
+                      const cx = bx0 * aspectScaleX + gx * cellStepX;
+                      const cy = by0 + gy * cellStepY;
+                      const norm = val / 100;
+                      const r = baseR * (0.62 + 0.55 * norm);
+                      return (
+                        <g key={idx}>
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={r}
+                            fill={palette.halo}
+                            fillOpacity={Math.min(0.85, norm * 0.78)}
+                          />
+                          {norm > 0.42 && (
+                            <circle
+                              cx={cx}
+                              cy={cy}
+                              r={r * 0.52}
+                              fill={palette.core}
+                              fillOpacity={Math.min(0.95, (norm - 0.25) * 1.1)}
+                            />
+                          )}
+                        </g>
+                      );
+                    })}
+                  </g>
+
+                  {/* Subtle crisp attribution peak reticle when object is hovered or soloed */}
+                  {(isFocused || activeHeatmaps.length === 1) && hmObj.peak && (
+                    <g>
+                      <circle
+                        cx={hmObj.peak[0] * aspectScaleX}
+                        cy={hmObj.peak[1]}
+                        r={10.5}
+                        fill="none"
+                        stroke={palette.halo}
+                        strokeWidth="1.2"
+                        strokeDasharray="3 2.5"
+                        opacity="0.85"
+                      />
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        )}
+
+        {/* LAYER 3: Pruned Object Strikethrough Annotations */}
+        {prunedObjects.map((name) => {
+          const box = getObjectCenter(objects[name], aspectScaleX);
+          if (!box) return null;
+          const pad = 4;
+          const rx = box.x - pad;
+          const ry = box.y - pad;
+          const rw = box.w + pad * 2;
+          const rh = box.h + pad * 2;
+          const isHov = hoveredObject === name;
+          return (
+            <g
+              key={`pruned-${name}`}
+              style={{ cursor: onHoverObject ? 'pointer' : 'default' }}
+              onMouseEnter={onHoverObject ? () => onHoverObject(name) : undefined}
+              onMouseLeave={onHoverObject ? () => onHoverObject(null) : undefined}
+            >
+              <rect
+                x={rx}
+                y={ry}
+                width={rw}
+                height={rh}
+                rx="2.5"
+                fill="rgba(234, 88, 12, 0.14)"
+                stroke="#f97316"
+                strokeWidth={isHov ? 1.8 : 1.3}
+                strokeDasharray="3 2.5"
+              />
+              <line
+                x1={rx - 2}
+                y1={ry + rh + 2}
+                x2={rx + rw + 2}
+                y2={ry - 2}
+                stroke="#f97316"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+              <rect
+                x={Math.max(4, box.cx - 21)}
+                y={Math.min(viewH - 16, ry + rh + 4)}
+                width="42"
+                height="12"
+                rx="2"
+                fill="rgba(15, 23, 42, 0.86)"
+                stroke="#f97316"
+                strokeWidth="0.8"
+              />
+              <text
+                x={Math.max(25, box.cx)}
+                y={Math.min(viewH - 7, ry + rh + 12.6)}
+                textAnchor="middle"
+                fill="#fdba74"
+                style={{ fontSize: '7.6px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}
+              >
+                PRUNED
+              </text>
+            </g>
+          );
+        })}
+
+        {/* LAYER 4: Custom Semantic Object Micro-Badges (e.g. "FROZEN" on LazyEnemy) */}
+        {objectBadges &&
+          Object.entries(objectBadges).map(([name, cfg]) => {
+            if (!cfg) return null;
+            const box = getObjectCenter(objects[name], aspectScaleX);
+            if (!box) return null;
+            const label = cfg.label || name;
+            const badgeW = Math.max(38, label.length * 5.2 + 10);
+            const bx = Math.max(4, Math.min(viewW - badgeW - 4, box.cx - badgeW * 0.5));
+            const by = box.y > 48 ? box.y - 17 : box.y + box.h + 5;
+            return (
+              <g key={`badge-${name}`} pointerEvents="none">
+                {cfg.ring && (
+                  <rect
+                    x={box.x - 3}
+                    y={box.y - 3}
+                    width={box.w + 6}
+                    height={box.h + 6}
+                    rx="2"
+                    fill="none"
+                    stroke={cfg.color || '#f97316'}
+                    strokeWidth="1.3"
+                    strokeDasharray="3 2"
+                  />
+                )}
+                <rect
+                  x={bx}
+                  y={by}
+                  width={badgeW}
+                  height="12.5"
+                  rx="2"
+                  fill="rgba(15, 23, 42, 0.88)"
+                  stroke={cfg.color || '#f97316'}
+                  strokeWidth="0.85"
+                />
+                <text
+                  x={bx + badgeW * 0.5}
+                  y={by + 9}
+                  textAnchor="middle"
+                  fill={cfg.textColor || '#ffffff'}
+                  style={{ fontSize: '7.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}
+                >
+                  {label}
+                </text>
+              </g>
+            );
+          })}
+
+        {/* LAYER 5: Live Animated Relational Concept Arrows */}
+        {arrows.map((arr, idx) => {
+          const fromPt = getObjectCenter(objects[arr.from], aspectScaleX);
+          const toPt = getObjectCenter(objects[arr.to], aspectScaleX);
+          if (!fromPt || !toPt) return null;
+          const geom = buildArrowGeometry(fromPt, toPt, arr.curved, arr.curveOffset ?? 26);
+          const color = arr.color || '#38bdf8';
+          const isEmph = Boolean(arr.emphasis);
+          return (
+            <g key={`arr-${idx}`} pointerEvents="none">
+              <path
+                d={geom.d}
+                fill="none"
+                stroke="rgba(15, 23, 42, 0.65)"
+                strokeWidth={isEmph ? 5.2 : 3.8}
+                strokeLinecap="round"
+              />
+              <path
+                d={geom.d}
+                fill="none"
+                stroke={color}
+                strokeWidth={isEmph ? 2.8 : 2.1}
+                strokeDasharray="6 4"
+                strokeLinecap="round"
+                className={`fig1-flow-line ${isEmph ? 'is-fast' : ''}`}
+                filter={`url(#${glowFilterId})`}
+              />
+              <g transform={`translate(${geom.tipX.toFixed(1)}, ${geom.tipY.toFixed(1)}) rotate(${geom.angle.toFixed(1)})`}>
+                <polygon points="0,0 -7.5,-3.8 -5.5,0 -7.5,3.8" fill={color} />
+              </g>
+              {arr.label && (
+                <g>
+                  <rect
+                    x={Math.max(6, Math.min(viewW - 72, geom.midX - 34))}
+                    y={Math.max(36, Math.min(viewH - 18, geom.midY - 8.5))}
+                    width="68"
+                    height="12.5"
+                    rx="2"
+                    fill="rgba(15, 23, 42, 0.86)"
+                    stroke={color}
+                    strokeWidth="0.8"
+                  />
+                  <text
+                    x={Math.max(40, Math.min(viewW - 38, geom.midX))}
+                    y={Math.max(45, Math.min(viewH - 9, geom.midY + 0.5))}
+                    textAnchor="middle"
+                    fill="#f8fafc"
+                    style={{ fontSize: '7.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}
+                  >
+                    {arr.label}
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Optional standalone playback transport */}
+      {showControls && totalFrames > 1 && (
+        <div className="atari-transport">
+          <button
+            type="button"
+            className="atari-btn"
+            onClick={() => setPlaying((p) => !p)}
+            aria-label={playing ? 'Pause animation' : 'Play animation'}
+          >
+            {playing ? '❚❚ Pause' : '▶ Play'}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={totalFrames - 1}
+            value={curIdx}
+            onChange={(e) => {
+              setPlaying(false);
+              const idx = Number(e.target.value);
+              setInternalFrame(idx);
+              if (onFrameChange) onFrameChange(idx);
+            }}
+            className="atari-scrubber"
+            aria-label="Animation frame scrubber"
+          />
+          <button
+            type="button"
+            className="atari-btn atari-btn-sm"
+            onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
+            title="Toggle playback speed"
+          >
+            {speed === 1 ? '1×' : '0.5×'}
+          </button>
+          <span className="atari-frame-counter">
+            {curIdx + 1}/{totalFrames}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}

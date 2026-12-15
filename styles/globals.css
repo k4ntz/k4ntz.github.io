@@ -3593,3 +3593,565 @@ html[data-bs-theme="dark"] .fig1-cap-link.is-executed {
     display: none;
   }
 }
+
+/* ==========================================================================
+   REUSABLE JAXATARI LAYERED SCENE PLAYER & SCOBOTS FIG 1 DUAL-PANE STAGE
+   ========================================================================== */
+
+.atari-dual-stage {
+  padding: 0.9rem 1.05rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.atari-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.atari-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem 0.72rem 0.72rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-alt);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.atari-pane.is-alert {
+  border-color: rgba(234, 88, 12, 0.35);
+}
+
+.atari-pane.is-aligned {
+  border-color: rgba(37, 99, 235, 0.32);
+}
+
+.atari-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.atari-pane-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.atari-pane-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.atari-pane-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.atari-pane-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.atari-hud-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.12rem 0.42rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.atari-hud-pill.is-act {
+  color: var(--accent-ink, #1d4ed8);
+  border-color: rgba(37, 99, 235, 0.28);
+  background: rgba(37, 99, 235, 0.07);
+  min-width: 3.1rem;
+  text-align: center;
+}
+
+.atari-hud-pill.is-act.is-warn {
+  color: #c2410c;
+  border-color: rgba(234, 88, 12, 0.3);
+  background: rgba(234, 88, 12, 0.08);
+}
+
+html[data-bs-theme="dark"] .atari-hud-pill.is-act {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
+  color: #fdba74;
+  background: rgba(234, 88, 12, 0.18);
+  border-color: rgba(251, 146, 60, 0.35);
+}
+
+.atari-player-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.atari-player-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 3px;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+  background: #0f172a;
+  overflow: hidden;
+}
+
+.atari-player-empty {
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+/* Synchronized transport bar */
+.atari-transport {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-alt);
+}
+
+.atari-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.26rem 0.62rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.atari-btn:hover {
+  border-color: var(--accent, #2563eb);
+  color: var(--accent, #2563eb);
+}
+
+.atari-btn-sm {
+  padding: 0.26rem 0.48rem;
+  min-width: 1.75rem;
+}
+
+.atari-scrubber {
+  flex: 1;
+  min-width: 80px;
+  accent-color: #2563eb;
+  cursor: pointer;
+  height: 4px;
+}
+
+.atari-frame-counter {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+  min-width: 3.1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Deep RL Overlapping Heatmap Controls & Attribution Bars */
+.atari-hm-inspector,
+.atari-scobot-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.atari-hm-controls-row,
+.atari-dt-pane-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.atari-hm-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.atari-hm-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+}
+
+.atari-hm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.24rem 0.56rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.atari-hm-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.atari-hm-pill.is-active {
+  background: var(--surface-alt);
+  border-color: var(--text);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.atari-hm-swatch {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.atari-attr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.atari-attr-box {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.atari-attr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.atari-attr-ret {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+}
+
+.atari-attr-ret strong {
+  color: var(--text);
+}
+
+.atari-attr-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.atari-attr-row {
+  display: grid;
+  grid-template-columns: 4.3rem 1fr 2.4rem;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  padding: 0.1rem 0.2rem;
+  border-radius: 3px;
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+
+.atari-attr-row:hover,
+.atari-attr-row.is-emph {
+  background: var(--surface-alt);
+}
+
+.atari-attr-row.is-muted {
+  opacity: 0.42;
+}
+
+.atari-attr-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.atari-attr-track {
+  height: 7px;
+  border-radius: 2px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.atari-attr-fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 0.12s ease-out;
+}
+
+.atari-attr-pct {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* SCoBots Live Decision Tree Inspector */
+.atari-dt-card {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  padding: 0.65rem 0.8rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.atari-dt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.atari-dt-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.atari-dt-title code {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #1d4ed8;
+}
+
+html[data-bs-theme="dark"] .atari-dt-title code {
+  color: #93c5fd;
+}
+
+.atari-dt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #2563eb;
+}
+
+.atari-dt-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.atari-pruned-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.14rem 0.48rem;
+  border-radius: 3px;
+  border: 1px dashed rgba(234, 88, 12, 0.55);
+  background: rgba(234, 88, 12, 0.08);
+  color: #c2410c;
+  text-decoration: line-through;
+  cursor: pointer;
+}
+
+html[data-bs-theme="dark"] .atari-pruned-pill {
+  color: #fdba74;
+  background: rgba(234, 88, 12, 0.16);
+}
+
+.atari-concept-pill,
+.atari-action-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.14rem 0.48rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+}
+
+.atari-action-pill {
+  border-color: rgba(37, 99, 235, 0.32);
+  background: rgba(37, 99, 235, 0.08);
+  color: #1d4ed8;
+}
+
+html[data-bs-theme="dark"] .atari-action-pill {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.16);
+}
+
+.atari-dt-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.atari-dt-edge {
+  stroke: var(--border-strong);
+  stroke-width: 1.3;
+  opacity: 0.55;
+  transition: stroke 0.14s ease, opacity 0.14s ease;
+}
+
+.atari-dt-edge.is-active {
+  stroke: #2563eb;
+  stroke-width: 2.5;
+  opacity: 1;
+}
+
+.atari-dt-branch-lbl {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  fill: var(--text-subtle);
+}
+
+.atari-dt-branch-lbl.is-active {
+  fill: #2563eb;
+  font-weight: 800;
+}
+
+html[data-bs-theme="dark"] .atari-dt-branch-lbl.is-active {
+  fill: #93c5fd;
+}
+
+.atari-dt-node {
+  fill: var(--surface-alt);
+  stroke: var(--border-strong);
+  stroke-width: 1.1;
+  transition: all 0.14s ease;
+}
+
+.atari-dt-node.is-active {
+  fill: rgba(37, 99, 235, 0.09);
+  stroke: #2563eb;
+  stroke-width: 1.8;
+}
+
+html[data-bs-theme="dark"] .atari-dt-node.is-active {
+  fill: rgba(59, 130, 246, 0.2);
+  stroke: #60a5fa;
+}
+
+.atari-dt-node-txt {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.atari-dt-node-txt.is-active {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+.atari-dt-node-val {
+  font-family: var(--font-mono);
+  font-size: 8.2px;
+  font-weight: 700;
+  fill: #1d4ed8;
+}
+
+html[data-bs-theme="dark"] .atari-dt-node-val {
+  fill: #93c5fd;
+}
+
+.atari-dt-leaf {
+  fill: var(--surface-alt);
+  stroke: var(--border-strong);
+  stroke-width: 1.1;
+  transition: all 0.14s ease;
+}
+
+.atari-dt-leaf.is-active.is-move {
+  fill: #2563eb;
+  stroke: #1d4ed8;
+  stroke-width: 1.6;
+}
+
+.atari-dt-leaf.is-active.is-noop {
+  fill: #0f766e;
+  stroke: #0d9488;
+  stroke-width: 1.6;
+}
+
+.atari-dt-leaf-txt {
+  font-family: var(--font-mono);
+  font-size: 9.2px;
+  font-weight: 700;
+  fill: var(--text-muted);
+}
+
+.atari-dt-leaf-txt.is-active {
+  fill: #ffffff;
+}
+
+@media (max-width: 780px) {
+  .atari-dual-grid,
+  .atari-attr-grid {
+    grid-template-columns: 1fr;
+  }
+}

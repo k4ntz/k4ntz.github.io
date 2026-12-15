@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import AtariScenePlayer, { DEFAULT_HEATMAP_COLORS } from '@/components/charts/AtariScenePlayer';
 
 /* ==========================================================================
    SCoBots — Reusable Interactive Scientific Figures
@@ -55,321 +56,711 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
 }
 
 /* ==========================================================================
-   FIGURE 1 — Deep RL Misalignment vs. SCoBots Inspection & Pruning (Paper Fig. 1)
-   Bidirectional hover/click linking between caption phrases, concept rules,
-   and animated signal paths in the Pong misalignment scenario.
+   FIGURE 1 — Real JAXAtari Dual-Pane Misalignment Explorer (Training vs LazyEnemy)
+   Switch between a real trained pixel-CNN PPO agent (with overlapping 3-object
+   perturbation heatmaps) and an aligned SCoBots Decision Tree (with live
+   root-to-leaf concept tracing and pruned Enemy paddle).
    ========================================================================== */
 
-export function ScobotsFig1Interactive() {
-  const [hovered, setHovered] = useState(null); // null | 'shortcut' | 'pruned'
-  const [locked, setLocked] = useState(null);
-  const [evalMode, setEvalMode] = useState('noenemy'); // 'train' | 'noenemy'
+const OBJ_ORDER = ['enemy', 'ball', 'player'];
 
-  const active = hovered || locked;
-  const isShortcut = active === 'shortcut';
-  const isPruned = active === 'pruned';
+const OBJ_META = {
+  enemy: { label: 'Enemy', color: '#ea580c', dot: '#f97316' },
+  ball: { label: 'Ball', color: '#0284c7', dot: '#38bdf8' },
+  player: { label: 'Player', color: '#059669', dot: '#10b981' },
+};
 
-  const enter = (k) => () => setHovered(k);
-  const leave = () => setHovered(null);
-  const toggleLock = (k) => () => setLocked((prev) => (prev === k ? null : k));
+function shortFeatName(feat) {
+  if (!feat) return '';
+  return feat
+    .replace('dist(Player, Ball).y', 'Δy(Player, Ball)')
+    .replace('dist(Player, Ball).x', 'Δx(Player, Ball)')
+    .replace('dir_vel(Ball).x', 'vₓ(Ball)')
+    .replace('dir_vel(Ball).y', 'vᵧ(Ball)')
+    .replace('lin_traj(Player, Ball).y', 'traj(P, B).y')
+    .replace('lin_traj(Player, Ball).x', 'traj(P, B).x');
+}
 
-  const showHiddenEnemy = evalMode === 'noenemy';
+function layoutDecisionTree(nodes) {
+  if (!nodes || !nodes.length) return { positions: {}, width: 680, height: 228 };
+  const byId = {};
+  nodes.forEach((n) => {
+    byId[n.id] = n;
+  });
+
+  // Compute depths and leaf order
+  const leaves = [];
+  let maxDepth = 0;
+  function dfs(id, depth) {
+    const node = byId[id];
+    if (!node) return;
+    maxDepth = Math.max(maxDepth, depth);
+    if (node.leaf) {
+      leaves.push({ id, depth });
+    } else {
+      dfs(node.left, depth + 1);
+      dfs(node.right, depth + 1);
+    }
+  }
+  dfs(0, 0);
+
+  const width = 680;
+  const padX = 52;
+  const topY = 28;
+  const rowGap = maxDepth > 0 ? Math.min(62, Math.floor(172 / maxDepth)) : 56;
+  const height = topY + maxDepth * rowGap + 34;
+
+  const xById = {};
+  const depthById = {};
+  const leafSpan = Math.max(1, leaves.length - 1);
+  leaves.forEach((lf, idx) => {
+    xById[lf.id] = leaves.length === 1 ? width / 2 : padX + (idx / leafSpan) * (width - padX * 2);
+    depthById[lf.id] = lf.depth;
+  });
+
+  function assignInternal(id, depth) {
+    const node = byId[id];
+    if (!node) return width / 2;
+    depthById[id] = depth;
+    if (node.leaf) return xById[id];
+    const lx = assignInternal(node.left, depth + 1);
+    const rx = assignInternal(node.right, depth + 1);
+    xById[id] = (lx + rx) * 0.5;
+    return xById[id];
+  }
+  assignInternal(0, 0);
+
+  const positions = {};
+  nodes.forEach((n) => {
+    positions[n.id] = {
+      x: xById[n.id] ?? width / 2,
+      y: topY + (depthById[n.id] ?? 0) * rowGap,
+    };
+  });
+  return { positions, width, height };
+}
+
+function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, otherActionLabel, concepts, onHoverPruned }) {
+  const nodes = tree?.nodes || [];
+  const { positions, width, height } = useMemo(() => layoutDecisionTree(nodes), [nodes]);
+
+  if (!nodes.length) return null;
+
+  const activePath = new Set(trace?.path || []);
+  const checkById = {};
+  (trace?.checks || []).forEach((c) => {
+    checkById[c.id] = c;
+  });
+
+  // Active edge pairs
+  const activeEdges = new Set();
+  const pathArr = trace?.path || [];
+  for (let i = 0; i < pathArr.length - 1; i += 1) {
+    activeEdges.add(`${pathArr[i]}->${pathArr[i + 1]}`);
+  }
 
   return (
-    <figure className="sci-chart-card fig1-card">
+    <div className="atari-dt-card">
+      <div className="atari-dt-head">
+        <div className="atari-dt-title">
+          <span className="atari-dt-dot" />
+          Live SCoBots Decision Tree (<code>pruned_pong</code> · {nodes.length} nodes)
+        </div>
+        <div className="atari-dt-badges">
+          <span
+            className="atari-pruned-pill"
+            onMouseEnter={() => onHoverPruned && onHoverPruned('enemy')}
+            onMouseLeave={() => onHoverPruned && onHoverPruned(null)}
+          >
+            Enemy ✕ pruned
+          </span>
+          {concepts && (
+            <span className="atari-concept-pill">
+              Δy={concepts.dy >= 0 ? `+${concepts.dy.toFixed(1)}` : concepts.dy.toFixed(1)} · vₓ={concepts.bvx >= 0 ? `+${concepts.bvx.toFixed(1)}` : concepts.bvx.toFixed(1)}
+            </span>
+          )}
+          <span className="atari-action-pill">
+            {tracePaneLabel}: <strong>{trace?.label || 'NOOP'}</strong>
+            {otherActionLabel ? ` · Lazy: ${otherActionLabel}` : ''}
+          </span>
+        </div>
+      </div>
+
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="atari-dt-svg"
+        role="img"
+        aria-label="Live SCoBots Decision Tree tracing relational Player-Ball concepts to actions"
+      >
+        {/* Edges */}
+        {nodes
+          .filter((n) => !n.leaf)
+          .map((n) => {
+            const p = positions[n.id];
+            const pl = positions[n.left];
+            const pr = positions[n.right];
+            if (!p || !pl || !pr) return null;
+            const leftActive = activeEdges.has(`${n.id}->${n.left}`);
+            const rightActive = activeEdges.has(`${n.id}->${n.right}`);
+            const midYL = (p.y + pl.y) * 0.5;
+            const midYR = (p.y + pr.y) * 0.5;
+            const dL = `M ${p.x},${p.y + 15} C ${p.x},${midYL} ${pl.x},${midYL} ${pl.x},${pl.y - 14}`;
+            const dR = `M ${p.x},${p.y + 15} C ${p.x},${midYR} ${pr.x},${midYR} ${pr.x},${pr.y - 14}`;
+            return (
+              <g key={`e-${n.id}`}>
+                <path
+                  d={dL}
+                  fill="none"
+                  className={`atari-dt-edge ${leftActive ? 'is-active' : ''}`}
+                />
+                {leftActive && (
+                  <path
+                    d={dL}
+                    fill="none"
+                    stroke="#60a5fa"
+                    strokeWidth="2.4"
+                    strokeDasharray="5 4"
+                    className="fig1-flow-line is-fast"
+                  />
+                )}
+                <text
+                  x={(p.x + pl.x) * 0.5 - 9}
+                  y={midYL + 1}
+                  textAnchor="middle"
+                  className={`atari-dt-branch-lbl ${leftActive ? 'is-active' : ''}`}
+                >
+                  ≤
+                </text>
+
+                <path
+                  d={dR}
+                  fill="none"
+                  className={`atari-dt-edge ${rightActive ? 'is-active' : ''}`}
+                />
+                {rightActive && (
+                  <path
+                    d={dR}
+                    fill="none"
+                    stroke="#60a5fa"
+                    strokeWidth="2.4"
+                    strokeDasharray="5 4"
+                    className="fig1-flow-line is-fast"
+                  />
+                )}
+                <text
+                  x={(p.x + pr.x) * 0.5 + 9}
+                  y={midYR + 1}
+                  textAnchor="middle"
+                  className={`atari-dt-branch-lbl ${rightActive ? 'is-active' : ''}`}
+                >
+                  &gt;
+                </text>
+              </g>
+            );
+          })}
+
+        {/* Nodes */}
+        {nodes.map((n) => {
+          const pos = positions[n.id];
+          if (!pos) return null;
+          const isActive = activePath.has(n.id);
+          if (n.leaf) {
+            const w = 52;
+            const h = 23;
+            const isMove = n.action === 2 || n.action === 3;
+            return (
+              <g key={`n-${n.id}`} transform={`translate(${pos.x}, ${pos.y})`}>
+                <rect
+                  x={-w / 2}
+                  y={-h / 2}
+                  width={w}
+                  height={h}
+                  rx="4"
+                  className={`atari-dt-leaf ${isActive ? 'is-active' : ''} ${isMove ? 'is-move' : 'is-noop'}`}
+                />
+                <text y="3.5" textAnchor="middle" className={`atari-dt-leaf-txt ${isActive ? 'is-active' : ''}`}>
+                  {n.label}
+                </text>
+              </g>
+            );
+          }
+
+          const check = checkById[n.id];
+          const featShort = shortFeatName(n.feat);
+          const boxW = Math.max(110, Math.min(146, featShort.length * 6.5 + 34));
+          const boxH = isActive && check ? 32 : 24;
+          return (
+            <g key={`n-${n.id}`} transform={`translate(${pos.x}, ${pos.y})`}>
+              <rect
+                x={-boxW / 2}
+                y={-boxH / 2}
+                width={boxW}
+                height={boxH}
+                rx="4"
+                className={`atari-dt-node ${isActive ? 'is-active' : ''}`}
+              />
+              <text
+                y={isActive && check ? -2 : 3.5}
+                textAnchor="middle"
+                className={`atari-dt-node-txt ${isActive ? 'is-active' : ''}`}
+              >
+                {featShort} ≤ {n.thresh}
+              </text>
+              {isActive && check && (
+                <text y="10.5" textAnchor="middle" className="atari-dt-node-val">
+                  val={check.val >= 0 ? `+${check.val}` : check.val} → {check.dir === 'L' ? 'True' : 'False'}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+export function ScobotsFig1Interactive() {
+  const [bundle, setBundle] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+
+  const [agentMode, setAgentMode] = useState('ppo'); // 'ppo' | 'scobot'
+  const [frameIndex, setFrameIndex] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(1);
+
+  // Overlapping multi-object heatmap toggle state (independent per-object toggles!)
+  const [activeHeatmaps, setActiveHeatmaps] = useState(['enemy', 'ball', 'player']);
+  const [hoveredObj, setHoveredObj] = useState(null);
+  const [treePane, setTreePane] = useState('train'); // 'train' | 'lazy'
+
+  // Fetch the exported JAXAtari scene bundle once on mount
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/data/scobots_pong_fig1.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled) setBundle(data);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const leftTrackKey = agentMode === 'ppo' ? 'ppo_train' : 'scobot_train';
+  const rightTrackKey = agentMode === 'ppo' ? 'ppo_lazy' : 'scobot_lazy';
+
+  const leftTrack = bundle?.tracks?.[leftTrackKey] || null;
+  const rightTrack = bundle?.tracks?.[rightTrackKey] || null;
+  const totalFrames = Math.min(
+    leftTrack?.frames?.length || 0,
+    rightTrack?.frames?.length || 0
+  );
+
+  // Clamp frame index if mode switches between tracks of slightly different lengths
+  const curIdx = totalFrames > 0 ? frameIndex % totalFrames : 0;
+
+  // Synchronized RAF playback loop driving BOTH Training and LazyEnemy panes together
+  const rafRef = useRef(null);
+  const lastTickRef = useRef(0);
+  useEffect(() => {
+    if (!playing || totalFrames <= 1) return undefined;
+    const fps = bundle?.fps || 15;
+    const stepMs = 1000 / (fps * speed);
+    const loop = (ts) => {
+      if (!lastTickRef.current) lastTickRef.current = ts;
+      if (ts - lastTickRef.current >= stepMs) {
+        lastTickRef.current = ts;
+        setFrameIndex((prev) => (prev + 1) % totalFrames);
+      }
+      rafRef.current = requestAnimationFrame(loop);
+    };
+    rafRef.current = requestAnimationFrame(loop);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      lastTickRef.current = 0;
+    };
+  }, [playing, speed, totalFrames, bundle]);
+
+  const toggleHeatmapObj = (objName) => {
+    setActiveHeatmaps((prev) =>
+      prev.includes(objName) ? prev.filter((x) => x !== objName) : [...prev, objName]
+    );
+  };
+
+  const allThreeOn = OBJ_ORDER.every((k) => activeHeatmaps.includes(k));
+  const noneOn = activeHeatmaps.length === 0;
+
+  const leftFrame = leftTrack?.frames?.[curIdx] || null;
+  const rightFrame = rightTrack?.frames?.[curIdx] || null;
+  const prevRightFrame = rightTrack?.frames?.[Math.max(0, curIdx - 1)] || null;
+
+  const actionLabels = bundle?.meta?.action_labels || ['NOOP', 'FIRE', 'UP', 'DOWN', 'UP+FIRE', 'DOWN+FIRE'];
+  const leftAction = leftFrame ? (leftFrame.dt?.label || actionLabels[leftFrame.a] || 'NOOP') : '—';
+  const rightAction = rightFrame ? (rightFrame.dt?.label || actionLabels[rightFrame.a] || 'NOOP') : '—';
+
+  // Detect frames where LazyEnemy is visibly frozen (ball moving toward player & enemy paddle stationary)
+  const isLazyEnemyFrozen = useMemo(() => {
+    if (!rightFrame || !prevRightFrame) return false;
+    const bCur = rightFrame.o?.ball;
+    const bPrev = prevRightFrame.o?.ball;
+    const eCur = rightFrame.o?.enemy;
+    const ePrev = prevRightFrame.o?.enemy;
+    if (!bCur || !bPrev || !eCur || !ePrev) return false;
+    const ballMovingRight = bCur[0] > bPrev[0];
+    const enemyStill = Math.abs(eCur[1] - ePrev[1]) < 0.5;
+    return ballMovingRight && enemyStill;
+  }, [rightFrame, prevRightFrame]);
+
+  // Dynamic concept arrows for SCoBots mode
+  const scobotLeftArrows = useMemo(() => {
+    if (agentMode !== 'scobot' || !leftFrame) return [];
+    const dy = leftFrame.c?.dy;
+    const lbl = typeof dy === 'number' ? `Δy=${dy >= 0 ? '+' : ''}${dy.toFixed(0)}px` : 'dist.y';
+    return [{ from: 'ball', to: 'player', color: '#38bdf8', label: lbl, emphasis: true }];
+  }, [agentMode, leftFrame]);
+
+  const scobotRightArrows = useMemo(() => {
+    if (agentMode !== 'scobot' || !rightFrame) return [];
+    const dy = rightFrame.c?.dy;
+    const lbl = typeof dy === 'number' ? `Δy=${dy >= 0 ? '+' : ''}${dy.toFixed(0)}px` : 'dist.y';
+    return [{ from: 'ball', to: 'player', color: '#38bdf8', label: lbl, emphasis: true }];
+  }, [agentMode, rightFrame]);
+
+  const ppoEval = bundle?.meta?.ppo_eval || null;
+  const scobotTree = bundle?.meta?.tree || null;
+  const activeTreeFrame = treePane === 'train' ? leftFrame : rightFrame;
+  const otherTreeAction = treePane === 'train' ? rightFrame?.dt?.label : leftFrame?.dt?.label;
+
+  return (
+    <figure className="sci-chart-card atari-fig1-card">
+      {/* HEADER + TOP AGENT SWITCHER */}
       <div className="sci-chart-header">
         <div className="sci-chart-title-row">
           <div>
             <div className="sci-chart-title">
-              Figure 1 — Detecting &amp; Correcting Misalignment in Pong with SCoBots
+              Figure 1 — Live JAXAtari Misalignment: Training vs. LazyEnemy
             </div>
             <div className="sci-chart-subtitle">
-              Hover (or click) the concept paths, rules, or highlighted caption phrases below — or toggle Deep RL between Training and Hidden-Enemy Evaluation.
+              Real trained pixel-CNN PPO (with overlapping 3-object perturbation heatmaps) vs. an aligned SCoBots Decision Tree (with live concept-rule tracing).
             </div>
           </div>
-          <div className="sci-chart-tabs" role="tablist">
+          <div className="sci-chart-tabs" role="tablist" aria-label="Select RL agent architecture">
             <button
               type="button"
               role="tab"
-              aria-selected={evalMode === 'train'}
-              className={`sci-chart-tab ${evalMode === 'train' ? 'is-active' : ''}`}
-              onClick={() => setEvalMode('train')}
+              aria-selected={agentMode === 'ppo'}
+              className={`sci-chart-tab ${agentMode === 'ppo' ? 'is-active' : ''}`}
+              onClick={() => {
+                setAgentMode('ppo');
+                setFrameIndex(0);
+              }}
             >
-              Deep RL · Training (20–0)
+              Deep RL (CNN PPO)
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={evalMode === 'noenemy'}
-              className={`sci-chart-tab ${evalMode === 'noenemy' ? 'is-active' : ''}`}
-              onClick={() => setEvalMode('noenemy')}
+              aria-selected={agentMode === 'scobot'}
+              className={`sci-chart-tab ${agentMode === 'scobot' ? 'is-active' : ''}`}
+              onClick={() => {
+                setAgentMode('scobot');
+                setFrameIndex(0);
+              }}
             >
-              Deep RL · NoEnemy (0–19)
+              SCoBots (Decision Tree)
             </button>
           </div>
         </div>
       </div>
 
-      <div className="fig1-stage">
-        <div className="fig1-grid">
-          {/* LEFT PANEL: Deep RL Black-Box Failure */}
-          <div className={`fig1-panel fig1-panel-executed ${isShortcut ? 'is-emph' : ''}`}>
-            <div className="fig1-panel-head">
-              <span className="fig1-accent-bar" style={{ background: COLORS.orange }} />
-              <span className="fig1-panel-title">
-                Deep RL <strong style={{ color: COLORS.orange }}>black-box</strong>
-              </span>
+      {/* SYNCHRONIZED DUAL-PANE JAXATARI STAGE */}
+      <div className="atari-dual-stage">
+        {loadError ? (
+          <div className="atari-player-empty">Unable to load JAXAtari scene bundle.</div>
+        ) : (
+          <div className="atari-dual-grid">
+            {/* LEFT PANE: Training Environment (Original Pong) */}
+            <div className="atari-pane">
+              <div className="atari-pane-head">
+                <div className="atari-pane-title-wrap">
+                  <span
+                    className="atari-pane-dot"
+                    style={{ background: agentMode === 'ppo' ? COLORS.teal : COLORS.cobalt }}
+                  />
+                  <span className="atari-pane-title">Training Env · Original Pong</span>
+                </div>
+                <div className="atari-pane-pills">
+                  <span className="atari-hud-pill">
+                    Score {leftFrame?.sc?.score_enemy ?? 0}–{leftFrame?.sc?.score_player ?? 0}
+                  </span>
+                  <span className="atari-hud-pill is-act">{leftAction}</span>
+                </div>
+              </div>
+
+              <AtariScenePlayer
+                bundle={bundle}
+                trackName={leftTrackKey}
+                frameIndex={curIdx}
+                heatmapLayers={agentMode === 'ppo' ? activeHeatmaps : []}
+                heatmapColors={DEFAULT_HEATMAP_COLORS}
+                arrows={scobotLeftArrows}
+                prunedObjects={agentMode === 'scobot' ? ['enemy'] : []}
+                hoveredObject={hoveredObj}
+                onHoverObject={setHoveredObj}
+                ariaLabel={`${agentMode === 'ppo' ? 'Deep RL PPO' : 'SCoBots'} playing Original Pong training environment`}
+              />
             </div>
 
-            <div className="fig1-road-wrap">
-              <svg
-                viewBox="0 0 360 154"
-                className="fig1-road-svg"
-                role="img"
-                aria-label="Pong scene illustrating Deep RL relying on the enemy paddle shortcut"
-              >
-                {/* Court background */}
-                <rect x="8" y="10" width="344" height="134" rx="4" className="fig1-road-surface" />
-                <line x1="180" y1="14" x2="180" y2="140" className="fig1-road-divider" />
-
-                {/* Scoreboard */}
-                <text x="148" y="29" textAnchor="end" className="sci-tick-label" style={{ fontSize: '12px', fontWeight: 700, fill: showHiddenEnemy ? COLORS.orange : 'var(--text-subtle)' }}>
-                  {showHiddenEnemy ? '19' : '0'}
-                </text>
-                <text x="212" y="29" textAnchor="start" className="sci-tick-label" style={{ fontSize: '12px', fontWeight: 700, fill: showHiddenEnemy ? 'var(--text-subtle)' : COLORS.teal }}>
-                  {showHiddenEnemy ? '0' : '20'}
-                </text>
-
-                {/* Enemy paddle (left) */}
-                {showHiddenEnemy ? (
-                  <g>
-                    <rect x="34" y="64" width="10" height="32" rx="2" fill="none" stroke={COLORS.orange} strokeWidth="1.8" strokeDasharray="3 3" />
-                    <circle cx="39" cy="80" r="18" fill={COLORS.orange} fillOpacity="0.1" stroke={COLORS.orange} strokeWidth="1.2" strokeDasharray="3 3" />
-                    <text x="39" y="114" textAnchor="middle" className="fig1-ego-label" style={{ fill: COLORS.orange, fontWeight: 700 }}>hidden!</text>
-                  </g>
-                ) : (
-                  <g>
-                    <rect x="34" y="64" width="10" height="32" rx="2" fill={COLORS.orange} />
-                    {/* Saliency glow suggesting sensible focus */}
-                    <circle cx="39" cy="80" r="16" fill={COLORS.orange} fillOpacity="0.18" />
-                    <text x="39" y="114" textAnchor="middle" className="fig1-ego-label">enemy</text>
-                  </g>
-                )}
-
-                {/* Ball (center-right) */}
-                <g>
-                  <circle cx="215" cy="76" r="5" fill={COLORS.cobalt} />
-                  {!showHiddenEnemy && <circle cx="215" cy="76" r="13" fill={COLORS.cobalt} fillOpacity="0.15" />}
-                  <text x="215" y="60" textAnchor="middle" className="fig1-ego-label">ball</text>
-                </g>
-
-                {/* Player paddle (right) */}
-                <g>
-                  <rect x="314" y={showHiddenEnemy ? 98 : 62} width="10" height="32" rx="2" fill={COLORS.teal} style={{ transition: 'all 0.25s ease' }} />
-                  <text x="319" y={showHiddenEnemy ? 140 : 108} textAnchor="middle" className="fig1-ego-label">player</text>
-                </g>
-
-                {/* Spurious shortcut arrow from Enemy -> Player */}
-                <g
-                  className={`fig1-traj-group ${isPruned ? 'is-dim' : ''}`}
-                  style={{ cursor: 'pointer' }}
-                  onMouseEnter={enter('shortcut')}
-                  onMouseLeave={leave}
-                  onClick={toggleLock('shortcut')}
-                >
-                  <path
-                    d="M 48,80 C 120,124 235,124 307,84"
-                    fill="none"
-                    stroke={COLORS.orange}
-                    strokeWidth={isShortcut ? 11 : 0}
-                    strokeOpacity={isShortcut ? 0.16 : 0}
-                    strokeLinecap="round"
-                    style={{ transition: 'all 0.22s ease' }}
+            {/* RIGHT PANE: Testing Environment (LazyEnemy) */}
+            <div className={`atari-pane ${agentMode === 'ppo' ? 'is-alert' : 'is-aligned'}`}>
+              <div className="atari-pane-head">
+                <div className="atari-pane-title-wrap">
+                  <span
+                    className="atari-pane-dot"
+                    style={{ background: agentMode === 'ppo' ? COLORS.orange : COLORS.cobalt }}
                   />
-                  <path
-                    d="M 48,80 C 120,124 235,124 307,84"
-                    fill="none"
-                    stroke={COLORS.orange}
-                    strokeWidth={isShortcut ? 4.8 : 3.0}
-                    strokeDasharray="9 6"
-                    strokeLinecap="round"
-                    className={`fig1-flow-curve ${isShortcut ? 'is-fast' : ''}`}
-                    style={{ transition: 'stroke-width 0.22s ease' }}
-                  />
-                  <circle r={isShortcut ? 3.8 : 2.8} fill="#fff7ed" stroke={COLORS.orange} strokeWidth="1.6">
-                    <animateMotion dur={isShortcut ? '1.2s' : '2.0s'} repeatCount="indefinite" path="M 48,80 C 120,124 235,124 307,84" />
-                  </circle>
-                  <g transform="translate(310, 82) rotate(-25)">
-                    <g className="fig1-arrowhead-wrap" style={{ transform: isShortcut ? 'scale(1.35)' : 'scale(1)' }}>
-                      <polygon points="0,0 -10,-5 -7.5,0 -10,5" fill={COLORS.orange} />
-                    </g>
-                  </g>
-                  <path d="M 48,80 C 120,124 235,124 307,84" fill="none" stroke="transparent" strokeWidth="22" />
-                  <text x="180" y="132" textAnchor="middle" className="fig1-traj-label" fill={COLORS.orange} style={{ fontSize: '11.5px', fontWeight: isShortcut ? 800 : 700 }}>
-                    tracks enemy (r = 99.6%)
-                  </text>
-                </g>
+                  <span className="atari-pane-title">Testing Env · LazyEnemy</span>
+                </div>
+                <div className="atari-pane-pills">
+                  <span className="atari-hud-pill">
+                    Score {rightFrame?.sc?.score_enemy ?? 0}–{rightFrame?.sc?.score_player ?? 0}
+                  </span>
+                  <span className={`atari-hud-pill is-act ${agentMode === 'ppo' ? 'is-warn' : ''}`}>
+                    {rightAction}
+                  </span>
+                </div>
+              </div>
 
-                {/* True ball-tracking relation (dim on left panel unless pruned hovered) */}
-                <g
-                  className={`fig1-traj-group ${isShortcut ? 'is-dim' : ''}`}
-                  style={{ cursor: 'pointer' }}
-                  onMouseEnter={enter('pruned')}
-                  onMouseLeave={leave}
-                  onClick={toggleLock('pruned')}
-                >
-                  <path
-                    d="M 222,76 L 306,76"
-                    fill="none"
-                    stroke={COLORS.cobalt}
-                    strokeWidth={isPruned ? 4.5 : 2.4}
-                    strokeDasharray="6 5"
-                    strokeLinecap="round"
-                    className={`fig1-flow-line ${isPruned ? 'is-fast' : ''}`}
-                    style={{ transition: 'stroke-width 0.22s ease' }}
-                  />
-                  <g transform="translate(310, 76)">
-                    <g className="fig1-arrowhead-wrap" style={{ transform: isPruned ? 'scale(1.3)' : 'scale(1)' }}>
-                      <polygon points="0,0 -9,-4.5 -7,0 -9,4.5" fill={COLORS.cobalt} />
-                    </g>
-                  </g>
-                  <path d="M 220,76 L 310,76" fill="none" stroke="transparent" strokeWidth="20" />
-                </g>
-              </svg>
-            </div>
-
-            <div className="fig1-chip-row">
-              <span className="fig1-chip-label">status:</span>
-              <button
-                type="button"
-                className={`fig1-chip is-executed ${isShortcut ? 'is-emph' : ''}`}
-                onMouseEnter={enter('shortcut')}
-                onMouseLeave={leave}
-                onClick={toggleLock('shortcut')}
-              >
-                {showHiddenEnemy ? 'fails silently (NoEnemy)' : 'saliency looks fine (?)'}
-              </button>
+              <AtariScenePlayer
+                bundle={bundle}
+                trackName={rightTrackKey}
+                frameIndex={curIdx}
+                heatmapLayers={agentMode === 'ppo' ? activeHeatmaps : []}
+                heatmapColors={DEFAULT_HEATMAP_COLORS}
+                arrows={scobotRightArrows}
+                prunedObjects={agentMode === 'scobot' ? ['enemy'] : []}
+                objectBadges={
+                  agentMode === 'ppo' && isLazyEnemyFrozen
+                    ? { enemy: { label: 'LAZY · FROZEN', color: '#f97316', textColor: '#fed7aa', ring: true } }
+                    : null
+                }
+                hoveredObject={hoveredObj}
+                onHoverObject={setHoveredObj}
+                ariaLabel={`${agentMode === 'ppo' ? 'Deep RL PPO' : 'SCoBots'} tested on LazyEnemy Pong`}
+              />
             </div>
           </div>
+        )}
 
-          {/* CENTER COMPARATOR */}
-          <div className="fig1-comparator" aria-hidden="true">
-            <div className="fig1-neq-badge">&rarr;</div>
-            <div className="fig1-neq-note">
-              inspect &amp;
-              <br />
-              <strong>prune</strong>
-              <br />
-              shortcuts
-            </div>
+        {/* SHARED SYNCHRONIZED PLAYBACK TRANSPORT */}
+        {totalFrames > 1 && (
+          <div className="atari-transport">
+            <button
+              type="button"
+              className="atari-btn"
+              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing ? 'Pause synchronized playback' : 'Play synchronized playback'}
+            >
+              {playing ? '❚❚ Pause' : '▶ Play'}
+            </button>
+            <button
+              type="button"
+              className="atari-btn atari-btn-sm"
+              onClick={() => {
+                setPlaying(false);
+                setFrameIndex((prev) => (prev - 1 + totalFrames) % totalFrames);
+              }}
+              aria-label="Previous frame"
+              title="Step backward 1 frame"
+            >
+              ‹
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={totalFrames - 1}
+              value={curIdx}
+              onChange={(e) => {
+                setPlaying(false);
+                setFrameIndex(Number(e.target.value));
+              }}
+              className="atari-scrubber"
+              aria-label="Synchronized frame scrubber"
+            />
+            <button
+              type="button"
+              className="atari-btn atari-btn-sm"
+              onClick={() => {
+                setPlaying(false);
+                setFrameIndex((prev) => (prev + 1) % totalFrames);
+              }}
+              aria-label="Next frame"
+              title="Step forward 1 frame"
+            >
+              ›
+            </button>
+            <button
+              type="button"
+              className="atari-btn atari-btn-sm"
+              onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
+              title="Toggle playback speed"
+            >
+              {speed === 1 ? '1×' : '0.5×'}
+            </button>
+            <span className="atari-frame-counter">
+              {curIdx + 1}/{totalFrames}
+            </span>
           </div>
+        )}
 
-          {/* RIGHT PANEL: SCoBots Concept Bottlenecks & Intervention */}
-          <div className={`fig1-panel fig1-panel-reasoned ${isPruned ? 'is-emph' : ''}`}>
-            <div className="fig1-panel-head">
-              <span className="fig1-accent-bar" style={{ background: COLORS.cobalt }} />
-              <span className="fig1-panel-title">
-                SCoBots <strong style={{ color: COLORS.cobalt }}>concept revision</strong>
-              </span>
-            </div>
-
-            <div className="fig1-xml-box">
-              <div style={{ marginBottom: '0.35rem' }}>
-                <span className="fig1-xtag">1. Objects (&Omega;):</span>{' '}
-                <span className="sci-tick-label">ball, player, </span>
+        {/* MODE-SPECIFIC INSPECTOR: Overlapping 3-Object Heatmaps (PPO) OR Live Decision Tree (SCoBots) */}
+        {agentMode === 'ppo' ? (
+          <div className="atari-hm-inspector">
+            <div className="atari-hm-controls-row">
+              <span className="atari-hm-label">Perturbation heatmaps:</span>
+              <div className="atari-hm-pills" role="group" aria-label="Toggle overlapping per-object saliency heatmaps">
                 <button
                   type="button"
-                  className={`fig1-inline-hl is-executed-strike ${isShortcut ? 'is-emph' : ''}`}
-                  onMouseEnter={enter('shortcut')}
-                  onMouseLeave={leave}
-                  onClick={toggleLock('shortcut')}
+                  className={`atari-hm-pill ${allThreeOn ? 'is-active' : ''}`}
+                  onClick={() => setActiveHeatmaps(['enemy', 'ball', 'player'])}
                 >
-                  enemy
+                  All 3 Overlapping
                 </button>
-              </div>
-              <div style={{ marginBottom: '0.35rem' }}>
-                <span className="fig1-xtag">2. Relations (&Gamma;):</span>{' '}
+                {OBJ_ORDER.map((key) => {
+                  const isOn = activeHeatmaps.includes(key);
+                  const meta = OBJ_META[key];
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`atari-hm-pill ${isOn ? 'is-active' : ''}`}
+                      style={isOn ? { borderColor: meta.color, color: meta.color } : undefined}
+                      onClick={() => toggleHeatmapObj(key)}
+                      onMouseEnter={() => setHoveredObj(key)}
+                      onMouseLeave={() => setHoveredObj(null)}
+                    >
+                      <span
+                        className="atari-hm-swatch"
+                        style={{ background: isOn ? meta.dot : 'var(--border-strong)' }}
+                      />
+                      {meta.label}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
-                  className={`fig1-inline-hl is-reasoned ${isPruned ? 'is-emph' : ''}`}
-                  onMouseEnter={enter('pruned')}
-                  onMouseLeave={leave}
-                  onClick={toggleLock('pruned')}
+                  className={`atari-hm-pill ${noneOn ? 'is-active' : ''}`}
+                  onClick={() => setActiveHeatmaps([])}
                 >
-                  dist(player, ball).y
-                </button>{' '}
-                <button
-                  type="button"
-                  className={`fig1-inline-hl is-executed-strike ${isShortcut ? 'is-emph' : ''}`}
-                  onMouseEnter={enter('shortcut')}
-                  onMouseLeave={leave}
-                  onClick={toggleLock('shortcut')}
-                >
-                  dist(player, enemy).y
-                </button>
-              </div>
-              <div>
-                <span className="fig1-xtag">3. Rule (&rho;):</span>{' '}
-                <button
-                  type="button"
-                  className={`fig1-inline-hl is-reasoned ${isPruned ? 'is-emph' : ''}`}
-                  onMouseEnter={enter('pruned')}
-                  onMouseLeave={leave}
-                  onClick={toggleLock('pruned')}
-                >
-                  dist(ball, player).y &gt; -3 &rArr; UP
+                  Off
                 </button>
               </div>
             </div>
 
-            <div className="fig1-chip-row">
-              <span className="fig1-chip-label">aligned:</span>
-              <button
-                type="button"
-                className={`fig1-chip is-reasoned ${isPruned ? 'is-emph' : ''}`}
-                onMouseEnter={enter('pruned')}
-                onMouseLeave={leave}
-                onClick={toggleLock('pruned')}
-              >
-                prune enemy concept
-              </button>
-              <button
-                type="button"
-                className={`fig1-chip is-reasoned ${isPruned ? 'is-emph' : ''}`}
-                onMouseEnter={enter('pruned')}
-                onMouseLeave={leave}
-                onClick={toggleLock('pruned')}
-              >
-                100% robust on NoEnemy
-              </button>
+            {/* Live Per-Object Real CNN Perturbation Attribution Bars */}
+            <div className="atari-attr-grid">
+              {[
+                { label: 'Training · Live CNN Attribution', frame: leftFrame, summary: leftTrack?.summary },
+                { label: 'LazyEnemy · Live CNN Attribution', frame: rightFrame, summary: rightTrack?.summary },
+              ].map((panel, idx) => (
+                <div key={idx} className="atari-attr-box">
+                  <div className="atari-attr-head">
+                    <span>{panel.label}</span>
+                    {ppoEval && (
+                      <span className="atari-attr-ret">
+                        Eval return:{' '}
+                        <strong>
+                          {idx === 0
+                            ? `${ppoEval.eval_original_mean >= 0 ? '+' : ''}${ppoEval.eval_original_mean?.toFixed(1)}`
+                            : `${ppoEval.eval_lazy_enemy_mean >= 0 ? '+' : ''}${ppoEval.eval_lazy_enemy_mean?.toFixed(1)}`}
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+                  <div className="atari-attr-bars">
+                    {OBJ_ORDER.map((k) => {
+                      const wVal = panel.frame?.hm?.objs?.[k]?.w ?? panel.summary?.mean_attr?.[k] ?? 0;
+                      const pct = Math.round(wVal * 100);
+                      const meta = OBJ_META[k];
+                      const isOn = activeHeatmaps.includes(k);
+                      const isHov = hoveredObj === k;
+                      return (
+                        <div
+                          key={k}
+                          className={`atari-attr-row ${isHov ? 'is-emph' : ''} ${!isOn ? 'is-muted' : ''}`}
+                          onMouseEnter={() => setHoveredObj(k)}
+                          onMouseLeave={() => setHoveredObj(null)}
+                          onClick={() => toggleHeatmapObj(k)}
+                        >
+                          <span className="atari-attr-name">
+                            <span className="atari-hm-swatch" style={{ background: meta.dot }} />
+                            {meta.label}
+                          </span>
+                          <div className="atari-attr-track">
+                            <div
+                              className="atari-attr-fill"
+                              style={{ width: `${Math.max(2, pct)}%`, background: meta.color }}
+                            />
+                          </div>
+                          <span className="atari-attr-pct">{pct}%</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="atari-scobot-inspector">
+            <div className="atari-dt-pane-switch">
+              <span className="atari-hm-label">Decision tree trace:</span>
+              <div className="atari-hm-pills">
+                <button
+                  type="button"
+                  className={`atari-hm-pill ${treePane === 'train' ? 'is-active' : ''}`}
+                  onClick={() => setTreePane('train')}
+                >
+                  Training Env
+                </button>
+                <button
+                  type="button"
+                  className={`atari-hm-pill ${treePane === 'lazy' ? 'is-active' : ''}`}
+                  onClick={() => setTreePane('lazy')}
+                >
+                  LazyEnemy Env
+                </button>
+              </div>
+            </div>
+            <ScobotsDecisionTreeViz
+              tree={scobotTree}
+              trace={activeTreeFrame?.dt}
+              tracePaneLabel={treePane === 'train' ? 'Train' : 'Lazy'}
+              otherActionLabel={treePane === 'train' ? otherTreeAction : null}
+              concepts={activeTreeFrame?.c}
+              onHoverPruned={setHoveredObj}
+            />
+          </div>
+        )}
       </div>
 
-      {/* INTERACTIVE LINKED CAPTION */}
+      {/* CAPTION */}
       <figcaption className="sci-chart-readout fig1-caption">
-        <strong>Detecting &amp; correcting misalignment (adapted from Fig. 1):</strong> Deep RL agents master Pong by secretly exploiting a{' '}
-        <button
-          type="button"
-          className={`fig1-cap-link is-executed ${isShortcut ? 'is-emph' : ''}`}
-          onMouseEnter={enter('shortcut')}
-          onMouseLeave={leave}
-          onClick={toggleLock('shortcut')}
-        >
-          spurious shortcut: dist(player, enemy).y
-        </button>{' '}
-        (99.6% correlated with the ball), collapsing once the enemy is hidden. SCoBots expose this shortcut directly in the decision tree so an expert can{' '}
-        <button
-          type="button"
-          className={`fig1-cap-link is-reasoned ${isPruned ? 'is-emph' : ''}`}
-          onMouseEnter={enter('pruned')}
-          onMouseLeave={leave}
-          onClick={toggleLock('pruned')}
-        >
-          prune the enemy concept &amp; rely on dist(player, ball).y
-        </button>{' '}
-        to restore aligned, invariant play.
+        {agentMode === 'ppo' ? (
+          <>
+            <strong>Black-box Deep RL misalignment (real JAXAtari CNN PPO):</strong> Toggle individual or overlapping per-object perturbation heatmaps above — even when saliency glows over all three moving objects (<em>Enemy</em>, <em>Ball</em>, <em>Player</em>), the trained CNN still relies heavily on the enemy paddle as a shortcut. When tested in <strong>LazyEnemy</strong> (right), the enemy paddle freezes whenever the ball travels toward the agent, exposing the hidden misalignment.
+          </>
+        ) : (
+          <>
+            <strong>Aligned SCoBots Decision Tree (exact <code>pruned_pong</code> concepts):</strong> With the <em>Enemy</em> paddle pruned from the object bottleneck &Omega;, the compact decision tree depends strictly on <code>dist(Player, Ball).y</code> and <code>dir_vel(Ball).x</code> — staying 100% invariant between <strong>Original Pong</strong> (left) and <strong>LazyEnemy</strong> (right).
+          </>
+        )}
       </figcaption>
     </figure>
   );
