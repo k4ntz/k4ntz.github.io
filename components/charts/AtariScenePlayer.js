@@ -551,14 +551,19 @@ export default function AtariScenePlayer({
             className="atari-scrubber"
             aria-label="Animation frame scrubber"
           />
-          <button
-            type="button"
-            className="atari-btn atari-btn-sm"
-            onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
-            title="Toggle playback speed"
-          >
-            {speed === 1 ? '1×' : '0.5×'}
-          </button>
+          <label className="atari-speed-wrap" title="Adjust playback speed (0.1× to 1.0×)">
+            <span className="atari-speed-lbl">{speed.toFixed(1)}×</span>
+            <input
+              type="range"
+              min={0.1}
+              max={1.0}
+              step={0.1}
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+              className="atari-speed-slider"
+              aria-label="Playback speed"
+            />
+          </label>
           <span className="atari-frame-counter">
             {curIdx + 1}/{totalFrames}
           </span>

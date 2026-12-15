@@ -3833,6 +3833,79 @@ html[data-bs-theme="dark"] .atari-hud-pill.is-act.is-warn {
   font-variant-numeric: tabular-nums;
 }
 
+.atari-speed-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.16rem 0.48rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-elevated);
+  cursor: pointer;
+}
+
+.atari-speed-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 2.05rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.atari-speed-slider {
+  width: 56px;
+  accent-color: #2563eb;
+  cursor: pointer;
+  height: 4px;
+}
+
+/* RQ2 Live Multi-Game Animation + SCoBots Decision Path Layout */
+.atari-rq2-wrap {
+  padding: 0.8rem 0.95rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.atari-rq2-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.atari-reward-formula {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.18rem 0.52rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.atari-reward-formula code {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.atari-rq2-grid {
+  display: grid;
+  grid-template-columns: minmax(195px, 232px) minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.atari-rq2-screen-col,
+.atari-rq2-tree-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
 /* Deep RL Overlapping Heatmap Controls & Attribution Bars */
 .atari-hm-inspector,
 .atari-scobot-inspector {
@@ -4199,7 +4272,8 @@ html[data-bs-theme="dark"] .atari-dt-node-val {
 @media (max-width: 840px) {
   .atari-dual-grid,
   .atari-tri-grid,
-  .atari-attr-grid {
+  .atari-attr-grid,
+  .atari-rq2-grid {
     grid-template-columns: 1fr;
   }
 }

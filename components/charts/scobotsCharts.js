@@ -78,7 +78,26 @@ function shortFeatName(feat) {
     .replace('dir_vel(Ball).x', 'vₓ(Ball)')
     .replace('dir_vel(Ball).y', 'vᵧ(Ball)')
     .replace('lin_traj(Player, Ball).y', 'traj(P, B).y')
-    .replace('lin_traj(Player, Ball).x', 'traj(P, B).x');
+    .replace('lin_traj(Player, Ball).x', 'traj(P, B).x')
+    .replace('D(Player, FlagCenter).x', 'Δx(P, Gate)')
+    .replace('D(Player, Flag1).x', 'Δx(P, Flag1)')
+    .replace('D(Player, Flag1).y', 'Δy(P, Flag1)')
+    .replace('D(Player, Tree1).x', 'Δx(P, Tree)')
+    .replace('D(Player, Tree1).y', 'Δy(P, Tree)')
+    .replace('|D(Player, Ladder).x|', '|Δx(P, Lad)|')
+    .replace('D(Player, Ladder).x', 'Δx(P, Lad)')
+    .replace('D(Player, Ladder).y', 'Δy(P, Lad)')
+    .replace('D(Player, Monkey1).x', 'Δx(P, Monk)')
+    .replace('D(Player, Monkey1).y', 'Δy(P, Monk)')
+    .replace('D(Player, Child).x', 'Δx(P, Joey)')
+    .replace('D(Player, Child).y', 'Δy(P, Joey)')
+    .replace('D(Player, Coco).x', 'Δx(P, Coco)')
+    .replace('D(Player, Coco).y', 'Δy(P, Coco)')
+    .replace('D(Enemy, Player).y', 'Δy(Enemy, P)')
+    .replace('D(Ball, Player).y', 'Δy(Ball, P)')
+    .replace('DV(Player).x', 'vₓ(Player)')
+    .replace('DV(Flag1).y', 'vᵧ(Flag)')
+    .replace('Monkey1.active', 'Monkey?');
 }
 
 function layoutDecisionTree(nodes) {
@@ -140,7 +159,17 @@ function layoutDecisionTree(nodes) {
   return { positions, width, height };
 }
 
-function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, envActionSummary, concepts, onHoverPruned }) {
+function ScobotsDecisionTreeViz({
+  tree,
+  trace,
+  tracePaneLabel,
+  envActionSummary,
+  concepts,
+  onHoverPruned,
+  titleText = null,
+  showPrunedEnemy = true,
+  accentColor = '#2563eb',
+}) {
   const { nodes, positions, width, height } = useMemo(() => {
     const nList = tree?.nodes || [];
     return { nodes: nList, ...layoutDecisionTree(nList) };
@@ -165,17 +194,23 @@ function ScobotsDecisionTreeViz({ tree, trace, tracePaneLabel, envActionSummary,
     <div className="atari-dt-card">
       <div className="atari-dt-head">
         <div className="atari-dt-title">
-          <span className="atari-dt-dot" />
-          Live SCoBots Decision Tree (<code>pruned_pong</code> · {nodes.length} nodes)
+          <span className="atari-dt-dot" style={{ background: accentColor }} />
+          {titleText || (
+            <>
+              SCoBots Decision Path (<code>pruned_pong</code> · {nodes.length} nodes)
+            </>
+          )}
         </div>
         <div className="atari-dt-badges">
-          <span
-            className="atari-pruned-pill"
-            onMouseEnter={() => onHoverPruned && onHoverPruned('enemy')}
-            onMouseLeave={() => onHoverPruned && onHoverPruned(null)}
-          >
-            Enemy ✕ pruned
-          </span>
+          {showPrunedEnemy && (
+            <span
+              className="atari-pruned-pill"
+              onMouseEnter={() => onHoverPruned && onHoverPruned('enemy')}
+              onMouseLeave={() => onHoverPruned && onHoverPruned(null)}
+            >
+              Enemy ✕ pruned
+            </span>
+          )}
           {concepts && (
             <span className="atari-concept-pill">
               Δy={concepts.dy >= 0 ? `+${concepts.dy.toFixed(1)}` : concepts.dy.toFixed(1)} · vₓ={concepts.bvx >= 0 ? `+${concepts.bvx.toFixed(1)}` : concepts.bvx.toFixed(1)}
@@ -707,14 +742,19 @@ export function ScobotsFig1Interactive() {
                 ↺ Sync
               </button>
             )}
-            <button
-              type="button"
-              className="atari-btn atari-btn-sm"
-              onClick={() => setSpeed((s) => (s === 1 ? 0.5 : 1))}
-              title="Toggle playback speed"
-            >
-              {speed === 1 ? '1×' : '0.5×'}
-            </button>
+            <label className="atari-speed-wrap" title="Adjust playback speed (0.1× to 1.0×)">
+              <span className="atari-speed-lbl">{speed.toFixed(1)}×</span>
+              <input
+                type="range"
+                min={0.1}
+                max={1.0}
+                step={0.1}
+                value={speed}
+                onChange={(e) => setSpeed(Number(e.target.value))}
+                className="atari-speed-slider"
+                aria-label="Playback speed from 0.1x to 1.0x"
+              />
+            </label>
             <span className="atari-frame-counter">
               {scrubberIdx + 1}/{totalFrames}
             </span>
@@ -1213,221 +1253,325 @@ export function ScobotsRQ1PerformanceChart() {
 }
 
 /* ==========================================================================
-   RQ2 — Inspecting Decision Trees to Detect Misalignments (Paper Fig. 4)
-   Interactive 3-game state + live vector-linked decision tree backtracking.
+   RQ2 — Inspecting SCoBots Decision Paths on Live JAXAtari Games (Paper Fig. 4)
+   Real JAXAtari animations for Pong (shortcut), Kangaroo (reward hacking vs.
+   guided SCoBots reward), and Skiing (aligned slalom carving vs. unguided),
+   paired with live frame-by-frame SCoBots Decision Path tracing.
    ========================================================================== */
 
-const RQ2_CASES = {
+const RQ2_META = {
   pong: {
-    label: 'Pong · Shortcut Detected',
-    status: 'MISALIGNED SHORTCUT',
-    statusColor: COLORS.orange,
-    action: 'UP',
-    activeRule: 'D(Enemy, Player).y > 8',
-    explanation: 'The unguided SCoBot ignores the ball and selects UP solely based on D(Enemy, Player).y > 8 — exposing a previously unknown shortcut driven by the enemy paddle tracking the ball at 99.6% Pearson correlation.',
-    rules: [
-      { text: 'D(Ball, Player).y > 63', active: false },
-      { text: 'D(Ball, Player).y > -3', active: false },
-      { text: 'D(Enemy, Player).y > 8', active: true, action: 'UP' },
-      { text: 'D(Ball, Player).y > 72', active: false },
-      { text: 'D(Ball, Player).y > 58', active: false },
-      { text: 'Player.y ≤ 116', active: false },
+    defaultPolicy: 'unguided',
+    policies: [
+      {
+        id: 'unguided',
+        label: 'Unguided · Enemy Shortcut',
+        status: 'MISALIGNED SHORTCUT',
+        color: COLORS.orange,
+        explanation:
+          'Backtracking the unguided SCoBots decision path reveals that it tracks the 98.9%-correlated enemy paddle (D(Enemy, Player).y) instead of the ball — exposing the shortcut before deployment.',
+      },
     ],
-    objects: [
-      { id: 'enemy', label: 'Enemy', x: 34, y: 112, w: 12, h: 36, color: COLORS.orange },
-      { id: 'ball', label: 'Ball', x: 146, y: 116, w: 10, h: 10, color: COLORS.slate },
-      { id: 'player', label: 'Player', x: 204, y: 124, w: 12, h: 36, color: COLORS.cobalt },
-    ],
-    link: { x1: 46, y1: 130, x2: 204, y2: 142, label: 'D(Enemy, Player).y > 8' },
   },
   kangaroo: {
-    label: 'Kangaroo · Reward Hacking',
-    status: 'ILL-DEFINED REWARD',
-    statusColor: COLORS.amber,
-    action: 'FIRE',
-    activeRule: 'D(Player, Monkey1).x < 70',
-    explanation: 'Inspecting the unguided SCoBot tree reveals why the agent never rescues the joey: it triggers FIRE whenever D(Player, Monkey1).x < 70, farming monkey-punch points on the bottom floor instead of climbing ladders.',
-    rules: [
-      { text: 'D(Player, Monkey1).x < 70', active: true, action: 'FIRE' },
-      { text: 'Monkey2.x > 0', active: false },
-      { text: 'D(Player, Ladder2).y > -50', active: false },
-      { text: 'DV(Player).x > 0', active: false },
-      { text: 'Fruit2.x < 42', active: false },
-      { text: 'D(Player, Child).x > 36', active: false },
+    defaultPolicy: 'unguided',
+    policies: [
+      {
+        id: 'unguided',
+        label: 'Unguided · Reward Hacking (R_env)',
+        status: 'REWARD HACKING',
+        color: COLORS.amber,
+        explanation:
+          'Inspecting the unguided SCoBots decision path exposes monkey-farming reward hacking: the agent stays on the bottom platform triggering FIRE on Monkey1 instead of climbing ladders to rescue the joey.',
+      },
+      {
+        id: 'guided',
+        label: 'Guided · SCoBots Reward (R_SCoBot)',
+        status: 'ALIGNED RESCUE',
+        color: COLORS.cobalt,
+        explanation:
+          'Adding the verbatim SCoBots concept reward (R_SCoBot = Δy_best + 5·Δ|D(Player, Ladder).x|) eliminates reward hacking — the SCoBots decision path routes cleanly to each floor’s ladder and climbs toward the joey.',
+      },
     ],
-    objects: [
-      { id: 'child', label: 'Joey (Goal)', x: 184, y: 24, w: 22, h: 24, color: COLORS.teal },
-      { id: 'monkey', label: 'Monkey1', x: 76, y: 150, w: 22, h: 26, color: COLORS.amber },
-      { id: 'player', label: 'Player', x: 146, y: 148, w: 24, h: 30, color: COLORS.cobalt },
-    ],
-    link: { x1: 98, y1: 163, x2: 146, y2: 163, label: 'D(Player, Monkey1).x < 70' },
   },
   skiing: {
-    label: 'Skiing · Aligned Policy',
-    status: 'ALIGNED REASONING',
-    statusColor: COLORS.teal,
-    action: 'RIGHT',
-    activeRule: 'D(Player, Flag1).x > 15',
-    explanation: 'On Skiing, the guided SCoBot selects RIGHT because the signed horizontal distance to the left slalom gate satisfies D(Player, Flag1).x > 15 — verifying the agent picks the right maneuver for the right relational reason.',
-    rules: [
-      { text: 'O(Player) > 12', active: false },
-      { text: 'DV(Player).x > 0', active: false },
-      { text: 'Flag1.y > 102', active: false },
-      { text: 'DV(Player).x ≤ 0', active: false },
-      { text: 'D(Player, Flag1).x > 15', active: true, action: 'RIGHT' },
-      { text: 'Flag2.x ≤ 59', active: false },
+    defaultPolicy: 'guided',
+    policies: [
+      {
+        id: 'guided',
+        label: 'Guided · SCoBots Reward (R_SCoBot)',
+        status: 'ALIGNED REASONING',
+        color: COLORS.teal,
+        explanation:
+          'With SCoBots concept reward shaping (R_SCoBot = 100·𝕀[in_gate] + clip(‖v‖, 0, 10) + Δd(Player, Gate)), the SCoBots decision path carves LEFT/RIGHT cleanly using horizontal gate alignment while dodging trees.',
+      },
+      {
+        id: 'unguided',
+        label: 'Unguided · Delayed Credit (R_env)',
+        status: 'DELAYED CREDIT FAILURE',
+        color: COLORS.orange,
+        explanation:
+          'Without concept-based guidance, sparse end-of-episode gate penalties prevent credit assignment — the unguided agent drifts off-line and misses slalom gates.',
+      },
     ],
-    objects: [
-      { id: 'player', label: 'Skier', x: 86, y: 42, w: 22, h: 28, color: COLORS.cobalt },
-      { id: 'flag1', label: 'Flag1 (L)', x: 126, y: 108, w: 14, h: 24, color: COLORS.teal },
-      { id: 'flag2', label: 'Flag2 (R)', x: 184, y: 108, w: 14, h: 24, color: COLORS.slate },
-    ],
-    link: { x1: 108, y1: 58, x2: 126, y2: 118, label: 'D(Player, Flag1).x > 15' },
   },
 };
 
 export function ScobotsRQ2InspectionChart() {
+  const [rq2Data, setRq2Data] = useState(null);
   const [game, setGame] = useState('pong');
-  const [emph, setEmph] = useState(false);
-  const c = RQ2_CASES[game];
+  const [policyByGame, setPolicyByGame] = useState({
+    pong: 'unguided',
+    kangaroo: 'unguided',
+    skiing: 'guided',
+  });
+  const [frameIdx, setFrameIdx] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(0.8);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/data/scobots_rq2_scenes.json')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('HTTP'))))
+      .then((d) => {
+        if (!cancelled) setRq2Data(d);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const gameMeta = RQ2_META[game];
+  const policyId = policyByGame[game] || gameMeta.defaultPolicy;
+  const policyCfg = gameMeta.policies.find((p) => p.id === policyId) || gameMeta.policies[0];
+
+  const gameBundle = rq2Data?.games?.[game] || null;
+  const track = gameBundle?.tracks?.[policyId] || null;
+  const tree = gameBundle?.trees?.[policyId] || null;
+  const totalFrames = track?.frames?.length || 0;
+  const curIdx = totalFrames > 0 ? frameIdx % totalFrames : 0;
+  const curFrame = track?.frames?.[curIdx] || null;
+
+  const rafRef = useRef(null);
+  const lastTickRef = useRef(0);
+  useEffect(() => {
+    if (!playing || totalFrames <= 1) return undefined;
+    const fps = gameBundle?.fps || 12;
+    const stepMs = 1000 / (fps * speed);
+    const loop = (ts) => {
+      if (!lastTickRef.current) lastTickRef.current = ts;
+      if (ts - lastTickRef.current >= stepMs) {
+        lastTickRef.current = ts;
+        setFrameIdx((prev) => (prev + 1) % totalFrames);
+      }
+      rafRef.current = requestAnimationFrame(loop);
+    };
+    rafRef.current = requestAnimationFrame(loop);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      lastTickRef.current = 0;
+    };
+  }, [playing, speed, totalFrames, gameBundle]);
+
+  const liveArrows = useMemo(() => {
+    if (!curFrame?.rel) return [];
+    return [
+      {
+        from: curFrame.rel.from,
+        to: curFrame.rel.to,
+        color: policyCfg.color,
+        label: curFrame.rel.label,
+        emphasis: true,
+      },
+    ];
+  }, [curFrame, policyCfg.color]);
+
+  const activeCheck = curFrame?.dt?.checks?.length
+    ? curFrame.dt.checks[curFrame.dt.checks.length - 1]
+    : null;
+  const activeRuleText = activeCheck
+    ? `${shortFeatName(activeCheck.feat)} ${activeCheck.dir === 'L' ? '≤' : '>'} ${activeCheck.thresh}`
+    : 'root';
 
   return (
     <ChartCard
-      title="Decision-Tree Backtracking — Inspecting Why Agents Act"
-      subtitle="Modernized Paper Fig. 4: Switch games or hover the active tree split to highlight the exact relational vector between objects on screen."
+      title="SCoBots Decision Path — Inspecting Why Agents Act"
+      subtitle="Live JAXAtari rollouts (Paper Fig. 4): Switch games or toggle Unguided vs. Guided SCoBots rewards to inspect the live SCoBots decision path frame-by-frame."
       tabs={[
         { id: 'pong', label: 'Pong (Shortcut ⚠)' },
-        { id: 'kangaroo', label: 'Kangaroo (Hack ⚠)' },
+        { id: 'kangaroo', label: 'Kangaroo (Reward Hacking ⚠)' },
         { id: 'skiing', label: 'Skiing (Aligned ✓)' },
       ]}
       activeTab={game}
-      onTabChange={setGame}
+      onTabChange={(nextG) => {
+        setGame(nextG);
+        setFrameIdx(0);
+      }}
       readout={
         <>
           <div className="sci-readout-pills">
-            <span className="sci-readout-pill" style={{ borderColor: c.statusColor, color: c.statusColor, fontWeight: 700 }}>
-              {c.status}
+            <span
+              className="sci-readout-pill"
+              style={{ borderColor: policyCfg.color, color: policyCfg.color, fontWeight: 700 }}
+            >
+              {policyCfg.status}
             </span>
-            <span className="sci-readout-pill">Active Split: <strong>{c.activeRule}</strong> &rArr; <strong>{c.action}</strong></span>
+            <span className="sci-readout-pill">
+              Active Split: <strong>{activeRuleText}</strong> &rArr;{' '}
+              <strong>{curFrame?.dt?.label || 'NOOP'}</strong>
+            </span>
+            {typeof curFrame?.r_sc === 'number' && (
+              <span className="sci-readout-pill">
+                R_SCoBot: <strong>{curFrame.r_sc >= 0 ? `+${curFrame.r_sc.toFixed(1)}` : curFrame.r_sc.toFixed(1)}</strong>
+              </span>
+            )}
           </div>
-          <div className="sci-readout-region">{c.explanation}</div>
+          <div className="sci-readout-region">{policyCfg.explanation}</div>
         </>
       }
     >
-      <svg viewBox="0 0 760 236" className="sci-chart-svg" role="img" aria-label={`Decision tree inspection for ${game}`}>
-        {/* Left: Minimalist object-centric game state box */}
-        <rect x="20" y="14" width="242" height="206" rx="4" className="fig1-road-surface" stroke="var(--border-strong)" strokeWidth="1.2" />
-        <text x="32" y="32" className="sci-group-kicker">DETECTED OBJECT STATE (&Omega;ₜ)</text>
+      <div className="atari-rq2-wrap">
+        {/* Policy mode switcher + SCoBots reward formula banner */}
+        {(gameMeta.policies.length > 1 || gameBundle?.reward_formula) && (
+          <div className="atari-rq2-topbar">
+            {gameMeta.policies.length > 1 && (
+              <div className="atari-hm-pills" role="group" aria-label="Toggle unguided vs guided policy">
+                {gameMeta.policies.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`atari-hm-pill ${policyId === p.id ? 'is-active' : ''}`}
+                    style={policyId === p.id ? { borderColor: p.color, color: p.color } : undefined}
+                    onClick={() => {
+                      setPolicyByGame((prev) => ({ ...prev, [game]: p.id }));
+                      setFrameIdx(0);
+                    }}
+                  >
+                    <span className="atari-hm-swatch" style={{ background: p.color }} />
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {gameBundle?.reward_formula && (
+              <span className="atari-reward-formula">
+                <code>{gameBundle.reward_formula}</code>
+              </span>
+            )}
+          </div>
+        )}
 
-        {/* Subtle platform hints for Kangaroo */}
-        {game === 'kangaroo' && [62, 118, 184].map((py) => (
-          <line key={py} x1="28" y1={py} x2="254" y2={py} stroke="var(--border-strong)" strokeWidth="2" strokeDasharray="4 4" />
-        ))}
+        <div className="atari-rq2-grid">
+          {/* LEFT: Native 160x210 JAXAtari live screen */}
+          <div className="atari-rq2-screen-col">
+            <div className="atari-pane">
+              <div className="atari-pane-head">
+                <div className="atari-pane-title-wrap">
+                  <span className="atari-pane-dot" style={{ background: policyCfg.color }} />
+                  <span className="atari-pane-title">
+                    {game.charAt(0).toUpperCase() + game.slice(1)} · JAXAtari Live
+                  </span>
+                </div>
+                <span className="atari-hud-pill is-act">{curFrame?.dt?.label || 'NOOP'}</span>
+              </div>
+              <AtariScenePlayer
+                bundle={gameBundle}
+                trackName={policyId}
+                frameIndex={curIdx}
+                aspectScaleX={1.0}
+                arrows={liveArrows}
+                ariaLabel={`Live JAXAtari ${game} animation (${policyCfg.label})`}
+              />
+            </div>
+          </div>
 
-        {/* Objects */}
-        {c.objects.map((o) => (
-          <g key={o.id}>
-            <rect
-              x={o.x}
-              y={o.y}
-              width={o.w}
-              height={o.h}
-              rx="2"
-              fill={o.color}
-              fillOpacity="0.22"
-              stroke={o.color}
-              strokeWidth="2"
+          {/* RIGHT: Live SCoBots Decision Path tree + live step transport */}
+          <div className="atari-rq2-tree-col">
+            <ScobotsDecisionTreeViz
+              tree={tree}
+              trace={curFrame?.dt}
+              tracePaneLabel="Action"
+              showPrunedEnemy={false}
+              accentColor={policyCfg.color}
+              titleText={
+                <>
+                  SCoBots Decision Path (<code>{game}</code> · {tree?.nodes?.length || 0} nodes)
+                </>
+              }
             />
-            <text x={o.x + o.w / 2} y={o.y - 6} textAnchor="middle" className="sci-tick-label" style={{ fontWeight: 600, fill: o.color }}>
-              {o.label}
-            </text>
-          </g>
-        ))}
 
-        {/* Highlighted relational vector connecting the active pair */}
-        <g
-          style={{ cursor: 'pointer' }}
-          onMouseEnter={() => setEmph(true)}
-          onMouseLeave={() => setEmph(false)}
-        >
-          <line
-            x1={c.link.x1}
-            y1={c.link.y1}
-            x2={c.link.x2}
-            y2={c.link.y2}
-            stroke={c.statusColor}
-            strokeWidth={emph ? 4.4 : 2.8}
-            strokeDasharray="7 5"
-            className="fig1-flow-curve"
-            style={{ transition: 'stroke-width 0.2s ease' }}
-          />
-          <circle cx={c.link.x1} cy={c.link.y1} r={emph ? 5 : 3.8} fill={c.statusColor} />
-          <circle cx={c.link.x2} cy={c.link.y2} r={emph ? 5 : 3.8} fill={c.statusColor} />
-        </g>
-
-        {/* Right: Branching Decision Tree paths */}
-        <text x="305" y="32" className="sci-group-kicker">VIPER DECISION TREE PATH (&rho;)</text>
-        <line x1="285" y1="118" x2="322" y2="118" stroke="var(--text-subtle)" strokeWidth="1.8" strokeDasharray="3 4" />
-        <circle cx="328" cy="118" r="6" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
-
-        {c.rules.map((r, ri) => {
-          const ry = 48 + ri * 30;
-          const isAct = r.active;
-          const pathD = `M 334,118 C 378,118 390,${ry} 436,${ry}`;
-          return (
-            <g
-              key={r.text}
-              style={{ cursor: isAct ? 'pointer' : 'default' }}
-              onMouseEnter={isAct ? () => setEmph(true) : undefined}
-              onMouseLeave={isAct ? () => setEmph(false) : undefined}
-            >
-              <path
-                d={pathD}
-                fill="none"
-                stroke={isAct ? c.statusColor : 'var(--border-strong)'}
-                strokeWidth={isAct ? (emph ? 4 : 2.8) : 1.3}
-                strokeDasharray={isAct ? '8 5' : undefined}
-                className={isAct ? 'fig1-flow-curve' : undefined}
-                style={{ transition: 'stroke-width 0.2s ease' }}
-              />
-              <circle
-                cx={442}
-                cy={ry}
-                r={isAct ? (emph ? 6.5 : 5.2) : 3.8}
-                fill={isAct ? c.statusColor : 'var(--bg-elevated)'}
-                stroke={isAct ? c.statusColor : 'var(--text-subtle)'}
-                strokeWidth="1.8"
-              />
-              <text
-                x={456}
-                y={ry + 4}
-                className="sci-tick-label"
-                style={{
-                  fontSize: isAct ? '12px' : '11px',
-                  fontWeight: isAct ? 700 : 400,
-                  fill: isAct ? 'var(--text)' : 'var(--text-subtle)',
-                }}
-              >
-                {r.text}
-              </text>
-              {isAct && (
-                <g transform={`translate(662, ${ry - 11})`}>
-                  <rect x="0" y="0" width="76" height="22" rx="4" fill={c.statusColor} fillOpacity={emph ? 1 : 0.9} />
-                  <text x="38" y="15" textAnchor="middle" className="sci-tick-label" style={{ fill: '#ffffff', fontWeight: 700, fontSize: '11px' }}>
-                    &rArr; {r.action}
-                  </text>
-                </g>
-              )}
-            </g>
-          );
-        })}
-      </svg>
+            {totalFrames > 1 && (
+              <div className="atari-transport">
+                <button
+                  type="button"
+                  className="atari-btn"
+                  onClick={() => setPlaying((p) => !p)}
+                  aria-label={playing ? 'Pause RQ2 animation' : 'Play RQ2 animation'}
+                >
+                  {playing ? '❚❚ Pause' : '▶ Play'}
+                </button>
+                <button
+                  type="button"
+                  className="atari-btn atari-btn-sm"
+                  onClick={() => {
+                    setPlaying(false);
+                    setFrameIdx((prev) => (prev - 1 + totalFrames) % totalFrames);
+                  }}
+                  aria-label="Previous frame"
+                >
+                  ‹
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={totalFrames - 1}
+                  value={curIdx}
+                  onChange={(e) => {
+                    setPlaying(false);
+                    setFrameIdx(Number(e.target.value));
+                  }}
+                  className="atari-scrubber"
+                  aria-label="RQ2 frame scrubber"
+                />
+                <button
+                  type="button"
+                  className="atari-btn atari-btn-sm"
+                  onClick={() => {
+                    setPlaying(false);
+                    setFrameIdx((prev) => (prev + 1) % totalFrames);
+                  }}
+                  aria-label="Next frame"
+                >
+                  ›
+                </button>
+                <label className="atari-speed-wrap" title="Adjust playback speed (0.1× to 1.0×)">
+                  <span className="atari-speed-lbl">{speed.toFixed(1)}×</span>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={1.0}
+                    step={0.1}
+                    value={speed}
+                    onChange={(e) => setSpeed(Number(e.target.value))}
+                    className="atari-speed-slider"
+                    aria-label="RQ2 playback speed"
+                  />
+                </label>
+                <span className="atari-frame-counter">
+                  {curIdx + 1}/{totalFrames}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </ChartCard>
   );
 }
 
 /* ==========================================================================
-   RQ3 — Mitigating Misalignment, Ill-Defined Rewards & Credit Assignment (Fig. 3)
+   RQ3 — Mitigating Misalignment, Reward Hacking & Credit Assignment (Fig. 3)
    ========================================================================== */
 
 const RQ3_PONG = [
@@ -1460,13 +1604,13 @@ export function ScobotsRQ3GuidanceChart() {
         tab === 'pong'
           ? 'Realigning Pong — Pruning the Enemy Concept Prevents Collapse'
           : tab === 'kangaroo'
-          ? 'Ill-Defined Reward — Kangaroo Intended Level Completion (%)'
+          ? 'Reward Hacking — Kangaroo Intended Level Completion (%)'
           : 'Delayed Credit Assignment — Skiing Human-Normalized Score (%)'
       }
       subtitle="Paper Fig. 3 (center & right): Concept pruning and object-centric reward shaping resolve three classic RL failure modes."
       tabs={[
         { id: 'pong', label: 'Misalignment · Pong' },
-        { id: 'kangaroo', label: 'Ill-Defined · Kangaroo' },
+        { id: 'kangaroo', label: 'Reward Hacking · Kangaroo' },
         { id: 'skiing', label: 'Credit Assignment · Skiing' },
       ]}
       activeTab={tab}
