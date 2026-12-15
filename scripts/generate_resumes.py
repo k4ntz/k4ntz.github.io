@@ -225,7 +225,7 @@ def build_tex(is_short, config, work, edu, pubs, projects, skills, avatar_filena
         lines.append(rf"  \cvorg{{{org_loc}}}")
         for idx, b in enumerate(bullets):
             if idx > 0:
-                lines.append(r"  \par\vspace{0.55mm}")
+                lines.append(r"  \par\vspace{0.85mm}")
             lines.append(f"  {tex_escape(b)}")
         lines.append(r"\end{cvevent}")
         lines.append("")
@@ -342,7 +342,8 @@ def build_tex(is_short, config, work, edu, pubs, projects, skills, avatar_filena
 
         if focus:
             lines.append(r"\cvsidebar")
-            lines.append(rf"\cvsidebox[\cvsecgap]{{Research Focus}}{{{tex_escape(focus)}}}")
+            # Place Research Focus cleanly within the Selected Publications section (aligned with the 1st publication, below the heading)
+            lines.append(rf"\cvsidebox[\dimexpr\cvsecgap+2\cvsecradius+1.4mm+\cvsecafter\relax]{{Research Focus}}{{{tex_escape(focus)}}}")
         lines.append(r"\cvendcolumns")
     else:
         lines.append(r"\cvendcolumns")

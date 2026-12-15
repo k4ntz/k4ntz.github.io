@@ -17,9 +17,9 @@
 \RequirePackage[T1]{fontenc}
 \RequirePackage{xcolor}
 \ifcv@compact
-  \RequirePackage[a4paper, top=8.5mm, bottom=8.5mm, left=33mm, right=13.5mm]{geometry}
+  \RequirePackage[a4paper, top=9mm, bottom=9mm, left=33.5mm, right=13.5mm]{geometry}
 \else
-  \RequirePackage[a4paper, top=10.5mm, bottom=11mm, left=34mm, right=14mm]{geometry}
+  \RequirePackage[a4paper, top=10.5mm, bottom=10.5mm, left=34mm, right=14mm]{geometry}
 \fi
 \RequirePackage{paracol}
 \RequirePackage{tikz}
@@ -77,23 +77,23 @@
 \newlength{\cvpubgap}
 
 \ifcv@compact
-  \setlength{\cvtimelineoffset}{22.5mm}
+  \setlength{\cvtimelineoffset}{23mm}
   \setlength{\cvtimelinespace}{10.5mm}
-  \setlength{\cvdatewidth}{15mm}
-  \setlength{\cvavatarradius}{11.2mm}
-  \setlength{\cvsecradius}{3.4mm}
-  \setlength{\cvdotradius}{0.95mm}
+  \setlength{\cvdatewidth}{15.2mm}
+  \setlength{\cvavatarradius}{11.5mm}
+  \setlength{\cvsecradius}{3.5mm}
+  \setlength{\cvdotradius}{0.98mm}
   \setlength{\cvsidebarsep}{8.5mm}
-  \setlength{\cvsecgap}{2.2mm}
-  \setlength{\cvsecafter}{1.4mm}
-  \setlength{\cveventgap}{1.5mm}
-  \setlength{\cvpubgap}{1.15mm}
+  \setlength{\cvsecgap}{2.9mm}
+  \setlength{\cvsecafter}{1.7mm}
+  \setlength{\cveventgap}{2.05mm}
+  \setlength{\cvpubgap}{1.42mm}
 
-  \newcommand{\cvbodyfont}{\fontsize{7.95}{10.2}\selectfont}
-  \newcommand{\cventryfont}{\fontsize{8.35}{10.2}\selectfont\bfseries}
-  \newcommand{\cvmetafont}{\fontsize{7.85}{9.8}\selectfont\itshape}
-  \newcommand{\cvsecfont}{\fontsize{11.6}{13.0}\selectfont\bfseries}
-  \newcommand{\cvtinyfont}{\fontsize{7.0}{8.3}\selectfont}
+  \newcommand{\cvbodyfont}{\fontsize{8.1}{10.4}\selectfont}
+  \newcommand{\cventryfont}{\fontsize{8.5}{10.4}\selectfont\bfseries}
+  \newcommand{\cvmetafont}{\fontsize{7.95}{10.0}\selectfont\itshape}
+  \newcommand{\cvsecfont}{\fontsize{11.9}{13.2}\selectfont\bfseries}
+  \newcommand{\cvtinyfont}{\fontsize{7.15}{8.35}\selectfont}
 \else
   \setlength{\cvtimelineoffset}{23.5mm}
   \setlength{\cvtimelinespace}{10.5mm}
@@ -102,10 +102,10 @@
   \setlength{\cvsecradius}{3.75mm}
   \setlength{\cvdotradius}{1.05mm}
   \setlength{\cvsidebarsep}{9.5mm}
-  \setlength{\cvsecgap}{3.2mm}
-  \setlength{\cvsecafter}{1.8mm}
-  \setlength{\cveventgap}{2.15mm}
-  \setlength{\cvpubgap}{1.55mm}
+  \setlength{\cvsecgap}{3.7mm}
+  \setlength{\cvsecafter}{2.0mm}
+  \setlength{\cveventgap}{2.55mm}
+  \setlength{\cvpubgap}{1.6mm}
 
   \newcommand{\cvbodyfont}{\fontsize{8.45}{11.0}\selectfont}
   \newcommand{\cventryfont}{\fontsize{8.85}{10.9}\selectfont\bfseries}
@@ -234,9 +234,9 @@
     \fi
   \end{minipage}%
   \ifcv@compact
-    \par\vspace{2.4mm}%
+    \par\vspace{2.6mm}%
   \else
-    \par\vspace{4.2mm}%
+    \par\vspace{4.5mm}%
   \fi
   \cv@firstcolsectrue
 }
@@ -323,49 +323,49 @@
 \newcommand{\cvcontact}[2]{%
   \noindent%
   \begin{tabularx}{\linewidth}{@{}p{4.0mm}@{\hspace{1.8mm}}>{\raggedright\arraybackslash}X@{}}
-    \centering\textcolor{cvblue}{\fontsize{7.8}{9.2}\selectfont\faIcon{#1}} &
+    \centering\textcolor{cvblue}{\fontsize{7.9}{9.4}\selectfont\faIcon{#1}} &
     {\cvbodyfont\textcolor{cvtext}{#2}}
   \end{tabularx}%
-  \par\vspace{\ifcv@compact 0.85mm\else 1.15mm\fi}%
+  \par\vspace{\ifcv@compact 1.25mm\else 1.45mm\fi}%
 }
 
 % Sidebar Language Bar: \cvlang{Name}{Level}{fraction}
 \newcommand{\cvlang}[3]{%
   \noindent%
   {\cventryfont\textcolor{cvprimary}{#1\strut}\hfill\cvtinyfont\normalfont\textcolor{cvmuted}{#2\strut}}%
-  \par\nointerlineskip\vspace{0.85mm}%
+  \par\nointerlineskip\vspace{0.9mm}%
   \noindent\begin{tikzpicture}[outer sep=0pt]
-    \fill[cvtrack, rounded corners=0.55mm] (0,0) rectangle (\linewidth, 1.25mm);
-    \fill[cvblack, rounded corners=0.55mm] (0,0) rectangle (#3\linewidth, 1.25mm);
+    \fill[cvtrack, rounded corners=0.55mm] (0,0) rectangle (\linewidth, 1.3mm);
+    \fill[cvblack, rounded corners=0.55mm] (0,0) rectangle (#3\linewidth, 1.3mm);
   \end{tikzpicture}%
-  \par\vspace{\ifcv@compact 1.2mm\else 1.55mm\fi}%
+  \par\vspace{\ifcv@compact 1.65mm\else 1.9mm\fi}%
 }
 
 % Sidebar Skill Category: \cvskillgroup{Category}{Comma list}
 \newcommand{\cvskillgroup}[2]{%
   \noindent{\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000%
-    {\cventryfont\textcolor{cvprimary}{#1\strut}}\\[0.35mm]%
+    {\cventryfont\textcolor{cvprimary}{#1\strut}}\\[0.4mm]%
     {\cvbodyfont\textcolor{cvtext}{#2}}\par}%
-  \vspace{\ifcv@compact 1.25mm\else 1.65mm\fi}%
+  \vspace{\ifcv@compact 1.8mm\else 2.05mm\fi}%
 }
 
 % Sidebar Research Focus Box (optional #1 = top vspace, default standard gap)
-\NewDocumentCommand{\cvsidebox}{O{\ifcv@compact 1.6mm\else 2.2mm\fi} m m}{%
+\NewDocumentCommand{\cvsidebox}{O{\ifcv@compact 2.2mm\else 2.6mm\fi} m m}{%
   \par\vspace{#1}%
   \noindent\begin{tikzpicture}[outer sep=0pt]
     \node[
       anchor=north west,
-      inner xsep=2.6mm,
-      inner ysep=\ifcv@compact 2.0mm\else 2.4mm\fi,
+      inner xsep=2.7mm,
+      inner ysep=\ifcv@compact 2.4mm\else 2.6mm\fi,
       rounded corners=1.2pt,
       fill=cvbluesoft,
       draw=cvblueborder,
       line width=0.35pt,
-      text width=\dimexpr\linewidth-5.2mm-0.4pt\relax,
+      text width=\dimexpr\linewidth-5.4mm-0.4pt\relax,
       align=flush left
     ] (box) at (0,0) {%
       \hyphenpenalty=10000\exhyphenpenalty=10000\sloppy%
-      {\cventryfont\textcolor{cvblue}{#2\strut}}\\[0.7mm]%
+      {\cventryfont\textcolor{cvblue}{#2\strut}}\\[0.85mm]%
       {\cvbodyfont\textcolor{cvtext}{#3}}%
     };
     \fill[cvblue]
