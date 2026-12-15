@@ -44,6 +44,11 @@
                 "/images/placeholder.png"
             ]
         },
+        "imageDark": {
+            "type": "string",
+            "description": "Optional dark-mode profile photo path under public/ starting with \"/\". Shown automatically when dark mode is active.",
+            "pattern": "^/"
+        },
         "favicon": {
             "type": "string",
             "description": "Favicon URL or path under public/. Defaults to /images/favicon.ico."

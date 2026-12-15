@@ -121,15 +121,27 @@ export default function Hello() {
         </div>
       </div>
 
-      <div className="hero-portrait-wrap">
+      <div className={`hero-portrait-wrap${config.imageDark ? ' has-dark-variant' : ''}`}>
         <Image
           src={config.image || '/images/placeholder.png'}
           alt={name}
           fill
           sizes="(max-width: 820px) 156px, 232px"
+          className="hero-portrait-img hero-portrait-light"
           style={{ objectFit: 'cover' }}
           priority
         />
+        {config.imageDark && (
+          <Image
+            src={config.imageDark}
+            alt={name}
+            fill
+            sizes="(max-width: 820px) 156px, 232px"
+            className="hero-portrait-img hero-portrait-dark"
+            style={{ objectFit: 'cover' }}
+            priority
+          />
+        )}
       </div>
     </section>
   );
