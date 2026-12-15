@@ -165,6 +165,7 @@ export function NudgeFig1Interactive() {
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(0.6);
   const [frameIdx, setFrameIdx] = useState(0);
+  const [showAllRules, setShowAllRules] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -228,20 +229,36 @@ export function NudgeFig1Interactive() {
     return Math.max(0.1, ...curAtari.grads);
   }, [curAtari]);
 
+  const visibleAtariRules = useMemo(() => {
+    const rules = atariGame?.rules || [];
+    const indexed = rules.map((r, idx) => ({
+      rule: r,
+      idx,
+      val: curAtari?.rv?.[idx] ?? 0,
+      isTop: idx === curAtari?.tr,
+    }));
+    if (showAllRules || indexed.length <= 6) return indexed;
+    return indexed
+      .slice()
+      .sort((a, b) => (b.isTop ? 1 : 0) - (a.isTop ? 1 : 0) || b.val - a.val || (b.rule.w ?? 0) - (a.rule.w ?? 0))
+      .slice(0, 6);
+  }, [atariGame, curAtari, showAllRules]);
+
   return (
     <ChartCard
       title="Figure 1 · NUDGE: Interpretable Weighted Rules & Gradient-Based Explanations"
-      subtitle="Explore GetOut (Paper Fig. 1 & 4) or watch real JAXAtari Freeway & Asterix rollouts controlled live by differentiable first-order logic with exact jax.grad atom attributions."
+      subtitle="Explore GetOut (Paper Fig. 1 & 4) or watch real PPO-trained NUDGE logic policies playing JAXAtari Freeway & Asterix live with exact jax.grad atom attributions."
       tabs={[
         { id: 'getout', label: 'GetOut (Paper Fig. 1)' },
-        { id: 'freeway', label: 'Freeway (JAXAtari Live)' },
-        { id: 'asterix', label: 'Asterix (JAXAtari Live)' },
+        { id: 'freeway', label: 'Freeway (JAXAtari Trained)' },
+        { id: 'asterix', label: 'Asterix (JAXAtari Trained)' },
       ]}
       activeTab={tab}
       onTabChange={(next) => {
         setTab(next);
         setFrameIdx(0);
         setHoveredObjs([]);
+        setShowAllRules(false);
       }}
       readout={
         !isAtari ? (
@@ -250,9 +267,13 @@ export function NudgeFig1Interactive() {
           </>
         ) : (
           <>
-            <strong>Live Differentiable Logic ({tab === 'freeway' ? 'Freeway' : 'Asterix'}):</strong>{' '}
+            <strong>Trained JAXAtari-NUDGE Policy ({tab === 'freeway' ? 'Freeway' : 'Asterix'}):</strong>{' '}
             At frame <strong>{safeIdx + 1}/{totalFrames}</strong>, NUDGE executes{' '}
-            <strong>{curAtari?.al || '—'}</strong> (score <strong>{curAtari?.sc ?? 0}</strong>) by differentiating <code>v_A</code> directly w.r.t. fuzzy input atoms <code>v⁽⁰⁾</code> via <code>jax.grad</code>.
+            <strong>{curAtari?.al || '—'}</strong> (clip score <strong>{curAtari?.sc ?? 0}</strong>
+            {atariGame?.eval_mean != null
+              ? `, 3-seed eval ${Math.round(atariGame.eval_mean).toLocaleString()} ± ${Math.round(atariGame.eval_std ?? 0).toLocaleString()}`
+              : ''}
+            ) by differentiating <code>v_A</code> w.r.t. fuzzy input atoms <code>v⁽⁰⁾</code> via <code>jax.grad</code>.
           </>
         )
       }
@@ -528,8 +549,13 @@ export function NudgeFig1Interactive() {
               <div className="atari-pane-head">
                 <div className="atari-pane-title-group">
                   <span className="atari-pane-title">
-                    {tab === 'freeway' ? 'Freeway' : 'Asterix'} (NUDGE Policy)
+                    {tab === 'freeway' ? 'Freeway' : 'Asterix'}
                   </span>
+                  {atariGame?.trained && (
+                    <span className="atari-pane-badge is-info">
+                      PPO-Trained
+                    </span>
+                  )}
                   <span className="atari-pane-badge is-ok">
                     Score: {curAtari?.sc ?? 0}
                   </span>
@@ -577,20 +603,38 @@ export function NudgeFig1Interactive() {
             <div className="nudge-logic-col">
               <div className="nudge-panel-box">
                 <div className="nudge-pane-kicker">
-                  <span>Active Weighted Rules (Eq. 3–7)</span>
-                  <span className="nudge-tag">Firing Clause</span>
+                  <span>
+                    Active Weighted Rules ({atariGame?.rules?.length || 0} Clauses · Eq. 3–7)
+                  </span>
+                  {(atariGame?.rules?.length || 0) > 6 ? (
+                    <button
+                      type="button"
+                      className="atari-hm-pill"
+                      style={{ padding: '0.12rem 0.45rem', fontSize: '0.67rem' }}
+                      onClick={() => setShowAllRules((v) => !v)}
+                    >
+                      {showAllRules ? 'Top 6 Active' : `Show All ${atariGame.rules.length}`}
+                    </button>
+                  ) : (
+                    <span className="nudge-tag">Firing · Learned w</span>
+                  )}
                 </div>
                 <div className="nudge-rule-list">
-                  {(atariGame?.rules || []).map((r, idx) => {
-                    const val = curAtari?.rv?.[idx] ?? 0;
-                    const isTop = idx === curAtari?.tr;
-                    return (
-                      <div key={r.id} className={`nudge-rule-row ${isTop ? 'is-firing' : ''}`}>
-                        <span className="nudge-rule-w">{val.toFixed(2)}</span>
-                        <span className="nudge-rule-code">{r.text}</span>
-                      </div>
-                    );
-                  })}
+                  {visibleAtariRules.map(({ rule: r, val, isTop }) => (
+                    <div key={r.id} className={`nudge-rule-row ${isTop ? 'is-firing' : ''}`}>
+                      <span className="nudge-rule-w" title="Live firing valuation w · body">
+                        {val.toFixed(2)}
+                      </span>
+                      <span className="nudge-rule-code">
+                        {r.w != null && (
+                          <em className="nudge-v0-tag" style={{ marginLeft: 0, marginRight: '0.35rem' }}>
+                            [w={r.w.toFixed(2)}]
+                          </em>
+                        )}
+                        {r.text}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -970,13 +1014,44 @@ const NUDGE_Q1_CURVES = {
     logX: false,
     human: 13.7,
     random: -22.62,
-    yDomain: [-26, 26],
+    yDomain: [-26.5, 27.5],
     series: [
-      { id: 'top1', label: 'NUDGE (top-1)', color: COLORS.cobalt, vals: [-23.04, -2.9, 13.66, 20.06, 22.15, 22.91, 23.23, 23.4, 23.3, 23.19, 23.14, 23.19, 23.32, 23.24, 23.22, 23.23, 23.25] },
-      { id: 'top3', label: 'NUDGE (top-3)', color: COLORS.sky, vals: [-23.1, -5.94, 11.27, 18.1, 20.87, 21.87, 22.35, 22.49, 22.65, 22.51, 22.71, 22.74, 22.42, 22.64, 22.57, 22.61, 22.74] },
-      { id: 'es', label: 'NUDGE (E.S.)', color: COLORS.teal, vals: [-24.08, -13.43, 4.06, 13.27, 17.37, 19.24, 20.03, 20.74, 20.37, 20.16, 20.77, 20.78, 21.31, 21.13, 19.93, 19.53, 19.83] },
-      { id: 'ppo', label: 'Neural PPO', color: COLORS.orange, vals: [-24.29, -23.68, -20.91, -16.19, -13.49, -12.0, -10.44, -9.11, -8.26, -7.16, -6.17, -5.17, -4.6, -3.44, -3.16, -2.41, -1.59] },
-      { id: 'nlrl', label: 'Neural Logic RL', color: COLORS.violet, dash: '5 3', vals: [-22.74, -20.18, -17.74, -17.11, -18.03, -18.1, -18.07, -17.51, -17.73, -17.45, -17.67, -17.45, -17.27, -17.26, -17.17, -17.31, -17.28] },
+      {
+        id: 'top1',
+        label: 'NUDGE (top-1)',
+        color: COLORS.cobalt,
+        vals: [-23.04, -2.9, 13.66, 20.06, 22.15, 22.91, 23.23, 23.4, 23.3, 23.19, 23.14, 23.19, 23.32, 23.24, 23.22, 23.23, 23.25],
+        stds: [1.21, 5.31, 3.25, 2.11, 1.54, 1.62, 1.51, 1.69, 1.71, 1.82, 1.91, 1.82, 1.76, 1.68, 1.84, 1.88, 1.93],
+      },
+      {
+        id: 'top3',
+        label: 'NUDGE (top-3)',
+        color: COLORS.sky,
+        vals: [-23.1, -5.94, 11.27, 18.1, 20.87, 21.87, 22.35, 22.49, 22.65, 22.51, 22.71, 22.74, 22.42, 22.64, 22.57, 22.61, 22.74],
+        stds: [1.31, 6.29, 4.08, 2.81, 2.06, 1.85, 1.8, 2.02, 1.9, 1.86, 1.77, 1.73, 2.07, 1.89, 1.83, 1.84, 1.93],
+      },
+      {
+        id: 'es',
+        label: 'NUDGE (E.S.)',
+        color: COLORS.teal,
+        vals: [-24.08, -13.43, 4.06, 13.27, 17.37, 19.24, 20.03, 20.74, 20.37, 20.16, 20.77, 20.78, 21.31, 21.13, 19.93, 19.53, 19.83],
+        stds: [1.02, 7.6, 9.06, 7.78, 6.2, 5.24, 4.85, 4.22, 4.53, 4.69, 4.41, 4.44, 4.33, 4.61, 5.92, 5.94, 5.52],
+      },
+      {
+        id: 'ppo',
+        label: 'Neural PPO',
+        color: COLORS.orange,
+        vals: [-24.29, -23.68, -20.91, -16.19, -13.49, -12.0, -10.44, -9.11, -8.26, -7.16, -6.17, -5.17, -4.6, -3.44, -3.16, -2.41, -1.59],
+        stds: [0.48, 0.96, 2.38, 4.02, 4.79, 5.84, 6.21, 7.29, 8.1, 9.36, 9.58, 10.23, 11.15, 12.06, 12.9, 13.21, 13.57],
+      },
+      {
+        id: 'nlrl',
+        label: 'Neural Logic RL',
+        color: COLORS.violet,
+        dash: '5 3',
+        vals: [-22.74, -20.18, -17.74, -17.11, -18.03, -18.1, -18.07, -17.51, -17.73, -17.45, -17.67, -17.45, -17.27, -17.26, -17.17, -17.31, -17.28],
+        stds: [1.13, 1.99, 2.65, 2.9, 4.51, 4.52, 4.12, 3.8, 3.63, 3.75, 3.56, 3.31, 3.58, 3.41, 3.42, 3.24, 3.16],
+      },
     ],
   },
   '3Fishes': {
@@ -984,39 +1059,237 @@ const NUDGE_Q1_CURVES = {
     logX: false,
     human: 0.8,
     random: -0.86,
-    yDomain: [-1.0, 0.95],
+    yDomain: [-1.05, 1.0],
     series: [
-      { id: 'es', label: 'NUDGE (E.S.)', color: COLORS.teal, vals: [-0.87, -0.73, -0.39, -0.13, -0.02, 0.01, 0.1, 0.13, 0.05, 0.09, 0.07, 0.09, 0.09, 0.07, 0.16, 0.24, 0.42] },
-      { id: 'top1', label: 'NUDGE (top-1)', color: COLORS.cobalt, vals: [-0.83, -0.68, -0.5, -0.36, -0.3, -0.25, -0.2, -0.11, -0.1, -0.07, -0.09, -0.07, -0.02, -0.07, -0.03, -0.02, 0.0] },
-      { id: 'top3', label: 'NUDGE (top-3)', color: COLORS.sky, vals: [-0.8, -0.68, -0.54, -0.42, -0.29, -0.22, -0.22, -0.21, -0.27, -0.28, -0.3, -0.24, -0.22, -0.24, -0.18, -0.17, -0.15] },
-      { id: 'ppo', label: 'Neural PPO', color: COLORS.orange, vals: [-0.61, -0.61, -0.61, -0.62, -0.6, -0.57, -0.6, -0.59, -0.56, -0.53, -0.49, -0.5, -0.46, -0.43, -0.48, -0.44, -0.37] },
-      { id: 'nlrl', label: 'Neural Logic RL', color: COLORS.violet, dash: '5 3', vals: [-0.79, -0.78, -0.71, -0.64, -0.65, -0.63, -0.63, -0.6, -0.6, -0.58, -0.59, -0.55, -0.57, -0.58, -0.6, -0.59, -0.57] },
+      {
+        id: 'es',
+        label: 'NUDGE (E.S.)',
+        color: COLORS.teal,
+        vals: [-0.87, -0.73, -0.39, -0.13, -0.02, 0.01, 0.1, 0.13, 0.05, 0.09, 0.07, 0.09, 0.09, 0.07, 0.16, 0.24, 0.42],
+        stds: [0.05, 0.16, 0.27, 0.33, 0.32, 0.32, 0.46, 0.47, 0.42, 0.53, 0.45, 0.39, 0.33, 0.29, 0.34, 0.36, 0.45],
+      },
+      {
+        id: 'top1',
+        label: 'NUDGE (top-1)',
+        color: COLORS.cobalt,
+        vals: [-0.83, -0.68, -0.5, -0.36, -0.3, -0.25, -0.2, -0.11, -0.1, -0.07, -0.09, -0.07, -0.02, -0.07, -0.03, -0.02, 0.0],
+        stds: [0.09, 0.15, 0.23, 0.24, 0.28, 0.28, 0.31, 0.32, 0.3, 0.31, 0.3, 0.3, 0.34, 0.3, 0.3, 0.31, 0.28],
+      },
+      {
+        id: 'top3',
+        label: 'NUDGE (top-3)',
+        color: COLORS.sky,
+        vals: [-0.8, -0.68, -0.54, -0.42, -0.29, -0.22, -0.22, -0.21, -0.27, -0.28, -0.3, -0.24, -0.22, -0.24, -0.18, -0.17, -0.15],
+        stds: [0.1, 0.17, 0.22, 0.25, 0.29, 0.3, 0.3, 0.3, 0.29, 0.31, 0.32, 0.32, 0.34, 0.32, 0.28, 0.29, 0.32],
+      },
+      {
+        id: 'ppo',
+        label: 'Neural PPO',
+        color: COLORS.orange,
+        vals: [-0.61, -0.61, -0.61, -0.62, -0.6, -0.57, -0.6, -0.59, -0.56, -0.53, -0.49, -0.5, -0.46, -0.43, -0.48, -0.44, -0.37],
+        stds: [0.12, 0.17, 0.15, 0.16, 0.18, 0.2, 0.18, 0.18, 0.2, 0.19, 0.22, 0.21, 0.21, 0.24, 0.24, 0.25, 0.27],
+      },
+      {
+        id: 'nlrl',
+        label: 'Neural Logic RL',
+        color: COLORS.violet,
+        dash: '5 3',
+        vals: [-0.79, -0.78, -0.71, -0.64, -0.65, -0.63, -0.63, -0.6, -0.6, -0.58, -0.59, -0.55, -0.57, -0.58, -0.6, -0.59, -0.57],
+        stds: [0.13, 0.11, 0.13, 0.15, 0.15, 0.15, 0.16, 0.17, 0.18, 0.17, 0.16, 0.16, 0.16, 0.17, 0.15, 0.16, 0.17],
+      },
     ],
   },
   Loot: {
     logX: true,
     human: 5.6,
     random: 0.74,
-    yDomain: [-0.4, 6.4],
+    yDomain: [-1.15, 6.4],
     series: [
-      { id: 'top1', label: 'NUDGE (top-1)', color: COLORS.cobalt, pts: [[2000, 0.39], [5428, 0.53], [14734, 1.04], [24274, 1.81], [39993, 2.9], [65891, 4.04], [108559, 4.98], [178856, 5.48], [294675, 5.64], [485493, 5.65], [799875, 5.65]] },
-      { id: 'es', label: 'NUDGE (E.S.)', color: COLORS.teal, pts: [[2000, 0.31], [8943, 0.32], [24274, 0.41], [39993, 0.72], [65891, 1.71], [108559, 3.13], [178856, 4.36], [294675, 5.44], [485493, 5.62], [799875, 5.62]] },
-      { id: 'top3', label: 'NUDGE (top-3)', color: COLORS.sky, pts: [[2000, 0.97], [8943, 1.13], [24276, 1.95], [39996, 2.96], [65897, 4.0], [108570, 4.74], [178877, 5.14], [294714, 5.42], [800000, 5.53]] },
-      { id: 'ppo', label: 'Neural PPO (5M)', color: COLORS.orange, pts: [[2000, 0.04], [14140, -0.01], [52093, -0.11], [99986, -0.15], [191914, -0.1], [368358, 0.31], [707026, 0.85], [1357064, 1.77], [2604746, 4.39], [4999544, 5.83]] },
-      { id: 'nlrl', label: 'Neural Logic RL', color: COLORS.violet, dash: '5 3', pts: [[2000, 0.55], [14734, 0.46], [39993, 0.34], [65891, 0.66], [108559, 0.88], [178856, 1.01], [294675, 2.58], [485493, 3.03], [799875, 3.14]] },
+      {
+        id: 'top1',
+        label: 'NUDGE (top-1)',
+        color: COLORS.cobalt,
+        pts: [
+          [2000, 0.39, 0.0],
+          [3295, 0.45, 0.08],
+          [5428, 0.53, 0.08],
+          [8943, 0.69, 0.11],
+          [14734, 1.04, 0.08],
+          [24274, 1.81, 0.07],
+          [39993, 2.9, 0.12],
+          [65891, 4.04, 0.2],
+          [108559, 4.98, 0.12],
+          [178856, 5.48, 0.06],
+          [294675, 5.64, 0.03],
+          [485493, 5.65, 0.02],
+          [799875, 5.65, 0.02],
+        ],
+      },
+      {
+        id: 'es',
+        label: 'NUDGE (E.S.)',
+        color: COLORS.teal,
+        pts: [
+          [2000, 0.31, 0.28],
+          [3295, 0.31, 0.29],
+          [5428, 0.3, 0.3],
+          [8943, 0.32, 0.32],
+          [14734, 0.34, 0.34],
+          [24274, 0.41, 0.4],
+          [39993, 0.72, 0.66],
+          [65891, 1.71, 1.41],
+          [108559, 3.13, 2.02],
+          [178856, 4.36, 1.87],
+          [294675, 5.44, 0.46],
+          [485493, 5.62, 0.18],
+          [799875, 5.62, 0.2],
+        ],
+      },
+      {
+        id: 'top3',
+        label: 'NUDGE (top-3)',
+        color: COLORS.sky,
+        pts: [
+          [2000, 0.97, 0.0],
+          [3295, 0.96, 0.02],
+          [5428, 0.99, 0.07],
+          [8943, 1.13, 0.07],
+          [14734, 1.39, 0.05],
+          [24276, 1.95, 0.07],
+          [39996, 2.96, 0.11],
+          [65897, 4.0, 0.16],
+          [108570, 4.74, 0.12],
+          [178877, 5.14, 0.04],
+          [294714, 5.42, 0.06],
+          [485562, 5.51, 0.02],
+          [800000, 5.53, 0.03],
+        ],
+      },
+      {
+        id: 'ppo',
+        label: 'Neural PPO (5M)',
+        color: COLORS.orange,
+        pts: [
+          [2000, 0.04, 0.32],
+          [3838, 0.04, 0.31],
+          [7367, 0.02, 0.3],
+          [14140, -0.01, 0.31],
+          [27140, -0.04, 0.29],
+          [52093, -0.11, 0.29],
+          [99986, -0.15, 0.29],
+          [191914, -0.1, 0.34],
+          [368358, 0.31, 0.66],
+          [707026, 0.85, 1.23],
+          [1357064, 1.77, 1.99],
+          [2604746, 4.39, 1.48],
+          [4999544, 5.83, 0.27],
+        ],
+      },
+      {
+        id: 'nlrl',
+        label: 'Neural Logic RL',
+        color: COLORS.violet,
+        dash: '5 3',
+        pts: [
+          [2000, 0.55, 0.24],
+          [3295, 0.55, 0.24],
+          [5428, 0.55, 0.24],
+          [8943, 0.51, 0.24],
+          [14734, 0.46, 0.24],
+          [24274, 0.33, 0.25],
+          [39993, 0.34, 0.36],
+          [65891, 0.66, 1.0],
+          [108559, 0.88, 1.59],
+          [178856, 1.01, 2.06],
+          [294675, 2.58, 2.75],
+          [485493, 3.03, 2.58],
+          [799875, 3.14, 2.62],
+        ],
+      },
     ],
+  },
+};
+
+// Pure-JAX NUDGE reproduction on JAXAtari (3 seeds, frame_skip=4, Apple M4 Pro CPU)
+const JAXATARI_NUDGE_REPRO = {
+  freeway: {
+    name: 'Freeway',
+    clausesCount: 5,
+    totalFramesLabel: '1.64M Atari frames',
+    trainSecPerSeed: '1.2s / seed',
+    fpsLabel: '1.37M frames/s (peak 2.1M)',
+    stepsK: [0, 197, 410, 623, 819, 1016, 1229, 1442, 1638],
+    yDomain: [0, 36],
+    nudgeMean: [25.67, 26.33, 27.67, 29.33, 31.67, 31.67, 32.0, 32.0, 32.0],
+    nudgeStd: [0.47, 2.62, 2.49, 2.36, 0.47, 0.47, 0.0, 0.0, 0.0],
+    neuralMean: [5.67, 14.33, 17.33, 17.33, 17.33, 17.33, 17.33, 17.33, 17.33],
+    neuralStd: [8.01, 10.78, 12.26, 12.26, 12.26, 12.26, 12.26, 12.26, 12.26],
+    refLine: { val: 21.4, label: 'Paper OCAtari NUDGE (21.4 ± 0.8)', color: COLORS.teal },
+    randomVal: 0.0,
+    paperRows: [
+      { metric: 'Random', paper: '0.0 ± 0.0', jax: '0.0 ± 0.0', color: COLORS.slate },
+      { metric: 'Neural Baseline', paper: '25.8 (DQN)', jax: '17.3 ± 12.3 (OC-PPO)', color: COLORS.orange },
+      { metric: 'NUDGE (Logic PPO)', paper: '21.4 ± 0.8', jax: '32.0 ± 0.0', color: COLORS.cobalt, bold: true },
+      { metric: 'Mod: black_cars (0-shot)', paper: '—', jax: '32.0 ± 0.0 (0% drop)', color: COLORS.emerald, bold: true },
+      { metric: 'Mod: static_cars (0-shot)', paper: '—', jax: '41.0 ± 0.0 (+28%)', color: COLORS.teal, bold: true },
+    ],
+    weights: [
+      { head: 'noop_because_left(X)', w: 0.857, gloss: 'Wait when bottom-5 car approaches from left' },
+      { head: 'noop_because_right(X)', w: 0.845, gloss: 'Wait when top-5 car approaches from right' },
+      { head: 'down_because_left(X)', w: 0.541, gloss: 'Step back if pinched by left-lane cars' },
+      { head: 'up(X)', w: 0.535, gloss: 'Default forward crossing goal' },
+      { head: 'down_because_right(X)', w: 0.412, gloss: 'Step back if pinched by right-lane cars' },
+    ],
+    summary:
+      'On JAXAtari Freeway, pure-JAX NUDGE hits a deterministic 32.0 ± 0.0 across all 3 seeds in just 1.2s/seed on CPU (1.37M frames/s) — beating matched Neural OC-PPO (17.3 ± 12.3) and transferring zero-shot to black_cars (32.0) and static_cars (41.0).',
+  },
+  asterix: {
+    name: 'Asterix',
+    clausesCount: 11,
+    totalFramesLabel: '2.46M Atari frames',
+    trainSecPerSeed: '12.8s / seed',
+    fpsLabel: '192k frames/s (CPU)',
+    stepsK: [0, 311, 623, 918, 1229, 1540, 1835, 2146, 2458],
+    yDomain: [0, 3800],
+    nudgeMean: [836.67, 2255.0, 901.67, 1591.67, 675.0, 1323.33, 1205.0, 1305.0, 1133.33],
+    nudgeStd: [136.95, 1292.41, 209.81, 817.42, 316.33, 487.35, 654.68, 706.13, 424.11],
+    neuralMean: [36.67, 101.67, 120.0, 180.0, 208.33, 186.67, 205.0, 201.67, 210.0],
+    neuralStd: [25.93, 8.5, 17.8, 21.6, 11.79, 18.86, 0.0, 2.36, 7.07],
+    refLine: { val: 124.5, label: 'Paper DQN Baseline (124.5)', color: COLORS.violet },
+    randomVal: 66.7,
+    paperRows: [
+      { metric: 'Random', paper: '235 ± 134', jax: '67 ± 42', color: COLORS.slate },
+      { metric: 'Neural Baseline', paper: '124.5 (DQN)', jax: '202 ± 27 (OC-PPO)', color: COLORS.orange },
+      { metric: 'NUDGE (3-seed eval)', paper: '6,259 ± 1,150*', jax: '1,633 ± 1,390', color: COLORS.cobalt, bold: true },
+      { metric: 'NUDGE (Best seed / peak)', paper: '—', jax: '2,800 (peak 4,030)', color: COLORS.teal, bold: true },
+    ],
+    weights: [
+      { head: 'down_bonus_right(X)', w: 0.846, gloss: 'Drop lane to grab right-side bonus safely' },
+      { head: 'right_bonus(X)', w: 0.819, gloss: 'Collect same-row right bonus if lane clear' },
+      { head: 'left_bonus(X)', w: 0.731, gloss: 'Collect same-row left bonus if lane clear' },
+      { head: 'down_bonus_left(X)', w: 0.632, gloss: 'Drop lane to grab left-side bonus safely' },
+      { head: 'up_dodge_right(X)', w: 0.617, gloss: 'Climb lane to dodge close enemy on right' },
+      { head: 'noop(X) [suppressed]', w: 0.407, gloss: 'Idle baseline down-weighted by PPO' },
+    ],
+    summary:
+      'On JAXAtari Asterix, pure-JAX NUDGE scores 1,633 ± 1,390 across 3 seeds (best seed 2,800, single-checkpoint peak 4,030) in 12.8s/seed on CPU — an 8× gain over matched Neural OC-PPO (202 ± 27), reproducing the strong logic-vs-neural advantage from Table 1 (*OCAtari trained for 50M steps vs. 2.46M here).',
   },
 };
 
 export function NudgeRQ1PerformanceChart() {
   const [tab, setTab] = useState('curves');
   const [env, setEnv] = useState('GetOut');
+  const [reproGame, setReproGame] = useState('freeway');
   const [probeIdx, setProbeIdx] = useState(16);
+  const [reproProbeIdx, setReproProbeIdx] = useState(8);
+  const [showStd, setShowStd] = useState(true);
+  const [hidden, setHidden] = useState({});
 
   const cfg = NUDGE_Q1_CURVES[env];
+  const rCfg = JAXATARI_NUDGE_REPRO[reproGame];
   const W = 740;
   const H = 290;
-  const padL = 56;
+  const padL = 58;
   const padR = 26;
   const padT = 18;
   const padB = 40;
@@ -1032,6 +1305,8 @@ export function NudgeRQ1PerformanceChart() {
     return padL + ((Math.log10(Math.max(2000, step)) - lo) / (hi - lo)) * plotW;
   };
 
+  const toggleSeries = (id) => setHidden((prev) => ({ ...prev, [id]: !prev[id] }));
+
   const handleMove = (e) => {
     if (cfg.logX) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -1040,46 +1315,104 @@ export function NudgeRQ1PerformanceChart() {
     setProbeIdx(Math.max(0, Math.min(16, idx)));
   };
 
+  const rYMin = rCfg.yDomain[0];
+  const rYMax = rCfg.yDomain[1];
+  const rYPos = (v) => padT + plotH - ((Math.max(rYMin, Math.min(rYMax, v)) - rYMin) / (rYMax - rYMin)) * plotH;
+  const rXPos = (idx) => padL + (idx / (rCfg.stepsK.length - 1)) * plotW;
+
+  const handleReproMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = ((e.clientX - rect.left) / rect.width) * W;
+    const maxI = rCfg.stepsK.length - 1;
+    const idx = Math.round(((relX - padL) / plotW) * maxI);
+    setReproProbeIdx(Math.max(0, Math.min(maxI, idx)));
+  };
+
+  const fmtReproNum = (v) => (reproGame === 'asterix' ? Math.round(v).toLocaleString() : v.toFixed(1));
+
   return (
     <ChartCard
-      title="Q1 · NUDGE vs. Neural & Logic Baselines (Paper Fig. 3 & Table 1)"
-      subtitle="Learning curves across 3 relational logic benchmarks (GetOut, 3Fishes, Loot) plus Atari OCAtari & Classic Discrete Logic ablations."
+      title="Q1 · NUDGE vs. Neural & Logic Baselines (Paper Fig. 3, Table 1 & JAXAtari Repro)"
+      subtitle="Exact mean ± std learning curves across GetOut, 3Fishes & Loot (Paper Fig. 3), OCAtari Table 1, and a live 3-seed pure-JAX NUDGE reproduction on JAXAtari."
       tabs={[
-        { id: 'curves', label: 'Logic Learning Curves (Fig. 3)' },
-        { id: 'table1', label: 'Atari & Classic Logic (Table 1)' },
+        { id: 'curves', label: 'Logic Curves ±1σ (Fig. 3)' },
+        { id: 'table1', label: 'OCAtari & Discrete Logic (Table 1)' },
+        { id: 'jaxatari', label: 'JAXAtari Reproduction' },
       ]}
       activeTab={tab}
       onTabChange={setTab}
       legend={
         tab === 'curves' ? (
-          cfg.series.map((s) => (
-            <span key={s.id} className="sci-legend-pill">
-              <span className="sci-legend-swatch" style={{ background: s.color }} />
-              {s.label}
+          <>
+            {cfg.series.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`sci-legend-pill ${hidden[s.id] ? 'is-hidden' : ''}`}
+                onClick={() => toggleSeries(s.id)}
+              >
+                <span className="sci-legend-swatch" style={{ background: s.color }} />
+                {s.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`sci-legend-pill ${showStd ? '' : 'is-hidden'}`}
+              onClick={() => setShowStd((v) => !v)}
+            >
+              ±1σ Std Bands
+            </button>
+          </>
+        ) : tab === 'jaxatari' ? (
+          <>
+            <span className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: COLORS.cobalt }} />
+              NUDGE on JAXAtari (3 seeds)
             </span>
-          ))
+            <span className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: COLORS.orange }} />
+              Matched Neural OC-PPO (3 seeds)
+            </span>
+            <button
+              type="button"
+              className={`sci-legend-pill ${showStd ? '' : 'is-hidden'}`}
+              onClick={() => setShowStd((v) => !v)}
+            >
+              ±1σ Std Bands
+            </button>
+          </>
         ) : null
       }
       readout={
         tab === 'curves' ? (
           cfg.logX ? (
             <>
-              <strong>Loot (log-scale steps):</strong> NUDGE (top-1) solves Loot to Human parity (<strong>5.64</strong> vs. 5.60) in under <strong>300k steps</strong> using just <strong>8 rules</strong>, whereas Neural PPO sits at <strong>0.85</strong> at 700k and needs <strong>5M steps</strong> (~17× more samples) to match it.
+              <strong>Loot (log-scale steps, mean ± std):</strong> NUDGE (top-1) reaches Human parity (<strong>5.64 ± 0.03</strong> vs. 5.60) in under <strong>300k steps</strong> (<strong>5.65 ± 0.02</strong> at 800k) with 8 rules, while Neural PPO sits at <strong>0.85 ± 1.23</strong> at 707k and needs <strong>5M steps</strong> (<strong>5.83 ± 0.27</strong>, ~17× slower).
             </>
           ) : (
             <>
               <strong>
-                {env} at {cfg.steps[probeIdx]}k steps:
+                {env} at {cfg.steps[probeIdx]}k steps (mean ± std):
               </strong>{' '}
               {cfg.series
-                .map((s) => `${s.label} ${s.vals[probeIdx].toFixed(2)}`)
+                .filter((s) => !hidden[s.id])
+                .map((s) => `${s.label} ${s.vals[probeIdx].toFixed(2)} ± ${s.stds[probeIdx].toFixed(2)}`)
                 .join(' · ')}{' '}
               (Human {cfg.human.toFixed(1)}, Random {cfg.random.toFixed(2)}).
             </>
           )
-        ) : (
+        ) : tab === 'table1' ? (
           <>
             <strong>Table 1 Takeaways:</strong> On Atari (OCAtari), NUDGE outperforms DQN dramatically on <strong>Asterix (6,259 ± 1,150 vs. 124.5)</strong> and competes closely on <strong>Freeway (21.4 ± 0.8 vs. 25.8)</strong>. Fixing rule weights to <code>1.0</code> (Classic discrete logic) severely degrades return across all 3 logic environments — proving differentiable weight learning is essential.
+          </>
+        ) : (
+          <>
+            <strong>
+              JAXAtari {rCfg.name} at {(rCfg.stepsK[reproProbeIdx] / 1000).toFixed(2)}M frames:
+            </strong>{' '}
+            NUDGE <strong>{fmtReproNum(rCfg.nudgeMean[reproProbeIdx])} ± {fmtReproNum(rCfg.nudgeStd[reproProbeIdx])}</strong> vs. Neural OC-PPO{' '}
+            <strong>{fmtReproNum(rCfg.neuralMean[reproProbeIdx])} ± {fmtReproNum(rCfg.neuralStd[reproProbeIdx])}</strong>.{' '}
+            {rCfg.summary}
           </>
         )
       }
@@ -1107,7 +1440,7 @@ export function NudgeRQ1PerformanceChart() {
             className="sci-svg-responsive"
             onMouseMove={handleMove}
             role="img"
-            aria-label={`NUDGE learning curves on ${env} compared with Neural PPO and Neural Logic RL`}
+            aria-label={`NUDGE learning curves with std bands on ${env} compared with Neural PPO and Neural Logic RL`}
           >
             {/* Y grid */}
             {[0, 0.25, 0.5, 0.75, 1].map((t, i) => {
@@ -1195,8 +1528,35 @@ export function NudgeRQ1PerformanceChart() {
               />
             )}
 
+            {/* Shaded ±1σ std bands */}
+            {showStd &&
+              cfg.series.map((s) => {
+                if (hidden[s.id]) return null;
+                let bandD = '';
+                if (!cfg.logX && s.stds) {
+                  const upper = s.vals.map(
+                    (v, i) => `${i === 0 ? 'M' : 'L'} ${xLin(i).toFixed(1)},${yPos(Math.min(yMax, v + s.stds[i])).toFixed(1)}`
+                  );
+                  const lower = s.vals
+                    .map((v, i) => `L ${xLin(i).toFixed(1)},${yPos(Math.max(yMin, v - s.stds[i])).toFixed(1)}`)
+                    .reverse();
+                  bandD = `${upper.join(' ')} ${lower.join(' ')} Z`;
+                } else if (cfg.logX && s.pts) {
+                  const upper = s.pts.map(
+                    ([st, v, sd], i) => `${i === 0 ? 'M' : 'L'} ${xLog(st).toFixed(1)},${yPos(Math.min(yMax, v + sd)).toFixed(1)}`
+                  );
+                  const lower = s.pts
+                    .map(([st, v, sd]) => `L ${xLog(st).toFixed(1)},${yPos(Math.max(yMin, v - sd)).toFixed(1)}`)
+                    .reverse();
+                  bandD = `${upper.join(' ')} ${lower.join(' ')} Z`;
+                }
+                if (!bandD) return null;
+                return <path key={`${s.id}-band`} d={bandD} fill={s.color} fillOpacity="0.14" stroke="none" />;
+              })}
+
             {/* Series paths */}
             {cfg.series.map((s) => {
+              if (hidden[s.id]) return null;
               const d = !cfg.logX
                 ? s.vals
                     .map((v, i) => `${i === 0 ? 'M' : 'L'} ${xLin(i).toFixed(1)},${yPos(v).toFixed(1)}`)
@@ -1230,7 +1590,7 @@ export function NudgeRQ1PerformanceChart() {
             })}
           </svg>
         </div>
-      ) : (
+      ) : tab === 'table1' ? (
         <div className="nudge-t1-grid">
           <div className="nudge-t1-card">
             <div className="nudge-pane-kicker">
@@ -1298,6 +1658,227 @@ export function NudgeRQ1PerformanceChart() {
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      ) : (
+        <div className="jax-rq1-wrap">
+          <div className="atari-toolbar">
+            <div className="jax-game-chip-row" style={{ margin: 0 }}>
+              {['freeway', 'asterix'].map((gId) => {
+                const info = JAXATARI_NUDGE_REPRO[gId];
+                return (
+                  <button
+                    key={gId}
+                    type="button"
+                    className={`jax-game-chip ${reproGame === gId ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setReproGame(gId);
+                      setReproProbeIdx(info.stepsK.length - 1);
+                    }}
+                  >
+                    {info.name} ({info.clausesCount} clauses · {info.trainSecPerSeed})
+                  </button>
+                );
+              })}
+            </div>
+            <span className="atari-pane-badge is-info">
+              Pure-JAX CPU · {rCfg.fpsLabel}
+            </span>
+          </div>
+
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="sci-svg-responsive"
+            onMouseMove={handleReproMove}
+            role="img"
+            aria-label={`Pure-JAX NUDGE reproduction on JAXAtari ${rCfg.name} vs matched Neural OC-PPO`}
+          >
+            {/* Y grid */}
+            {[0, 0.25, 0.5, 0.75, 1].map((t, i) => {
+              const v = rYMin + t * (rYMax - rYMin);
+              const py = rYPos(v);
+              return (
+                <g key={i}>
+                  <line x1={padL} y1={py} x2={W - padR} y2={py} className="sci-grid-line" />
+                  <text x={padL - 8} y={py + 3.5} textAnchor="end" className="sci-tick-lbl">
+                    {reproGame === 'asterix' ? Math.round(v).toLocaleString() : v.toFixed(0)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* X grid */}
+            {rCfg.stepsK.map((sk, idx) => {
+              if (idx % 2 !== 0 && idx !== rCfg.stepsK.length - 1) return null;
+              return (
+                <g key={sk}>
+                  <line x1={rXPos(idx)} y1={padT} x2={rXPos(idx)} y2={H - padB} className="sci-grid-line" opacity="0.45" />
+                  <text x={rXPos(idx)} y={H - padB + 16} textAnchor="middle" className="sci-tick-lbl">
+                    {sk === 0 ? '0' : `${(sk / 1000).toFixed(2)}M`}
+                  </text>
+                </g>
+              );
+            })}
+
+            <text x={padL + plotW / 2} y={H - 5} textAnchor="middle" className="sci-axis-lbl">
+              JAXAtari Environment Frames ({rCfg.totalFramesLabel}, frame_skip=4, 3 seeds)
+            </text>
+
+            {/* Reference lines */}
+            <line
+              x1={padL}
+              y1={rYPos(rCfg.refLine.val)}
+              x2={W - padR}
+              y2={rYPos(rCfg.refLine.val)}
+              stroke={rCfg.refLine.color}
+              strokeWidth="1.25"
+              strokeDasharray="4 3"
+              opacity="0.8"
+            />
+            <text
+              x={W - padR - 4}
+              y={rYPos(rCfg.refLine.val) - 5}
+              textAnchor="end"
+              className="sci-annot-lbl"
+              fill={rCfg.refLine.color}
+            >
+              {rCfg.refLine.label}
+            </text>
+
+            {rCfg.randomVal > 0 && (
+              <>
+                <line
+                  x1={padL}
+                  y1={rYPos(rCfg.randomVal)}
+                  x2={W - padR}
+                  y2={rYPos(rCfg.randomVal)}
+                  stroke={COLORS.slate}
+                  strokeWidth="1.1"
+                  strokeDasharray="3 3"
+                  opacity="0.7"
+                />
+                <text x={padL + 6} y={rYPos(rCfg.randomVal) - 4} className="sci-annot-lbl" fill={COLORS.slate}>
+                  Random ({rCfg.randomVal.toFixed(0)})
+                </text>
+              </>
+            )}
+
+            {/* Vertical hover probe */}
+            <line
+              x1={rXPos(reproProbeIdx)}
+              y1={padT}
+              x2={rXPos(reproProbeIdx)}
+              y2={H - padB}
+              stroke="var(--text-subtle)"
+              strokeWidth="1.1"
+              strokeDasharray="3 3"
+            />
+
+            {/* ±1σ Shaded ribbons */}
+            {showStd &&
+              [
+                { id: 'neural', mean: rCfg.neuralMean, std: rCfg.neuralStd, color: COLORS.orange },
+                { id: 'nudge', mean: rCfg.nudgeMean, std: rCfg.nudgeStd, color: COLORS.cobalt },
+              ].map((s) => {
+                const upper = s.mean.map(
+                  (v, i) => `${i === 0 ? 'M' : 'L'} ${rXPos(i).toFixed(1)},${rYPos(v + s.std[i]).toFixed(1)}`
+                );
+                const lower = s.mean
+                  .map((v, i) => `L ${rXPos(i).toFixed(1)},${rYPos(v - s.std[i]).toFixed(1)}`)
+                  .reverse();
+                return (
+                  <path
+                    key={`${s.id}-rband`}
+                    d={`${upper.join(' ')} ${lower.join(' ')} Z`}
+                    fill={s.color}
+                    fillOpacity="0.16"
+                    stroke="none"
+                  />
+                );
+              })}
+
+            {/* Mean lines & active probe dots */}
+            {[
+              { id: 'neural', mean: rCfg.neuralMean, color: COLORS.orange, w: 2.2 },
+              { id: 'nudge', mean: rCfg.nudgeMean, color: COLORS.cobalt, w: 2.8 },
+            ].map((s) => {
+              const d = s.mean
+                .map((v, i) => `${i === 0 ? 'M' : 'L'} ${rXPos(i).toFixed(1)},${rYPos(v).toFixed(1)}`)
+                .join(' ');
+              return (
+                <g key={s.id}>
+                  <path d={d} fill="none" stroke={s.color} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" />
+                  <circle
+                    cx={rXPos(reproProbeIdx)}
+                    cy={rYPos(s.mean[reproProbeIdx])}
+                    r="4.5"
+                    fill={s.color}
+                    stroke="var(--bg-elevated)"
+                    strokeWidth="1.5"
+                  />
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Compact Side-by-Side Comparison + Trained Clause Weights */}
+          <div className="nudge-t1-grid" style={{ padding: '0.2rem 0 0' }}>
+            <div className="nudge-t1-card">
+              <div className="nudge-pane-kicker">
+                <span>OCAtari (Table 1) vs. Pure-JAX Reproduction</span>
+                <span className="nudge-tag">3 Seeds</span>
+              </div>
+              <table className="jax-parity-table">
+                <thead>
+                  <tr>
+                    <th>Method / Shift</th>
+                    <th className="num">Paper (OCAtari)</th>
+                    <th className="num">JAXAtari Repro</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rCfg.paperRows.map((row) => (
+                    <tr key={row.metric}>
+                      <td>{row.bold ? <strong>{row.metric}</strong> : row.metric}</td>
+                      <td className="num muted">{row.paper}</td>
+                      <td className="num" style={{ color: row.color }}>
+                        {row.bold ? <strong>{row.jax}</strong> : row.jax}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="nudge-t1-card">
+              <div className="nudge-pane-kicker">
+                <span>PPO-Learned Clause Weights (k4ntz/NUDGE)</span>
+                <span className="nudge-tag is-amber">{rCfg.trainSecPerSeed}</span>
+              </div>
+              <div className="nudge-grad-list">
+                {rCfg.weights.map((item) => (
+                  <div key={item.head} className="nudge-ppo-grad-row" style={{ padding: '0.12rem 0' }}>
+                    <div className="nudge-ppo-grad-top">
+                      <span className="nudge-grad-atom" style={{ fontWeight: 700, color: 'var(--text)' }}>
+                        {item.head}
+                      </span>
+                      <span className="nudge-grad-val" style={{ color: COLORS.cobalt }}>
+                        w = {item.w.toFixed(3)}
+                      </span>
+                    </div>
+                    <div className="atari-attr-track">
+                      <div
+                        className="atari-attr-fill"
+                        style={{
+                          width: `${Math.round(item.w * 100)}%`,
+                          background: item.head.includes('suppressed') ? COLORS.slate : COLORS.cobalt,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

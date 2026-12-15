@@ -509,7 +509,7 @@ export function JaxatariFig1Showcase() {
 const SUNBURST_AXES = [
   { id: 'par', label: 'Parallelization', short: 'Parallel.' },
   { id: 'os', label: 'Open source', short: 'Open src' },
-  { id: 'ts', label: 'Transparent states', short: 'Transp. state' },
+  { id: 'ts', label: 'Transparent states', short: 'Transp.' },
   { id: 'bf', label: 'Bias free', short: 'Bias free' },
   { id: 'tv', label: 'Task variety', short: 'Variety' },
   { id: 'px', label: 'Pixel observations', short: 'Pixels' },
@@ -1206,6 +1206,94 @@ const JAX15_DATA = {
   },
 };
 
+const JAX15_STDS = {
+  Asteroids: {
+    jax_pixel: [77.9, 125.9, 99.9, 304.9, 496.4, 622.5, 700.2, 796.2, 844.9, 1122.6, 1187.1],
+    ale: [128.2, 108.4, 110.5, 109.4, 101.2, 127.9, 101.8, 104.7, 166.3, 236.4, 280.6],
+    jax_oc: [81.2, 131.6, 121.0, 140.0, 116.1, 123.4, 141.1, 129.0, 146.6, 155.0, 166.8],
+  },
+  Beamrider: {
+    jax_pixel: [51.9, 106.4, 85.0, 76.8, 112.1, 94.0, 94.1, 96.7, 122.1, 141.1, 121.7],
+    ale: [32.2, 35.6, 106.8, 154.3, 276.3, 324.4, 371.1, 342.0, 353.7, 381.8, 325.2],
+    jax_oc: [39.7, 59.9, 60.2, 71.8, 56.3, 85.6, 69.8, 104.2, 72.8, 116.7, 66.4],
+  },
+  Breakout: {
+    jax_pixel: [1.7, 13.9, 40.9, 46.8, 35.7, 28.2, 25.5, 13.7, 10.4, 4.1, 2.6],
+    ale: [1.0, 6.4, 16.2, 33.6, 32.0, 36.8, 30.5, 21.1, 24.9, 20.0, 16.7],
+    jax_oc: [1.6, 2.8, 3.9, 3.3, 4.0, 5.0, 4.7, 5.9, 5.7, 5.6, 9.1],
+    ocatari: [1.8, 2.5, 3.5, 5.2, 5.8, 8.6, 8.2, 13.9, 11.3, 17.2, 12.4],
+  },
+  Enduro: {
+    jax_pixel: [5.6, 546.2, 581.5, 582.2, 443.5, 21.4, 5.5, 3.7, 5.1, 6.4, 2.9],
+    ale: [0.4, 33.4, 57.1, 40.6, 65.9, 68.5, 67.5, 65.5, 113.9, 112.9, 125.5],
+    jax_oc: [57.1, 445.6, 2.9, 2.9, 3.1, 3.0, 2.4, 2.9, 3.0, 2.9, 2.9],
+  },
+  Freeway: {
+    jax_pixel: [2.7, 2.2, 0.8, 0.4, 0.3, 0.2, 0.3, 0.4, 0.5, 0.2, 0.1],
+    ale: [1.6, 2.1, 0.6, 0.3, 0.3, 0.4, 0.2, 0.2, 0.2, 0.3, 0.3],
+    jax_oc: [9.2, 8.1, 0.6, 0.8, 0.9, 0.7, 0.7, 0.8, 0.9, 0.9, 0.6],
+    ocatari: [5.0, 1.2, 0.9, 0.8, 0.8, 1.3, 0.6, 1.2, 0.8, 0.7, 0.5],
+  },
+  Frostbite: {
+    jax_pixel: [6.1, 21.2, 35.8, 34.7, 47.8, 31.8, 56.8, 628.8, 711.9, 848.1, 812.8],
+    ale: [9.0, 5.2, 3.2, 2.4, 4.1, 8.1, 13.2, 11.7, 57.6, 553.2, 1098.5],
+    jax_oc: [10.8, 7.7, 7.8, 9.8, 8.2, 9.1, 6.4, 6.4, 2.2, 2.5, 2.9],
+    ocatari: [29.0, 13.0, 11.4, 13.8, 11.6, 11.9, 9.5, 9.9, 9.5, 12.2, 8.9],
+  },
+  Gravitar: {
+    jax_pixel: [61.8, 94.5, 66.7, 77.4, 55.2, 54.4, 35.8, 47.1, 69.8, 86.7, 66.1],
+    ale: [56.9, 70.1, 59.6, 88.5, 117.4, 177.8, 240.2, 241.2, 525.1, 589.6, 630.9],
+    jax_oc: [65.1, 82.4, 83.0, 77.1, 62.3, 94.7, 75.6, 71.6, 66.1, 75.5, 55.1],
+  },
+  Kangaroo: {
+    jax_pixel: [93.9, 292.2, 1704.2, 3989.0, 3059.8, 2655.8, 1882.2, 3208.8, 3572.6, 6377.4, 2687.2],
+    ale: [46.5, 408.9, 634.5, 2249.3, 4421.6, 5188.8, 5015.3, 5243.6, 5279.7, 5494.9, 5522.9],
+    jax_oc: [293.2, 161.6, 178.4, 420.8, 413.1, 363.6, 397.6, 341.9, 391.2, 593.8, 613.7],
+    ocatari: [103.5, 132.6, 148.2, 124.3, 96.9, 108.6, 183.4, 258.0, 253.6, 312.9, 311.7],
+  },
+  MontezumaRevenge: {
+    jax_pixel: [1.6, 4.9, 4.6, 6.0, 54.5, 122.2, 115.1, 113.4, 75.2, 76.1, 43.0],
+    ale: [0.6, 0.3, 2.5, 0.3, 1.6, 1.0, 1.1, 0.9, 3.8, 5.2, 0.6],
+    jax_oc: [2.6, 0.7, 0.0, 0.1, 1.4, 0.4, 1.7, 1.9, 0.0, 0.0, 0.0],
+    ocatari: [0.0, 0.0, 0.7, 7.6, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+  },
+  MsPacman: {
+    jax_pixel: [52.4, 123.4, 162.4, 250.0, 207.2, 146.1, 159.7, 147.5, 124.7, 156.8, 127.2],
+    ale: [64.5, 79.4, 87.4, 179.6, 154.9, 154.2, 141.2, 119.1, 161.5, 173.2, 215.8],
+    jax_oc: [51.8, 170.6, 155.3, 146.8, 152.7, 154.6, 166.7, 142.0, 113.0, 128.6, 93.1],
+    ocatari: [174.6, 219.3, 228.9, 324.6, 369.6, 353.1, 293.5, 398.8, 572.2, 503.2, 457.4],
+  },
+  Phoenix: {
+    jax_pixel: [245.7, 484.5, 390.1, 551.0, 811.9, 677.2, 1237.4, 1594.1, 3043.7, 3415.2, 4579.7],
+    ale: [249.6, 597.5, 464.8, 577.0, 680.0, 1041.8, 1353.7, 1481.9, 1217.7, 1334.4, 1269.8],
+    jax_oc: [147.7, 196.8, 402.4, 315.2, 288.1, 396.2, 339.9, 398.2, 309.6, 382.6, 282.8],
+  },
+  Pong: {
+    jax_pixel: [1.9, 1.5, 0.3, 0.3, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1],
+    ale: [1.0, 10.9, 5.4, 1.2, 0.7, 0.5, 0.5, 0.4, 0.4, 0.4, 0.3],
+    jax_oc: [0.8, 2.7, 3.9, 2.0, 1.3, 1.1, 1.1, 0.8, 0.8, 0.7, 0.4],
+    ocatari: [2.2, 11.2, 3.1, 2.7, 1.7, 1.8, 1.3, 1.4, 0.8, 0.8, 0.6],
+  },
+  Seaquest: {
+    jax_pixel: [51.8, 142.8, 92.6, 96.3, 164.6, 179.2, 200.2, 255.2, 194.0, 88.5, 72.1],
+    ale: [33.2, 25.8, 18.9, 49.0, 209.5, 372.6, 407.8, 414.5, 416.1, 415.5, 417.4],
+    jax_oc: [30.6, 59.3, 67.5, 75.4, 71.9, 82.3, 105.9, 164.2, 173.9, 119.6, 105.5],
+    ocatari: [79.1, 120.0, 111.7, 107.1, 65.9, 70.7, 91.1, 89.1, 61.1, 50.9, 50.9],
+  },
+  Skiing: {
+    jax_pixel: [919.7, 4.5, 3.6, 2.5, 3.2, 3.6, 3.4, 3.6, 2.8, 3.3, 2.9],
+    ale: [7922.1, 9833.5, 9834.2, 9834.0, 9836.0, 9835.3, 9904.0, 8818.5, 8601.8, 8619.6, 8587.8],
+    jax_oc: [4495.3, 3487.9, 4976.8, 4900.9, 4978.7, 5431.3, 5542.9, 6265.4, 10487.7, 10464.0, 10560.6],
+    ocatari: [0.0, 1902.2, 2140.8, 1531.7, 1157.0, 599.8, 164.6, 117.8, 3154.7, 972.4, 972.4],
+  },
+  Tennis: {
+    jax_pixel: [0.2, 0.5, 1.4, 2.3, 3.2, 6.8, 13.6, 15.6, 16.5, 17.2, 17.4],
+    ale: [0.1, 1.6, 2.9, 2.4, 2.4, 3.1, 5.7, 8.1, 5.9, 7.2, 5.2],
+    jax_oc: [0.9, 1.8, 2.1, 1.4, 2.4, 1.8, 1.2, 1.4, 1.2, 1.9, 0.9],
+    ocatari: [0.0, 2.1, 5.5, 1.6, 7.4, 8.4, 4.6, 4.1, 6.6, 1.2, 1.2],
+  },
+};
+
 const RQ1_SERIES = [
   { key: 'jax_pixel', label: 'JAXtari-Pixel', color: COLORS.orange, dash: '' },
   { key: 'ale', label: 'ALE (Original)', color: COLORS.emerald, dash: '' },
@@ -1217,21 +1305,28 @@ export function JaxatariRQ1ParityChart() {
   const [tab, setTab] = useState('curves');
   const [game, setGame] = useState('Breakout');
   const [probeIdx, setProbeIdx] = useState(10);
+  const [showStd, setShowStd] = useState(true);
   const [hidden, setHidden] = useState({});
 
   const gData = JAX15_DATA[game];
+  const gStds = JAX15_STDS[game] || {};
   const gameNames = Object.keys(JAX15_DATA);
 
   const toggleSeries = (key) => {
     setHidden((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Compute chart y-bounds for selected game
+  // Compute chart y-bounds including exact ± std bands
   const { yMin, yMax, yTicks } = useMemo(() => {
     const vals = [];
     RQ1_SERIES.forEach((s) => {
       if (!hidden[s.key] && gData[s.key]) {
-        vals.push(...gData[s.key]);
+        const arr = gData[s.key];
+        const stArr = showStd ? gStds[s.key] : null;
+        arr.forEach((v, i) => {
+          const sd = stArr ? stArr[i] || 0 : 0;
+          vals.push(v - sd, v + sd);
+        });
       }
     });
     if (!vals.length) return { yMin: 0, yMax: 100, yTicks: [0, 50, 100] };
@@ -1241,12 +1336,12 @@ export function JaxatariRQ1ParityChart() {
       lo -= 1;
       hi += 1;
     }
-    const pad = (hi - lo) * 0.12;
+    const pad = (hi - lo) * 0.08;
     const minV = lo >= 0 ? Math.max(0, lo - pad) : lo - pad;
     const maxV = hi + pad;
     const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => minV + t * (maxV - minV));
     return { yMin: minV, yMax: maxV, yTicks: ticks };
-  }, [gData, hidden]);
+  }, [gData, gStds, hidden, showStd]);
 
   const W = 740;
   const H = 290;
@@ -1266,10 +1361,13 @@ export function JaxatariRQ1ParityChart() {
     setProbeIdx(Math.max(0, Math.min(10, idx)));
   };
 
+  const fmtMeanStd = (mean, std) =>
+    std != null ? `${fmtScore(mean)} ± ${fmtScore(std)}` : fmtScore(mean);
+
   return (
     <ChartCard
       title="RQ1 · Learning Task Parity across JAXtari-15 vs. ALE & OCAtari (Paper Fig. 3)"
-      subtitle="PPO learning curves over 10M environment steps (mean across 3 seeds). Click any game to inspect trajectories or switch to the 15-game overview."
+      subtitle="PPO learning curves over 10M environment steps (mean ± std across 3 seeds). Click any game to inspect trajectories or toggle ±1σ bands."
       tabs={[
         { id: 'curves', label: 'Per-Game Learning Curves' },
         { id: 'table', label: 'All-15 Final Return Table' },
@@ -1277,8 +1375,9 @@ export function JaxatariRQ1ParityChart() {
       activeTab={tab}
       onTabChange={setTab}
       legend={
-        tab === 'curves'
-          ? RQ1_SERIES.map((s) => {
+        tab === 'curves' ? (
+          <>
+            {RQ1_SERIES.map((s) => {
               const unavailable = s.key === 'ocatari' && !gData.ocatari;
               const isOff = Boolean(hidden[s.key]) || unavailable;
               return (
@@ -1294,29 +1393,37 @@ export function JaxatariRQ1ParityChart() {
                   {unavailable ? ' (unsupported)' : ''}
                 </button>
               );
-            })
-          : null
+            })}
+            <button
+              type="button"
+              className={`sci-legend-pill ${showStd ? '' : 'is-hidden'}`}
+              onClick={() => setShowStd((v) => !v)}
+            >
+              ±1σ Std Bands
+            </button>
+          </>
+        ) : null
       }
       readout={
         tab === 'curves' ? (
           <>
             <strong>{game}</strong> ({gData.cat}) at <strong>{RQ1_STEPS[probeIdx]}M steps</strong>:{' '}
-            JAXtari-Pixel <strong>{fmtScore(gData.jax_pixel[probeIdx])}</strong> · ALE{' '}
-            <strong>{fmtScore(gData.ale[probeIdx])}</strong> · JAXtari-OC{' '}
-            <strong>{fmtScore(gData.jax_oc[probeIdx])}</strong>
+            JAXtari-Pixel <strong>{fmtMeanStd(gData.jax_pixel[probeIdx], gStds.jax_pixel?.[probeIdx])}</strong> · ALE{' '}
+            <strong>{fmtMeanStd(gData.ale[probeIdx], gStds.ale?.[probeIdx])}</strong> · JAXtari-OC{' '}
+            <strong>{fmtMeanStd(gData.jax_oc[probeIdx], gStds.jax_oc?.[probeIdx])}</strong>
             {gData.ocatari ? (
               <>
                 {' '}
-                · OCAtari <strong>{fmtScore(gData.ocatari[probeIdx])}</strong>
+                · OCAtari <strong>{fmtMeanStd(gData.ocatari[probeIdx], gStds.ocatari?.[probeIdx])}</strong>
               </>
             ) : (
-              ' · OCAtari not supported for this game'
+              ' · OCAtari unsupported'
             )}
             .
           </>
         ) : (
           <>
-            <strong>Parity Summary:</strong> Pixel PPO in JAXtari matches ALE learning trajectories and difficulty rankings across all 15 games (solving Pong/Breakout/Freeway rapidly while preserving hard exploration bottlenecks in Montezuma&apos;s Revenge &amp; Skiing), while natively supplying OC states even on the 5 games missing from OCAtari.
+            <strong>Parity Summary (10M mean ± std, 3 seeds):</strong> Pixel PPO in JAXtari matches ALE learning trajectories and difficulty rankings across all 15 games while natively supplying OC states even on the 5 games missing from OCAtari.
           </>
         )
       }
@@ -1345,7 +1452,7 @@ export function JaxatariRQ1ParityChart() {
             className="sci-svg-responsive"
             onMouseMove={handleSvgMove}
             role="img"
-            aria-label={`PPO learning curves on ${game} comparing JAXtari-Pixel, ALE, JAXtari-OC, and OCAtari`}
+            aria-label={`PPO learning curves with ±1 std bands on ${game} comparing JAXtari-Pixel, ALE, JAXtari-OC, and OCAtari`}
           >
             {/* Grid lines & Y ticks */}
             {yTicks.map((tv, i) => {
@@ -1373,6 +1480,20 @@ export function JaxatariRQ1ParityChart() {
               Environment Steps
             </text>
 
+            {/* Shaded ±1σ std ribbons */}
+            {showStd &&
+              RQ1_SERIES.map((s) => {
+                const arr = gData[s.key];
+                const stArr = gStds[s.key];
+                if (!arr || !stArr || hidden[s.key]) return null;
+                const upper = arr.map((v, i) => `${xPos(i).toFixed(1)},${yPos(v + (stArr[i] || 0)).toFixed(1)}`);
+                const lower = arr
+                  .map((v, i) => `${xPos(i).toFixed(1)},${yPos(v - (stArr[i] || 0)).toFixed(1)}`)
+                  .reverse();
+                const polyD = `M ${upper.join(' L ')} L ${lower.join(' L ')} Z`;
+                return <path key={`std-${s.key}`} d={polyD} fill={s.color} fillOpacity="0.14" />;
+              })}
+
             {/* Probe line */}
             <line
               x1={xPos(probeIdx)}
@@ -1384,7 +1505,7 @@ export function JaxatariRQ1ParityChart() {
               strokeDasharray="3 3"
             />
 
-            {/* Curves */}
+            {/* Mean Curves */}
             {RQ1_SERIES.map((s) => {
               const arr = gData[s.key];
               if (!arr || hidden[s.key]) return null;
@@ -1423,15 +1544,16 @@ export function JaxatariRQ1ParityChart() {
               <tr>
                 <th>Game</th>
                 <th>Category</th>
-                <th className="num">JAXtari-Pixel</th>
-                <th className="num">ALE</th>
-                <th className="num">JAXtari-OC</th>
-                <th className="num">OCAtari</th>
+                <th className="num">JAXtari-Pixel (10M)</th>
+                <th className="num">ALE (10M)</th>
+                <th className="num">JAXtari-OC (10M)</th>
+                <th className="num">OCAtari (10M)</th>
               </tr>
             </thead>
             <tbody>
               {gameNames.map((g) => {
                 const row = JAX15_DATA[g];
+                const sdRow = JAX15_STDS[g] || {};
                 return (
                   <tr
                     key={g}
@@ -1447,16 +1569,16 @@ export function JaxatariRQ1ParityChart() {
                     </td>
                     <td className="muted">{row.cat}</td>
                     <td className="num" style={{ color: COLORS.orange }}>
-                      <strong>{fmtScore(row.jax_pixel[10])}</strong>
+                      <strong>{fmtMeanStd(row.jax_pixel[10], sdRow.jax_pixel?.[10])}</strong>
                     </td>
                     <td className="num" style={{ color: COLORS.emerald }}>
-                      {fmtScore(row.ale[10])}
+                      {fmtMeanStd(row.ale[10], sdRow.ale?.[10])}
                     </td>
                     <td className="num" style={{ color: COLORS.cobalt }}>
-                      <strong>{fmtScore(row.jax_oc[10])}</strong>
+                      <strong>{fmtMeanStd(row.jax_oc[10], sdRow.jax_oc?.[10])}</strong>
                     </td>
                     <td className="num muted">
-                      {row.ocatari ? fmtScore(row.ocatari[10]) : 'N/A'}
+                      {row.ocatari ? fmtMeanStd(row.ocatari[10], sdRow.ocatari?.[10]) : 'N/A'}
                     </td>
                   </tr>
                 );
@@ -1940,7 +2062,10 @@ export function JaxatariRQ3ModsChart() {
             <strong>
               {activeCase.game} · {activeCase.mod} ({activeCase.kind}):
             </strong>{' '}
-            {activeCase.note}
+            OC <strong>{activeCase.oc >= 0 ? `+${activeCase.oc.toFixed(2)}` : activeCase.oc.toFixed(2)}</strong>{' '}
+            [{activeCase.oc_ci[0].toFixed(2)}, {activeCase.oc_ci[1].toFixed(2)}] · Pixel{' '}
+            <strong>{activeCase.pixel >= 0 ? `+${activeCase.pixel.toFixed(2)}` : activeCase.pixel.toFixed(2)}</strong>{' '}
+            [{activeCase.pixel_ci[0].toFixed(2)}, {activeCase.pixel_ci[1].toFixed(2)}] — {activeCase.note}
           </>
         )
       }
@@ -2087,26 +2212,29 @@ export function JaxatariRQ3ModsChart() {
         </svg>
       ) : (
         <svg
-          viewBox="0 0 740 315"
+          viewBox="0 0 740 326"
           className="sci-svg-responsive"
           role="img"
-          aria-label="Diverging bar chart of per-modification zero-shot performance change for OC and Pixel PPO"
+          aria-label="Diverging bar chart with 95% bootstrap CI whiskers of per-modification zero-shot performance change for OC and Pixel PPO"
         >
-          {/* Scale: [-1.15 .. +1.25] mapped across x=[194 .. 624] */}
+          {/* Scale: [-1.25 .. +1.25] mapped strictly inside x=[196 .. 596], numeric readout in [608 .. 732] */}
+          <text x="732" y="13" textAnchor="end" className="sci-annot-lbl" style={{ fontWeight: 700 }}>
+            OC / Pixel (IQM)
+          </text>
           {[-1.0, -0.5, 0, 0.5, 1.0].map((v) => {
-            const x = 194 + ((v + 1.15) / 2.4) * 430;
+            const x = 196 + ((v + 1.25) / 2.5) * 400;
             return (
               <g key={v}>
                 <line
                   x1={x}
-                  y1={16}
+                  y1={20}
                   x2={x}
-                  y2={288}
+                  y2={296}
                   className="sci-grid-line"
                   stroke={v === 0 ? 'var(--text-subtle)' : undefined}
                   strokeWidth={v === 0 ? 1.5 : 1}
                 />
-                <text x={x} y={304} textAnchor="middle" className="sci-tick-lbl">
+                <text x={x} y={313} textAnchor="middle" className="sci-tick-lbl">
                   {v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1)}
                 </text>
               </g>
@@ -2114,12 +2242,18 @@ export function JaxatariRQ3ModsChart() {
           })}
 
           {RQ3_HIGHLIGHTS.map((row, idx) => {
-            const y = 24 + idx * 26.5;
+            const y = 26 + idx * 27;
             const isSel = selectedIdx === idx;
-            const x0 = 194 + (1.15 / 2.4) * 430;
-            const xVal = (v) => 194 + ((Math.max(-1.12, Math.min(1.22, v)) + 1.15) / 2.4) * 430;
+            const x0 = 196 + (1.25 / 2.5) * 400; // 396
+            const clampV = (v) => Math.max(-1.24, Math.min(1.24, v));
+            const xVal = (v) => 196 + ((clampV(v) + 1.25) / 2.5) * 400;
             const xOc = xVal(row.oc);
             const xPx = xVal(row.pixel);
+            const ocLo = xVal(row.oc_ci[0]);
+            const ocHi = xVal(row.oc_ci[1]);
+            const ocHiClipped = row.oc_ci[1] > 1.25;
+            const pxLo = xVal(row.pixel_ci[0]);
+            const pxHi = xVal(row.pixel_ci[1]);
             return (
               <g
                 key={`${row.game}-${row.mod}`}
@@ -2128,10 +2262,10 @@ export function JaxatariRQ3ModsChart() {
                 onClick={() => setSelectedIdx(idx)}
               >
                 {isSel && (
-                  <rect x="6" y={y - 3} width="728" height="24" rx="3" fill="var(--accent-soft)" />
+                  <rect x="4" y={y - 3} width="732" height="25" rx="3" fill="var(--accent-soft)" />
                 )}
                 <text
-                  x="184"
+                  x="186"
                   y={y + 12}
                   textAnchor="end"
                   className="sci-tick-lbl"
@@ -2140,7 +2274,7 @@ export function JaxatariRQ3ModsChart() {
                   {row.game} · {row.mod}
                 </text>
 
-                {/* OC bar (top) */}
+                {/* OC bar (top) + 95% CI whisker */}
                 <rect
                   x={Math.min(x0, xOc)}
                   y={y + 1}
@@ -2148,18 +2282,40 @@ export function JaxatariRQ3ModsChart() {
                   height="7.5"
                   rx="1.5"
                   fill={COLORS.cobalt}
+                  opacity="0.88"
                 />
-                {/* Pixel bar (bottom) */}
+                {row.oc_ci[1] - row.oc_ci[0] > 0.01 && (
+                  <g stroke="var(--text)" strokeWidth="1.2" opacity="0.85">
+                    <line x1={ocLo} y1={y + 4.75} x2={ocHi} y2={y + 4.75} />
+                    <line x1={ocLo} y1={y + 2} x2={ocLo} y2={y + 7.5} />
+                    {!ocHiClipped ? (
+                      <line x1={ocHi} y1={y + 2} x2={ocHi} y2={y + 7.5} />
+                    ) : (
+                      <polygon points={`${ocHi + 2},${y + 4.75} ${ocHi - 3},${y + 2} ${ocHi - 3},${y + 7.5}`} fill="var(--text)" stroke="none" />
+                    )}
+                  </g>
+                )}
+
+                {/* Pixel bar (bottom) + 95% CI whisker */}
                 <rect
                   x={Math.min(x0, xPx)}
-                  y={y + 10}
+                  y={y + 10.5}
                   width={Math.max(3, Math.abs(xPx - x0))}
                   height="7.5"
                   rx="1.5"
                   fill={COLORS.orange}
+                  opacity="0.88"
                 />
-                {/* Numeric readout cleanly right-aligned inside viewBox */}
-                <text x="728" y={y + 12} textAnchor="end" className="sci-annot-lbl">
+                {row.pixel_ci[1] - row.pixel_ci[0] > 0.01 && (
+                  <g stroke="var(--text)" strokeWidth="1.2" opacity="0.85">
+                    <line x1={pxLo} y1={y + 14.25} x2={pxHi} y2={y + 14.25} />
+                    <line x1={pxLo} y1={y + 11.5} x2={pxLo} y2={y + 17} />
+                    <line x1={pxHi} y1={y + 11.5} x2={pxHi} y2={y + 17} />
+                  </g>
+                )}
+
+                {/* Clean dedicated right readout column inside [612..732] */}
+                <text x="732" y={y + 12.5} textAnchor="end" className="sci-annot-lbl">
                   {row.oc >= 0 ? `+${row.oc.toFixed(2)}` : row.oc.toFixed(2)} /{' '}
                   {row.pixel >= 0 ? `+${row.pixel.toFixed(2)}` : row.pixel.toFixed(2)}
                 </text>
