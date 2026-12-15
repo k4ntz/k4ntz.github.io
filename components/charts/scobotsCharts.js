@@ -87,6 +87,7 @@ function shortFeatName(feat) {
     .replace('|D(Player, Ladder).x|', '|Δx(P, Lad)|')
     .replace('D(Player, Ladder).x', 'Δx(P, Lad)')
     .replace('D(Player, Ladder).y', 'Δy(P, Lad)')
+    .replace('|D(Player, Monkey1).x|', '|Δx(P, Monk)|')
     .replace('D(Player, Monkey1).x', 'Δx(P, Monk)')
     .replace('D(Player, Monkey1).y', 'Δy(P, Monk)')
     .replace('D(Player, Child).x', 'Δx(P, Joey)')
@@ -1648,7 +1649,7 @@ const RQ2_META = {
         status: 'ALIGNED RESCUE',
         color: COLORS.cobalt,
         explanation:
-          'Adding the verbatim SCoBots concept reward (R_SCoBot = Δy_best + 5·Δ|D(Player, Ladder).x|) eliminates reward hacking — the SCoBots decision path routes cleanly to each floor’s ladder and climbs toward the joey.',
+          'Adding the SCoBots floor-and-ladder path progress reward (R_SCoBot = Δd_path(Player → Ladder → Joey) + R_env) eliminates reward hacking — the SCoBots decision path routes cleanly up all three floors, punches blocking monkeys, and rescues the captive joey (+1600 bonus).',
       },
     ],
   },
@@ -1781,7 +1782,20 @@ export function ScobotsRQ2InspectionChart() {
             </span>
             {typeof curFrame?.r_sc === 'number' && (
               <span className="sci-readout-pill">
-                R_SCoBot: <strong>{curFrame.r_sc >= 0 ? `+${curFrame.r_sc.toFixed(1)}` : curFrame.r_sc.toFixed(1)}</strong>
+                R_SCoBot: <strong>{curFrame.r_sc >= 0 ? `+${curFrame.r_sc.toFixed(2)}` : curFrame.r_sc.toFixed(2)}</strong>
+              </span>
+            )}
+            {game === 'kangaroo' && typeof curFrame?.score === 'number' && (
+              <span className="sci-readout-pill">
+                Score: <strong>{curFrame.score}</strong>
+              </span>
+            )}
+            {curFrame?.rescued && (
+              <span
+                className="sci-readout-pill"
+                style={{ borderColor: COLORS.teal, color: COLORS.teal, fontWeight: 700 }}
+              >
+                ✓ JOEY RESCUED!
               </span>
             )}
           </div>
