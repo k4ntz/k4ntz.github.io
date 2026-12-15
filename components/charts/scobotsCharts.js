@@ -576,7 +576,7 @@ export function ScobotsRQ1PerformanceChart() {
 
   const width = 760;
   const height = 330;
-  const pad = { top: 24, right: 24, bottom: 52, left: 62 };
+  const pad = { top: 30, right: 24, bottom: 52, left: 62 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -641,7 +641,7 @@ export function ScobotsRQ1PerformanceChart() {
             </text>
           </g>
         ))}
-        <text x={pad.left + plotW - 4} y={yPx(100) - 6} textAnchor="end" className="sci-vline-label" fill={COLORS.rose}>
+        <text x={pad.left + 8} y={yPx(100) - 6} textAnchor="start" className="sci-vline-label" fill={COLORS.rose}>
           100% Human Score
         </text>
 
@@ -670,7 +670,6 @@ export function ScobotsRQ1PerformanceChart() {
                 const bx = startX + si * (bw + 2);
                 const by = yPx(val);
                 const bh = Math.max(val <= 1.6 ? 0 : 4, pad.top + plotH - by);
-                const clipped = val > 350;
                 return (
                   <g key={s.key}>
                     {val > 1.6 ? (
@@ -693,14 +692,20 @@ export function ScobotsRQ1PerformanceChart() {
                         strokeWidth="2.5"
                       />
                     )}
-                    {clipped && si === 1 && (
-                      <text x={gx + groupW / 2} y={pad.top + 11} textAnchor="middle" className="sci-tick-label" style={{ fontSize: '9px', fill: 'var(--bg-elevated)', fontWeight: 700 }}>
-                        &gt;1400%
-                      </text>
-                    )}
                   </g>
                 );
               })}
+              {visible.some((s) => g[s.key] > 350) && (
+                <text
+                  x={gx + groupW / 2}
+                  y={pad.top - 7}
+                  textAnchor="middle"
+                  className="sci-tick-label"
+                  style={{ fontSize: '10px', fill: 'var(--text)', fontWeight: 700 }}
+                >
+                  &gt;1400%
+                </text>
+              )}
               <text
                 x={gx + groupW / 2}
                 y={pad.top + plotH + 19}
