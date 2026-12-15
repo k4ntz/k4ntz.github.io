@@ -940,13 +940,14 @@ const ARCH_STAGES = [
   },
 ];
 
-// 5 curated real Pong keyframes from `scobot_train` covering all 3 actions + a live score increment!
+// 5 sequential, evenly-spaced frames (+4 stride) from a single continuous Pong rally arc:
+// Ball climbs to top wall (t₁, t₂ -> UP), bounces off top wall (t₃ -> NOOP), and rebounds down (t₄, t₅ -> DOWN).
 const ARCH_KEYFRAMES = [
-  { idx: 12, label: '1 · UP', desc: 'Ball above paddle (Δy = −8.0) → UP' },
-  { idx: 48, label: '2 · DOWN', desc: 'Incoming ball below (Δy = +10.5) → DOWN' },
-  { idx: 52, label: '3 · UP (vₓ)', desc: 'Close & incoming (vₓ = −4.0) → edge UP' },
-  { idx: 88, label: '4 · NOOP', desc: 'Aligned & receding (vₓ = +4.0) → NOOP' },
-  { idx: 95, label: '5 · Score 0–1', desc: 'Point scored! Score_P updates 0 → 1' },
+  { idx: 9, label: 't₁ · UP', desc: 'Ball rising (105, 91), Δy = −7.0 → climbs UP' },
+  { idx: 13, label: 't₂ · UP', desc: 'Ball nears top wall (89, 59), Δy = −8.7 → UP' },
+  { idx: 17, label: 't₃ · NOOP', desc: 'Top-wall bounce (73, 31), aligned Δy = +1.0 → NOOP' },
+  { idx: 21, label: 't₄ · DOWN', desc: 'Ball rebounds down (57, 63), Δy = +5.7 → DOWN' },
+  { idx: 25, label: 't₅ · DOWN', desc: 'Tracking rebound (41, 95), Δy = +7.4 → DOWN' },
 ];
 
 function ActionIcon({ type, size = 14 }) {
@@ -1047,9 +1048,9 @@ function MiniPolicyTreeSVG({ action, dy, bvx, hoverRel }) {
   );
 }
 
-const DEFAULT_ARCH_P = [140, 69, 4, 16, 1];
-const DEFAULT_ARCH_B = [93, 67, 2, 4, 1];
-const DEFAULT_ARCH_E = [16, 83, 4, 16, 1];
+const DEFAULT_ARCH_P = [140, 92, 4, 16, 1];
+const DEFAULT_ARCH_B = [105, 91, 2, 4, 1];
+const DEFAULT_ARCH_E = [16, 103, 4, 16, 1];
 
 export function ScobotsArchDiagram() {
   const [bundle, setBundle] = useState(null);
@@ -1087,17 +1088,17 @@ export function ScobotsArchDiagram() {
   const pObj = frame?.o?.player || DEFAULT_ARCH_P;
   const bObj = frame?.o?.ball || DEFAULT_ARCH_B;
   const eObj = frame?.o?.enemy || DEFAULT_ARCH_E;
-  const scoreP = frame?.sc?.score_player ?? (stepIdx === 4 ? 1 : 0);
+  const scoreP = frame?.sc?.score_player ?? 0;
   const scoreE = frame?.sc?.score_enemy ?? 0;
 
-  const dy = frame?.c?.dy ?? -8.0;
-  const dx = frame?.c?.dx ?? -47.0;
-  const ltY = frame?.c?.lt_y ?? -7.4;
+  const dy = frame?.c?.dy ?? -7.0;
+  const dx = frame?.c?.dx ?? -35.0;
+  const ltY = frame?.c?.lt_y ?? -7.0;
   const bvx = frame?.c?.bvx ?? 4.0;
   const centerX = Math.round((pObj[0] + bObj[0]) * 0.5);
   const centerY = Math.round((pObj[1] + bObj[1]) * 0.5);
   const dEnemyY = Math.round((eObj[1] + eObj[3] * 0.5) - (pObj[1] + pObj[3] * 0.5));
-  const action = frame?.dt?.label || (stepIdx === 3 ? 'NOOP' : stepIdx === 1 || stepIdx === 4 ? 'DOWN' : 'UP');
+  const action = frame?.dt?.label || (stepIdx === 2 ? 'NOOP' : stepIdx >= 3 ? 'DOWN' : 'UP');
 
   // Cross-stage highlight overlays on the leftmost Pong rendering
   const pongHighlightBoxes = useMemo(() => {
@@ -1164,7 +1165,7 @@ export function ScobotsArchDiagram() {
   return (
     <ChartCard
       title="Figure 2 — SCoBots Architecture: Successive Interpretable Concept Bottlenecks"
-      subtitle="Adapted from Paper Fig. 2: Stepping slowly across 5 Pong keyframes — hover objects in Ωₜ or relations in Γₜ to trace cross-stage links onto the Pong render and decision tree."
+      subtitle="Adapted from Paper Fig. 2: Stepping slowly across 5 sequential Pong frames (every 4th step) — hover objects in Ωₜ or relations in Γₜ to trace cross-stage links onto the render and decision tree."
       readout={
         <>
           <div className="sci-readout-pills">
@@ -1173,7 +1174,7 @@ export function ScobotsArchDiagram() {
               <strong>{stage.title}</strong> ({stage.sym})
             </span>
             <span className="sci-readout-pill">
-              Keyframe: <strong>{kf.desc}</strong>
+              Frame {stepIdx + 1}/5: <strong>{kf.desc}</strong>
             </span>
           </div>
           <div className="sci-readout-region">
@@ -1379,17 +1380,31 @@ export function ScobotsArchDiagram() {
           </text>
         </svg>
 
-        {/* VERY SLOW 5-KEYFRAME STEPPER STRIP */}
+        {/* VERY SLOW 5-FRAME SEQUENTIAL STEPPER STRIP */}
         <div className="arch-stepper-bar">
-          <button
-            type="button"
-            className="atari-btn"
-            onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? 'Pause 5-step architecture demo' : 'Play 5-step architecture demo'}
-          >
-            {playing ? '❚❚ Pause' : '▶ Play'}
-          </button>
-          <div className="arch-step-pills" role="group" aria-label="Select Pong keyframe">
+          <div className="arch-stepper-controls">
+            <button
+              type="button"
+              className="atari-btn"
+              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing ? 'Pause 5-frame sequence' : 'Play 5-frame sequence'}
+            >
+              {playing ? '❚❚ Pause' : '▶ Play'}
+            </button>
+            <button
+              type="button"
+              className="atari-btn atari-btn-sm"
+              onClick={() => {
+                setPlaying(false);
+                setStepIdx((prev) => (prev + 1) % ARCH_KEYFRAMES.length);
+              }}
+              aria-label="Next frame"
+              title="Advance to next frame"
+            >
+              Next ›
+            </button>
+          </div>
+          <div className="arch-step-pills" role="group" aria-label="Select sequential Pong frame">
             {ARCH_KEYFRAMES.map((item, i) => (
               <button
                 key={item.idx}

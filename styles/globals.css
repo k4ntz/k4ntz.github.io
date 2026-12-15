@@ -4662,7 +4662,7 @@ html[data-bs-theme="dark"] .arch-mt-node.is-active {
   box-shadow: 0 2px 6px rgba(13, 148, 136, 0.28);
 }
 
-/* Slow 5-Keyframe Stepper Strip */
+/* Slow 5-Frame Sequential Stepper Strip */
 .arch-stepper-bar {
   display: flex;
   align-items: center;
@@ -4670,6 +4670,12 @@ html[data-bs-theme="dark"] .arch-mt-node.is-active {
   gap: 0.5rem;
   flex-wrap: wrap;
   padding-top: 0.25rem;
+}
+
+.arch-stepper-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
 }
 
 .arch-step-pills {
