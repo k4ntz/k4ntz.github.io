@@ -1103,7 +1103,7 @@ const NUDGE_Q1_CURVES = {
     logX: true,
     human: 5.6,
     random: 0.74,
-    yDomain: [-1.15, 6.4],
+    yDomain: [-1.0, 7.0],
     series: [
       {
         id: 'top1',
@@ -1228,10 +1228,10 @@ const JAXATARI_NUDGE_REPRO = {
     randomVal: 0.0,
     paperRows: [
       { metric: 'Random', paper: '0.0 ± 0.0', jax: '0.0 ± 0.0', color: COLORS.slate },
-      { metric: 'Neural Baseline', paper: '25.8 (DQN)', jax: '17.3 ± 12.3 (OC-PPO)', color: COLORS.orange },
+      { metric: 'Neural (DQN / OC-PPO)', paper: '25.8', jax: '17.3 ± 12.3', color: COLORS.orange },
       { metric: 'NUDGE (Logic PPO)', paper: '21.4 ± 0.8', jax: '32.0 ± 0.0', color: COLORS.cobalt, bold: true },
-      { metric: 'Mod: black_cars (0-shot)', paper: '—', jax: '32.0 ± 0.0 (0% drop)', color: COLORS.emerald, bold: true },
-      { metric: 'Mod: static_cars (0-shot)', paper: '—', jax: '41.0 ± 0.0 (+28%)', color: COLORS.teal, bold: true },
+      { metric: 'Mod: black_cars (0-shot)', paper: '—', jax: '32.0 ± 0.0', color: COLORS.emerald, bold: true },
+      { metric: 'Mod: static_cars (+28%)', paper: '—', jax: '41.0 ± 0.0', color: COLORS.teal, bold: true },
     ],
     weights: [
       { head: 'noop_because_left(X)', w: 0.857, gloss: 'Wait when bottom-5 car approaches from left' },
@@ -1259,9 +1259,9 @@ const JAXATARI_NUDGE_REPRO = {
     randomVal: 66.7,
     paperRows: [
       { metric: 'Random', paper: '235 ± 134', jax: '67 ± 42', color: COLORS.slate },
-      { metric: 'Neural Baseline', paper: '124.5 (DQN)', jax: '202 ± 27 (OC-PPO)', color: COLORS.orange },
+      { metric: 'Neural (DQN / OC-PPO)', paper: '124.5', jax: '202 ± 27', color: COLORS.orange },
       { metric: 'NUDGE (3-seed eval)', paper: '6,259 ± 1,150*', jax: '1,633 ± 1,390', color: COLORS.cobalt, bold: true },
-      { metric: 'NUDGE (Best seed / peak)', paper: '—', jax: '2,800 (peak 4,030)', color: COLORS.teal, bold: true },
+      { metric: 'NUDGE Best Seed (pk 4k)', paper: '—', jax: '2,800 ± 1,342', color: COLORS.teal, bold: true },
     ],
     weights: [
       { head: 'down_bonus_right(X)', w: 0.846, gloss: 'Drop lane to grab right-side bonus safely' },
@@ -1737,7 +1737,7 @@ export function NudgeRQ1PerformanceChart() {
             />
             <text
               x={W - padR - 4}
-              y={rYPos(rCfg.refLine.val) - 5}
+              y={rYPos(rCfg.refLine.val) - (reproGame === 'asterix' ? 16 : 5)}
               textAnchor="end"
               className="sci-annot-lbl"
               fill={rCfg.refLine.color}

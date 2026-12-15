@@ -1309,7 +1309,7 @@ export function JaxatariRQ1ParityChart() {
   const [hidden, setHidden] = useState({});
 
   const gData = JAX15_DATA[game];
-  const gStds = JAX15_STDS[game] || {};
+  const gStds = useMemo(() => JAX15_STDS[game] || {}, [game]);
   const gameNames = Object.keys(JAX15_DATA);
 
   const toggleSeries = (key) => {

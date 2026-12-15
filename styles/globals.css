@@ -5073,20 +5073,20 @@ html[data-bs-theme="dark"] .jax-arch-jit-tag {
 .jax-parity-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: 0.77rem;
   margin: 0 !important;
 }
 
 .jax-parity-table th,
 .jax-parity-table td {
-  padding: 0.42rem 0.55rem;
+  padding: 0.4rem 0.48rem;
   border-bottom: 1px solid var(--border);
   text-align: left;
 }
 
 .jax-parity-table th {
   font-family: var(--font-mono);
-  font-size: 0.71rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-subtle);
@@ -5098,6 +5098,7 @@ html[data-bs-theme="dark"] .jax-arch-jit-tag {
   text-align: right;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .jax-parity-table td.muted {
@@ -5168,6 +5169,8 @@ html[data-bs-theme="dark"] .jax-arch-jit-tag {
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .nudge-tag.is-amber {
