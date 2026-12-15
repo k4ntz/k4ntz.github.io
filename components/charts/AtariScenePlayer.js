@@ -86,6 +86,7 @@ export default function AtariScenePlayer({
   arrows = [],
   prunedObjects = [],
   objectBadges = null,
+  highlightBoxes = [],
   hoveredObject = null,
   onHoverObject = null,
   showControls = false,
@@ -461,6 +462,60 @@ export default function AtariScenePlayer({
                 >
                   {label}
                 </text>
+              </g>
+            );
+          })}
+
+        {/* LAYER 4b: Arbitrary Coordinate Highlight Boxes (for cross-stage hover e.g. Score digits) */}
+        {highlightBoxes &&
+          highlightBoxes.map((hb, idx) => {
+            if (!hb) return null;
+            const hx = hb.x * aspectScaleX;
+            const hy = hb.y;
+            const hw = hb.w * aspectScaleX;
+            const hh = hb.h;
+            const col = hb.color || '#38bdf8';
+            const lbl = hb.label || '';
+            const bw = lbl ? Math.max(30, lbl.length * 4.6 + 8) : 0;
+            const bx = Math.max(3, Math.min(viewW - bw - 3, hx + hw * 0.5 - bw * 0.5));
+            const by = hy > 22 ? hy - 14 : hy + hh + 3;
+            return (
+              <g key={`hb-${idx}`} pointerEvents="none">
+                <rect
+                  x={hx - 2.5}
+                  y={hy - 2.5}
+                  width={hw + 5}
+                  height={hh + 5}
+                  rx="2.5"
+                  fill={col}
+                  fillOpacity="0.18"
+                  stroke={col}
+                  strokeWidth="1.6"
+                  filter={`url(#${glowFilterId})`}
+                />
+                {lbl && (
+                  <>
+                    <rect
+                      x={bx}
+                      y={by}
+                      width={bw}
+                      height="11.5"
+                      rx="2"
+                      fill="rgba(15, 23, 42, 0.9)"
+                      stroke={col}
+                      strokeWidth="0.8"
+                    />
+                    <text
+                      x={bx + bw * 0.5}
+                      y={by + 8.3}
+                      textAnchor="middle"
+                      fill="#f8fafc"
+                      style={{ fontSize: `${7.0 * labelScale}px`, fontWeight: 700, fontFamily: 'var(--font-mono)' }}
+                    >
+                      {lbl}
+                    </text>
+                  </>
+                )}
               </g>
             );
           })}

@@ -900,57 +900,280 @@ export function ScobotsFig1Interactive() {
 
 /* ==========================================================================
    METHOD FIGURE — SCoBots Successive Concept Bottleneck Architecture (Fig. 2)
+   Live slow 5-keyframe JAXAtari Pong pipeline with augmented Objects (incl.
+   Scores), expanded Relations, embedded mini Decision Tree + 3 Action Icons,
+   cross-stage hover highlighting, and closed MDP reward + action loops.
    ========================================================================== */
 
 const ARCH_STAGES = [
   {
     id: 'env',
-    title: 'Raw Frames (sₜ)',
+    title: 'Raw State (sₜ)',
     sym: 'S',
     color: COLORS.slate,
-    summary: 'Sequential RGB game frames (last n timesteps) plus environment reward signal from the MDP.',
-    intervention: 'Input stream fed to the first object-extraction bottleneck.',
+    summary: 'Sequential RGB game frames (last n timesteps) rendered directly from the environment, paired with the MDP reward signal.',
+    intervention: 'Input stream fed to the object-extraction bottleneck ω.',
   },
   {
     id: 'obj',
     title: 'Object Bottleneck (Ωₜ)',
     sym: 'ω',
     color: COLORS.cobalt,
-    summary: 'Extracts structured object properties per frame: class, (x, y) position, history, orientation, and RGB values (via OCAtari or learned detectors).',
-    intervention: 'Expert pruning: discard irrelevant objects (e.g., scores, enemy paddle in Pong) or properties (e.g., RGB values).',
+    summary: 'Extracts structured object properties per frame: class, (x, y) position, history, orientation, RGB, and HUD scores (via OCAtari or learned detectors).',
+    intervention: 'Expert pruning: discard irrelevant objects (Scores, Enemy paddle in Pong) or properties (RGB) before relations are formed.',
   },
   {
     id: 'rel',
     title: 'Relational Bottleneck (Γₜ)',
     sym: 'μ_F',
     color: COLORS.teal,
-    summary: 'Applies human-understandable unary & n-ary functions F (signed distances Dx/Dy, Euclidean distance, velocity, speed, landing point, center, top-k) to object pairs.',
-    intervention: 'Expert pruning & reward shaping: remove irrelevant relations (color()), forbid spurious pairs, or define R_exp(Γₜ) directly from concepts.',
+    summary: 'Applies human-understandable unary & n-ary functions F (signed distances Dx/Dy, linear trajectory, velocity, center, color) over retained object pairs.',
+    intervention: 'Expert pruning & reward shaping: block spurious pairs (D(P, Enemy)), drop color(), or define R_exp(Γₜ) directly from relational concepts.',
   },
   {
     id: 'act',
     title: 'Decision Tree Policy (ρ)',
     sym: 'ρ → A',
     color: COLORS.violet,
-    summary: 'Trains a compact ReLU MLP (2×64) via PPO and distills it into an inspectable VIPER decision tree selecting actions aₜ ∈ A.',
-    intervention: 'Expert pruning: remove redundant no-op actions (e.g., LEFT/RIGHT/FIRE in Pong) and audit every decision split.',
+    summary: 'Trains a compact ReLU MLP (2×64) via PPO and distills it into an inherently inspectable SCoBots decision tree selecting actions aₜ ∈ A.',
+    intervention: 'Expert pruning: collapse redundant actions (e.g., FIRE / UP+FIRE in Pong) into minimal UP / NOOP / DOWN icons and audit every split.',
   },
 ];
 
+// 5 curated real Pong keyframes from `scobot_train` covering all 3 actions + a live score increment!
+const ARCH_KEYFRAMES = [
+  { idx: 12, label: '1 · UP', desc: 'Ball above paddle (Δy = −8.0) → UP' },
+  { idx: 48, label: '2 · DOWN', desc: 'Incoming ball below (Δy = +10.5) → DOWN' },
+  { idx: 52, label: '3 · UP (vₓ)', desc: 'Close & incoming (vₓ = −4.0) → edge UP' },
+  { idx: 88, label: '4 · NOOP', desc: 'Aligned & receding (vₓ = +4.0) → NOOP' },
+  { idx: 95, label: '5 · Score 0–1', desc: 'Point scored! Score_P updates 0 → 1' },
+];
+
+function ActionIcon({ type, size = 14 }) {
+  if (type === 'UP') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 13V3.2M8 3.2L3.8 7.4M8 3.2L12.2 7.4" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (type === 'DOWN') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 3V12.8M8 12.8L3.8 8.6M8 12.8L12.2 8.6" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="4.2" y="3.6" width="2.5" height="8.8" rx="1" fill="currentColor" />
+      <rect x="9.3" y="3.6" width="2.5" height="8.8" rx="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function MiniPolicyTreeSVG({ action, dy, bvx, hoverRel }) {
+  // Compact 4-split summary of our real 11-node SCoBots Pong tree:
+  // Root: Δy ≤ 1.3  -> L: Δy ≤ -2.2 (L: UP, R: vₓ ≤ 0.5 -> L: UP, R: NOOP)
+  //                 -> R: DOWN
+  const goLeftRoot = dy <= 1.28;
+  const goLeftDy = goLeftRoot && dy <= -2.18;
+  const checkVx = goLeftRoot && !goLeftDy;
+  const goLeftVx = checkVx && bvx <= 0.5;
+
+  const isRootAct = true;
+  const isLeftDyAct = goLeftRoot;
+  const isVxAct = checkVx;
+  const isLeafUp1 = goLeftDy;
+  const isLeafUp2 = checkVx && goLeftVx;
+  const isLeafNoop = checkVx && !goLeftVx;
+  const isLeafDown = !goLeftRoot;
+
+  const emphDy = hoverRel === 'dy' || hoverRel === 'traj';
+  const emphVx = hoverRel === 'bvx';
+
+  return (
+    <svg viewBox="0 0 186 114" className="arch-mini-tree-svg" role="img" aria-label={`Compact SCoBots decision tree selecting ${action}`}>
+      {/* Edges */}
+      {/* Root (96,17) -> LeftDy (54,49) */}
+      <path d="M 96,26 C 96,35 54,34 54,41" fill="none" className={`arch-mt-edge ${isLeftDyAct ? 'is-active' : ''}`} />
+      {/* Root (96,17) -> LeafDown (150,55) */}
+      <path d="M 96,26 C 96,37 150,36 150,47" fill="none" className={`arch-mt-edge ${isLeafDown ? 'is-active' : ''}`} />
+      {/* LeftDy (54,49) -> LeafUp1 (22,82) */}
+      <path d="M 54,57 C 54,67 22,66 22,74" fill="none" className={`arch-mt-edge ${isLeafUp1 ? 'is-active' : ''}`} />
+      {/* LeftDy (54,49) -> VxNode (92,75) */}
+      <path d="M 54,57 C 54,65 92,62 92,67" fill="none" className={`arch-mt-edge ${isVxAct ? 'is-active' : ''}`} />
+      {/* VxNode (92,75) -> LeafUp2 (68,102) */}
+      <path d="M 92,83 C 92,91 68,89 68,94" fill="none" className={`arch-mt-edge ${isLeafUp2 ? 'is-active' : ''}`} />
+      {/* VxNode (92,75) -> LeafNoop (122,102) */}
+      <path d="M 92,83 C 92,91 122,89 122,94" fill="none" className={`arch-mt-edge ${isLeafNoop ? 'is-active' : ''}`} />
+
+      {/* Root split: Δy ≤ 1.3 */}
+      <g transform="translate(96, 17)">
+        <rect x="-32" y="-9" width="64" height="18" rx="3" className={`arch-mt-node ${isRootAct ? 'is-active' : ''} ${emphDy ? 'is-emph' : ''}`} />
+        <text y="3" textAnchor="middle" className={`arch-mt-txt ${isRootAct ? 'is-active' : ''}`}>Δy ≤ 1.3</text>
+      </g>
+
+      {/* LeftDy split: Δy ≤ -2.2 */}
+      <g transform="translate(54, 49)">
+        <rect x="-34" y="-8.5" width="68" height="17" rx="3" className={`arch-mt-node ${isLeftDyAct ? 'is-active' : ''} ${emphDy ? 'is-emph' : ''}`} />
+        <text y="2.8" textAnchor="middle" className={`arch-mt-txt ${isLeftDyAct ? 'is-active' : ''}`}>Δy ≤ −2.2</text>
+      </g>
+
+      {/* Vx split: vₓ ≤ 0.5 */}
+      <g transform="translate(92, 75)">
+        <rect x="-29" y="-8.5" width="58" height="17" rx="3" className={`arch-mt-node ${isVxAct ? 'is-active' : ''} ${emphVx ? 'is-emph' : ''}`} />
+        <text y="2.8" textAnchor="middle" className={`arch-mt-txt ${isVxAct ? 'is-active' : ''}`}>vₓ ≤ 0.5</text>
+      </g>
+
+      {/* Leaves */}
+      <g transform="translate(22, 82)">
+        <rect x="-15" y="-8" width="30" height="16" rx="3" className={`arch-mt-leaf ${isLeafUp1 ? 'is-active' : ''}`} />
+        <text y="2.8" textAnchor="middle" className={`arch-mt-leaf-txt ${isLeafUp1 ? 'is-active' : ''}`}>↑</text>
+      </g>
+      <g transform="translate(68, 102)">
+        <rect x="-15" y="-8" width="30" height="16" rx="3" className={`arch-mt-leaf ${isLeafUp2 ? 'is-active' : ''}`} />
+        <text y="2.8" textAnchor="middle" className={`arch-mt-leaf-txt ${isLeafUp2 ? 'is-active' : ''}`}>↑</text>
+      </g>
+      <g transform="translate(122, 102)">
+        <rect x="-17" y="-8" width="34" height="16" rx="3" className={`arch-mt-leaf is-noop ${isLeafNoop ? 'is-active' : ''}`} />
+        <text y="2.8" textAnchor="middle" className={`arch-mt-leaf-txt ${isLeafNoop ? 'is-active' : ''}`}>❚❚</text>
+      </g>
+      <g transform="translate(150, 55)">
+        <rect x="-16" y="-8" width="32" height="16" rx="3" className={`arch-mt-leaf ${isLeafDown ? 'is-active' : ''}`} />
+        <text y="2.8" textAnchor="middle" className={`arch-mt-leaf-txt ${isLeafDown ? 'is-active' : ''}`}>↓</text>
+      </g>
+    </svg>
+  );
+}
+
+const DEFAULT_ARCH_P = [140, 69, 4, 16, 1];
+const DEFAULT_ARCH_B = [93, 67, 2, 4, 1];
+const DEFAULT_ARCH_E = [16, 83, 4, 16, 1];
+
 export function ScobotsArchDiagram() {
-  const [activeId, setActiveId] = useState('rel');
-  const stage = ARCH_STAGES.find((s) => s.id === activeId) || ARCH_STAGES[2];
+  const [bundle, setBundle] = useState(null);
+  const [activeStageId, setActiveStageId] = useState('rel');
+  const [stepIdx, setStepIdx] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [hoverObj, setHoverObj] = useState(null); // 'player' | 'ball' | 'enemy' | 'score_p' | 'score_e'
+  const [hoverRel, setHoverRel] = useState(null); // 'dy' | 'dx' | 'traj' | 'bvx' | 'center' | 'd_enemy' | 'color'
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/data/scobots_pong_fig1.json')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('HTTP'))))
+      .then((d) => {
+        if (!cancelled) setBundle(d);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Very slow live stepping across only 5 curated keyframes (~2.2s per step)
+  useEffect(() => {
+    if (!playing) return undefined;
+    const id = setInterval(() => {
+      setStepIdx((prev) => (prev + 1) % ARCH_KEYFRAMES.length);
+    }, 2200);
+    return () => clearInterval(id);
+  }, [playing]);
+
+  const kf = ARCH_KEYFRAMES[stepIdx] || ARCH_KEYFRAMES[0];
+  const frame = bundle?.tracks?.scobot_train?.frames?.[kf.idx] || null;
+
+  const pObj = frame?.o?.player || DEFAULT_ARCH_P;
+  const bObj = frame?.o?.ball || DEFAULT_ARCH_B;
+  const eObj = frame?.o?.enemy || DEFAULT_ARCH_E;
+  const scoreP = frame?.sc?.score_player ?? (stepIdx === 4 ? 1 : 0);
+  const scoreE = frame?.sc?.score_enemy ?? 0;
+
+  const dy = frame?.c?.dy ?? -8.0;
+  const dx = frame?.c?.dx ?? -47.0;
+  const ltY = frame?.c?.lt_y ?? -7.4;
+  const bvx = frame?.c?.bvx ?? 4.0;
+  const centerX = Math.round((pObj[0] + bObj[0]) * 0.5);
+  const centerY = Math.round((pObj[1] + bObj[1]) * 0.5);
+  const dEnemyY = Math.round((eObj[1] + eObj[3] * 0.5) - (pObj[1] + pObj[3] * 0.5));
+  const action = frame?.dt?.label || (stepIdx === 3 ? 'NOOP' : stepIdx === 1 || stepIdx === 4 ? 'DOWN' : 'UP');
+
+  // Cross-stage highlight overlays on the leftmost Pong rendering
+  const pongHighlightBoxes = useMemo(() => {
+    const boxes = [];
+    if (hoverObj === 'player') {
+      boxes.push({ x: pObj[0], y: pObj[1], w: pObj[2], h: pObj[3], color: COLORS.teal, label: 'Player' });
+    } else if (hoverObj === 'ball' || hoverRel === 'bvx') {
+      boxes.push({
+        x: bObj[0] - 2,
+        y: bObj[1] - 2,
+        w: bObj[2] + 4,
+        h: bObj[3] + 4,
+        color: COLORS.cobalt,
+        label: hoverRel === 'bvx' ? `vₓ=${bvx >= 0 ? '+' : ''}${bvx.toFixed(0)}` : 'Ball',
+      });
+    } else if (hoverObj === 'enemy') {
+      boxes.push({ x: eObj[0], y: eObj[1], w: eObj[2], h: eObj[3], color: COLORS.orange, label: 'Enemy ✕' });
+    } else if (hoverObj === 'score_p') {
+      boxes.push({ x: 120, y: 3, w: 22, h: 20, color: COLORS.orange, label: `Score_P=${scoreP}` });
+    } else if (hoverObj === 'score_e') {
+      boxes.push({ x: 12, y: 3, w: 22, h: 20, color: COLORS.orange, label: `Score_E=${scoreE}` });
+    } else if (hoverRel === 'center') {
+      boxes.push({ x: centerX - 4, y: centerY - 4, w: 8, h: 8, color: COLORS.teal, label: 'center' });
+    }
+    return boxes;
+  }, [hoverObj, hoverRel, pObj, bObj, eObj, scoreP, scoreE, bvx, centerX, centerY]);
+
+  const pongArrows = useMemo(() => {
+    if (hoverRel === 'd_enemy') {
+      return [{ from: 'enemy', to: 'player', color: COLORS.orange, label: `Δy=${dEnemyY >= 0 ? '+' : ''}${dEnemyY}`, curved: true, curveOffset: 24, emphasis: true }];
+    }
+    if (hoverRel === 'dx') {
+      return [{ from: 'ball', to: 'player', color: COLORS.teal, label: `Δx=${dx.toFixed(0)}px`, emphasis: true }];
+    }
+    if (hoverRel === 'traj') {
+      return [{ from: 'ball', to: 'player', color: COLORS.violet, label: `traj.y=${ltY.toFixed(0)}`, emphasis: true }];
+    }
+    if (hoverRel === 'dy' || hoverRel === 'center' || (!hoverObj && !hoverRel)) {
+      return [{ from: 'ball', to: 'player', color: '#38bdf8', label: `Δy=${dy >= 0 ? '+' : ''}${dy.toFixed(0)}`, emphasis: hoverRel === 'dy' }];
+    }
+    return [];
+  }, [hoverObj, hoverRel, dy, dx, ltY, dEnemyY]);
+
+  const objectsList = [
+    { id: 'player', name: 'Player', val: `(${Math.round(pObj[0])}, ${Math.round(pObj[1])})`, dot: COLORS.teal, pruned: false },
+    { id: 'ball', name: 'Ball', val: `(${Math.round(bObj[0])}, ${Math.round(bObj[1])})`, dot: COLORS.cobalt, pruned: false },
+    { id: 'enemy', name: 'Enemy', val: `(${Math.round(eObj[0])}, ${Math.round(eObj[1])})`, dot: COLORS.orange, pruned: true },
+    { id: 'score_p', name: 'Score_P', val: `= ${scoreP}`, dot: COLORS.orange, pruned: true },
+    { id: 'score_e', name: 'Score_E', val: `= ${scoreE}`, dot: COLORS.orange, pruned: true },
+  ];
+
+  const relationsList = [
+    { id: 'dy', name: 'D(P, Ball).y', val: `${dy >= 0 ? '+' : ''}${dy.toFixed(1)}`, objs: ['player', 'ball'], inTree: true, pruned: false },
+    { id: 'dx', name: 'D(P, Ball).x', val: `${dx >= 0 ? '+' : ''}${dx.toFixed(0)}`, objs: ['player', 'ball'], inTree: false, pruned: false },
+    { id: 'traj', name: 'traj(P, Ball).y', val: `${Math.max(-99, Math.min(99, ltY)).toFixed(0)}`, objs: ['player', 'ball'], inTree: false, pruned: false },
+    { id: 'bvx', name: 'vₓ(Ball)', val: `${bvx >= 0 ? '+' : ''}${bvx.toFixed(1)}`, objs: ['ball'], inTree: true, pruned: false },
+    { id: 'center', name: 'center(P, Ball)', val: `(${centerX},${centerY})`, objs: ['player', 'ball'], inTree: false, pruned: false },
+    { id: 'd_enemy', name: 'D(P, Enemy).y', val: `${dEnemyY >= 0 ? '+' : ''}${dEnemyY}`, objs: ['player', 'enemy'], inTree: false, pruned: true },
+    { id: 'color', name: 'color(Obj)', val: 'RGB', objs: ['player', 'ball', 'enemy'], inTree: false, pruned: true },
+  ];
+
+  const stage = ARCH_STAGES.find((s) => s.id === activeStageId) || ARCH_STAGES[2];
 
   return (
     <ChartCard
-      title="SCoBots Architecture — Successive Interpretable Concept Bottlenecks"
-      subtitle="Adapted from Paper Fig. 2: Hover or click any stage to inspect its formal role and human-in-the-loop intervention surface."
+      title="Figure 2 — SCoBots Architecture: Successive Interpretable Concept Bottlenecks"
+      subtitle="Adapted from Paper Fig. 2: Stepping slowly across 5 Pong keyframes — hover objects in Ωₜ or relations in Γₜ to trace cross-stage links onto the Pong render and decision tree."
       readout={
         <>
           <div className="sci-readout-pills">
             <span className="sci-readout-pill">
               <span className="sci-legend-dot" style={{ background: stage.color }} />
               <strong>{stage.title}</strong> ({stage.sym})
+            </span>
+            <span className="sci-readout-pill">
+              Keyframe: <strong>{kf.desc}</strong>
             </span>
           </div>
           <div className="sci-readout-region">
@@ -959,110 +1182,230 @@ export function ScobotsArchDiagram() {
         </>
       }
     >
-      <svg viewBox="0 0 760 205" className="sci-chart-svg" role="img" aria-label="SCoBots successive concept bottleneck architecture diagram">
-        {/* Top expert reward feedback loop */}
-        <path
-          d="M 465,64 L 465,24 L 300,24"
-          fill="none"
-          stroke={COLORS.cobalt}
-          strokeWidth="2.2"
-          strokeDasharray="6 4"
-          className="fig1-flow-curve"
-        />
-        <polygon points="295,24 304,19 302,24 304,29" fill={COLORS.cobalt} />
-        <text x="385" y="17" textAnchor="middle" className="sci-vline-label" fill={COLORS.cobalt}>
-          Expert Reward R_exp(Γₜ)
-        </text>
+      <div className="arch-v2-wrap">
+        {/* TOP REWARD FEEDBACK LOOP (R_env + R_exp(Γₜ) -> ρ) */}
+        <svg viewBox="0 0 760 38" className="arch-loop-svg" aria-hidden="true">
+          {/* Env reward from Stage 1 (x=78) -> Sum (x=378) */}
+          <path d="M 78,36 L 78,16 L 362,16" fill="none" stroke="var(--text-subtle)" strokeWidth="1.5" />
+          <polygon points="366,16 359,12.5 361,16 359,19.5" fill="var(--text-subtle)" />
+          <text x="218" y="11" textAnchor="middle" className="arch-loop-lbl">Environment Reward R_env</text>
 
-        {/* Env reward arrow */}
-        <path d="M 92,64 L 92,24 L 266,24" fill="none" stroke="var(--text-subtle)" strokeWidth="1.6" />
-        <polygon points="271,24 262,19 264,24 262,29" fill="var(--text-subtle)" />
-        <text x="175" y="17" textAnchor="middle" className="sci-tick-label">Environment Reward</text>
+          {/* Expert reward from Stage 3 Relations (x=504) -> Sum (x=378) */}
+          <path d="M 504,36 L 504,16 L 394,16" fill="none" stroke={COLORS.cobalt} strokeWidth="2" strokeDasharray="5 3.5" className="fig1-flow-curve" />
+          <polygon points="390,16 397,12.5 395,16 397,19.5" fill={COLORS.cobalt} />
+          <text x="454" y="11" textAnchor="middle" className="arch-loop-lbl is-cobalt">Expert R_exp(Γₜ)</text>
 
-        {/* Sum circle */}
-        <circle cx="283" cy="24" r="11" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="1.6" />
-        <text x="283" y="28" textAnchor="middle" className="sci-tick-label" style={{ fontWeight: 700, fill: 'var(--text)' }}>+</text>
-        <line x1="283" y1="35" x2="283" y2="54" stroke="var(--text-subtle)" strokeWidth="1.5" />
-        <polygon points="283,59 278,51 283,53 288,51" fill="var(--text-subtle)" />
+          {/* Sum node (+) -> Training signal arrow to Policy (x=664) */}
+          <circle cx="378" cy="16" r="9.5" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="1.5" />
+          <text x="378" y="19.5" textAnchor="middle" className="arch-loop-plus">+</text>
+          <path d="M 378,26 L 378,32 L 664,32 L 664,36" fill="none" stroke={COLORS.violet} strokeWidth="1.5" strokeDasharray="4 3" />
+          <polygon points="664,38 660.5,31 664,33 667.5,31" fill={COLORS.violet} />
+        </svg>
 
-        {/* SCoBot dashed enclosing box around Ω and Γ */}
-        <rect
-          x="184"
-          y="58"
-          width="392"
-          height="132"
-          rx="6"
-          fill="var(--bg-subtle)"
-          stroke="var(--border-strong)"
-          strokeDasharray="5 4"
-          strokeWidth="1.3"
-        />
-        <text x="196" y="74" className="sci-group-kicker">INTERPRETABLE CONCEPT BOTTLENECKS (ICB)</text>
-
-        {/* Connecting arrows between the 4 stages */}
-        {[
-          [156, 126, 198, 126, 'ω'],
-          [358, 126, 400, 126, 'μ_F'],
-          [560, 126, 602, 126, 'ρ'],
-        ].map(([x1, y1, x2, y2, lbl]) => (
-          <g key={lbl}>
-            <line x1={x1} y1={y1} x2={x2 - 6} y2={y2} stroke="var(--text-muted)" strokeWidth="2" />
-            <polygon points={`${x2},${y2} ${x2 - 8},${y2 - 4.5} ${x2 - 6},${y2} ${x2 - 8},${y2 + 4.5}`} fill="var(--text-muted)" />
-            <text x={(x1 + x2) / 2} y={y1 - 8} textAnchor="middle" className="sci-tick-label" style={{ fontWeight: 700, fill: 'var(--text)' }}>
-              {lbl}
-            </text>
-          </g>
-        ))}
-
-        {/* Stage boxes */}
-        {[
-          { id: 'env', x: 24, w: 132, title: 'Raw State sₜ', lines: ['RGB frames', 't−n … t'] },
-          { id: 'obj', x: 200, w: 158, title: 'Objects Ωₜ', lines: ['ball: {x, y, …}', 'player: {x, y, …}', 'enemy: pruned ✕'] },
-          { id: 'rel', x: 402, w: 158, title: 'Relations Γₜ', lines: ['dist(p, ball).x/y', 'speed(ball)', 'dist(p, enemy) ✕'] },
-          { id: 'act', x: 604, w: 134, title: 'Policy ρ → A', lines: ['VIPER Tree', 'UP / DOWN', 'NOOP'] },
-        ].map((b) => {
-          const st = ARCH_STAGES.find((s) => s.id === b.id);
-          const isAct = activeId === b.id;
-          return (
-            <g
-              key={b.id}
-              style={{ cursor: 'pointer' }}
-              onMouseEnter={() => setActiveId(b.id)}
-              onClick={() => setActiveId(b.id)}
-            >
-              <rect
-                x={b.x}
-                y={84}
-                width={b.w}
-                height={92}
-                rx="4"
-                fill="var(--bg-elevated)"
-                stroke={isAct ? st.color : 'var(--border-strong)'}
-                strokeWidth={isAct ? 2.2 : 1.2}
+        {/* MAIN 4-STAGE INTERACTIVE PIPELINE */}
+        <div className="arch-v2-pipeline">
+          {/* STAGE 1: Real Native 160x210 JAXAtari Pong Rendering */}
+          <div
+            className={`arch-stage-card ${activeStageId === 'env' ? 'is-active' : ''}`}
+            style={{ '--stage-accent': COLORS.slate }}
+            onMouseEnter={() => setActiveStageId('env')}
+          >
+            <div className="arch-stage-head">
+              <span className="arch-stage-title">Raw State sₜ</span>
+              <span className="arch-stage-sym">S</span>
+            </div>
+            <div className="arch-pong-frame">
+              <AtariScenePlayer
+                bundle={bundle}
+                trackName="scobot_train"
+                frameIndex={kf.idx}
+                aspectScaleX={1.0}
+                arrows={pongArrows}
+                prunedObjects={hoverObj === 'enemy' ? [] : ['enemy']}
+                highlightBoxes={pongHighlightBoxes}
+                ariaLabel={`Live JAXAtari Pong frame for SCoBots architecture (${kf.label})`}
               />
-              <rect x={b.x} y={84} width={b.w} height={4} rx="2" fill={st.color} fillOpacity={isAct ? 1 : 0.45} />
-              <text x={b.x + b.w / 2} y={106} textAnchor="middle" className="sci-bar-label" style={{ fontWeight: 700, fill: isAct ? st.color : undefined }}>
-                {b.title}
-              </text>
-              {b.lines.map((ln, li) => (
-                <text
-                  key={ln}
-                  x={b.x + b.w / 2}
-                  y={126 + li * 16}
-                  textAnchor="middle"
-                  className="sci-tick-label"
-                  style={{
-                    fill: ln.includes('✕') ? COLORS.orange : undefined,
-                    textDecoration: ln.includes('✕') ? 'line-through' : undefined,
-                  }}
-                >
-                  {ln}
-                </text>
-              ))}
-            </g>
-          );
-        })}
-      </svg>
+            </div>
+            <div className="arch-stage-foot">RGB frames t−n … t</div>
+          </div>
+
+          {/* Connector ω */}
+          <div className="arch-conn" aria-hidden="true">
+            <span className="arch-conn-lbl">ω</span>
+            <span className="arch-conn-arrow">→</span>
+          </div>
+
+          {/* INTERPRETABLE CONCEPT BOTTLENECKS (ICB) ENCLOSING FRAME */}
+          <div className="arch-icb-box">
+            <div className="arch-icb-kicker">INTERPRETABLE CONCEPT BOTTLENECKS (ICB)</div>
+            <div className="arch-icb-inner">
+              {/* STAGE 2: Objects Ωₜ (augmented with Scores!) */}
+              <div
+                className={`arch-stage-card ${activeStageId === 'obj' ? 'is-active' : ''}`}
+                style={{ '--stage-accent': COLORS.cobalt }}
+                onMouseEnter={() => setActiveStageId('obj')}
+              >
+                <div className="arch-stage-head">
+                  <span className="arch-stage-title">Objects Ωₜ</span>
+                  <span className="arch-stage-sym">ω(sₜ)</span>
+                </div>
+                <div className="arch-concept-list">
+                  {objectsList.map((o) => {
+                    const isLinked =
+                      hoverObj === o.id ||
+                      (hoverRel && relationsList.find((r) => r.id === hoverRel)?.objs.includes(o.id));
+                    return (
+                      <div
+                        key={o.id}
+                        className={`arch-concept-row ${o.pruned ? 'is-pruned' : ''} ${isLinked ? 'is-linked' : ''}`}
+                        onMouseEnter={() => {
+                          setActiveStageId('obj');
+                          setHoverObj(o.id);
+                        }}
+                        onMouseLeave={() => setHoverObj(null)}
+                      >
+                        <span className="arch-concept-left">
+                          <span className="atari-hm-swatch" style={{ background: o.dot }} />
+                          <span className="arch-concept-name">{o.name}</span>
+                        </span>
+                        <span className="arch-concept-val">
+                          {o.val}
+                          {o.pruned ? ' ✕' : ''}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Connector μ_F */}
+              <div className="arch-conn" aria-hidden="true">
+                <span className="arch-conn-lbl">μ_F</span>
+                <span className="arch-conn-arrow">→</span>
+              </div>
+
+              {/* STAGE 3: Relations Γₜ (expanded relations!) */}
+              <div
+                className={`arch-stage-card ${activeStageId === 'rel' ? 'is-active' : ''}`}
+                style={{ '--stage-accent': COLORS.teal }}
+                onMouseEnter={() => setActiveStageId('rel')}
+              >
+                <div className="arch-stage-head">
+                  <span className="arch-stage-title">Relations Γₜ</span>
+                  <span className="arch-stage-sym">μ_F(Ωₜ)</span>
+                </div>
+                <div className="arch-concept-list">
+                  {relationsList.map((r) => {
+                    const isLinked =
+                      hoverRel === r.id || (hoverObj && r.objs.includes(hoverObj));
+                    return (
+                      <div
+                        key={r.id}
+                        className={`arch-concept-row ${r.pruned ? 'is-pruned' : ''} ${r.inTree ? 'is-in-tree' : ''} ${isLinked ? 'is-linked' : ''}`}
+                        onMouseEnter={() => {
+                          setActiveStageId('rel');
+                          setHoverRel(r.id);
+                        }}
+                        onMouseLeave={() => setHoverRel(null)}
+                      >
+                        <span className="arch-concept-name">{r.name}</span>
+                        <span className="arch-concept-val">
+                          {r.val}
+                          {r.pruned ? ' ✕' : ''}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Connector ρ */}
+          <div className="arch-conn" aria-hidden="true">
+            <span className="arch-conn-lbl">ρ</span>
+            <span className="arch-conn-arrow">→</span>
+          </div>
+
+          {/* STAGE 4: Policy ρ → A (Embedded Mini Decision Tree + 3 Action Icons!) */}
+          <div
+            className={`arch-stage-card ${activeStageId === 'act' ? 'is-active' : ''}`}
+            style={{ '--stage-accent': COLORS.violet }}
+            onMouseEnter={() => setActiveStageId('act')}
+          >
+            <div className="arch-stage-head">
+              <span className="arch-stage-title">Policy ρ → A</span>
+              <span className="arch-stage-sym">Tree</span>
+            </div>
+
+            <div className="arch-mini-tree-box">
+              <MiniPolicyTreeSVG action={action} dy={dy} bvx={bvx} hoverRel={hoverRel} />
+            </div>
+
+            <div className="arch-actions-row" role="group" aria-label="Pong policy action icons">
+              {['UP', 'NOOP', 'DOWN'].map((actName) => {
+                const isSelected = action === actName;
+                return (
+                  <div
+                    key={actName}
+                    className={`arch-action-tile ${isSelected ? 'is-active' : ''} ${actName === 'NOOP' ? 'is-noop' : ''}`}
+                  >
+                    <ActionIcon type={actName} size={13} />
+                    <span>{actName}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* BOTTOM CLOSED MDP ACTION FEEDBACK LOOP (aₜ -> Environment sₜ₊₁) */}
+        <svg viewBox="0 0 760 32" className="arch-loop-svg" aria-hidden="true">
+          <path
+            d="M 664,2 L 664,20 L 78,20 L 78,6"
+            fill="none"
+            stroke={action === 'NOOP' ? COLORS.teal : COLORS.cobalt}
+            strokeWidth="2"
+            strokeDasharray="6 4"
+            className="fig1-flow-curve"
+          />
+          <polygon
+            points="78,1 74.5,8.5 78,6.5 81.5,8.5"
+            fill={action === 'NOOP' ? COLORS.teal : COLORS.cobalt}
+          />
+          <rect x="278" y="10" width="204" height="17" rx="3" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
+          <text x="380" y="21.5" textAnchor="middle" className="arch-loop-lbl is-action">
+            Action aₜ = {action === 'UP' ? '↑ UP' : action === 'DOWN' ? '↓ DOWN' : '❚❚ NOOP'} → sₜ₊₁
+          </text>
+        </svg>
+
+        {/* VERY SLOW 5-KEYFRAME STEPPER STRIP */}
+        <div className="arch-stepper-bar">
+          <button
+            type="button"
+            className="atari-btn"
+            onClick={() => setPlaying((p) => !p)}
+            aria-label={playing ? 'Pause 5-step architecture demo' : 'Play 5-step architecture demo'}
+          >
+            {playing ? '❚❚ Pause' : '▶ Play'}
+          </button>
+          <div className="arch-step-pills" role="group" aria-label="Select Pong keyframe">
+            {ARCH_KEYFRAMES.map((item, i) => (
+              <button
+                key={item.idx}
+                type="button"
+                className={`atari-hm-pill ${stepIdx === i ? 'is-active' : ''}`}
+                onClick={() => {
+                  setPlaying(false);
+                  setStepIdx(i);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
     </ChartCard>
   );
 }

@@ -4277,3 +4277,429 @@ html[data-bs-theme="dark"] .atari-dt-node-val {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   FIGURE 2 — LIVE INTERACTIVE SCOBOTS ARCHITECTURE PIPELINE (4 STAGES + LOOPS)
+   ========================================================================== */
+
+.arch-v2-wrap {
+  padding: 0.7rem 0.9rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.arch-loop-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.arch-loop-lbl {
+  font-family: var(--font-mono);
+  font-size: 9.2px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.arch-loop-lbl.is-cobalt {
+  fill: #2563eb;
+  font-weight: 700;
+}
+
+html[data-bs-theme="dark"] .arch-loop-lbl.is-cobalt {
+  fill: #93c5fd;
+}
+
+.arch-loop-lbl.is-action {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+.arch-loop-plus {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.arch-v2-pipeline {
+  display: grid;
+  grid-template-columns: minmax(126px, 144px) 18px minmax(0, 1fr) 18px minmax(168px, 192px);
+  align-items: stretch;
+  gap: 0.2rem;
+}
+
+.arch-icb-box {
+  border: 1.3px dashed var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  padding: 0.42rem 0.5rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+.arch-icb-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-subtle);
+  text-transform: uppercase;
+}
+
+.arch-icb-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) 16px minmax(0, 1.12fr);
+  gap: 0.15rem;
+  align-items: stretch;
+  flex: 1;
+}
+
+.arch-conn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.arch-conn-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.arch-conn-arrow {
+  font-size: 0.88rem;
+  line-height: 1;
+  color: var(--text-subtle);
+}
+
+.arch-stage-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--stage-accent, var(--border-strong));
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  padding: 0.44rem 0.48rem 0.48rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.arch-stage-card.is-active {
+  border-color: var(--stage-accent, #2563eb);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.arch-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.arch-stage-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.arch-stage-sym {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  padding: 0.06rem 0.3rem;
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-subtle);
+}
+
+.arch-pong-frame {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.arch-pong-frame .atari-player-wrap {
+  width: 100%;
+}
+
+.arch-stage-foot {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text-subtle);
+  text-align: center;
+}
+
+.arch-concept-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  flex: 1;
+  justify-content: center;
+}
+
+.arch-concept-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding: 0.18rem 0.34rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.arch-concept-row.is-in-tree {
+  border-color: rgba(37, 99, 235, 0.32);
+  background: rgba(37, 99, 235, 0.06);
+}
+
+html[data-bs-theme="dark"] .arch-concept-row.is-in-tree {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.36);
+}
+
+.arch-concept-row.is-pruned {
+  border-style: dashed;
+  border-color: rgba(234, 88, 12, 0.38);
+  color: #c2410c;
+  opacity: 0.78;
+}
+
+html[data-bs-theme="dark"] .arch-concept-row.is-pruned {
+  color: #fdba74;
+}
+
+.arch-concept-row.is-pruned .arch-concept-name {
+  text-decoration: line-through;
+}
+
+.arch-concept-row.is-linked,
+.arch-concept-row:hover {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.12);
+  opacity: 1;
+  transform: translateX(1px);
+}
+
+.arch-concept-row.is-pruned.is-linked,
+.arch-concept-row.is-pruned:hover {
+  border-color: #ea580c;
+  background: rgba(234, 88, 12, 0.12);
+}
+
+.arch-concept-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.arch-concept-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arch-concept-val {
+  color: var(--text-muted);
+  font-size: 0.63rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Embedded Mini Decision Tree inside Policy Block */
+.arch-mini-tree-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  padding: 0.22rem;
+}
+
+.arch-mini-tree-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.arch-mt-edge {
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+  opacity: 0.55;
+  transition: all 0.18s ease;
+}
+
+.arch-mt-edge.is-active {
+  stroke: #7c3aed;
+  stroke-width: 2.2;
+  opacity: 1;
+}
+
+html[data-bs-theme="dark"] .arch-mt-edge.is-active {
+  stroke: #a78bfa;
+}
+
+.arch-mt-node {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1.05;
+  transition: all 0.16s ease;
+}
+
+.arch-mt-node.is-active {
+  fill: rgba(124, 58, 237, 0.1);
+  stroke: #7c3aed;
+  stroke-width: 1.6;
+}
+
+html[data-bs-theme="dark"] .arch-mt-node.is-active {
+  fill: rgba(167, 139, 250, 0.2);
+  stroke: #a78bfa;
+}
+
+.arch-mt-node.is-emph {
+  stroke: #2563eb;
+  stroke-width: 2.2;
+  fill: rgba(37, 99, 235, 0.16);
+}
+
+.arch-mt-txt {
+  font-family: var(--font-mono);
+  font-size: 8.6px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.arch-mt-txt.is-active {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+.arch-mt-leaf {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  transition: all 0.16s ease;
+}
+
+.arch-mt-leaf.is-active {
+  fill: #2563eb;
+  stroke: #1d4ed8;
+}
+
+.arch-mt-leaf.is-noop.is-active {
+  fill: #0d9488;
+  stroke: #0f766e;
+}
+
+.arch-mt-leaf-txt {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  fill: var(--text-muted);
+}
+
+.arch-mt-leaf-txt.is-active {
+  fill: #ffffff;
+}
+
+/* 3 Action Icon Tiles (UP / NOOP / DOWN) */
+.arch-actions-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.24rem;
+}
+
+.arch-action-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  padding: 0.26rem 0.15rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+
+.arch-action-tile.is-active {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+}
+
+.arch-action-tile.is-noop.is-active {
+  background: #0d9488;
+  border-color: #0f766e;
+  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.28);
+}
+
+/* Slow 5-Keyframe Stepper Strip */
+.arch-stepper-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.25rem;
+}
+
+.arch-step-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .arch-v2-pipeline {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .arch-icb-inner {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .arch-conn {
+    flex-direction: row;
+    gap: 0.35rem;
+  }
+  .arch-conn-arrow {
+    transform: rotate(90deg);
+  }
+  .arch-loop-svg {
+    display: none;
+  }
+  .arch-pong-frame {
+    max-width: 180px;
+    margin: 0 auto;
+  }
+}
