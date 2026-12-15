@@ -950,7 +950,7 @@ export function JaxatariArchDiagram() {
         <div className="jax-sunburst-grid">
           {/* Interactive Radial Sunburst (exact Paper Fig. 6) */}
           <svg
-            viewBox="0 0 380 350"
+            viewBox="0 0 420 356"
             className="jax-sunburst-svg"
             role="img"
             aria-label="8-axis feature coverage radial sunburst comparing JAXtari against ALE, EnvPool/CuLE, Gymnax/MinAtar, OCAtari, and HackAtari"
@@ -960,12 +960,12 @@ export function JaxatariArchDiagram() {
               const startDeg = aIdx * step - step / 2 + 1.5;
               const endDeg = (aIdx + 1) * step - step / 2 - 1.5;
               const midDeg = aIdx * step;
-              const lblPt = polarToCartesian(190, 178, 149, midDeg);
+              const lblPt = polarToCartesian(210, 178, 146, midDeg);
               return (
                 <g key={ax.id}>
                   {SUNBURST_FRAMEWORKS.map((fw, fIdx) => {
-                    const rIn = 34 + fIdx * 16.5;
-                    const rOut = rIn + 13.5;
+                    const rIn = 34 + fIdx * 16;
+                    const rOut = rIn + 13;
                     const score = fw.scores[aIdx];
                     const isFocused = hoveredFw === fw.id;
                     const fillSpan = rIn + (rOut - rIn) * score;
@@ -978,12 +978,12 @@ export function JaxatariArchDiagram() {
                       >
                         {/* Gray track ring */}
                         <path
-                          d={annularSectorPath(190, 178, rIn, rOut, startDeg, endDeg)}
+                          d={annularSectorPath(210, 178, rIn, rOut, startDeg, endDeg)}
                           className="jax-sunburst-track"
                         />
                         {score > 0.01 && (
                           <path
-                            d={annularSectorPath(190, 178, rIn, fillSpan, startDeg, endDeg)}
+                            d={annularSectorPath(210, 178, rIn, fillSpan, startDeg, endDeg)}
                             fill={fw.color}
                             opacity={isFocused ? 1 : 0.45}
                             stroke={isFocused ? 'var(--text)' : 'none'}
@@ -998,7 +998,7 @@ export function JaxatariArchDiagram() {
                     x={lblPt.x}
                     y={lblPt.y + 3}
                     textAnchor={
-                      lblPt.x < 155 ? 'end' : lblPt.x > 225 ? 'start' : 'middle'
+                      lblPt.x < 175 ? 'end' : lblPt.x > 245 ? 'start' : 'middle'
                     }
                     className="jax-sunburst-axis-lbl"
                   >
@@ -1007,11 +1007,11 @@ export function JaxatariArchDiagram() {
                 </g>
               );
             })}
-            <circle cx="190" cy="178" r="30" className="jax-sunburst-center" />
-            <text x="190" y="175" textAnchor="middle" className="jax-sunburst-center-num">
+            <circle cx="210" cy="178" r="30" className="jax-sunburst-center" />
+            <text x="210" y="175" textAnchor="middle" className="jax-sunburst-center-num">
               {activeFw.scores.filter((s) => s >= 0.85).length}/8
             </text>
-            <text x="190" y="189" textAnchor="middle" className="jax-sunburst-center-sub">
+            <text x="210" y="189" textAnchor="middle" className="jax-sunburst-center-sub">
               full axes
             </text>
           </svg>
@@ -1806,49 +1806,51 @@ export function JaxatariRQ2ThroughputChart() {
         </svg>
       ) : (
         <svg
-          viewBox="0 0 740 358"
+          viewBox="0 0 740 368"
           className="sci-svg-responsive"
           role="img"
           aria-label="Wall-clock minutes to train 100M PPO steps across 15 JAXtari games on a single A100 GPU"
         >
           {/* Vertical minute grid */}
           {[0, 10, 20, 30, 40, 50, 60].map((m) => {
-            const x = 112 + (m / 60) * 580;
+            const x = 112 + (m / 60) * 560;
             return (
               <g key={m}>
-                <line x1={x} y1={18} x2={x} y2={326} className="sci-grid-line" />
-                <text x={x} y={342} textAnchor="middle" className="sci-tick-lbl">
+                <line x1={x} y1={22} x2={x} y2={334} className="sci-grid-line" />
+                <text x={x} y={352} textAnchor="middle" className="sci-tick-lbl">
                   {m}m
                 </text>
               </g>
             );
           })}
 
-          {/* 17 min OC budget & 60 min Pixel budget dashed guides */}
+          {/* 17 min OC budget dashed guide */}
           <line
-            x1={112 + (17 / 60) * 580}
-            y1={18}
-            x2={112 + (17 / 60) * 580}
-            y2={326}
+            x1={112 + (17 / 60) * 560}
+            y1={22}
+            x2={112 + (17 / 60) * 560}
+            y2={334}
             stroke={COLORS.cobalt}
             strokeWidth="1.2"
             strokeDasharray="4 3"
-            opacity="0.7"
+            opacity="0.75"
           />
           <text
-            x={112 + (17 / 60) * 580 + 4}
-            y={28}
+            x={112 + (17 / 60) * 560}
+            y={14}
+            textAnchor="middle"
             className="sci-annot-lbl"
             fill={COLORS.cobalt}
+            style={{ fontWeight: 700 }}
           >
             All OC &lt; 17m
           </text>
 
           {WALLCLOCK_GAMES.map((g, i) => {
-            const y = 24 + i * 20;
+            const y = 30 + i * 20;
             const isHov = hoveredGame === g.name;
-            const ocW = (g.ocMin / 60) * 580;
-            const pxW = (g.pxMin / 60) * 580;
+            const ocW = (g.ocMin / 60) * 560;
+            const pxW = (g.pxMin / 60) * 560;
             return (
               <g
                 key={g.name}
@@ -2090,9 +2092,9 @@ export function JaxatariRQ3ModsChart() {
           role="img"
           aria-label="Diverging bar chart of per-modification zero-shot performance change for OC and Pixel PPO"
         >
-          {/* Scale: [-1.15 .. +1.25] mapped across x=[210 .. 680] */}
+          {/* Scale: [-1.15 .. +1.25] mapped across x=[194 .. 624] */}
           {[-1.0, -0.5, 0, 0.5, 1.0].map((v) => {
-            const x = 210 + ((v + 1.15) / 2.4) * 470;
+            const x = 194 + ((v + 1.15) / 2.4) * 430;
             return (
               <g key={v}>
                 <line
@@ -2114,8 +2116,8 @@ export function JaxatariRQ3ModsChart() {
           {RQ3_HIGHLIGHTS.map((row, idx) => {
             const y = 24 + idx * 26.5;
             const isSel = selectedIdx === idx;
-            const x0 = 210 + (1.15 / 2.4) * 470;
-            const xVal = (v) => 210 + ((Math.max(-1.12, Math.min(1.22, v)) + 1.15) / 2.4) * 470;
+            const x0 = 194 + (1.15 / 2.4) * 430;
+            const xVal = (v) => 194 + ((Math.max(-1.12, Math.min(1.22, v)) + 1.15) / 2.4) * 430;
             const xOc = xVal(row.oc);
             const xPx = xVal(row.pixel);
             return (
@@ -2129,7 +2131,7 @@ export function JaxatariRQ3ModsChart() {
                   <rect x="6" y={y - 3} width="728" height="24" rx="3" fill="var(--accent-soft)" />
                 )}
                 <text
-                  x="200"
+                  x="184"
                   y={y + 12}
                   textAnchor="end"
                   className="sci-tick-lbl"
@@ -2156,8 +2158,8 @@ export function JaxatariRQ3ModsChart() {
                   rx="1.5"
                   fill={COLORS.orange}
                 />
-                {/* Numeric readout on far right */}
-                <text x="690" y={y + 12} className="sci-annot-lbl">
+                {/* Numeric readout cleanly right-aligned inside viewBox */}
+                <text x="728" y={y + 12} textAnchor="end" className="sci-annot-lbl">
                   {row.oc >= 0 ? `+${row.oc.toFixed(2)}` : row.oc.toFixed(2)} /{' '}
                   {row.pixel >= 0 ? `+${row.pixel.toFixed(2)}` : row.pixel.toFixed(2)}
                 </text>
