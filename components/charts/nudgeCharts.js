@@ -787,232 +787,189 @@ export function NudgeArchDiagram() {
           </div>
         </div>
 
-        <svg
-          viewBox="0 0 880 356"
-          className="sci-svg-responsive"
-          role="img"
+        <div
+          className="nudge-arch-diagram"
+          role="region"
           aria-label="NUDGE architecture: Policy Learning loop on top and 3-stage Differentiable Policy Reasoning pipeline on bottom"
         >
           {/* TOP BAND: POLICY LEARNING */}
-          <g
-            style={{ cursor: 'pointer' }}
+          <div
+            className={`nudge-arch-band ${isAct('learn') ? 'is-highlight-cobalt' : ''}`}
             onClick={() => {
               setAutoCycle(false);
               setStageIdx(0);
             }}
+            style={{ cursor: 'pointer' }}
           >
-            <rect
-              x="10"
-              y="10"
-              width="860"
-              height="142"
-              rx="5"
-              className={`jax-arch-col ${isAct('learn') ? 'is-highlight-cobalt' : ''}`}
-            />
-            <rect x="10" y="10" width="132" height="22" rx="4" fill={COLORS.cobalt} />
-            <text x="76" y="24.5" textAnchor="middle" fill="#ffffff" style={{ fontSize: '10.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+            <div className="nudge-arch-badge" style={{ background: COLORS.cobalt }}>
               POLICY LEARNING
-            </text>
+            </div>
 
-            {/* Neural Policy Oracle */}
-            <rect x="24" y="48" width="136" height="86" rx="4" className="jax-arch-box is-amber" />
-            <text x="92" y="70" textAnchor="middle" className="jax-arch-lbl">
-              Pretrained Neural π_θ
-            </text>
-            <text x="92" y="88" textAnchor="middle" className="jax-arch-sub">
-              Oracle action guidance
-            </text>
-            <text x="92" y="108" textAnchor="middle" className="jax-arch-code">
-              eval(R, π_θ, X)
-            </text>
-            <text x="92" y="122" textAnchor="middle" className="jax-arch-sub">
-              Top-k clause search
-            </text>
+            <div className="nudge-arch-row-top">
+              {/* Neural Policy Oracle */}
+              <div className="nudge-arch-box is-amber is-centered">
+                <div className="nudge-arch-title">Pretrained Neural π_θ</div>
+                <div className="nudge-arch-sub">Oracle action guidance</div>
+                <div className="nudge-arch-formula">eval(R, π_θ, X)</div>
+                <div className="nudge-arch-sub">Top-k clause search</div>
+              </div>
 
-            <path
-              d="M 160 91 L 190 91"
-              stroke={COLORS.amber}
-              strokeWidth="2.2"
-              strokeDasharray="4 3"
-              className="fig1-flow-line"
-            />
-            <polygon points="194,91 186,87 186,95" fill={COLORS.amber} />
+              {/* Arrow: Oracle -> Logic Actor */}
+              <div className="nudge-arch-conn" aria-hidden="true">
+                <svg width="24" height="18" viewBox="0 0 24 18">
+                  <path d="M 1 9 L 17 9" stroke={COLORS.amber} strokeWidth="2.2" strokeDasharray="4 3" className="fig1-flow-line" />
+                  <polygon points="23,9 15,5 15,13" fill={COLORS.amber} />
+                </svg>
+              </div>
 
-            {/* Candidate Weighted Rules (Logic Actor) */}
-            <rect
-              x="198"
-              y="42"
-              width="488"
-              height="96"
-              rx="4"
-              className={`jax-arch-box ${isAct('learn') ? 'is-cobalt' : ''}`}
-            />
-            <text x="442" y="59" textAnchor="middle" className="jax-arch-lbl">
-              Differentiable Logic Policy (Actor · Rules C + Weights W)
-            </text>
-            <text x="210" y="80" className="jax-arch-code" style={{ fontSize: '8.4px' }}>
-              0.98 : right⁽¹⁾(agent) :- type(O1,agent), type(O2,key), ¬has_key(O1), on_right(O2,O1).
-            </text>
-            <text x="210" y="100" className="jax-arch-code" style={{ fontSize: '8.4px' }}>
-              0.96 : right⁽²⁾(agent) :- type(O1,agent), type(O2,door), has_key(O1), on_right(O2,O1).
-            </text>
-            <text x="210" y="120" className="jax-arch-code" style={{ fontSize: '8.4px' }}>
-              0.65 : jump⁽¹⁾(agent)  :- type(O1,agent), type(O2,enemy), closeby(O2,O1).
-            </text>
+              {/* Candidate Weighted Rules (Logic Actor) */}
+              <div className={`nudge-arch-box ${isAct('learn') ? 'is-cobalt' : ''}`}>
+                <div className="nudge-arch-title">Differentiable Logic Policy (Actor · Rules C + Weights W)</div>
+                <div className="nudge-arch-lines">
+                  <div className="nudge-arch-line">
+                    <span className="nudge-arch-val">0.98</span>
+                    <span className="nudge-arch-clause">
+                      <strong>right⁽¹⁾(ag)</strong> :- type(O1,ag), type(O2,key), ¬has_key(O1), on_right(O2,O1).
+                    </span>
+                  </div>
+                  <div className="nudge-arch-line">
+                    <span className="nudge-arch-val">0.96</span>
+                    <span className="nudge-arch-clause">
+                      <strong>right⁽²⁾(ag)</strong> :- type(O1,ag), type(O2,door), has_key(O1), on_right(O2,O1).
+                    </span>
+                  </div>
+                  <div className="nudge-arch-line">
+                    <span className="nudge-arch-val">0.65</span>
+                    <span className="nudge-arch-clause">
+                      <strong>jump⁽¹⁾(ag)</strong> :- type(O1,ag), type(O2,enemy), closeby(O2,O1).
+                    </span>
+                  </div>
+                </div>
+              </div>
 
-            {/* Double loop with Neural Critic */}
-            <path
-              d="M 686 82 L 716 82"
-              stroke={COLORS.cobalt}
-              strokeWidth="2"
-              strokeDasharray="4 3"
-              className="fig1-flow-line"
-            />
-            <polygon points="720,82 712,78 712,86" fill={COLORS.cobalt} />
-            <path
-              d="M 720 102 L 690 102"
-              stroke={COLORS.teal}
-              strokeWidth="2"
-              strokeDasharray="4 3"
-              className="fig1-flow-line"
-            />
-            <polygon points="686,102 694,98 694,106" fill={COLORS.teal} />
+              {/* Double arrow: Actor <-> Critic */}
+              <div className="nudge-arch-conn" aria-hidden="true">
+                <svg width="24" height="32" viewBox="0 0 24 32">
+                  <path d="M 1 9 L 17 9" stroke={COLORS.cobalt} strokeWidth="2.1" strokeDasharray="4 3" className="fig1-flow-line" />
+                  <polygon points="23,9 15,5 15,13" fill={COLORS.cobalt} />
+                  <path d="M 23 23 L 7 23" stroke={COLORS.teal} strokeWidth="2.1" strokeDasharray="4 3" className="fig1-flow-line" />
+                  <polygon points="1,23 9,19 9,27" fill={COLORS.teal} />
+                </svg>
+              </div>
 
-            {/* Neural Critic */}
-            <rect x="724" y="48" width="132" height="86" rx="4" className="jax-arch-box is-teal" />
-            <text x="790" y="70" textAnchor="middle" className="jax-arch-lbl">
-              Neural Critic v_φ
-            </text>
-            <text x="790" y="90" textAnchor="middle" className="jax-arch-sub">
-              PPO advantage δ
-            </text>
-            <text x="790" y="108" textAnchor="middle" className="jax-arch-code">
-              ∇_W ln π_(C,W)(sₜ)
-            </text>
-            <text x="790" y="122" textAnchor="middle" className="jax-arch-sub">
-              Optimizes W end-to-end
-            </text>
-          </g>
+              {/* Neural Critic */}
+              <div className="nudge-arch-box is-teal is-centered">
+                <div className="nudge-arch-title">Neural Critic v_φ</div>
+                <div className="nudge-arch-sub">PPO advantage δ</div>
+                <div className="nudge-arch-formula">∇_W ln π_(C,W)(sₜ)</div>
+                <div className="nudge-arch-sub">Optimizes W end-to-end</div>
+              </div>
+            </div>
+          </div>
 
-          {/* Vertical bidirectional link between Learning & Reasoning */}
-          <path
-            d="M 439 152 L 439 178"
-            stroke={COLORS.cobalt}
-            strokeWidth="2.2"
-            strokeDasharray="4 3"
-            className="fig1-flow-line"
-          />
-          <polygon points="439,181 435,173 443,173" fill={COLORS.cobalt} />
+          {/* Vertical connector: Learning -> Reasoning */}
+          <div className="nudge-arch-vconn" aria-hidden="true">
+            <svg width="20" height="26" viewBox="0 0 20 26">
+              <path d="M 10 1 L 10 19" stroke={COLORS.cobalt} strokeWidth="2.3" strokeDasharray="4 3" className="fig1-flow-line" />
+              <polygon points="10,25 5.5,17 14.5,17" fill={COLORS.cobalt} />
+            </svg>
+          </div>
 
           {/* BOTTOM BAND: POLICY REASONING */}
-          <rect x="10" y="182" width="860" height="164" rx="5" className="jax-arch-col" />
-          <rect x="10" y="182" width="146" height="22" rx="4" fill={COLORS.teal} />
-          <text x="83" y="196.5" textAnchor="middle" fill="#ffffff" style={{ fontSize: '10.5px', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
-            POLICY REASONING
-          </text>
+          <div className="nudge-arch-band">
+            <div className="nudge-arch-badge" style={{ background: COLORS.teal }}>
+              POLICY REASONING
+            </div>
 
-          {/* Stage (1) Relational Perception */}
-          <g
-            style={{ cursor: 'pointer' }}
-            onClick={() => {
-              setAutoCycle(false);
-              setStageIdx(1);
-            }}
-          >
-            <rect
-              x="26"
-              y="214"
-              width="228"
-              height="118"
-              rx="4"
-              className={`jax-arch-box ${isAct('perceive') ? 'is-cobalt' : ''}`}
-            />
-            <text x="140" y="232" textAnchor="middle" className="jax-arch-lbl">
-              (1) Relational Perception · v⁽⁰⁾
-            </text>
-            <text x="38" y="253" className="jax-arch-code">0.99 : type(obj1, agent)</text>
-            <text x="38" y="269" className="jax-arch-code">0.99 : type(obj2, enemy)</text>
-            <text x="38" y="285" className="jax-arch-code">0.99 : type(obj3, key)</text>
-            <text x="38" y="301" className="jax-arch-code">0.93 : closeby(obj1, obj2)</text>
-            <text x="38" y="317" className="jax-arch-code">0.89 : ¬has_key(obj1)</text>
-          </g>
+            <div className="nudge-arch-row-bot">
+              {/* Stage (1) Relational Perception */}
+              <div
+                className={`nudge-arch-box ${isAct('perceive') ? 'is-cobalt' : ''}`}
+                onClick={() => {
+                  setAutoCycle(false);
+                  setStageIdx(1);
+                }}
+              >
+                <div className="nudge-arch-title">(1) Relational Perception · v⁽⁰⁾</div>
+                <div className="nudge-arch-lines">
+                  <div className="nudge-arch-line"><span className="nudge-arch-val">0.99</span><span>type(obj1, agent)</span></div>
+                  <div className="nudge-arch-line"><span className="nudge-arch-val">0.99</span><span>type(obj2, enemy)</span></div>
+                  <div className="nudge-arch-line"><span className="nudge-arch-val">0.99</span><span>type(obj3, key)</span></div>
+                  <div className="nudge-arch-line"><span className="nudge-arch-val">0.93</span><span>closeby(obj1, obj2)</span></div>
+                  <div className="nudge-arch-line"><span className="nudge-arch-val">0.89</span><span>¬has_key(obj1)</span></div>
+                </div>
+              </div>
 
-          <path
-            d="M 254 273 L 288 273"
-            stroke={COLORS.cobalt}
-            strokeWidth="2.2"
-            strokeDasharray="4 3"
-            className="fig1-flow-line"
-          />
-          <polygon points="292,273 284,269 284,277" fill={COLORS.cobalt} />
+              {/* Arrow: Perceive -> Reason */}
+              <div className="nudge-arch-conn" aria-hidden="true">
+                <svg width="24" height="18" viewBox="0 0 24 18">
+                  <path d="M 1 9 L 17 9" stroke={COLORS.cobalt} strokeWidth="2.2" strokeDasharray="4 3" className="fig1-flow-line" />
+                  <polygon points="23,9 15,5 15,13" fill={COLORS.cobalt} />
+                </svg>
+              </div>
 
-          {/* Stage (2) Differentiable Forward Reasoning */}
-          <g
-            style={{ cursor: 'pointer' }}
-            onClick={() => {
-              setAutoCycle(false);
-              setStageIdx(2);
-            }}
-          >
-            <rect
-              x="296"
-              y="214"
-              width="278"
-              height="118"
-              rx="4"
-              className={`jax-arch-box ${isAct('reason') ? 'is-amber' : ''}`}
-            />
-            <text x="435" y="232" textAnchor="middle" className="jax-arch-lbl">
-              (2) Differentiable Forward Chaining · v_A
-            </text>
-            <text x="435" y="249" textAnchor="middle" className="jax-arch-sub">
-              gather → prod (AND) → softor^γ (OR) → softmax(W)
-            </text>
-            <text x="312" y="272" className="jax-arch-code">0.89 : right⁽¹⁾(agent)  [to_key]</text>
-            <text x="312" y="289" className="jax-arch-code">0.08 : right⁽²⁾(agent)  [to_door]</text>
-            <text x="312" y="306" className="jax-arch-code">0.32 : jump⁽¹⁾(agent)   [dodge]</text>
-            <text x="312" y="322" className="jax-arch-code">0.00 : left⁽¹⁾ / idle⁽¹⁾(agent)</text>
-          </g>
+              {/* Stage (2) Differentiable Forward Chaining */}
+              <div
+                className={`nudge-arch-box ${isAct('reason') ? 'is-amber' : ''}`}
+                onClick={() => {
+                  setAutoCycle(false);
+                  setStageIdx(2);
+                }}
+              >
+                <div className="nudge-arch-title">(2) Differentiable Forward Chaining · v_A</div>
+                <div className="nudge-arch-sub">gather → prod (AND) → softor^γ (OR) → softmax(W)</div>
+                <div className="nudge-arch-lines">
+                  <div className="nudge-arch-line"><span className="nudge-arch-val">0.89</span><span><strong>right⁽¹⁾</strong>(ag) [to_key]</span></div>
+                  <div className="nudge-arch-line"><span className="nudge-arch-val">0.08</span><span>right⁽²⁾(ag) [to_door]</span></div>
+                  <div className="nudge-arch-line"><span className="nudge-arch-val">0.32</span><span>jump⁽¹⁾(ag) [dodge]</span></div>
+                  <div className="nudge-arch-line"><span className="nudge-arch-val">0.00</span><span>left⁽¹⁾ / idle⁽¹⁾(ag)</span></div>
+                </div>
+              </div>
 
-          <path
-            d="M 574 273 L 608 273"
-            stroke={COLORS.teal}
-            strokeWidth="2.2"
-            strokeDasharray="4 3"
-            className="fig1-flow-line"
-          />
-          <polygon points="612,273 604,269 604,277" fill={COLORS.teal} />
+              {/* Arrow: Reason -> Act */}
+              <div className="nudge-arch-conn" aria-hidden="true">
+                <svg width="24" height="18" viewBox="0 0 24 18">
+                  <path d="M 1 9 L 17 9" stroke={COLORS.teal} strokeWidth="2.2" strokeDasharray="4 3" className="fig1-flow-line" />
+                  <polygon points="23,9 15,5 15,13" fill={COLORS.teal} />
+                </svg>
+              </div>
 
-          {/* Stage (3) Action Extractor */}
-          <g
-            style={{ cursor: 'pointer' }}
-            onClick={() => {
-              setAutoCycle(false);
-              setStageIdx(3);
-            }}
-          >
-            <rect
-              x="616"
-              y="214"
-              width="238"
-              height="118"
-              rx="4"
-              className={`jax-arch-box ${isAct('act') ? 'is-teal' : ''}`}
-            />
-            <text x="735" y="232" textAnchor="middle" className="jax-arch-lbl">
-              (3) Action Extractor · p(aₜ|sₜ)
-            </text>
-            <text x="735" y="248" textAnchor="middle" className="jax-arch-sub">
-              softor^γ per action → softmax
-            </text>
-            <text x="642" y="272" className="jax-arch-code" style={{ fontWeight: 700, fill: COLORS.cobalt }}>
-              0.95 : RIGHT   ████████████
-            </text>
-            <text x="642" y="290" className="jax-arch-code">0.05 : JUMP    █</text>
-            <text x="642" y="307" className="jax-arch-code">0.00 : LEFT</text>
-            <text x="642" y="323" className="jax-arch-code">0.00 : IDLE</text>
-          </g>
-        </svg>
+              {/* Stage (3) Action Extractor */}
+              <div
+                className={`nudge-arch-box ${isAct('act') ? 'is-teal' : ''}`}
+                onClick={() => {
+                  setAutoCycle(false);
+                  setStageIdx(3);
+                }}
+              >
+                <div className="nudge-arch-title">(3) Action Extractor · p(aₜ|sₜ)</div>
+                <div className="nudge-arch-sub">softor^γ per action → softmax</div>
+                <div className="nudge-arch-lines">
+                  {[
+                    { act: 'RIGHT', p: 0.95, best: true },
+                    { act: 'JUMP', p: 0.05, best: false },
+                    { act: 'LEFT', p: 0.0, best: false },
+                    { act: 'IDLE', p: 0.0, best: false },
+                  ].map((item) => (
+                    <div key={item.act} className={`nudge-arch-act-row ${item.best ? 'is-best' : ''}`}>
+                      <span>{item.p.toFixed(2)}</span>
+                      <span>{item.act}</span>
+                      <div className="atari-attr-track">
+                        <div
+                          className="atari-attr-fill"
+                          style={{
+                            width: `${Math.round(item.p * 100)}%`,
+                            background: item.best ? COLORS.cobalt : COLORS.slate,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </ChartCard>
   );
