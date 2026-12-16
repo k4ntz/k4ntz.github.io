@@ -26,6 +26,7 @@ import {
   JaxatariRQ1ParityChart,
   JaxatariRQ2ThroughputChart,
   JaxatariRQ3ModsChart,
+  JaxatariNeurosymbolicChart,
 } from '@/components/charts/jaxatariCharts';
 import {
   NudgeFig1Interactive,
@@ -33,6 +34,9 @@ import {
   NudgeRQ1PerformanceChart,
   NudgeRQ2AdaptationChart,
   NudgeRQ3ExplainabilityChart,
+  NudgeJaxQ2AdaptationChart,
+  NudgeJaxQ3ExplainabilityChart,
+  NudgeOriginalAppendix,
 } from '@/components/charts/nudgeCharts';
 
 /**
@@ -198,11 +202,15 @@ export const SCIENTIFIC_CHARTS = {
   'jaxatari-rq1-parity': JaxatariRQ1ParityChart,
   'jaxatari-rq2-throughput': JaxatariRQ2ThroughputChart,
   'jaxatari-rq3-mods': JaxatariRQ3ModsChart,
+  'jaxatari-neurosymbolic': JaxatariNeurosymbolicChart,
   'nudge-fig1': NudgeFig1Interactive,
   'nudge-architecture': NudgeArchDiagram,
   'nudge-rq1-performance': NudgeRQ1PerformanceChart,
   'nudge-rq2-adaptation': NudgeRQ2AdaptationChart,
   'nudge-rq3-explainability': NudgeRQ3ExplainabilityChart,
+  'nudge-jax-q2': NudgeJaxQ2AdaptationChart,
+  'nudge-jax-q3': NudgeJaxQ3ExplainabilityChart,
+  'nudge-original-appendix': NudgeOriginalAppendix,
 };
 
 export function ScientificChartByName({ name }) {
@@ -247,6 +255,8 @@ export function ScientificChartByName({ name }) {
       return <JaxatariRQ2ThroughputChart />;
     case 'jaxatari-rq3-mods':
       return <JaxatariRQ3ModsChart />;
+    case 'jaxatari-neurosymbolic':
+      return <JaxatariNeurosymbolicChart />;
     case 'nudge-fig1':
       return <NudgeFig1Interactive />;
     case 'nudge-architecture':
@@ -257,6 +267,12 @@ export function ScientificChartByName({ name }) {
       return <NudgeRQ2AdaptationChart />;
     case 'nudge-rq3-explainability':
       return <NudgeRQ3ExplainabilityChart />;
+    case 'nudge-jax-q2':
+      return <NudgeJaxQ2AdaptationChart />;
+    case 'nudge-jax-q3':
+      return <NudgeJaxQ3ExplainabilityChart />;
+    case 'nudge-original-appendix':
+      return <NudgeOriginalAppendix />;
     default:
       return null;
   }

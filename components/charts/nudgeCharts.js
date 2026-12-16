@@ -157,8 +157,9 @@ const GETOUT_RULES = [
   { w: '0.30', head: 'left[door](X)', body: 'type(O1,agent), type(O2,door), on_left(O2,O1), has_key(O1).' },
 ];
 
-export function NudgeFig1Interactive() {
-  const [tab, setTab] = useState('getout');
+export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
+  const isOriginalOnly = mode === 'original';
+  const [tab, setTab] = useState(isOriginalOnly ? 'getout' : 'freeway');
   const [getoutIdx, setGetoutIdx] = useState(0);
   const [hoveredObjs, setHoveredObjs] = useState([]);
 
@@ -169,6 +170,7 @@ export function NudgeFig1Interactive() {
   const [showAllRules, setShowAllRules] = useState(false);
 
   useEffect(() => {
+    if (isOriginalOnly) return undefined;
     let cancelled = false;
     fetch('/data/nudge_atari_scenes.json')
       .then((res) => (res.ok ? res.json() : null))
@@ -179,7 +181,7 @@ export function NudgeFig1Interactive() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isOriginalOnly]);
 
   const isAtari = tab === 'freeway' || tab === 'asterix';
   const atariGame = isAtari ? bundle?.games?.[tab] || null : null;
@@ -247,13 +249,24 @@ export function NudgeFig1Interactive() {
 
   return (
     <ChartCard
-      title="Figure 1 · NUDGE: Interpretable Weighted Rules & Gradient-Based Explanations"
-      subtitle="Explore GetOut (Paper Fig. 1 & 4) or watch real PPO-trained NUDGE logic policies playing JAXAtari Freeway & Asterix live with exact jax.grad atom attributions."
-      tabs={[
-        { id: 'getout', label: 'GetOut (Paper Fig. 1)' },
-        { id: 'freeway', label: 'Freeway (JAXAtari Trained)' },
-        { id: 'asterix', label: 'Asterix (JAXAtari Trained)' },
-      ]}
+      title={
+        isOriginalOnly
+          ? 'Original Figure 1 · NUDGE on GetOut: Weighted Rules & Input-Gradient Explanations (Paper Fig. 1 & App. B.2)'
+          : 'Figure 1 · NUDGE on JAXAtari: Interpretable Weighted Rules & Live jax.grad Explanations'
+      }
+      subtitle={
+        isOriginalOnly
+          ? 'Original NeurIPS 2023 GetOut relational states showing weighted FOL policy rules and exact input-atom gradient attributions.'
+          : 'Watch PPO-trained pure-JAX NUDGE policies playing JAXAtari Freeway & Asterix live with firing weighted Prolog rules and exact jax.grad atom attributions.'
+      }
+      tabs={
+        isOriginalOnly
+          ? null
+          : [
+              { id: 'freeway', label: 'Freeway (JAXAtari Trained)' },
+              { id: 'asterix', label: 'Asterix (JAXAtari Trained)' },
+            ]
+      }
       activeTab={tab}
       onTabChange={(next) => {
         setTab(next);
@@ -1246,10 +1259,10 @@ const JAX15_ZERO_SHOT_MODS = NUDGE_JAX15_ORDER.flatMap((id) => {
   }));
 });
 
-export function NudgeRQ1PerformanceChart() {
-  const [tab, setTab] = useState('curves');
+export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
+  const isOriginal = mode === 'original';
+  const [tab, setTab] = useState(isOriginal ? 'curves' : 'table');
   const [env, setEnv] = useState('GetOut');
-  const [reproView, setReproView] = useState('table');
   const [reproGame, setReproGame] = useState('frostbite');
   const [probeIdx, setProbeIdx] = useState(16);
   const [reproProbeIdx, setReproProbeIdx] = useState(7);
@@ -1348,20 +1361,34 @@ export function NudgeRQ1PerformanceChart() {
     if (!info) return;
     setReproGame(gId);
     setReproProbeIdx(info.stepsK.length - 1);
-    setReproView('curve');
+    setTab('curve');
   };
 
   const openGameMods = Object.entries(rCfg.mods || {});
 
   return (
     <ChartCard
-      title="Q1 · NUDGE vs. Neural & Logic Baselines (Paper Fig. 3, Table 1 & JAXAtari-15)"
-      subtitle="Exact mean ± std learning curves across GetOut, 3Fishes & Loot (Paper Fig. 3), OCAtari Table 1, and a full 15-game pure-JAX NUDGE benchmark on JAXAtari-15."
-      tabs={[
-        { id: 'curves', label: 'Logic Curves ±1σ (Fig. 3)' },
-        { id: 'table1', label: 'OCAtari & Discrete Logic (Table 1)' },
-        { id: 'jaxatari', label: 'JAXAtari-15 Benchmark' },
-      ]}
+      title={
+        isOriginal
+          ? 'Original Q1 · NUDGE vs. Neural & Logic Baselines (Paper Fig. 3 & Table 1)'
+          : 'Q1 · NUDGE vs. Neural & Logic Baselines on JAXAtari-15'
+      }
+      subtitle={
+        isOriginal
+          ? 'Exact mean ± std learning curves across GetOut, 3Fishes & Loot (Paper Fig. 3) and OCAtari / Classic Discrete Logic comparisons (Table 1).'
+          : 'Pure-JAX NUDGE (5–12 Prolog clauses, 3 seeds, ~1M frames on CPU) compared against Random, Classic Discrete Logic (w=1.0), Matched Neural OC-PPO (~1M), and published 10M-step JAXtari-OC / Pixel baselines.'
+      }
+      tabs={
+        isOriginal
+          ? [
+              { id: 'curves', label: 'Logic Curves ±1σ (Fig. 3)' },
+              { id: 'table1', label: 'OCAtari & Discrete Logic (Table 1)' },
+            ]
+          : [
+              { id: 'table', label: 'All-15 Summary Table' },
+              { id: 'curve', label: 'Per-Game Curve ±1σ & Clauses' },
+            ]
+      }
       activeTab={tab}
       onTabChange={setTab}
       legend={
@@ -1386,7 +1413,7 @@ export function NudgeRQ1PerformanceChart() {
               ±1σ Std Bands
             </button>
           </>
-        ) : tab === 'jaxatari' && reproView === 'curve' ? (
+        ) : tab === 'curve' ? (
           <>
             <span className="sci-legend-pill">
               <span className="sci-legend-swatch" style={{ background: COLORS.cobalt }} />
@@ -1434,7 +1461,7 @@ export function NudgeRQ1PerformanceChart() {
           <>
             <strong>Table 1 Takeaways:</strong> On Atari (OCAtari), NUDGE outperforms DQN dramatically on <strong>Asterix (6,259 ± 1,150 vs. 124.5)</strong> and competes closely on <strong>Freeway (21.4 ± 0.8 vs. 25.8)</strong>. Fixing rule weights to <code>1.0</code> (Classic discrete logic) severely degrades return across all 3 logic environments — proving differentiable weight learning is essential.
           </>
-        ) : reproView === 'table' ? (
+        ) : tab === 'table' ? (
           <>
             <strong>JAXAtari-15 Summary (3 seeds, Apple M4 Pro CPU):</strong> Pure-JAX NUDGE wins <strong>15/15</strong> games against matched Neural OC-PPO (~1M frames), matches or exceeds published 10M-step <strong>JAXtari-OC on 9/15</strong> (~10× fewer frames), and matches or exceeds 10M-step <strong>JAXtari-Pixel on 6/15</strong> (Asteroids, Freeway, Frostbite, Montezuma’s Revenge, Pong, Skiing). Click any row to inspect its ±1σ learning curve and learned Prolog clauses.
           </>
@@ -1697,30 +1724,19 @@ export function NudgeRQ1PerformanceChart() {
       ) : (
         <div className="jax-rq1-wrap">
           <div className="atari-toolbar">
-            <div className="atari-toolbar-group">
-              <button
-                type="button"
-                className={`atari-hm-pill ${reproView === 'table' ? 'is-active' : ''}`}
-                onClick={() => setReproView('table')}
-              >
-                All-15 Summary Table
-              </button>
-              <button
-                type="button"
-                className={`atari-hm-pill ${reproView === 'curve' ? 'is-active' : ''}`}
-                onClick={() => setReproView('curve')}
-              >
-                Per-Game Curve &amp; Clauses
-              </button>
-            </div>
+            <span className="atari-toolbar-lbl">
+              {tab === 'table'
+                ? 'Click any row to inspect its ±1σ learning curve and learned Prolog clauses'
+                : `${rCfg.name} · ${rCfg.nClauses} Prolog clauses · ${rCfg.framesM}M frames`}
+            </span>
             <span className="atari-pane-badge is-info">
-              {reproView === 'table'
+              {tab === 'table'
                 ? '15/15 vs Neural · 9/15 ≥ 10M OC · 6/15 ≥ 10M Pixel'
                 : `Pure-JAX CPU · ${fmtJaxFps(rCfg.fps)} · ${rCfg.secPerSeed}s/seed`}
             </span>
           </div>
 
-          {reproView === 'table' ? (
+          {tab === 'table' ? (
             <>
               <div className="jax-table-wrap" style={{ padding: 0 }}>
                 <table className="jax-parity-table">
@@ -1784,54 +1800,6 @@ export function NudgeRQ1PerformanceChart() {
                     })}
                   </tbody>
                 </table>
-              </div>
-
-              {/* Zero-Shot JAXAtari Modification Robustness Strip */}
-              <div className="nudge-t1-card" style={{ padding: '0.6rem 0.72rem' }}>
-                <div className="nudge-pane-kicker">
-                  <span>Zero-Shot JAXAtari Modifications (Evaluated Without Retraining)</span>
-                  <span className="nudge-tag" style={{ color: COLORS.emerald }}>
-                    {JAX15_ZERO_SHOT_MODS.length} Mods · 6 Games
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(275px, 1fr))',
-                    gap: '0.35rem',
-                    marginTop: '0.45rem',
-                  }}
-                >
-                  {JAX15_ZERO_SHOT_MODS.map((m) => (
-                    <button
-                      key={`${m.gameId}-${m.modKey}`}
-                      type="button"
-                      onClick={() => selectReproGame(m.gameId)}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                        padding: '0.28rem 0.48rem',
-                        borderRadius: '3px',
-                        border: '1px solid var(--border)',
-                        background: 'var(--bg-subtle)',
-                        color: 'var(--text)',
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '0.69rem',
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                      }}
-                    >
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        <strong>{m.gameName}</strong> · {m.modKey}
-                      </span>
-                      <span style={{ color: COLORS.emerald, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                        {fmtJaxScore(m.mean)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
               </div>
 
               {/* Concise Footnote on Skiing bug & Asterix paper game */}
@@ -2698,5 +2666,751 @@ export function NudgeRQ3ExplainabilityChart() {
         </div>
       )}
     </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   JAXATARI REPRODUCTION — Q2: Zero-Shot Adaptation to JAXAtari Modifications
+   ========================================================================== */
+
+const JAX_Q2_OVERLAP = [
+  {
+    game: 'Pong',
+    mod: 'lazy_enemy',
+    kind: 'Shortcut',
+    nudgeBase: 20.7,
+    nudgeMod: 21.0,
+    nudgePc: 0.01,
+    ocPc: -0.48,
+    pxPc: -0.17,
+    note: 'Freezing the opponent paddle exposes the enemy-tracking shortcut in 10M Neural OC (−48%) and Pixel (−17%), whereas NUDGE’s ball-tracking clauses stay at a perfect 21.0 (+1%).',
+  },
+  {
+    game: 'Breakout',
+    mod: 'ball_color',
+    kind: 'Visual',
+    nudgeBase: 187.0,
+    nudgeMod: 259.0,
+    nudgePc: 0.39,
+    ocPc: 0.0,
+    pxPc: -0.86,
+    note: 'Changing only the ball sprite hue destroys 10M Pixel PPO (−86%), whereas object-relational NUDGE suffers zero degradation (259 ± 0).',
+  },
+  {
+    game: 'Breakout',
+    mod: 'big_paddle',
+    kind: 'Simplification',
+    nudgeBase: 187.0,
+    nudgeMod: 407.0,
+    nudgePc: 1.18,
+    ocPc: 1.12,
+    pxPc: 0.0,
+    note: 'Doubling paddle width is exploited cleanly by NUDGE (+118%, 187 → 407) and 10M OC (+112%), while 10M Pixel PPO fails to benefit (0%).',
+  },
+  {
+    game: 'Freeway',
+    mod: 'black_cars',
+    kind: 'Visual',
+    nudgeBase: 32.0,
+    nudgeMod: 32.0,
+    nudgePc: 0.0,
+    ocPc: 0.0,
+    pxPc: -0.12,
+    note: 'Recoloring highway cars degrades Pixel PPO (−12%), while NUDGE stays completely invariant at 32.0 ± 0.0 (0% drop).',
+  },
+  {
+    game: 'Freeway',
+    mod: 'static_cars',
+    kind: 'Simplification',
+    nudgeBase: 32.0,
+    nudgeMod: 41.0,
+    nudgePc: 0.28,
+    ocPc: 0.66,
+    pxPc: 0.1,
+    note: 'Freezing traffic lets NUDGE surge zero-shot from 32.0 to 41.0 (+28%, near the episode step ceiling), while Pixel PPO gains only +10%.',
+  },
+];
+
+const JAX_Q2_MOD_NOTES = {
+  'breakout-ball_color': 'Visual hue shift on ball — zero degradation.',
+  'breakout-big_paddle': 'Wider paddle simplification — +118% zero-shot gain.',
+  'freeway-black_cars': 'Visual car recolor — completely invariant (32.0).',
+  'freeway-static_cars': 'Frozen traffic simplification — climbs to 41.0.',
+  'frostbite-no_enemies': 'Enemies removed — +123% surge (2,643 → 5,884).',
+  'frostbite-recolored_obstacles': 'Visual obstacle shift — invariant (+19%).',
+  'kangaroo-no_falling_coconut': 'Falling hazards disabled — retains full 800.0.',
+  'kangaroo-no_monkey': 'Monkeys removed (−200 punch pts) vs. neural −100% collapse.',
+  'pong-lazy_enemy': 'Passive opponent — perfect 21.0 vs. OC −48%.',
+  'pong-random_enemy': 'Randomized opponent — perfect 21.0 ± 0.0.',
+  'seaquest-unlimited_oxygen': 'Oxygen constraint removed — +75% gain (445 → 779).',
+};
+
+export function NudgeJaxQ2AdaptationChart() {
+  const [tab, setTab] = useState('compare');
+  const [selIdx, setSelIdx] = useState(0);
+  const [selModIdx, setSelModIdx] = useState(0);
+
+  const activeCase = JAX_Q2_OVERLAP[selIdx] || JAX_Q2_OVERLAP[0];
+  const activeMod = JAX15_ZERO_SHOT_MODS[selModIdx] || JAX15_ZERO_SHOT_MODS[0];
+
+  const fmtPc = (v) => (v > 0 ? `+${v.toFixed(2)}` : v < 0 ? `−${Math.abs(v).toFixed(2)}` : '0.00');
+
+  return (
+    <ChartCard
+      title="Q2 · Zero-Shot Adaptation to JAXAtari Modifications & Capabilities"
+      subtitle="Base-trained pure-JAX NUDGE policies (~1M frames) evaluated zero-shot across 11 JAXAtari visual and dynamics modifications — compared directly against published 10M-step JAXtari-OC & Pixel PPO."
+      tabs={[
+        { id: 'compare', label: 'NUDGE vs. 10M Neural Shift (PC)' },
+        { id: 'all11', label: 'All 11 Zero-Shot Mods (Raw Score)' },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+      legend={
+        tab === 'compare' ? (
+          <>
+            <span className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: COLORS.cobalt }} />
+              NUDGE (~1M, Differentiable FOL)
+            </span>
+            <span className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: COLORS.teal }} />
+              10M JAXtari-OC
+            </span>
+            <span className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: COLORS.orange }} />
+              10M JAXtari-Pixel
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: COLORS.cobalt }} />
+              Base JAXAtari Score
+            </span>
+            <span className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: COLORS.emerald }} />
+              Zero-Shot Mod Score (No Retraining)
+            </span>
+          </>
+        )
+      }
+      readout={
+        tab === 'compare' ? (
+          <>
+            <strong>
+              {activeCase.game} · {activeCase.mod} ({activeCase.kind}):
+            </strong>{' '}
+            NUDGE <strong>{fmtPc(activeCase.nudgePc)}</strong> ({fmtJaxScore(activeCase.nudgeBase)} → {fmtJaxScore(activeCase.nudgeMod)}) ·
+            10M OC <strong>{fmtPc(activeCase.ocPc)}</strong> · 10M Pixel <strong>{fmtPc(activeCase.pxPc)}</strong> — {activeCase.note}
+          </>
+        ) : (
+          <>
+            <strong>
+              {activeMod.gameName} · {activeMod.modKey}:
+            </strong>{' '}
+            Base <strong>{fmtJaxScore(activeMod.base)}</strong> → Zero-Shot <strong>{fmtJaxMeanStd(activeMod.mean, activeMod.std)}</strong> —{' '}
+            {JAX_Q2_MOD_NOTES[`${activeMod.gameId}-${activeMod.modKey}`] || 'Zero-shot evaluation without retraining.'}
+          </>
+        )
+      }
+    >
+      {tab === 'compare' ? (
+        <div className="nudge-q2-wrap">
+          <svg
+            viewBox="0 0 740 270"
+            className="sci-svg-responsive"
+            role="img"
+            aria-label="Diverging bar chart comparing zero-shot performance change across JAXAtari modifications for NUDGE, 10M JAXtari-OC, and 10M JAXtari-Pixel"
+          >
+            <text x="732" y="13" textAnchor="end" className="sci-annot-lbl" style={{ fontWeight: 700 }}>
+              NUDGE / OC / Pixel (PC)
+            </text>
+
+            {/* Scale: [-1.0 .. +1.3] mapped into x=[178 .. 582] */}
+            {[-1.0, -0.5, 0, 0.5, 1.0].map((v) => {
+              const x = 178 + ((v + 1.0) / 2.3) * 404;
+              return (
+                <g key={v}>
+                  <line
+                    x1={x}
+                    y1={20}
+                    x2={x}
+                    y2={242}
+                    className="sci-grid-line"
+                    stroke={v === 0 ? 'var(--text-subtle)' : undefined}
+                    strokeWidth={v === 0 ? 1.5 : 1}
+                  />
+                  <text x={x} y={258} textAnchor="middle" className="sci-tick-lbl">
+                    {v > 0 ? `+${v.toFixed(1)}` : v < 0 ? `−${Math.abs(v).toFixed(1)}` : '0.0'}
+                  </text>
+                </g>
+              );
+            })}
+
+            {JAX_Q2_OVERLAP.map((row, idx) => {
+              const y = 28 + idx * 42;
+              const isSel = selIdx === idx;
+              const x0 = 178 + (1.0 / 2.3) * 404;
+              const xVal = (v) => 178 + ((Math.max(-1.0, Math.min(1.28, v)) + 1.0) / 2.3) * 404;
+              const bars = [
+                { id: 'nudge', val: row.nudgePc, col: COLORS.cobalt, dy: 0 },
+                { id: 'oc', val: row.ocPc, col: COLORS.teal, dy: 10 },
+                { id: 'px', val: row.pxPc, col: COLORS.orange, dy: 20 },
+              ];
+              return (
+                <g
+                  key={`${row.game}-${row.mod}`}
+                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={() => setSelIdx(idx)}
+                  onClick={() => setSelIdx(idx)}
+                >
+                  {isSel && <rect x="4" y={y - 4} width="732" height="36" rx="3" fill="var(--accent-soft)" />}
+                  <text
+                    x="168"
+                    y={y + 12}
+                    textAnchor="end"
+                    className="sci-tick-lbl"
+                    style={{ fontWeight: isSel ? 700 : 500, fill: isSel ? 'var(--text)' : undefined }}
+                  >
+                    {row.game} · {row.mod}
+                  </text>
+                  <text x="168" y={y + 24} textAnchor="end" className="sci-annot-lbl" fill="var(--text-subtle)">
+                    {row.kind}
+                  </text>
+
+                  {bars.map((b) => {
+                    const xv = xVal(b.val);
+                    return (
+                      <rect
+                        key={b.id}
+                        x={Math.min(x0, xv)}
+                        y={y + b.dy}
+                        width={Math.max(3, Math.abs(xv - x0))}
+                        height="7.5"
+                        rx="1.5"
+                        fill={b.col}
+                        opacity={b.id === 'nudge' ? 0.94 : 0.82}
+                      />
+                    );
+                  })}
+
+                  <text x="732" y={y + 16} textAnchor="end" className="sci-annot-lbl">
+                    <tspan fill={COLORS.cobalt} fontWeight="700">
+                      {fmtPc(row.nudgePc)}
+                    </tspan>
+                    <tspan fill="var(--text-subtle)"> / {fmtPc(row.ocPc)} / {fmtPc(row.pxPc)}</tspan>
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Table 3 Logic RL Capabilities Strip */}
+          <div className="nudge-t3-wrap">
+            <span className="jax-pytree-kicker">Logic RL Capabilities (Table 3):</span>
+            <div className="nudge-t3-pills">
+              {TABLE3_METHODS.map((m) => (
+                <div key={m.name} className={`nudge-t3-card ${m.highlight ? 'is-ours' : ''}`}>
+                  <strong>{m.name}</strong>
+                  <span>FOL {m.fol ? '✓' : '✕'}</span>
+                  <span>N.G. {m.ng ? '✓' : '✕'}</span>
+                  <span>Int. {m.int ? '✓' : '✕'}</span>
+                  <span>Exp. {m.exp ? '✓' : '✕'}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="nudge-q2-wrap">
+          <div className="nudge-adapt-grid">
+            {JAX15_ZERO_SHOT_MODS.map((m, idx) => {
+              const hi = Math.max(1, m.base, m.mean) * 1.05;
+              const pctBase = Math.max(3, Math.min(100, (Math.max(0, m.base) / hi) * 100));
+              const pctMod = Math.max(3, Math.min(100, (Math.max(0, m.mean) / hi) * 100));
+              const rel = m.base !== 0 ? ((m.mean - m.base) / Math.abs(m.base)) * 100 : 0;
+              const relStr = Math.abs(rel) < 1 ? '0% shift' : `${rel > 0 ? '+' : '−'}${Math.round(Math.abs(rel))}%`;
+              const isSel = selModIdx === idx;
+              return (
+                <div
+                  key={`${m.gameId}-${m.modKey}`}
+                  className={`nudge-adapt-card ${isSel ? 'is-selected' : ''}`}
+                  onMouseEnter={() => setSelModIdx(idx)}
+                  onClick={() => setSelModIdx(idx)}
+                >
+                  <div className="nudge-adapt-head">
+                    <strong>
+                      {m.gameName} · {m.modKey}
+                    </strong>
+                    <span className="nudge-adapt-shift" style={{ color: rel >= -1 ? COLORS.emerald : COLORS.amber, fontWeight: 700 }}>
+                      {relStr}
+                    </span>
+                  </div>
+                  <div className="nudge-adapt-bar-row">
+                    <span className="nudge-adapt-lbl">Base</span>
+                    <div className="atari-attr-track">
+                      <div className="atari-attr-fill" style={{ width: `${pctBase}%`, background: COLORS.cobalt }} />
+                    </div>
+                    <span className="nudge-adapt-num">{fmtJaxScore(m.base)}</span>
+                  </div>
+                  <div className="nudge-adapt-bar-row">
+                    <span className="nudge-adapt-lbl">Zero-Shot</span>
+                    <div className="atari-attr-track">
+                      <div className="atari-attr-fill" style={{ width: `${pctMod}%`, background: COLORS.emerald }} />
+                    </div>
+                    <span className="nudge-adapt-num is-bold">{fmtJaxMeanStd(m.mean, m.std)}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   JAXATARI REPRODUCTION — Q3: Live jax.grad Heatmaps & 16-Game Prolog Policies
+   Exact jax.grad gradients extracted from real PPO-trained JAXAtari rollouts
+   ========================================================================== */
+
+const JAX_Q3_HEATMAPS = {
+  asterix: {
+    name: 'Asterix',
+    atoms: [
+      'enemy_left',
+      'enemy_right',
+      'safe_above',
+      'safe_below',
+      'bonus_above',
+      'bonus_below',
+      'bonus_right',
+      'bonus_left',
+    ],
+    rows: [
+      {
+        act: 'RIGHT [bonus]',
+        frame: 'f68',
+        vals: [0, 0.72, 0, 0, 0, 0, 0.76, 0],
+        rule: 'right_bonus(X) :- on_right(O2,O1), bonus(O2), same_row(O2,O1), no_enemy_right(O1).',
+        gloss: 'Moves right solely because a bonus lies right on the same row (0.76) with no right-side enemy (0.72).',
+      },
+      {
+        act: 'LEFT [bonus]',
+        frame: 'f48',
+        vals: [0.64, 0, 0, 0, 0, 0, 0, 0.68],
+        rule: 'left_bonus(X) :- on_left(O2,O1), bonus(O2), same_row(O2,O1), no_enemy_left(O1).',
+        gloss: 'Moves left solely because a bonus lies left on the same row (0.68) with a clear left lane (0.64).',
+      },
+      {
+        act: 'UP [bonus]',
+        frame: 'f65',
+        vals: [0, 0.14, 0.35, 0, 0.41, 0, 0, 0],
+        rule: 'up_bonus_left(X) :- on_left(O2,O1), bonus(O2), above_row(O2,O1), closeby(O2,O1), safe_above(O1).',
+        gloss: 'Climbs a lane driven by an upper nearby bonus (0.41) and verified safe upper row (0.35).',
+      },
+      {
+        act: 'UP [dodge]',
+        frame: 'f01',
+        vals: [0.38, 0, 0.36, 0, 0, 0, 0, 0],
+        rule: 'up_dodge_left(X) :- on_left(O2,O1), enemy(O2), same_row(O2,O1), closeby(O2,O1), safe_above(O1).',
+        gloss: 'Evades upward because an enemy approaches closely from the left (0.38) and the row above is safe (0.36).',
+      },
+      {
+        act: 'DOWN [bonus]',
+        frame: 'f04',
+        vals: [0.02, 0.06, 0, 0.05, 0, 0.44, 0, 0],
+        rule: 'down_bonus_right(X) :- on_right(O2,O1), bonus(O2), below_row(O2,O1), closeby(O2,O1), safe_below(O1).',
+        gloss: 'Drops downward primarily due to the close bonus on the row below (0.44), ignoring irrelevant lanes.',
+      },
+    ],
+  },
+  freeway: {
+    name: 'Freeway',
+    atoms: ['above_left_car', 'above_right_car', 'same_row_left', 'same_row_right', 'base_up_goal'],
+    rows: [
+      {
+        act: 'NOOP [wait car]',
+        frame: 'f39',
+        vals: [0.86, 0, 0, 0, 0],
+        rule: 'noop_because_left(X) :- on_left(C,P), above_row(C,P), closeby(C,P), bottom5(C).',
+        gloss: 'Halts cleanly because a bottom-5 car approaches from the left in the lane above (0.86) — zero gradient on all 4 other atoms.',
+      },
+      {
+        act: 'UP [cross]',
+        frame: 'f00',
+        vals: [0, 0, 0, 0, 0.54],
+        rule: 'up(X) :- true.',
+        gloss: 'Advances forward when no lane-hazard clause fires, placing 100% of gradient mass on base_up_goal (0.54).',
+      },
+    ],
+  },
+};
+
+export function NudgeJaxQ3ExplainabilityChart() {
+  const [tab, setTab] = useState('grad');
+  const [hmGame, setHmGame] = useState('asterix');
+  const [selRowIdx, setSelRowIdx] = useState(0);
+  const [hoveredCell, setHoveredCell] = useState(null);
+  const [ruleGame, setRuleGame] = useState('frostbite');
+
+  const hm = JAX_Q3_HEATMAPS[hmGame] || JAX_Q3_HEATMAPS.asterix;
+  const safeRowIdx = Math.min(selRowIdx, hm.rows.length - 1);
+  const activeRow = hm.rows[safeRowIdx];
+  const activeCount = activeRow.vals.filter((v) => v >= 0.1).length;
+  const maxHmVal = Math.max(0.45, ...hm.rows.flatMap((r) => r.vals));
+  const rGameCfg = NUDGE_JAX15_DATA[ruleGame] || NUDGE_JAX15_DATA.frostbite;
+
+  const colW = hmGame === 'asterix' ? 48 : 74;
+  const startX = 114;
+  const svgH = hmGame === 'asterix' ? 236 : 162;
+
+  return (
+    <ChartCard
+      title="Q3 · Interpretability & Exact jax.grad Explainability on JAXAtari"
+      subtitle="Exact action-to-atom input gradients ∂v_A / ∂v⁽⁰⁾ computed via jax.grad on trained JAXAtari rollouts, plus every PPO-learned weighted Prolog program across JAXAtari-15."
+      tabs={[
+        { id: 'grad', label: 'Exact jax.grad Heatmaps (Asterix & Freeway)' },
+        { id: 'rules', label: 'Learned Prolog Programs (16 Games)' },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+      readout={
+        tab === 'grad' ? (
+          hoveredCell ? (
+            <>
+              <strong>
+                ∂v({hoveredCell.act}) / ∂({hoveredCell.atom}) = {hoveredCell.val.toFixed(2)}
+              </strong>{' '}
+              — {hoveredCell.val >= 0.2 ? 'Direct causal precondition in the firing Horn clause.' : 'Zero or negligible attribution on this state.'}
+            </>
+          ) : (
+            <>
+              <strong>
+                Faithful Sparse Attribution ({hm.name} · {activeRow.act}, {activeRow.frame}):
+              </strong>{' '}
+              {activeRow.gloss} Only <strong>{activeCount}/{hm.atoms.length}</strong> input atoms carry non-trivial gradient mass.
+            </>
+          )
+        ) : (
+          <>
+            <strong>
+              Compact Global Policy ({rGameCfg.name} · {rGameCfg.nClauses} clauses):
+            </strong>{' '}
+            Achieves <strong>{fmtJaxMeanStd(rGameCfg.nudgeMean, rGameCfg.nudgeStd)}</strong> in {rGameCfg.secPerSeed}s/seed using explicit, auditable first-order Prolog rules — zero black-box hidden layers in the actor.
+          </>
+        )
+      }
+    >
+      {tab === 'grad' ? (
+        <div className="jax-rq1-wrap">
+          <div className="jax-game-chip-row" style={{ margin: 0 }}>
+            <button
+              type="button"
+              className={`jax-game-chip ${hmGame === 'asterix' ? 'is-active' : ''}`}
+              onClick={() => {
+                setHmGame('asterix');
+                setSelRowIdx(0);
+                setHoveredCell(null);
+              }}
+            >
+              Asterix (5 Decisions × 8 Atoms)
+            </button>
+            <button
+              type="button"
+              className={`jax-game-chip ${hmGame === 'freeway' ? 'is-active' : ''}`}
+              onClick={() => {
+                setHmGame('freeway');
+                setSelRowIdx(0);
+                setHoveredCell(null);
+              }}
+            >
+              Freeway (2 Decisions × 5 Atoms)
+            </button>
+          </div>
+
+          <div className="nudge-q3-grad-grid" style={{ padding: 0 }}>
+            <div className="nudge-panel-box">
+              <div className="nudge-pane-kicker">
+                <span>Live jax.grad Matrix · {hm.name} ∂v_A / ∂v⁽⁰⁾</span>
+                <span className="nudge-tag">Click / Hover Row</span>
+              </div>
+              <svg
+                viewBox={`0 0 510 ${svgH}`}
+                className="sci-svg-responsive"
+                role="img"
+                aria-label={`Exact jax.grad action-to-atom attribution heatmap on JAXAtari ${hm.name}`}
+              >
+                {hm.rows.map((row, rIdx) => {
+                  const y = 12 + rIdx * 28;
+                  const isSel = rIdx === safeRowIdx;
+                  return (
+                    <g key={`${row.act}-${row.frame}`}>
+                      <text
+                        x={startX - 8}
+                        y={y + 17}
+                        textAnchor="end"
+                        className="sci-tick-lbl"
+                        style={{
+                          cursor: 'pointer',
+                          fontWeight: isSel ? 700 : 500,
+                          fill: isSel ? 'var(--text)' : undefined,
+                        }}
+                        onClick={() => setSelRowIdx(rIdx)}
+                      >
+                        {row.act}
+                      </text>
+                      {row.vals.map((val, cIdx) => {
+                        const x = startX + cIdx * colW;
+                        const alpha = val === 0 ? 0.04 : Math.min(0.95, 0.16 + (val / maxHmVal) * 0.8);
+                        return (
+                          <g
+                            key={cIdx}
+                            style={{ cursor: 'pointer' }}
+                            onMouseEnter={() => {
+                              setSelRowIdx(rIdx);
+                              setHoveredCell({ act: row.act, atom: hm.atoms[cIdx], val });
+                            }}
+                            onMouseLeave={() => setHoveredCell(null)}
+                            onClick={() => setSelRowIdx(rIdx)}
+                          >
+                            <rect
+                              x={x}
+                              y={y}
+                              width={colW - 4}
+                              height="24"
+                              rx="2.5"
+                              fill={COLORS.cobalt}
+                              fillOpacity={alpha}
+                              stroke="var(--border)"
+                              strokeWidth="0.7"
+                            />
+                            {val > 0 && (
+                              <text
+                                x={x + (colW - 4) / 2}
+                                y={y + 15.5}
+                                textAnchor="middle"
+                                style={{
+                                  fontFamily: 'var(--font-mono)',
+                                  fontSize: '9.5px',
+                                  fontWeight: 700,
+                                  fill: val >= maxHmVal * 0.4 ? '#ffffff' : 'var(--text)',
+                                }}
+                              >
+                                {val.toFixed(2).replace(/^0/, '')}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                      {isSel && (
+                        <rect
+                          x={startX - 2}
+                          y={y - 1.5}
+                          width={hm.atoms.length * colW}
+                          height="27"
+                          rx="3"
+                          fill="none"
+                          stroke={COLORS.amber}
+                          strokeWidth="2.1"
+                          pointerEvents="none"
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+
+                {hm.atoms.map((atom, cIdx) => {
+                  const cx = startX + cIdx * colW + (colW - 4) / 2;
+                  const baseY = 12 + hm.rows.length * 28 + 12;
+                  const isKey = activeRow.vals[cIdx] >= 0.2;
+                  return (
+                    <text
+                      key={atom}
+                      x={cx}
+                      y={baseY}
+                      textAnchor="end"
+                      transform={`rotate(-32 ${cx} ${baseY})`}
+                      className="sci-tick-lbl"
+                      style={{
+                        fontWeight: isKey ? 700 : 400,
+                        fill: isKey ? 'var(--text)' : undefined,
+                        fontSize: '9px',
+                      }}
+                    >
+                      {atom}
+                    </text>
+                  );
+                })}
+              </svg>
+            </div>
+
+            <div className="nudge-panel-box">
+              <div className="nudge-pane-kicker">
+                <span>Causal Firing Rule ({activeRow.frame})</span>
+                <span className="atari-pane-badge is-ok">
+                  {activeCount}/{hm.atoms.length} Sparse
+                </span>
+              </div>
+              <div
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '0.7rem',
+                  lineHeight: 1.45,
+                  color: 'var(--text)',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '3px',
+                  padding: '0.45rem 0.55rem',
+                  marginBottom: '0.55rem',
+                  wordBreak: 'break-word',
+                }}
+              >
+                {activeRow.rule}
+              </div>
+              <div className="nudge-grad-list">
+                {hm.atoms
+                  .map((atom, i) => ({ atom, g: activeRow.vals[i] }))
+                  .filter((x) => x.g > 0)
+                  .sort((a, b) => b.g - a.g)
+                  .map((item) => (
+                    <div key={item.atom} className="nudge-ppo-grad-row" style={{ padding: '0.14rem 0' }}>
+                      <div className="nudge-ppo-grad-top">
+                        <span className="nudge-grad-atom" style={{ fontWeight: 700, color: 'var(--text)' }}>
+                          {item.atom}
+                        </span>
+                        <span className="nudge-grad-val" style={{ color: COLORS.cobalt }}>
+                          {item.g.toFixed(2)}
+                        </span>
+                      </div>
+                      <div className="atari-attr-track">
+                        <div
+                          className="atari-attr-fill"
+                          style={{
+                            width: `${Math.min(100, Math.round((item.g / maxHmVal) * 100))}%`,
+                            background: COLORS.cobalt,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="jax-rq1-wrap">
+          <div className="jax-game-chip-row" style={{ margin: 0 }}>
+            {NUDGE_JAX15_ORDER.map((gId) => {
+              const info = NUDGE_JAX15_DATA[gId];
+              return (
+                <button
+                  key={gId}
+                  type="button"
+                  className={`jax-game-chip ${ruleGame === gId ? 'is-active' : ''}`}
+                  onClick={() => setRuleGame(gId)}
+                >
+                  {info.name}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="nudge-prolog-table">
+            {rGameCfg.clauses.map((r) => (
+              <div key={`${r.head}-${r.w}`} className="nudge-prolog-item">
+                <div className="nudge-prolog-top">
+                  <span className="nudge-rule-w">{r.w.toFixed(3)}</span>
+                  <div className="nudge-prolog-bar">
+                    <div
+                      className="atari-attr-fill"
+                      style={{ width: `${Math.min(100, Math.round(r.w * 100))}%`, background: COLORS.cobalt }}
+                    />
+                  </div>
+                  <span className="nudge-prolog-gloss" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem' }}>
+                    {r.head}
+                  </span>
+                </div>
+                <div className="nudge-prolog-code">{r.text}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   COLLAPSED-BY-DEFAULT APPENDIX — Original NeurIPS 2023 Paper Results
+   Contains untouched original GetOut, 3Fishes, Loot & OCAtari Figs. 1, 3–6 & Tables 1–3
+   ========================================================================== */
+
+export function NudgeOriginalAppendix() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const checkHash = () => {
+      if (window.location.hash === '#original-results') {
+        setOpen(true);
+      }
+    };
+    const onDocClick = (e) => {
+      const anchor = e.target?.closest?.('a[href="#original-results"]');
+      if (anchor) {
+        setOpen(true);
+      }
+    };
+    const rafId = requestAnimationFrame(checkHash);
+    window.addEventListener('hashchange', checkHash);
+    document.addEventListener('click', onDocClick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('hashchange', checkHash);
+      document.removeEventListener('click', onDocClick);
+    };
+  }, []);
+
+  return (
+    <section id="original-results" className="nudge-appendix" aria-label="Original NeurIPS 2023 Paper Results Appendix">
+      <button
+        type="button"
+        className="nudge-appendix-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <div>
+          <div className="nudge-appendix-kicker">Appendix · NeurIPS 2023 Original Paper Results</div>
+          <div className="nudge-appendix-title">
+            Original Benchmarks: GetOut, 3Fishes, Loot &amp; OCAtari (Figs. 1, 3–6 &amp; Tables 1–3)
+          </div>
+          <div className="nudge-appendix-sub">
+            Collapsed by default — click to inspect the exact original learning curves, zero-shot shifts, gradient heatmaps, and Prolog rules reported in Delfosse et al. (2023).
+          </div>
+        </div>
+        <span className="nudge-appendix-pill">{open ? 'Hide Original Results ▴' : 'Show Original Results ▾'}</span>
+      </button>
+
+      {open && (
+        <div className="nudge-appendix-body">
+          <p className="nudge-appendix-intro">
+            All figures and tables below preserve the exact data reported in the original NeurIPS 2023 paper (<em>arXiv:2306.01439</em>) across <strong>GetOut</strong>, <strong>3Fishes</strong>, <strong>Loot</strong>, and <strong>OCAtari</strong> (Asterix &amp; Freeway).
+          </p>
+
+          <div className="nudge-appendix-subhead">Original Figure 1 · GetOut Rules &amp; Input-Gradient Explanations</div>
+          <NudgeFig1Interactive mode="original" />
+
+          <div className="nudge-appendix-subhead">Original Q1 · Logic Learning Curves ±1σ (Fig. 3) &amp; Table 1</div>
+          <NudgeRQ1PerformanceChart mode="original" />
+
+          <div className="nudge-appendix-subhead">Original Q2 · Zero-Shot Shifts &amp; Capabilities (Tables 2 &amp; 3)</div>
+          <NudgeRQ2AdaptationChart />
+
+          <div className="nudge-appendix-subhead">Original Q3 · GetOut Gradients vs. Neural PPO, Prolog Rules &amp; Weight Pruning (Figs. 4–6)</div>
+          <NudgeRQ3ExplainabilityChart />
+        </div>
+      )}
+    </section>
   );
 }

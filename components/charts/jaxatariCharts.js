@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import AtariScenePlayer from '@/components/charts/AtariScenePlayer';
+import { NUDGE_JAX15_ORDER, NUDGE_JAX15_DATA } from '@/components/charts/nudgeJax15Data';
 
 /* ==========================================================================
    JAXtari — Reusable Interactive Scientific Figures
@@ -2324,6 +2326,477 @@ export function JaxatariRQ3ModsChart() {
           })}
         </svg>
       )}
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   NEUROSYMBOLIC EVALUATIONS — NUDGE Differentiable Logic Policies on JAXtari-15
+   Linked per-game normalized comparison graph + aggregate summary + full 15-game table
+   ========================================================================== */
+
+const NESY_METHODS = [
+  { id: 'nudgeMean', label: 'NUDGE LogicPPO (~1M)', short: 'NUDGE (~1M)', color: COLORS.cobalt, shape: 'circle-lg' },
+  { id: 'neuralMean', label: 'Matched Neural OC (~1M)', short: 'Neural OC (~1M)', color: COLORS.orange, shape: 'square' },
+  { id: 'refOc', label: 'Published 10M JAXtari-OC', short: '10M OC', color: COLORS.teal, shape: 'diamond' },
+  { id: 'refPixel', label: 'Published 10M JAXtari-Pixel', short: '10M Pixel', color: COLORS.rose, shape: 'ring' },
+  { id: 'classic', label: 'Classic Logic (w=1.0)', short: 'Classic (w=1)', color: COLORS.violet, shape: 'circle-sm' },
+  { id: 'random', label: 'Random', short: 'Random', color: COLORS.slate, shape: 'tick' },
+];
+
+function fmtNesyVal(v) {
+  if (v == null) return '—';
+  const neg = v < 0;
+  const abs = Math.abs(v);
+  const s = abs >= 100 ? Math.round(abs).toLocaleString('en-US') : abs.toFixed(1);
+  return neg ? `−${s}` : s;
+}
+
+function fmtNesyMeanStd(mean, std) {
+  if (mean == null) return '—';
+  const m = fmtNesyVal(mean);
+  if (std == null) return m;
+  const s = Math.abs(mean) >= 100 ? Math.round(std).toLocaleString('en-US') : std.toFixed(1);
+  return `${m} ± ${s}`;
+}
+
+const NESY_GAMES = NUDGE_JAX15_ORDER.filter((id) => NUDGE_JAX15_DATA[id]?.isJax15).map((id) => {
+  const g = NUDGE_JAX15_DATA[id];
+  const vals = NESY_METHODS.map((m) => g[m.id]);
+  const lo = Math.min(...vals);
+  const hi = Math.max(...vals);
+  const span = Math.max(1e-9, hi - lo);
+  const norm = {};
+  NESY_METHODS.forEach((m) => {
+    norm[m.id] = ((g[m.id] - lo) / span) * 100;
+  });
+  return {
+    ...g,
+    shortName: g.id === 'montezumarevenge' ? 'Montezuma’s Rev.' : g.name,
+    norm,
+  };
+});
+
+const NESY_SUMMARY = (() => {
+  const n = NESY_GAMES.length;
+  const meanNorm = {};
+  NESY_METHODS.forEach((m) => {
+    meanNorm[m.id] = NESY_GAMES.reduce((acc, g) => acc + g.norm[m.id], 0) / n;
+  });
+  const avgSec = NESY_GAMES.reduce((acc, g) => acc + g.secPerSeed, 0) / n;
+  const winsVsNeural = NESY_GAMES.filter((g) => g.nudgeMean > g.neuralMean).length;
+  const geClassic = NESY_GAMES.filter((g) => g.nudgeMean >= g.classic).length;
+  const geOc = NESY_GAMES.filter((g) => g.nudgeMean >= g.refOc).length;
+  const gePixel = NESY_GAMES.filter((g) => g.nudgeMean >= g.refPixel).length;
+  return { n, meanNorm, avgSec, winsVsNeural, geClassic, geOc, gePixel };
+})();
+
+export function JaxatariNeurosymbolicChart() {
+  const [view, setView] = useState('pergame');
+  const [activeGame, setActiveGame] = useState('frostbite');
+  const [hidden, setHidden] = useState({});
+
+  const toggleMethod = (id) => setHidden((prev) => ({ ...prev, [id]: !prev[id] }));
+  const sel = NESY_GAMES.find((g) => g.id === activeGame) || NESY_GAMES[0];
+
+  const xScale = (pct) => 148 + (Math.max(0, Math.min(100, pct)) / 100) * 468;
+
+  return (
+    <ChartCard
+      title="Neurosymbolic Evaluations · Differentiable Logic (NUDGE) vs. Neural Baselines on JAXtari-15"
+      subtitle="Pure-JAX NUDGE policies (5–12 Prolog clauses, 3 seeds, ~1M frames on CPU) compared against Random, Classic Discrete Logic (w=1.0), Matched Neural OC-PPO (~1M), and published 10M-step JAXtari-OC / Pixel baselines."
+      tabs={[
+        { id: 'pergame', label: 'Per-Game Comparison Graph' },
+        { id: 'aggregate', label: 'Aggregate & Win Rates' },
+      ]}
+      activeTab={view}
+      onTabChange={setView}
+      legend={
+        <>
+          {NESY_METHODS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`sci-legend-pill ${hidden[m.id] ? 'is-hidden' : ''}`}
+              onClick={() => toggleMethod(m.id)}
+            >
+              <span
+                className="sci-legend-swatch"
+                style={{
+                  background: m.shape === 'ring' ? 'transparent' : m.color,
+                  border: m.shape === 'ring' ? `2px solid ${m.color}` : undefined,
+                  borderRadius: m.shape === 'square' ? '1px' : '999px',
+                }}
+              />
+              {m.short}
+            </button>
+          ))}
+        </>
+      }
+      readout={
+        <>
+          <strong>
+            {sel.name} ({sel.nClauses} Prolog clauses, {sel.secPerSeed.toFixed(1)}s/seed):
+          </strong>{' '}
+          NUDGE <strong>{fmtNesyMeanStd(sel.nudgeMean, sel.nudgeStd)}</strong> vs. Matched Neural OC (~1M){' '}
+          <strong>{fmtNesyMeanStd(sel.neuralMean, sel.neuralStd)}</strong> · Classic (w=1) {fmtNesyVal(sel.classic)} · 10M JAXtari-OC{' '}
+          <strong>{fmtNesyVal(sel.refOc)}</strong> · 10M Pixel {fmtNesyVal(sel.refPixel)}. Hover or click any game in the graph or table below to inspect both together.
+        </>
+      }
+    >
+      <div className="jax-rq1-wrap">
+        {view === 'pergame' ? (
+          <svg
+            viewBox="0 0 740 378"
+            className="sci-svg-responsive"
+            role="img"
+            aria-label="Normalized per-game comparison across all 15 JAXtari-15 games for NUDGE, Classic Logic, Matched Neural OC, 10M JAXtari-OC, and 10M Pixel"
+          >
+            <text x="732" y="13" textAnchor="end" className="sci-annot-lbl" style={{ fontWeight: 700 }}>
+              NUDGE / 10M OC
+            </text>
+
+            {/* Vertical 0..100% grid */}
+            {[0, 25, 50, 75, 100].map((pct) => {
+              const x = xScale(pct);
+              return (
+                <g key={pct}>
+                  <line x1={x} y1={20} x2={x} y2={342} className="sci-grid-line" opacity={pct === 0 || pct === 100 ? 0.75 : 0.45} />
+                  <text x={x} y={358} textAnchor="middle" className="sci-tick-lbl">
+                    {pct}%
+                  </text>
+                </g>
+              );
+            })}
+            <text x={148 + 468 / 2} y={373} textAnchor="middle" className="sci-axis-lbl">
+              Per-Game Min–Max Normalized Return (0% = lowest method, 100% = highest method)
+            </text>
+
+            {NESY_GAMES.map((g, idx) => {
+              const y = 26 + idx * 21;
+              const isSel = activeGame === g.id;
+              const xNudge = xScale(g.norm.nudgeMean);
+              const xNeural = xScale(g.norm.neuralMean);
+              return (
+                <g
+                  key={g.id}
+                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={() => setActiveGame(g.id)}
+                  onClick={() => setActiveGame(g.id)}
+                >
+                  {isSel && <rect x="4" y={y - 2} width="732" height="19" rx="3" fill="var(--accent-soft)" />}
+                  <text
+                    x="138"
+                    y={y + 11}
+                    textAnchor="end"
+                    className="sci-tick-lbl"
+                    style={{ fontWeight: isSel ? 700 : 500, fill: isSel ? 'var(--text)' : undefined }}
+                  >
+                    {g.shortName}
+                  </text>
+
+                  {/* Subtle full-range baseline */}
+                  <line x1={xScale(0)} y1={y + 7.5} x2={xScale(100)} y2={y + 7.5} stroke="var(--border-strong)" strokeWidth="1.2" opacity="0.5" />
+
+                  {/* Cobalt gain connector from Matched Neural OC (~1M) to NUDGE (~1M) */}
+                  {!hidden.nudgeMean && !hidden.neuralMean && (
+                    <line
+                      x1={xNeural}
+                      y1={y + 7.5}
+                      x2={xNudge}
+                      y2={y + 7.5}
+                      stroke={COLORS.cobalt}
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      opacity="0.45"
+                    />
+                  )}
+
+                  {/* Random tick */}
+                  {!hidden.random && (
+                    <line
+                      x1={xScale(g.norm.random)}
+                      y1={y + 3}
+                      x2={xScale(g.norm.random)}
+                      y2={y + 12}
+                      stroke={COLORS.slate}
+                      strokeWidth="2"
+                    />
+                  )}
+
+                  {/* Classic Logic (w=1) small dot */}
+                  {!hidden.classic && (
+                    <circle cx={xScale(g.norm.classic)} cy={y + 7.5} r="3.4" fill={COLORS.violet} opacity="0.88" />
+                  )}
+
+                  {/* 10M Pixel ring */}
+                  {!hidden.refPixel && (
+                    <circle
+                      cx={xScale(g.norm.refPixel)}
+                      cy={y + 7.5}
+                      r="4.2"
+                      fill="var(--bg-elevated)"
+                      stroke={COLORS.rose}
+                      strokeWidth="2"
+                    />
+                  )}
+
+                  {/* 10M OC diamond */}
+                  {!hidden.refOc && (() => {
+                    const cx = xScale(g.norm.refOc);
+                    const cy = y + 7.5;
+                    return (
+                      <polygon
+                        points={`${cx},${cy - 4.8} ${cx + 4.8},${cy} ${cx},${cy + 4.8} ${cx - 4.8},${cy}`}
+                        fill={COLORS.teal}
+                        stroke="var(--bg-elevated)"
+                        strokeWidth="0.9"
+                      />
+                    );
+                  })()}
+
+                  {/* Matched Neural OC (~1M) square */}
+                  {!hidden.neuralMean && (
+                    <rect
+                      x={xNeural - 3.6}
+                      y={y + 7.5 - 3.6}
+                      width="7.2"
+                      height="7.2"
+                      rx="1"
+                      fill={COLORS.orange}
+                      stroke="var(--bg-elevated)"
+                      strokeWidth="0.9"
+                    />
+                  )}
+
+                  {/* NUDGE (~1M) prominent cobalt dot */}
+                  {!hidden.nudgeMean && (
+                    <circle
+                      cx={xNudge}
+                      cy={y + 7.5}
+                      r="5.2"
+                      fill={COLORS.cobalt}
+                      stroke="var(--bg-elevated)"
+                      strokeWidth="1.4"
+                    />
+                  )}
+
+                  {/* Dedicated right readout column */}
+                  <text x="732" y={y + 11} textAnchor="end" className="sci-annot-lbl">
+                    <tspan fill={COLORS.cobalt} fontWeight="700">
+                      {fmtNesyVal(g.nudgeMean)}
+                    </tspan>
+                    <tspan fill="var(--text-subtle)"> / {fmtNesyVal(g.refOc)}</tspan>
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        ) : (
+          <svg
+            viewBox="0 0 740 232"
+            className="sci-svg-responsive"
+            role="img"
+            aria-label="Aggregate mean normalized return across JAXtari-15 and NUDGE head-to-head parity rates"
+          >
+            {/* Left panel: Mean Normalized Score across all 15 games */}
+            <text x="206" y="18" textAnchor="middle" className="jax-arch-col-title">
+              (a) Mean Normalized Return (15 Games)
+            </text>
+            {[0, 25, 50, 75, 100].map((v) => {
+              const x = 112 + (v / 100) * 218;
+              return (
+                <g key={v}>
+                  <line x1={x} y1={30} x2={x} y2={198} className="sci-grid-line" opacity="0.55" />
+                  <text x={x} y={214} textAnchor="middle" className="sci-tick-lbl">
+                    {v}%
+                  </text>
+                </g>
+              );
+            })}
+
+            {[
+              { id: 'refPixel', label: '10M Pixel', color: COLORS.rose },
+              { id: 'nudgeMean', label: 'NUDGE (~1M)', color: COLORS.cobalt, bold: true },
+              { id: 'classic', label: 'Classic (w=1)', color: COLORS.violet },
+              { id: 'refOc', label: '10M OC', color: COLORS.teal },
+              { id: 'neuralMean', label: 'Neural OC (~1M)', color: COLORS.orange },
+              { id: 'random', label: 'Random', color: COLORS.slate },
+            ].map((row, idx) => {
+              const y = 36 + idx * 26;
+              const pct = NESY_SUMMARY.meanNorm[row.id];
+              const w = (pct / 100) * 218;
+              return (
+                <g key={row.id}>
+                  <text
+                    x="104"
+                    y={y + 13}
+                    textAnchor="end"
+                    className="sci-tick-lbl"
+                    style={{ fontWeight: row.bold ? 700 : 500, fill: row.bold ? 'var(--text)' : undefined }}
+                  >
+                    {row.label}
+                  </text>
+                  <rect x="112" y={y + 2} width={Math.max(3, w)} height="15" rx="2.5" fill={row.color} opacity={row.bold ? 0.94 : 0.8} />
+                  <text
+                    x={118 + w}
+                    y={y + 13}
+                    className="sci-annot-lbl"
+                    fill={row.bold ? COLORS.cobalt : undefined}
+                    style={{ fontWeight: row.bold ? 700 : 600 }}
+                  >
+                    {pct.toFixed(1)}%
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Divider */}
+            <line x1="382" y1="12" x2="382" y2="218" className="sci-grid-line" strokeDasharray="4 4" />
+
+            {/* Right panel: Head-to-head parity counts */}
+            <text x="562" y="18" textAnchor="middle" className="jax-arch-col-title">
+              (b) NUDGE (~1M) Head-to-Head Rate
+            </text>
+            {[0, 25, 50, 75, 100].map((v) => {
+              const x = 516 + (v / 100) * 166;
+              return (
+                <g key={v}>
+                  <line x1={x} y1={30} x2={x} y2={198} className="sci-grid-line" opacity="0.55" />
+                  <text x={x} y={214} textAnchor="middle" className="sci-tick-lbl">
+                    {v}%
+                  </text>
+                </g>
+              );
+            })}
+
+            {[
+              { lbl: 'vs Neural OC (~1M)', count: NESY_SUMMARY.winsVsNeural, col: COLORS.orange },
+              { lbl: '≥ Classic (w=1.0)', count: NESY_SUMMARY.geClassic, col: COLORS.violet },
+              { lbl: '≥ 10M JAXtari-OC', count: NESY_SUMMARY.geOc, col: COLORS.teal },
+              { lbl: '≥ 10M Pixel', count: NESY_SUMMARY.gePixel, col: COLORS.rose },
+            ].map((row, idx) => {
+              const y = 46 + idx * 36;
+              const pct = (row.count / NESY_SUMMARY.n) * 100;
+              const w = (pct / 100) * 166;
+              return (
+                <g key={row.lbl}>
+                  <text x="508" y={y + 14} textAnchor="end" className="sci-tick-lbl" style={{ fontWeight: 600 }}>
+                    {row.lbl}
+                  </text>
+                  <rect x="516" y={y + 1} width={w} height="18" rx="2.5" fill={COLORS.cobalt} opacity="0.88" />
+                  <text x={522 + w} y={y + 14} className="sci-annot-lbl" fill={row.col} style={{ fontWeight: 700 }}>
+                    {row.count}/15
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        )}
+
+        {/* Associated Full 15-Game Comparison Table (bidirectionally linked to graph above) */}
+        <div className="jax-table-wrap" style={{ padding: 0 }}>
+          <table className="jax-parity-table">
+            <thead>
+              <tr>
+                <th>Game (Clauses)</th>
+                <th className="num">Random</th>
+                <th className="num">Classic (w=1)</th>
+                <th className="num">Neural OC (~1M)</th>
+                <th className="num">NUDGE (~1M)</th>
+                <th className="num">10M OC</th>
+                <th className="num">10M Pixel</th>
+                <th className="num">s/seed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {NESY_GAMES.map((g) => {
+                const isSel = activeGame === g.id;
+                const beatsOc = g.nudgeMean >= g.refOc;
+                const isSkiing = g.id === 'skiing';
+                return (
+                  <tr
+                    key={g.id}
+                    className={isSel ? 'is-selected' : ''}
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={() => setActiveGame(g.id)}
+                    onClick={() => setActiveGame(g.id)}
+                  >
+                    <td>
+                      <strong>{g.name}</strong>{' '}
+                      <span style={{ color: 'var(--text-subtle)', fontSize: '0.68rem', fontFamily: 'var(--font-mono)' }}>
+                        ({g.nClauses})
+                      </span>
+                    </td>
+                    <td className="num muted">{fmtNesyVal(g.random)}</td>
+                    <td className="num" style={{ color: COLORS.violet }}>
+                      {fmtNesyVal(g.classic)}
+                      {isSkiing ? '†' : ''}
+                    </td>
+                    <td className="num" style={{ color: COLORS.orange }}>
+                      {fmtNesyMeanStd(g.neuralMean, g.neuralStd)}
+                    </td>
+                    <td className="num" style={{ color: COLORS.cobalt }}>
+                      <strong>
+                        {fmtNesyMeanStd(g.nudgeMean, g.nudgeStd)}
+                        {isSkiing ? '†' : ''}
+                      </strong>
+                    </td>
+                    <td
+                      className="num"
+                      style={{ color: beatsOc ? COLORS.teal : 'var(--text-subtle)', fontWeight: beatsOc ? 600 : 400 }}
+                    >
+                      {fmtNesyVal(g.refOc)}
+                    </td>
+                    <td className="num muted">{fmtNesyVal(g.refPixel)}</td>
+                    <td className="num muted">{g.secPerSeed.toFixed(1)}s</td>
+                  </tr>
+                );
+              })}
+              <tr style={{ borderTop: '2px solid var(--border-strong)', background: 'var(--bg-subtle)' }}>
+                <td>
+                  <strong>Mean Norm. Score (15 Games)</strong>
+                </td>
+                <td className="num muted">{NESY_SUMMARY.meanNorm.random.toFixed(1)}%</td>
+                <td className="num" style={{ color: COLORS.violet, fontWeight: 700 }}>
+                  {NESY_SUMMARY.meanNorm.classic.toFixed(1)}%
+                </td>
+                <td className="num" style={{ color: COLORS.orange, fontWeight: 700 }}>
+                  {NESY_SUMMARY.meanNorm.neuralMean.toFixed(1)}%
+                </td>
+                <td className="num" style={{ color: COLORS.cobalt, fontWeight: 700 }}>
+                  {NESY_SUMMARY.meanNorm.nudgeMean.toFixed(1)}%
+                </td>
+                <td className="num" style={{ color: COLORS.teal, fontWeight: 700 }}>
+                  {NESY_SUMMARY.meanNorm.refOc.toFixed(1)}%
+                </td>
+                <td className="num" style={{ color: COLORS.rose, fontWeight: 700 }}>
+                  {NESY_SUMMARY.meanNorm.refPixel.toFixed(1)}%
+                </td>
+                <td className="num muted">{NESY_SUMMARY.avgSec.toFixed(1)}s avg</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div
+          style={{
+            fontSize: '0.73rem',
+            lineHeight: 1.48,
+            color: 'var(--text-muted)',
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border)',
+            borderRadius: '3px',
+            padding: '0.45rem 0.65rem',
+          }}
+        >
+          <strong>†Skiing (<code>jax_skiing.py#L882</code>):</strong> Unmodified JAXtari charges <code>−500</code> per{' '}
+          <em>passed</em> gate instead of missed gate; Classic logic passes all <strong>20/20 gates</strong> (true ALE{' '}
+          <strong>−3,830</strong>, raw <code>−13,830</code>), while PPO exploits the bug by skipping 9 gates (11/20, raw{' '}
+          <code>−10,379</code>). All NUDGE policies run on <code>ObjectCentricWrapper</code> (3 seeds, Apple M4 Pro CPU); see the{' '}
+          <Link href="/blogs/nudge-differentiable-logic-policies/">NUDGE post</Link> for per-game ±1σ curves, learned Prolog rules, and 11 zero-shot mod results.
+        </div>
+      </div>
     </ChartCard>
   );
 }

@@ -20,6 +20,10 @@ description: "Summary of NUDGE (NeurIPS 2023): using pretrained neural agents to
   </div>
 </div>
 
+<div class="nudge-repro-note">
+  <strong>Note on JAXAtari Reproduction:</strong> To provide live playable rollouts and broader Atari benchmark coverage, Figure 1 and the three research questions (Q1–Q3) below are reproduced natively in pure JAX using <a href="/blogs/jaxatari-high-throughput-arcade/">JAXAtari</a> environments (the full <strong>JAXAtari-15</strong> suite plus <strong>Asterix</strong>). All original NeurIPS 2023 results on <strong>GetOut</strong>, <strong>3Fishes</strong>, <strong>Loot</strong>, and <strong>OCAtari</strong> (Figs. 1–6 &amp; Tables 1–3) remain preserved in the <a href="#original-results">collapsed Appendix at the end of this post ↓</a>.
+</div>
+
 ## Motivation & Problem
 
 Deep reinforcement learning agents rely on neural networks that require minimal prior engineering, yet they remain opaque black boxes that neither articulate why an action was chosen nor adapt gracefully when an environment changes. Existing neurosymbolic approaches like **Neural Logic RL (NLRL)** encode policies as first-order logic rules via differentiable inductive logic programming (`∂ILP`), improving transparency — but template-based rule enumeration scales exponentially with entities and relations, frequently invents meaningless intermediate predicates, and still lacks **explainability** (the ability to adaptively quantify which specific input facts drove a decision in a given state). **NUDGE** (*Neurally gUided Differentiable loGic policiEs*) bridges this gap: it uses a trained neural policy to guide symbolic rule discovery and compiles weighted first-order logic rules into an end-to-end differentiable forward reasoner that is simultaneously **globally interpretable**, **locally explainable via input gradients**, and **robust to environment shifts**.
@@ -43,15 +47,15 @@ Deep reinforcement learning agents rely on neural networks that require minimal 
 
 ### Q2: Can NUDGE agents easily adapt to environmental changes?
 
-<div data-scientific-chart="nudge-rq2-adaptation"></div>
+<div data-scientific-chart="nudge-jax-q2"></div>
 
 ### Q3: Are NUDGE agents interpretable and explainable?
 
-<div data-scientific-chart="nudge-rq3-explainability"></div>
+<div data-scientific-chart="nudge-jax-q3"></div>
 
 ## Conclusion
 
-NUDGE demonstrates that combining **neurally-guided symbolic abstraction** with **differentiable first-order logic** yields policies that match or surpass deep neural baselines while remaining both globally interpretable and locally explainable. Across three relational benchmarks (**GetOut**, **3Fishes**, **Loot**) and two Atari games (**Asterix** `6,259` vs. DQN `124.5`, **Freeway** `21.4` vs. `25.8`), NUDGE learns compact policies of just `5–8` weighted Prolog clauses, converges ~`17×` faster than Neural PPO on **Loot**, and outperforms non-differentiable discrete logic (`w = 1.0`) across every benchmark. Crucially, because policies operate over explicit first-order relations, NUDGE transfers zero-shot to larger entity counts (**GetOut+** `+3.60` vs. PPO `−20.88`), color shifts (**Loot-C** `+5.63` vs. `0.83`), and single-predicate edits (**3Fishes-C** `+3.26` vs. `−0.37`), while producing faithful input-atom gradient explanations where neural gradients attend to spurious features. Reproducing NUDGE natively in pure JAX across the entire **JAXAtari-15** suite (see Figure 1 and Q1’s *JAXAtari-15 Benchmark* tab, `5–12` Prolog clauses per game) confirms these advantages at **31k–2.06M frames/s** on CPU (`0.6–23.6s/seed`): NUDGE outperforms matched Neural OC-PPO on **15/15** games at ~`1M` frames, matches or surpasses published `10M`-step **JAXtari-OC** on **9/15** games (~`10×` fewer frames), matches or surpasses `10M`-step **JAXtari-Pixel** on **6/15** (**Asteroids** `5,029`, **Frostbite** `2,643`, **Montezuma’s Revenge** `100`, **Freeway** `32.0`, **Pong** `20.7`, **Skiing** `−10,379` raw / `20/20` gates at true ALE `−3,830` under `jax_skiing.py#L882`), and transfers zero-shot across **11** JAXAtari visual and dynamics modifications without retraining (`Pong lazy_enemy` `21.0`, `Breakout ball_color` `259` / `big_paddle` `407`, `Freeway black_cars` `32.0` / `static_cars` `41.0`, `Frostbite recolored_obstacles` `3,133` / `no_enemies` `5,884`, `Seaquest unlimited_oxygen` `779`, `Kangaroo no_falling_coconut` `800`).
+NUDGE demonstrates that combining **neurally-guided symbolic abstraction** with **differentiable first-order logic** yields policies that match or surpass deep neural baselines while remaining globally interpretable, locally explainable, and naturally robust to shifts. Reproducing Q1–Q3 natively in pure JAX across all 15 **JAXAtari-15** environments (plus **Asterix**, `5–12` weighted Prolog clauses per game at **31k–2.06M frames/s** on CPU, `0.6–23.6s/seed`) confirms these strengths at scale: NUDGE wins **15/15** games against matched Neural OC-PPO at ~`1M` frames, matches or exceeds published `10M`-step **JAXtari-OC** on **9/15** games (~`10×` fewer frames), and matches or exceeds `10M`-step **JAXtari-Pixel** on **6/15** (**Asteroids** `5,029`, **Frostbite** `2,643`, **Montezuma’s Revenge** `100`, **Freeway** `32.0`, **Pong** `20.7`, **Skiing** `−10,379` raw / `20/20` gates at true ALE `−3,830` under `jax_skiing.py#L882`). Evaluated zero-shot across **11** JAXAtari visual and dynamics modifications without retraining, NUDGE avoids both pixel collapse (`Breakout ball_color` `259` vs. Pixel `−86%`, `Freeway black_cars` `32.0` vs. Pixel `−12%`) and neural dynamics shortcuts (`Pong lazy_enemy` `21.0` vs. OC `−48%`), while producing sparse, faithful `jax.grad` input-atom attributions. The complete original NeurIPS 2023 paper results on **GetOut**, **3Fishes**, **Loot**, and **OCAtari** can be expanded in the Appendix below.
 
 ## Paper & Resources
 
@@ -66,3 +70,5 @@ NUDGE demonstrates that combining **neurally-guided symbolic abstraction** with 
     <a href="https://neurips.cc/virtual/2023/poster/71758" target="_blank" rel="noopener noreferrer">NeurIPS 2023 Poster ↗</a>
   </div>
 </div>
+
+<div data-scientific-chart="nudge-original-appendix"></div>

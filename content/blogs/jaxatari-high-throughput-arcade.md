@@ -49,6 +49,12 @@ For over a decade, the **Arcade Learning Environment (ALE)** has anchored deep r
 
 <div data-scientific-chart="jaxatari-rq3-mods"></div>
 
+### Neurosymbolic Evaluations: NUDGE on JAXtari-15
+
+Because `ObjectCentricWrapper` exposes structured entity coordinates and state directly inside the JAX computation graph, JAXtari also serves as a native substrate for **neurosymbolic reinforcement learning** without external vision or RAM-extraction wrappers. Evaluating pure-JAX **NUDGE** differentiable first-order logic policies (`5–12` weighted Prolog clauses per game, 3 seeds at ~`1M` frames on CPU, `0.6–23.6s/seed`) across all 15 **JAXtari-15** games shows that symbolic inductive bias dramatically improves sample efficiency: NUDGE achieves **62.7% mean normalized return** (beating matched `~1M`-frame Neural OC-PPO on **15/15** games at `14.8%`, matching or exceeding `10M`-step **JAXtari-OC** on **9/15** games at `49.3%`, and matching or exceeding `10M`-step **JAXtari-Pixel** on **6/15** games) while preserving human-readable rules and zero-shot modification robustness (full per-game curves, Prolog clauses, and zero-shot mod analysis in the [NUDGE summary](/blogs/nudge-differentiable-logic-policies/)).
+
+<div data-scientific-chart="jaxatari-neurosymbolic"></div>
+
 ## Conclusion
 
 JAXtari modernizes the Arcade Learning Environment into a fast, transparent, and source-editable benchmark substrate for scalable reinforcement learning and alignment research. Across the **JAXtari-15** suite, pixel-based PPO achieves learning-task parity with ALE while running **5×+ faster on average with pixels (`2.21M` vs. `371k` SPS)** and **up to `28.2M` SPS on average (`479.3M` SPS at 1M parallel Pong environments) using native object-centric observations** — compressing 100M-step PPO runs on a single A100 GPU to **under 17 minutes (OC)** and **under an hour (pixels)**. Crucially, zero-shot evaluation across 44 source-level modifications exposes pervasive shortcut learning: pixel policies suffer systematic drops (`PC = −0.424`) under pure visual shifts like recoloring Breakout's ball (`−86%`) or swapping Kangaroo's sprites (`−95%`), while even OC policies collapse (`−100%`) when tasks are simplified by removing enemies — turning systematic alignment stress-testing from multi-day CPU jobs into interactive single-session experiments.

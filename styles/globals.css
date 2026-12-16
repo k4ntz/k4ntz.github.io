@@ -5633,3 +5633,131 @@ html[data-bs-theme="dark"] .atari-pane-badge.is-warn {
 .atari-pane-foot strong {
   color: var(--text);
 }
+
+/* NUDGE Reproduction Disclaimer & Collapsed Original-Results Appendix */
+.nudge-repro-note {
+  margin: 0 0 1.4rem;
+  padding: 0.72rem 1rem;
+  border-radius: var(--radius-md, 4px);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.nudge-repro-note strong {
+  color: var(--text);
+}
+
+.nudge-repro-note a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent-border);
+}
+
+.nudge-repro-note a:hover {
+  border-bottom-color: var(--accent);
+}
+
+.nudge-appendix {
+  margin: 2rem 0 1.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg, 6px);
+  background: var(--bg-elevated);
+  overflow: hidden;
+  scroll-margin-top: 5.5rem;
+}
+
+.nudge-appendix-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 1.2rem;
+  border: none;
+  background: var(--bg-subtle);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.nudge-appendix-toggle:hover {
+  background: var(--accent-soft);
+}
+
+.nudge-appendix-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+  margin-bottom: 0.2rem;
+}
+
+.nudge-appendix-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.nudge-appendix-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.nudge-appendix-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.36rem 0.72rem;
+  border-radius: 3px;
+  border: 1px solid var(--accent-border);
+  background: var(--bg-elevated);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nudge-appendix-body {
+  padding: 1.15rem 1.15rem 0.6rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.nudge-appendix-intro {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.nudge-appendix-subhead {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-subtle);
+  margin: 0.4rem 0 -0.5rem;
+}
+
+@media (max-width: 680px) {
+  .nudge-appendix-toggle {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
