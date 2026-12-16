@@ -65,7 +65,7 @@ export default function BlogTile({ blog, eager = false }) {
                                     textOverflow: 'ellipsis',
                                 }}>
                                 <ReactMarkdown
-                                    remarkPlugins={[remarkGfm, remarkToc, remarkFrontmatter, remarkSlug]}
+                                    remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkToc, remarkFrontmatter, remarkSlug]}
                                     rehypePlugins={[rehypeRaw, [rehypeHighlight, { ignoreMissing: true }], rehypeSlug]}
                                     // The whole tile is a link, so nested links/buttons would be invalid HTML
                                     // (and break hydration); render them as plain text here.

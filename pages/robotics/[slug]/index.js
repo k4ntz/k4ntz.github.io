@@ -121,7 +121,7 @@ export default function RoboticsDetailPage({ project }) {
                 <ArticleLightboxProvider showFilmstrip>
                     <div className="markdown-body robotics-markdown">
                         <ReactMarkdown
-                            remarkPlugins={[remarkGfm, remarkFrontmatter]}
+                            remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkFrontmatter]}
                             rehypePlugins={[[rehypeHighlight, { ignoreMissing: true }], rehypeSlug, rehypeRaw]}
                             components={markdownComponents}
                         >
