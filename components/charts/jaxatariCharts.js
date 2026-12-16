@@ -2337,6 +2337,7 @@ export function JaxatariRQ3ModsChart() {
 
 const NESY_METHODS = [
   { id: 'nudgeMean', label: 'NUDGE LogicPPO (~1M)', short: 'NUDGE (~1M)', color: COLORS.cobalt, shape: 'circle-lg' },
+  { id: 'scobotsMean', label: 'SCoBots Concept-PPO (~1M)', short: 'SCoBots (~1M)', color: COLORS.emerald, shape: 'triangle' },
   { id: 'neuralMean', label: 'Matched Neural OC (~1M)', short: 'Neural OC (~1M)', color: COLORS.orange, shape: 'square' },
   { id: 'refOc', label: 'Published 10M JAXtari-OC', short: '10M OC', color: COLORS.teal, shape: 'diamond' },
   { id: 'refPixel', label: 'Published 10M JAXtari-Pixel', short: '10M Pixel', color: COLORS.rose, shape: 'ring' },
@@ -2374,6 +2375,7 @@ const NESY_GAMES = NUDGE_JAX15_ORDER.filter((id) => NUDGE_JAX15_DATA[id]?.isJax1
     ...g,
     shortName: g.id === 'montezumarevenge' ? 'Montezuma’s Rev.' : g.name,
     norm,
+    rowBest: hi,
   };
 });
 
@@ -2385,10 +2387,11 @@ const NESY_SUMMARY = (() => {
   });
   const avgSec = NESY_GAMES.reduce((acc, g) => acc + g.secPerSeed, 0) / n;
   const winsVsNeural = NESY_GAMES.filter((g) => g.nudgeMean > g.neuralMean).length;
+  const geScobots = NESY_GAMES.filter((g) => g.nudgeMean >= g.scobotsMean).length;
   const geClassic = NESY_GAMES.filter((g) => g.nudgeMean >= g.classic).length;
   const geOc = NESY_GAMES.filter((g) => g.nudgeMean >= g.refOc).length;
   const gePixel = NESY_GAMES.filter((g) => g.nudgeMean >= g.refPixel - Math.abs(g.refPixel) * 0.025).length;
-  return { n, meanNorm, avgSec, winsVsNeural, geClassic, geOc, gePixel };
+  return { n, meanNorm, avgSec, winsVsNeural, geScobots, geClassic, geOc, gePixel };
 })();
 
 export function JaxatariNeurosymbolicChart() {
@@ -2403,8 +2406,8 @@ export function JaxatariNeurosymbolicChart() {
 
   return (
     <ChartCard
-      title="Neurosymbolic Evaluations · Differentiable Logic (NUDGE) vs. Neural Baselines on JAXtari-15"
-      subtitle="Pure-JAX NUDGE policies (5–12 Prolog clauses, 3 seeds, ~1M frames on CPU) compared against Random, Classic Discrete Logic (w=1.0), Matched Neural OC-PPO (~1M), and published 10M-step JAXtari-OC / Pixel baselines."
+      title="Neurosymbolic Evaluations · SCoBots & NUDGE vs. Neural Baselines on JAXtari-15"
+      subtitle="Pure-JAX SCoBots (successive relational concept bottleneck PPO) and NUDGE (5–12 weighted Prolog clauses) at ~1M frames (3 seeds, CPU) vs. Random, Classic Logic (w=1.0), Matched Neural OC-PPO (~1M), and published 10M-step JAXtari baselines. Best score per row in bold."
       tabs={[
         { id: 'pergame', label: 'Per-Game Comparison Graph' },
         { id: 'aggregate', label: 'Aggregate & Win Rates' },
@@ -2438,9 +2441,11 @@ export function JaxatariNeurosymbolicChart() {
           <strong>
             {sel.name} ({sel.nClauses} Prolog clauses, {sel.secPerSeed.toFixed(1)}s/seed):
           </strong>{' '}
-          NUDGE <strong>{fmtNesyMeanStd(sel.nudgeMean, sel.nudgeStd)}</strong> vs. Matched Neural OC (~1M){' '}
-          <strong>{fmtNesyMeanStd(sel.neuralMean, sel.neuralStd)}</strong> · Classic (w=1) {fmtNesyVal(sel.classic)} · 10M JAXtari-OC{' '}
-          <strong>{fmtNesyVal(sel.refOc)}</strong> · 10M Pixel {fmtNesyVal(sel.refPixel)}. Hover or click any game in the graph or table below to inspect both together.
+          NUDGE <strong>{fmtNesyMeanStd(sel.nudgeMean, sel.nudgeStd)}</strong> ·{' '}
+          <Link href="/blogs/scobots-concept-bottlenecks/">SCoBots</Link>{' '}
+          <strong>{fmtNesyMeanStd(sel.scobotsMean, sel.scobotsStd)}</strong> · Neural OC (~1M){' '}
+          {fmtNesyMeanStd(sel.neuralMean, sel.neuralStd)} · 10M OC <strong>{fmtNesyVal(sel.refOc)}</strong> · 10M Pixel{' '}
+          {fmtNesyVal(sel.refPixel)}. Hover or click any game in the graph or table below to inspect both together.
         </>
       }
     >
@@ -2450,10 +2455,10 @@ export function JaxatariNeurosymbolicChart() {
             viewBox="0 0 740 378"
             className="sci-svg-responsive"
             role="img"
-            aria-label="Normalized per-game comparison across all 15 JAXtari-15 games for NUDGE, Classic Logic, Matched Neural OC, 10M JAXtari-OC, and 10M Pixel"
+            aria-label="Normalized per-game comparison across all 15 JAXtari-15 games for NUDGE, SCoBots, Classic Logic, Matched Neural OC, 10M JAXtari-OC, and 10M Pixel"
           >
             <text x="732" y="13" textAnchor="end" className="sci-annot-lbl" style={{ fontWeight: 700 }}>
-              NUDGE / 10M OC
+              NUDGE / SCoBots
             </text>
 
             {/* Vertical 0..100% grid */}
@@ -2477,6 +2482,7 @@ export function JaxatariNeurosymbolicChart() {
               const isSel = activeGame === g.id;
               const xNudge = xScale(g.norm.nudgeMean);
               const xNeural = xScale(g.norm.neuralMean);
+              const xScobot = xScale(g.norm.scobotsMean);
               return (
                 <g
                   key={g.id}
@@ -2508,7 +2514,7 @@ export function JaxatariNeurosymbolicChart() {
                       stroke={COLORS.cobalt}
                       strokeWidth="3"
                       strokeLinecap="round"
-                      opacity="0.45"
+                      opacity="0.4"
                     />
                   )}
 
@@ -2526,7 +2532,7 @@ export function JaxatariNeurosymbolicChart() {
 
                   {/* Classic Logic (w=1) small dot */}
                   {!hidden.classic && (
-                    <circle cx={xScale(g.norm.classic)} cy={y + 7.5} r="3.4" fill={COLORS.violet} opacity="0.88" />
+                    <circle cx={xScale(g.norm.classic)} cy={y + 7.5} r="3.3" fill={COLORS.violet} opacity="0.88" />
                   )}
 
                   {/* 10M Pixel ring */}
@@ -2547,7 +2553,7 @@ export function JaxatariNeurosymbolicChart() {
                     const cy = y + 7.5;
                     return (
                       <polygon
-                        points={`${cx},${cy - 4.8} ${cx + 4.8},${cy} ${cx},${cy + 4.8} ${cx - 4.8},${cy}`}
+                        points={`${cx},${cy - 4.7} ${cx + 4.7},${cy} ${cx},${cy + 4.7} ${cx - 4.7},${cy}`}
                         fill={COLORS.teal}
                         stroke="var(--bg-elevated)"
                         strokeWidth="0.9"
@@ -2558,10 +2564,10 @@ export function JaxatariNeurosymbolicChart() {
                   {/* Matched Neural OC (~1M) square */}
                   {!hidden.neuralMean && (
                     <rect
-                      x={xNeural - 3.6}
-                      y={y + 7.5 - 3.6}
-                      width="7.2"
-                      height="7.2"
+                      x={xNeural - 3.5}
+                      y={y + 7.5 - 3.5}
+                      width="7"
+                      height="7"
                       rx="1"
                       fill={COLORS.orange}
                       stroke="var(--bg-elevated)"
@@ -2569,12 +2575,25 @@ export function JaxatariNeurosymbolicChart() {
                     />
                   )}
 
+                  {/* SCoBots (~1M) emerald upward triangle */}
+                  {!hidden.scobotsMean && (() => {
+                    const cy = y + 7.5;
+                    return (
+                      <polygon
+                        points={`${xScobot},${cy - 5.2} ${xScobot + 4.8},${cy + 4} ${xScobot - 4.8},${cy + 4}`}
+                        fill={COLORS.emerald}
+                        stroke="var(--bg-elevated)"
+                        strokeWidth="1"
+                      />
+                    );
+                  })()}
+
                   {/* NUDGE (~1M) prominent cobalt dot */}
                   {!hidden.nudgeMean && (
                     <circle
                       cx={xNudge}
                       cy={y + 7.5}
-                      r="5.2"
+                      r="5.1"
                       fill={COLORS.cobalt}
                       stroke="var(--bg-elevated)"
                       strokeWidth="1.4"
@@ -2586,7 +2605,10 @@ export function JaxatariNeurosymbolicChart() {
                     <tspan fill={COLORS.cobalt} fontWeight="700">
                       {fmtNesyVal(g.nudgeMean)}
                     </tspan>
-                    <tspan fill="var(--text-subtle)"> / {fmtNesyVal(g.refOc)}</tspan>
+                    <tspan fill="var(--text-subtle)"> / </tspan>
+                    <tspan fill={COLORS.emerald} fontWeight="600">
+                      {fmtNesyVal(g.scobotsMean)}
+                    </tspan>
                   </text>
                 </g>
               );
@@ -2594,7 +2616,7 @@ export function JaxatariNeurosymbolicChart() {
           </svg>
         ) : (
           <svg
-            viewBox="0 0 740 232"
+            viewBox="0 0 740 256"
             className="sci-svg-responsive"
             role="img"
             aria-label="Aggregate mean normalized return across JAXtari-15 and NUDGE head-to-head parity rates"
@@ -2607,8 +2629,8 @@ export function JaxatariNeurosymbolicChart() {
               const x = 112 + (v / 100) * 218;
               return (
                 <g key={v}>
-                  <line x1={x} y1={30} x2={x} y2={198} className="sci-grid-line" opacity="0.55" />
-                  <text x={x} y={214} textAnchor="middle" className="sci-tick-lbl">
+                  <line x1={x} y1={30} x2={x} y2={222} className="sci-grid-line" opacity="0.55" />
+                  <text x={x} y={238} textAnchor="middle" className="sci-tick-lbl">
                     {v}%
                   </text>
                 </g>
@@ -2620,10 +2642,11 @@ export function JaxatariNeurosymbolicChart() {
               { id: 'nudgeMean', label: 'NUDGE (~1M)', color: COLORS.cobalt, bold: true },
               { id: 'classic', label: 'Classic (w=1)', color: COLORS.violet },
               { id: 'refOc', label: '10M OC', color: COLORS.teal },
+              { id: 'scobotsMean', label: 'SCoBots (~1M)', color: COLORS.emerald, bold: true },
               { id: 'neuralMean', label: 'Neural OC (~1M)', color: COLORS.orange },
               { id: 'random', label: 'Random', color: COLORS.slate },
             ].map((row, idx) => {
-              const y = 36 + idx * 26;
+              const y = 34 + idx * 26.5;
               const pct = NESY_SUMMARY.meanNorm[row.id];
               const w = (pct / 100) * 218;
               return (
@@ -2642,7 +2665,7 @@ export function JaxatariNeurosymbolicChart() {
                     x={118 + w}
                     y={y + 13}
                     className="sci-annot-lbl"
-                    fill={row.bold ? COLORS.cobalt : undefined}
+                    fill={row.bold ? row.color : undefined}
                     style={{ fontWeight: row.bold ? 700 : 600 }}
                   >
                     {pct.toFixed(1)}%
@@ -2652,7 +2675,7 @@ export function JaxatariNeurosymbolicChart() {
             })}
 
             {/* Divider */}
-            <line x1="382" y1="12" x2="382" y2="218" className="sci-grid-line" strokeDasharray="4 4" />
+            <line x1="382" y1="12" x2="382" y2="242" className="sci-grid-line" strokeDasharray="4 4" />
 
             {/* Right panel: Head-to-head parity counts */}
             <text x="562" y="18" textAnchor="middle" className="jax-arch-col-title">
@@ -2662,8 +2685,8 @@ export function JaxatariNeurosymbolicChart() {
               const x = 516 + (v / 100) * 166;
               return (
                 <g key={v}>
-                  <line x1={x} y1={30} x2={x} y2={198} className="sci-grid-line" opacity="0.55" />
-                  <text x={x} y={214} textAnchor="middle" className="sci-tick-lbl">
+                  <line x1={x} y1={30} x2={x} y2={222} className="sci-grid-line" opacity="0.55" />
+                  <text x={x} y={238} textAnchor="middle" className="sci-tick-lbl">
                     {v}%
                   </text>
                 </g>
@@ -2672,11 +2695,12 @@ export function JaxatariNeurosymbolicChart() {
 
             {[
               { lbl: 'vs Neural OC (~1M)', count: NESY_SUMMARY.winsVsNeural, col: COLORS.orange },
+              { lbl: '≥ SCoBots (~1M)', count: NESY_SUMMARY.geScobots, col: COLORS.emerald },
               { lbl: '≥ Classic (w=1.0)', count: NESY_SUMMARY.geClassic, col: COLORS.violet },
               { lbl: '≥ 10M JAXtari-OC', count: NESY_SUMMARY.geOc, col: COLORS.teal },
               { lbl: '≈/≥ 10M Pixel (±2%)', count: NESY_SUMMARY.gePixel, col: COLORS.rose },
             ].map((row, idx) => {
-              const y = 46 + idx * 36;
+              const y = 38 + idx * 35;
               const pct = (row.count / NESY_SUMMARY.n) * 100;
               const w = (pct / 100) * 166;
               return (
@@ -2684,7 +2708,7 @@ export function JaxatariNeurosymbolicChart() {
                   <text x="508" y={y + 14} textAnchor="end" className="sci-tick-lbl" style={{ fontWeight: 600 }}>
                     {row.lbl}
                   </text>
-                  <rect x="516" y={y + 1} width={w} height="18" rx="2.5" fill={COLORS.cobalt} opacity="0.88" />
+                  <rect x="516" y={y + 1} width={w} height="17" rx="2.5" fill={COLORS.cobalt} opacity="0.88" />
                   <text x={522 + w} y={y + 14} className="sci-annot-lbl" fill={row.col} style={{ fontWeight: 700 }}>
                     {row.count}/15
                   </text>
@@ -2694,26 +2718,42 @@ export function JaxatariNeurosymbolicChart() {
           </svg>
         )}
 
-        {/* Associated Full 15-Game Comparison Table (bidirectionally linked to graph above) */}
+        {/* Associated Full 15-Game Comparison Table (bidirectionally linked to graph above; bold = best per row) */}
         <div className="jax-table-wrap" style={{ padding: 0 }}>
           <table className="jax-parity-table">
             <thead>
               <tr>
                 <th>Game (Cl)</th>
                 <th className="num">Random</th>
-                <th className="num">Classic (w=1)</th>
-                <th className="num">Neural OC (~1M)</th>
-                <th className="num">NUDGE (~1M)</th>
+                <th className="num">Classic</th>
+                <th className="num">Neural OC</th>
+                <th className="num">
+                  <Link
+                    href="/blogs/scobots-concept-bottlenecks/"
+                    style={{ color: COLORS.emerald, textDecoration: 'none', borderBottom: '1px dotted currentColor' }}
+                    title="Read the SCoBots (AAAI 2024) summary"
+                  >
+                    SCoBots ↗
+                  </Link>
+                </th>
+                <th className="num">
+                  <Link
+                    href="/blogs/nudge-differentiable-logic-policies/"
+                    style={{ color: COLORS.cobalt, textDecoration: 'none', borderBottom: '1px dotted currentColor' }}
+                    title="Read the NUDGE (NeurIPS 2023) summary"
+                  >
+                    NUDGE ↗
+                  </Link>
+                </th>
                 <th className="num">10M OC</th>
                 <th className="num">10M Pixel</th>
-                <th className="num">s/seed</th>
               </tr>
             </thead>
             <tbody>
               {NESY_GAMES.map((g) => {
                 const isSel = activeGame === g.id;
-                const beatsOc = g.nudgeMean >= g.refOc;
                 const isSkiing = g.id === 'skiing';
+                const isBest = (v) => v != null && v >= g.rowBest - 1e-6;
                 return (
                   <tr
                     key={g.id}
@@ -2728,52 +2768,62 @@ export function JaxatariNeurosymbolicChart() {
                         ({g.nClauses})
                       </span>
                     </td>
-                    <td className="num muted">{fmtNesyVal(g.random)}</td>
-                    <td className="num" style={{ color: COLORS.violet }}>
+                    <td className="num muted" style={{ fontWeight: isBest(g.random) ? 700 : 400 }}>
+                      {fmtNesyVal(g.random)}
+                    </td>
+                    <td className="num" style={{ color: COLORS.violet, fontWeight: isBest(g.classic) ? 700 : 400 }}>
                       {fmtNesyVal(g.classic)}
                       {isSkiing ? '†' : ''}
                     </td>
-                    <td className="num" style={{ color: COLORS.orange }}>
+                    <td className="num" style={{ color: COLORS.orange, fontWeight: isBest(g.neuralMean) ? 700 : 400 }}>
                       {fmtNesyMeanStd(g.neuralMean, g.neuralStd)}
                     </td>
-                    <td className="num" style={{ color: COLORS.cobalt }}>
-                      <strong>
-                        {fmtNesyMeanStd(g.nudgeMean, g.nudgeStd)}
-                        {isSkiing ? '†' : ''}
-                      </strong>
+                    <td className="num" style={{ color: COLORS.emerald, fontWeight: isBest(g.scobotsMean) ? 700 : 400 }}>
+                      {fmtNesyMeanStd(g.scobotsMean, g.scobotsStd)}
+                      {isSkiing ? '†' : ''}
+                    </td>
+                    <td className="num" style={{ color: COLORS.cobalt, fontWeight: isBest(g.nudgeMean) ? 700 : 400 }}>
+                      {fmtNesyMeanStd(g.nudgeMean, g.nudgeStd)}
+                      {isSkiing ? '†' : ''}
+                    </td>
+                    <td className="num" style={{ color: COLORS.teal, fontWeight: isBest(g.refOc) ? 700 : 400 }}>
+                      {fmtNesyVal(g.refOc)}
                     </td>
                     <td
                       className="num"
-                      style={{ color: beatsOc ? COLORS.teal : 'var(--text-subtle)', fontWeight: beatsOc ? 600 : 400 }}
+                      style={{
+                        color: isBest(g.refPixel) ? 'var(--text)' : 'var(--text-subtle)',
+                        fontWeight: isBest(g.refPixel) ? 700 : 400,
+                      }}
                     >
-                      {fmtNesyVal(g.refOc)}
+                      {fmtNesyVal(g.refPixel)}
                     </td>
-                    <td className="num muted">{fmtNesyVal(g.refPixel)}</td>
-                    <td className="num muted">{g.secPerSeed.toFixed(1)}s</td>
                   </tr>
                 );
               })}
               <tr style={{ borderTop: '2px solid var(--border-strong)', background: 'var(--bg-subtle)' }}>
                 <td>
-                  <strong>Mean Norm. Score (15 Games)</strong>
+                  <strong>Mean Norm. (15 Games)</strong>
                 </td>
                 <td className="num muted">{NESY_SUMMARY.meanNorm.random.toFixed(1)}%</td>
-                <td className="num" style={{ color: COLORS.violet, fontWeight: 700 }}>
+                <td className="num" style={{ color: COLORS.violet }}>
                   {NESY_SUMMARY.meanNorm.classic.toFixed(1)}%
                 </td>
-                <td className="num" style={{ color: COLORS.orange, fontWeight: 700 }}>
+                <td className="num" style={{ color: COLORS.orange }}>
                   {NESY_SUMMARY.meanNorm.neuralMean.toFixed(1)}%
                 </td>
-                <td className="num" style={{ color: COLORS.cobalt, fontWeight: 700 }}>
+                <td className="num" style={{ color: COLORS.emerald }}>
+                  {NESY_SUMMARY.meanNorm.scobotsMean.toFixed(1)}%
+                </td>
+                <td className="num" style={{ color: COLORS.cobalt }}>
                   {NESY_SUMMARY.meanNorm.nudgeMean.toFixed(1)}%
                 </td>
-                <td className="num" style={{ color: COLORS.teal, fontWeight: 700 }}>
+                <td className="num" style={{ color: COLORS.teal }}>
                   {NESY_SUMMARY.meanNorm.refOc.toFixed(1)}%
                 </td>
                 <td className="num" style={{ color: COLORS.rose, fontWeight: 700 }}>
                   {NESY_SUMMARY.meanNorm.refPixel.toFixed(1)}%
                 </td>
-                <td className="num muted">{NESY_SUMMARY.avgSec.toFixed(1)}s avg</td>
               </tr>
             </tbody>
           </table>
@@ -2790,11 +2840,11 @@ export function JaxatariNeurosymbolicChart() {
             padding: '0.45rem 0.65rem',
           }}
         >
-          <strong>†Skiing (<code>jax_skiing.py#L882</code>):</strong> Unmodified JAXtari charges <code>−500</code> per{' '}
-          <em>passed</em> gate instead of missed gate; Classic logic passes all <strong>20/20 gates</strong> (true ALE{' '}
-          <strong>−3,830</strong>, raw <code>−13,830</code>), while PPO exploits the bug by skipping 9 gates (11/20, raw{' '}
-          <code>−10,379</code>). All NUDGE policies run on <code>ObjectCentricWrapper</code> (3 seeds, Apple M4 Pro CPU); see the{' '}
-          <Link href="/blogs/nudge-differentiable-logic-policies/">NUDGE post</Link> for per-game ±1σ curves, learned Prolog rules, and 11 zero-shot mod results.
+          <strong>Bold</strong> = best score per row. <strong>Neural OC</strong>,{' '}
+          <Link href="/blogs/scobots-concept-bottlenecks/"><strong>SCoBots</strong></Link> (successive relational concept bottleneck <code>2×64</code> PPO), and{' '}
+          <Link href="/blogs/nudge-differentiable-logic-policies/"><strong>NUDGE</strong></Link> (differentiable FOL) all run for ~1M frames on <code>ObjectCentricWrapper</code> (3 seeds, Apple M4 Pro CPU).{' '}
+          <strong>†Skiing (<code>jax_skiing.py#L882</code>):</strong> unmodified end-penalty charges <code>−500</code> per{' '}
+          <em>passed</em> gate; Classic passes <strong>20/20 gates</strong> (true ALE <strong>−3,830</strong>, raw <code>−13,830</code>).
         </div>
       </div>
     </ChartCard>

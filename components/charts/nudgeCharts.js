@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import AtariScenePlayer from '@/components/charts/AtariScenePlayer';
 import { NUDGE_JAX15_ORDER, NUDGE_JAX15_DATA } from '@/components/charts/nudgeJax15Data';
 
@@ -157,9 +158,13 @@ const GETOUT_RULES = [
   { w: '0.30', head: 'left[door](X)', body: 'type(O1,agent), type(O2,door), on_left(O2,O1), has_key(O1).' },
 ];
 
+const FIG1_ALPHA_ORDER = [...NUDGE_JAX15_ORDER].sort((a, b) =>
+  (NUDGE_JAX15_DATA[a]?.name || a).localeCompare(NUDGE_JAX15_DATA[b]?.name || b)
+);
+
 export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
   const isOriginalOnly = mode === 'original';
-  const [tab, setTab] = useState(isOriginalOnly ? 'getout' : 'freeway');
+  const [tab, setTab] = useState(isOriginalOnly ? 'getout' : 'asterix');
   const [getoutIdx, setGetoutIdx] = useState(0);
   const [hoveredObjs, setHoveredObjs] = useState([]);
 
@@ -515,7 +520,7 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
       ) : (
         <div className="nudge-fig1-wrap">
           <div className="jax-game-chip-row" style={{ margin: 0 }}>
-            {NUDGE_JAX15_ORDER.map((gId) => {
+            {FIG1_ALPHA_ORDER.map((gId) => {
               const info = NUDGE_JAX15_DATA[gId];
               return (
                 <button
@@ -570,6 +575,23 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
                 f {safeIdx + 1}/{totalFrames}
               </span>
             </div>
+            {totalFrames > 1 && (
+              <input
+                type="range"
+                min={0}
+                max={totalFrames - 1}
+                step={1}
+                value={safeIdx}
+                onChange={(e) => {
+                  setPlaying(false);
+                  setFrameIdx(Number(e.target.value));
+                }}
+                className="atari-speed-slider"
+                style={{ flex: '1 1 140px', maxWidth: '280px' }}
+                aria-label="Scrub rollout frame"
+                title={`Frame ${safeIdx + 1} of ${totalFrames}`}
+              />
+            )}
             <label className="atari-speed-wrap" title="Adjust playback speed (0.1× to 1.0×)">
               <span className="atari-speed-lbl">{speed.toFixed(1)}×</span>
               <input
@@ -1300,6 +1322,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
     const hasNeg =
       rCfg.nudgeCurve.some((v) => v < 0) ||
       rCfg.neuralCurve.some((v) => v < 0) ||
+      (rCfg.scobotsCurve ? rCfg.scobotsCurve.some((v) => v < 0) : false) ||
       (rCfg.random != null && rCfg.random < 0);
 
     const pts = [];
@@ -1311,6 +1334,12 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
       const sd = rCfg.neuralCurveStd[i] || 0;
       pts.push(v + sd, hasNeg ? v - sd : Math.max(0, v - sd));
     });
+    if (rCfg.scobotsCurve && rCfg.scobotsCurveStd) {
+      rCfg.scobotsCurve.forEach((v, i) => {
+        const sd = rCfg.scobotsCurveStd[i] || 0;
+        pts.push(v + sd, hasNeg ? v - sd : Math.max(0, v - sd));
+      });
+    }
 
     let lo = Math.min(...pts);
     let hi = Math.max(...pts);
@@ -1370,7 +1399,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
       subtitle={
         isOriginal
           ? 'Exact mean ± std learning curves across GetOut, 3Fishes & Loot (Paper Fig. 3) and OCAtari / Classic Discrete Logic comparisons (Table 1).'
-          : 'Pure-JAX NUDGE (5–12 Prolog clauses, 3 seeds, ~1M frames on CPU) compared against Random, Classic Discrete Logic (w=1.0), Matched Neural OC-PPO (~1M), and published 10M-step JAXtari-OC / Pixel baselines.'
+          : 'Pure-JAX NUDGE (5–12 Prolog clauses, 3 seeds, ~1M frames on CPU) compared against Random, Classic Logic (w=1.0), Matched Neural OC-PPO (~1M), SCoBots Concept-PPO (~1M), and published 10M-step JAXtari baselines. Best score per row in bold.'
       }
       tabs={
         isOriginal
@@ -1411,8 +1440,14 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
           <>
             <span className="sci-legend-pill">
               <span className="sci-legend-swatch" style={{ background: COLORS.cobalt }} />
-              NUDGE on JAXAtari (3 seeds)
+              NUDGE (~1M, 3 seeds)
             </span>
+            {rCfg.scobotsCurve && (
+              <span className="sci-legend-pill">
+                <span className="sci-legend-swatch" style={{ background: COLORS.emerald }} />
+                SCoBots (~1M, 3 seeds)
+              </span>
+            )}
             <span className="sci-legend-pill">
               <span className="sci-legend-swatch" style={{ background: COLORS.orange }} />
               Matched Neural OC-PPO (3 seeds)
@@ -1457,16 +1492,23 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
           </>
         ) : tab === 'table' ? (
           <>
-            <strong>JAXAtari-15 Summary (3 seeds, Apple M4 Pro CPU):</strong> Pure-JAX NUDGE wins <strong>15/15</strong> games against matched Neural OC-PPO (~1M frames), matches or exceeds published 10M-step <strong>JAXtari-OC on 9/15</strong> (~10× fewer frames), and matches or exceeds 10M-step <strong>JAXtari-Pixel on 6/15</strong> (Asteroids, Freeway, Frostbite, Montezuma’s Revenge, Pong, Skiing). Click any row to inspect its ±1σ learning curve and learned Prolog clauses.
+            <strong>JAXAtari-15 Summary (3 seeds, ~1M frames, bold = best per row):</strong> Pure-JAX NUDGE wins <strong>15/15</strong> games vs. matched Neural OC-PPO, <strong>10/15</strong> vs.{' '}
+            <Link href="/blogs/scobots-concept-bottlenecks/">SCoBots</Link> (which itself beats Neural OC on <strong>14/15</strong> and 10M OC on <strong>7/15</strong>, winning Pong <code>21.0</code>, Tennis <code>3.8</code>, Gravitar <code>378</code>, Kangaroo <code>833</code>, Skiing <code>−5,440</code>), and matches/exceeds 10M <strong>JAXtari-OC on 9/15</strong>. Click any row for ±1σ curves &amp; Prolog clauses.
           </>
         ) : (
           <>
             <strong>
               JAXAtari {rCfg.name} at {(rCfg.stepsK[safeReproIdx] / 1000).toFixed(2)}M frames:
             </strong>{' '}
-            NUDGE <strong>{fmtJaxMeanStd(rCfg.nudgeCurve[safeReproIdx], rCfg.nudgeCurveStd[safeReproIdx])}</strong> vs. Neural OC-PPO{' '}
-            <strong>{fmtJaxMeanStd(rCfg.neuralCurve[safeReproIdx], rCfg.neuralCurveStd[safeReproIdx])}</strong> · Final 3-seed eval:{' '}
-            <strong>{fmtJaxMeanStd(rCfg.nudgeMean, rCfg.nudgeStd)}</strong> ({rCfg.nClauses} clauses, {rCfg.secPerSeed}s/seed at {fmtJaxFps(rCfg.fps)}).
+            NUDGE <strong>{fmtJaxMeanStd(rCfg.nudgeCurve[safeReproIdx], rCfg.nudgeCurveStd[safeReproIdx])}</strong>
+            {rCfg.scobotsCurve ? (
+              <>
+                {' '}· <Link href="/blogs/scobots-concept-bottlenecks/">SCoBots</Link>{' '}
+                <strong>{fmtJaxMeanStd(rCfg.scobotsCurve[Math.min(safeReproIdx, rCfg.scobotsCurve.length - 1)], rCfg.scobotsCurveStd[Math.min(safeReproIdx, rCfg.scobotsCurveStd.length - 1)])}</strong>
+              </>
+            ) : null}{' '}
+            · Neural OC-PPO <strong>{fmtJaxMeanStd(rCfg.neuralCurve[safeReproIdx], rCfg.neuralCurveStd[safeReproIdx])}</strong> · Final NUDGE:{' '}
+            <strong>{fmtJaxMeanStd(rCfg.nudgeMean, rCfg.nudgeStd)}</strong> ({rCfg.nClauses} clauses, {rCfg.secPerSeed}s/seed).
             {rCfg.extra?.note ? ` ${rCfg.extra.note}` : ''}
           </>
         )
@@ -1725,7 +1767,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
             </span>
             <span className="atari-pane-badge is-info">
               {tab === 'table'
-                ? '15/15 vs Neural · 9/15 ≥ 10M OC · 6/15 ≥ 10M Pixel'
+                ? '15/15 vs Neural · 10/15 vs SCoBots · 9/15 ≥ 10M OC'
                 : `Pure-JAX CPU · ${fmtJaxFps(rCfg.fps)} · ${rCfg.secPerSeed}s/seed`}
             </span>
           </div>
@@ -1738,19 +1780,31 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                     <tr>
                       <th>Game (Cl)</th>
                       <th className="num">Random</th>
-                      <th className="num">Classic (w=1)</th>
-                      <th className="num">Neural OC (~1M)</th>
-                      <th className="num">NUDGE (~1M)</th>
+                      <th className="num">Classic</th>
+                      <th className="num">Neural OC</th>
+                      <th className="num">
+                        <Link
+                          href="/blogs/scobots-concept-bottlenecks/"
+                          style={{ color: COLORS.emerald, textDecoration: 'none', borderBottom: '1px dotted currentColor' }}
+                          title="Read the SCoBots (AAAI 2024) summary"
+                        >
+                          SCoBots ↗
+                        </Link>
+                      </th>
+                      <th className="num">NUDGE</th>
                       <th className="num">10M OC</th>
                       <th className="num">10M Pixel</th>
-                      <th className="num">s/seed</th>
                     </tr>
                   </thead>
                   <tbody>
                     {NUDGE_JAX15_ORDER.map((gId) => {
                       const g = NUDGE_JAX15_DATA[gId];
-                      const beatsOc = g.refOc != null && g.nudgeMean >= g.refOc;
                       const isSkiing = gId === 'skiing';
+                      const rowVals = [g.random, g.classic, g.neuralMean, g.scobotsMean, g.nudgeMean, g.refOc, g.refPixel].filter(
+                        (v) => v != null
+                      );
+                      const rowBest = Math.max(...rowVals);
+                      const isBest = (v) => v != null && v >= rowBest - 1e-6;
                       return (
                         <tr
                           key={gId}
@@ -1759,7 +1813,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                             cursor: 'pointer',
                             borderTop: !g.isJax15 ? '2px solid var(--border-strong)' : undefined,
                           }}
-                          title={`Click to inspect ${g.name} learning curve and learned Prolog clauses`}
+                          title={`Click to inspect ${g.name} ±1σ learning curve & Prolog clauses (${g.secPerSeed.toFixed(1)}s/seed)`}
                         >
                           <td>
                             <strong>{g.name}</strong>{' '}
@@ -1767,28 +1821,36 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                               ({g.nClauses})
                             </span>
                           </td>
-                          <td className="num muted">{fmtJaxScore(g.random)}</td>
-                          <td className="num" style={{ color: COLORS.violet }}>
+                          <td className="num muted" style={{ fontWeight: isBest(g.random) ? 700 : 400 }}>
+                            {fmtJaxScore(g.random)}
+                          </td>
+                          <td className="num" style={{ color: COLORS.violet, fontWeight: isBest(g.classic) ? 700 : 400 }}>
                             {fmtJaxScore(g.classic)}
                             {isSkiing ? '†' : ''}
                           </td>
-                          <td className="num" style={{ color: COLORS.orange }}>
+                          <td className="num" style={{ color: COLORS.orange, fontWeight: isBest(g.neuralMean) ? 700 : 400 }}>
                             {fmtJaxMeanStd(g.neuralMean, g.neuralStd)}
                           </td>
-                          <td className="num" style={{ color: COLORS.cobalt }}>
-                            <strong>
-                              {fmtJaxMeanStd(g.nudgeMean, g.nudgeStd)}
-                              {isSkiing ? '†' : ''}
-                            </strong>
+                          <td className="num" style={{ color: COLORS.emerald, fontWeight: isBest(g.scobotsMean) ? 700 : 400 }}>
+                            {fmtJaxMeanStd(g.scobotsMean, g.scobotsStd)}
+                            {isSkiing ? '†' : ''}
+                          </td>
+                          <td className="num" style={{ color: COLORS.cobalt, fontWeight: isBest(g.nudgeMean) ? 700 : 400 }}>
+                            {fmtJaxMeanStd(g.nudgeMean, g.nudgeStd)}
+                            {isSkiing ? '†' : ''}
+                          </td>
+                          <td className="num" style={{ color: COLORS.teal, fontWeight: isBest(g.refOc) ? 700 : 400 }}>
+                            {fmtJaxScore(g.refOc)}
                           </td>
                           <td
                             className="num"
-                            style={{ color: beatsOc ? COLORS.teal : 'var(--text-subtle)', fontWeight: beatsOc ? 600 : 400 }}
+                            style={{
+                              color: isBest(g.refPixel) ? 'var(--text)' : 'var(--text-subtle)',
+                              fontWeight: isBest(g.refPixel) ? 700 : 400,
+                            }}
                           >
-                            {fmtJaxScore(g.refOc)}
+                            {fmtJaxScore(g.refPixel)}
                           </td>
-                          <td className="num muted">{fmtJaxScore(g.refPixel)}</td>
-                          <td className="num muted">{g.secPerSeed.toFixed(1)}s</td>
                         </tr>
                       );
                     })}
@@ -1796,7 +1858,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                 </table>
               </div>
 
-              {/* Concise Footnote on Skiing bug & Asterix paper game */}
+              {/* Concise Footnote on SCoBots, Skiing bug & Asterix paper game */}
               <div
                 style={{
                   fontSize: '0.73rem',
@@ -1808,17 +1870,18 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                   padding: '0.45rem 0.65rem',
                 }}
               >
-                <strong>†Skiing (<code>jax_skiing.py#L882</code>):</strong> JAXAtari’s unmodified end-of-episode penalty charges{' '}
-                <code>−500</code> per <em>passed</em> gate instead of missed gate; Classic logic passes all <strong>20/20 gates</strong>{' '}
-                (true ALE <strong>−3,830</strong>, raw <code>−13,830</code>), while PPO exploits the bug by skipping 9 gates (11/20, raw{' '}
-                <code>−10,379</code>). <strong>*Asterix:</strong> original NUDGE paper Atari game (OCAtari 50M <code>6,259</code> vs. DQN{' '}
-                <code>124.5</code>; shown here at 2.46M pure-JAX frames).
+                <strong>Bold</strong> = best score per row. <strong>Neural OC</strong>,{' '}
+                <Link href="/blogs/scobots-concept-bottlenecks/"><strong>SCoBots</strong></Link> (successive relational concept bottleneck <code>2×64</code> PPO), and{' '}
+                <strong>NUDGE</strong> all run for ~1M frames (3 seeds, CPU).{' '}
+                <strong>†Skiing (<code>jax_skiing.py#L882</code>):</strong> unmodified end-penalty charges <code>−500</code> per{' '}
+                <em>passed</em> gate; Classic passes <strong>20/20 gates</strong> (true ALE <strong>−3,830</strong>, raw <code>−13,830</code>).{' '}
+                <strong>*Asterix:</strong> original paper Atari game (OCAtari 50M <code>6,259</code> vs. DQN <code>124.5</code>; here 2.46M pure-JAX frames).
               </div>
             </>
           ) : (
             <>
               <div className="jax-game-chip-row" style={{ margin: 0 }}>
-                {NUDGE_JAX15_ORDER.map((gId) => {
+                {FIG1_ALPHA_ORDER.map((gId) => {
                   const info = NUDGE_JAX15_DATA[gId];
                   return (
                     <button
@@ -1937,6 +2000,9 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                 {showStd &&
                   [
                     { id: 'neural', mean: rCfg.neuralCurve, std: rCfg.neuralCurveStd, color: COLORS.orange },
+                    ...(rCfg.scobotsCurve && rCfg.scobotsCurveStd
+                      ? [{ id: 'scobots', mean: rCfg.scobotsCurve, std: rCfg.scobotsCurveStd, color: COLORS.emerald }]
+                      : []),
                     { id: 'nudge', mean: rCfg.nudgeCurve, std: rCfg.nudgeCurveStd, color: COLORS.cobalt },
                   ].map((s) => {
                     const upper = s.mean.map(
@@ -1953,7 +2019,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                         key={`${s.id}-rband`}
                         d={`${upper.join(' ')} ${lower.join(' ')} Z`}
                         fill={s.color}
-                        fillOpacity="0.16"
+                        fillOpacity="0.15"
                         stroke="none"
                       />
                     );
@@ -1961,9 +2027,13 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
 
                 {/* Mean lines & active probe dots */}
                 {[
-                  { id: 'neural', mean: rCfg.neuralCurve, color: COLORS.orange, w: 2.2 },
+                  { id: 'neural', mean: rCfg.neuralCurve, color: COLORS.orange, w: 2.1 },
+                  ...(rCfg.scobotsCurve
+                    ? [{ id: 'scobots', mean: rCfg.scobotsCurve, color: COLORS.emerald, w: 2.4 }]
+                    : []),
                   { id: 'nudge', mean: rCfg.nudgeCurve, color: COLORS.cobalt, w: 2.8 },
                 ].map((s) => {
+                  const pIdx = Math.min(safeReproIdx, s.mean.length - 1);
                   const d = s.mean
                     .map((v, i) => `${i === 0 ? 'M' : 'L'} ${rXPos(i).toFixed(1)},${rYPos(v).toFixed(1)}`)
                     .join(' ');
@@ -1971,9 +2041,9 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                     <g key={s.id}>
                       <path d={d} fill="none" stroke={s.color} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" />
                       <circle
-                        cx={rXPos(safeReproIdx)}
-                        cy={rYPos(s.mean[safeReproIdx])}
-                        r="4.5"
+                        cx={rXPos(pIdx)}
+                        cy={rYPos(s.mean[pIdx])}
+                        r="4.4"
                         fill={s.color}
                         stroke="var(--bg-elevated)"
                         strokeWidth="1.5"
@@ -2016,6 +2086,22 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                           {fmtJaxMeanStd(rCfg.neuralMean, rCfg.neuralStd)}
                         </td>
                       </tr>
+                      {rCfg.scobotsMean != null && (
+                        <tr>
+                          <td>
+                            <Link href="/blogs/scobots-concept-bottlenecks/">SCoBots Concept-PPO (~1M)</Link>
+                          </td>
+                          <td className="num" style={{ color: COLORS.emerald }}>
+                            {fmtJaxMeanStd(rCfg.scobotsMean, rCfg.scobotsStd)}
+                          </td>
+                        </tr>
+                      )}
+                      {rCfg.viperTreeMean != null && (
+                        <tr>
+                          <td>SCoBots VIPER-Tree (d=6)</td>
+                          <td className="num muted">{fmtJaxScore(rCfg.viperTreeMean)}</td>
+                        </tr>
+                      )}
                       <tr>
                         <td><strong>NUDGE LogicPPO (3 seeds)</strong></td>
                         <td className="num" style={{ color: COLORS.cobalt }}>
@@ -3257,7 +3343,7 @@ export function NudgeJaxQ3ExplainabilityChart() {
       ) : (
         <div className="jax-rq1-wrap">
           <div className="jax-game-chip-row" style={{ margin: 0 }}>
-            {NUDGE_JAX15_ORDER.map((gId) => {
+            {FIG1_ALPHA_ORDER.map((gId) => {
               const info = NUDGE_JAX15_DATA[gId];
               return (
                 <button

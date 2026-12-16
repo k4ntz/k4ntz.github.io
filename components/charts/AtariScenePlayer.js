@@ -98,6 +98,19 @@ export default function AtariScenePlayer({
   const uid = useId().replace(/:/g, '');
   const blurFilterId = `atari-hm-blur-${uid}`;
   const glowFilterId = `atari-glow-${uid}`;
+  const sheetClipId = `atari-sheet-clip-${uid}`;
+
+  // Preload WebP sprite sheets so transitions across sheet boundaries (e.g. f255 -> f256) are instant
+  const sheetUrlsKey = bundle?.sheets?.urls ? bundle.sheets.urls.join('|') : '';
+  useEffect(() => {
+    if (!sheetUrlsKey || typeof window === 'undefined') return;
+    sheetUrlsKey.split('|').forEach((u) => {
+      if (u) {
+        const img = new window.Image();
+        img.src = u;
+      }
+    });
+  }, [sheetUrlsKey]);
 
   const track = bundle?.tracks?.[trackName] || null;
   const frames = track?.frames || [];
@@ -189,6 +202,9 @@ export default function AtariScenePlayer({
         aria-label={ariaLabel}
       >
         <defs>
+          <clipPath id={sheetClipId}>
+            <rect x="0" y="0" width={viewW} height={viewH} />
+          </clipPath>
           <filter id={blurFilterId} x="-40%" y="-40%" width="180%" height="180%">
             <feGaussianBlur stdDeviation={blurStd} />
           </filter>
@@ -201,8 +217,31 @@ export default function AtariScenePlayer({
           </filter>
         </defs>
 
-        {/* LAYER 1: Authentic JAXAtari Pixel Frames (PNG raster or layered vector sprites) */}
-        {frame.img ? (
+        {/* LAYER 1: Authentic JAXAtari Pixel Frames (WebP sprite sheets, PNG raster, or vector sprites) */}
+        {bundle?.sheets?.urls?.length ? (
+          (() => {
+            const perSheet = bundle.sheets.perSheet || 256;
+            const cols = bundle.sheets.cols || 16;
+            const rows = bundle.sheets.rows || 16;
+            const sIdx = Math.min(bundle.sheets.urls.length - 1, Math.floor(curIdx / perSheet));
+            const localIdx = curIdx % perSheet;
+            const col = localIdx % cols;
+            const row = Math.floor(localIdx / cols);
+            return (
+              <g clipPath={`url(#${sheetClipId})`}>
+                <image
+                  href={bundle.sheets.urls[sIdx]}
+                  x={-col * viewW}
+                  y={-row * viewH}
+                  width={cols * viewW}
+                  height={rows * viewH}
+                  preserveAspectRatio="none"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              </g>
+            );
+          })()
+        ) : frame.img ? (
           <image
             href={frame.img}
             x="0"

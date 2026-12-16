@@ -1,4 +1,4 @@
-// Auto-generated from verified 3-seed pure-JAX NUDGE-JAXtari-15 benchmark runs
+// Auto-generated from verified 3-seed pure-JAX NUDGE + SCoBots JAXAtari-15 benchmark runs
 // Source code: k4ntz/JAXtari scripts/nudge_jax15/ (Apple M4 Pro CPU, frame_skip=4)
 
 export const NUDGE_JAX15_ORDER = ["asteroids", "beamrider", "breakout", "enduro", "freeway", "frostbite", "gravitar", "kangaroo", "montezumarevenge", "mspacman", "phoenix", "pong", "seaquest", "skiing", "tennis", "asterix"];
@@ -105,7 +105,34 @@ export const NUDGE_JAX15_DATA = {
       }
     ],
     "mods": {},
-    "extra": null
+    "extra": null,
+    "scobotsMean": 2111.88,
+    "scobotsStd": 344.87,
+    "scobotsSec": 27.57,
+    "scobotsCurve": [
+      526.67,
+      913.75,
+      1031.46,
+      1231.46,
+      1242.5,
+      1430.62,
+      1559.38,
+      2082.29,
+      1579.79
+    ],
+    "scobotsCurveStd": [
+      71.62,
+      8.72,
+      139.65,
+      497.61,
+      510.87,
+      356.56,
+      561.55,
+      515.82,
+      122.83
+    ],
+    "viperTreeMean": 1480.83,
+    "viperFidelity": 0.747
   },
   "beamrider": {
     "id": "beamrider",
@@ -208,7 +235,34 @@ export const NUDGE_JAX15_DATA = {
       }
     ],
     "mods": {},
-    "extra": null
+    "extra": null,
+    "scobotsMean": 922.58,
+    "scobotsStd": 118.67,
+    "scobotsSec": 50.99,
+    "scobotsCurve": [
+      523.88,
+      612.0,
+      693.67,
+      751.58,
+      844.58,
+      876.79,
+      837.62,
+      895.42,
+      982.96
+    ],
+    "scobotsCurveStd": [
+      68.94,
+      40.77,
+      140.39,
+      58.98,
+      93.02,
+      70.79,
+      52.49,
+      42.25,
+      48.77
+    ],
+    "viperTreeMean": 478.5,
+    "viperFidelity": 0.937
   },
   "breakout": {
     "id": "breakout",
@@ -320,7 +374,34 @@ export const NUDGE_JAX15_DATA = {
         "std": 0.0
       }
     },
-    "extra": null
+    "extra": null,
+    "scobotsMean": 167.27,
+    "scobotsStd": 33.72,
+    "scobotsSec": 3.43,
+    "scobotsCurve": [
+      0.9,
+      18.08,
+      22.96,
+      64.67,
+      66.15,
+      95.38,
+      123.15,
+      148.0,
+      141.98
+    ],
+    "scobotsCurveStd": [
+      0.35,
+      14.28,
+      2.27,
+      33.33,
+      31.08,
+      13.12,
+      45.21,
+      33.4,
+      18.39
+    ],
+    "viperTreeMean": 35.0,
+    "viperFidelity": 0.944
   },
   "enduro": {
     "id": "enduro",
@@ -423,7 +504,34 @@ export const NUDGE_JAX15_DATA = {
       }
     ],
     "mods": {},
-    "extra": null
+    "extra": null,
+    "scobotsMean": 0.0,
+    "scobotsStd": 0.0,
+    "scobotsSec": 11.91,
+    "scobotsCurve": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scobotsCurveStd": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "viperTreeMean": 0.0,
+    "viperFidelity": 0.977
   },
   "freeway": {
     "id": "freeway",
@@ -530,7 +638,34 @@ export const NUDGE_JAX15_DATA = {
         "std": 0.0
       }
     },
-    "extra": null
+    "extra": null,
+    "scobotsMean": 30.67,
+    "scobotsStd": 0.47,
+    "scobotsSec": 2.56,
+    "scobotsCurve": [
+      0.0,
+      15.0,
+      16.08,
+      18.42,
+      20.19,
+      28.33,
+      28.71,
+      30.06,
+      29.75
+    ],
+    "scobotsCurveStd": [
+      0.0,
+      10.61,
+      11.41,
+      13.04,
+      12.49,
+      2.49,
+      1.66,
+      1.33,
+      1.14
+    ],
+    "viperTreeMean": 17.0,
+    "viperFidelity": 0.999
   },
   "frostbite": {
     "id": "frostbite",
@@ -642,7 +777,34 @@ export const NUDGE_JAX15_DATA = {
         "std": 648.61
       }
     },
-    "extra": null
+    "extra": null,
+    "scobotsMean": 210.62,
+    "scobotsStd": 27.05,
+    "scobotsSec": 14.59,
+    "scobotsCurve": [
+      89.58,
+      150.42,
+      164.58,
+      190.42,
+      205.42,
+      206.46,
+      215.83,
+      218.75,
+      221.67
+    ],
+    "scobotsCurveStd": [
+      1.64,
+      7.68,
+      7.98,
+      15.76,
+      22.85,
+      8.75,
+      4.6,
+      6.67,
+      12.84
+    ],
+    "viperTreeMean": 125.83,
+    "viperFidelity": 0.944
   },
   "gravitar": {
     "id": "gravitar",
@@ -745,7 +907,34 @@ export const NUDGE_JAX15_DATA = {
       }
     ],
     "mods": {},
-    "extra": null
+    "extra": null,
+    "scobotsMean": 378.12,
+    "scobotsStd": 44.27,
+    "scobotsSec": 25.86,
+    "scobotsCurve": [
+      255.21,
+      276.04,
+      254.17,
+      338.54,
+      288.54,
+      316.67,
+      400.0,
+      288.54,
+      306.25
+    ],
+    "scobotsCurveStd": [
+      23.71,
+      44.0,
+      89.35,
+      21.7,
+      82.46,
+      76.82,
+      37.59,
+      73.97,
+      16.73
+    ],
+    "viperTreeMean": 0.0,
+    "viperFidelity": 0.891
   },
   "kangaroo": {
     "id": "kangaroo",
@@ -857,7 +1046,34 @@ export const NUDGE_JAX15_DATA = {
         "std": 0.0
       }
     },
-    "extra": null
+    "extra": null,
+    "scobotsMean": 833.33,
+    "scobotsStd": 528.59,
+    "scobotsSec": 7.42,
+    "scobotsCurve": [
+      12.5,
+      270.83,
+      516.67,
+      725.0,
+      820.83,
+      783.33,
+      841.67,
+      854.17,
+      879.17
+    ],
+    "scobotsCurveStd": [
+      10.21,
+      239.43,
+      357.41,
+      497.6,
+      510.96,
+      519.45,
+      538.74,
+      584.73,
+      565.72
+    ],
+    "viperTreeMean": 0.0,
+    "viperFidelity": 0.967
   },
   "montezumarevenge": {
     "id": "montezumarevenge",
@@ -960,7 +1176,34 @@ export const NUDGE_JAX15_DATA = {
       }
     ],
     "mods": {},
-    "extra": null
+    "extra": null,
+    "scobotsMean": 20.83,
+    "scobotsStd": 29.46,
+    "scobotsSec": 42.62,
+    "scobotsCurve": [
+      8.33,
+      0.0,
+      22.92,
+      16.67,
+      0.0,
+      2.08,
+      2.08,
+      4.17,
+      20.83
+    ],
+    "scobotsCurveStd": [
+      11.79,
+      0.0,
+      32.41,
+      11.79,
+      0.0,
+      2.95,
+      2.95,
+      5.89,
+      25.17
+    ],
+    "viperTreeMean": 0.0,
+    "viperFidelity": 1.0
   },
   "mspacman": {
     "id": "mspacman",
@@ -1063,7 +1306,34 @@ export const NUDGE_JAX15_DATA = {
       }
     ],
     "mods": {},
-    "extra": null
+    "extra": null,
+    "scobotsMean": 859.38,
+    "scobotsStd": 58.98,
+    "scobotsSec": 21.01,
+    "scobotsCurve": [
+      177.08,
+      404.79,
+      470.0,
+      480.83,
+      694.38,
+      826.46,
+      857.5,
+      853.12,
+      899.17
+    ],
+    "scobotsCurveStd": [
+      0.78,
+      9.65,
+      31.92,
+      35.88,
+      113.51,
+      162.55,
+      165.19,
+      102.68,
+      96.06
+    ],
+    "viperTreeMean": 368.33,
+    "viperFidelity": 0.926
   },
   "phoenix": {
     "id": "phoenix",
@@ -1166,7 +1436,34 @@ export const NUDGE_JAX15_DATA = {
       }
     ],
     "mods": {},
-    "extra": null
+    "extra": null,
+    "scobotsMean": 2001.67,
+    "scobotsStd": 896.59,
+    "scobotsSec": 19.61,
+    "scobotsCurve": [
+      562.92,
+      544.58,
+      737.29,
+      1002.5,
+      1183.75,
+      1580.21,
+      1725.83,
+      1516.25,
+      1991.25
+    ],
+    "scobotsCurveStd": [
+      92.05,
+      8.68,
+      170.87,
+      121.95,
+      274.96,
+      428.55,
+      232.92,
+      253.61,
+      824.99
+    ],
+    "viperTreeMean": 200.0,
+    "viperFidelity": 0.863
   },
   "pong": {
     "id": "pong",
@@ -1278,7 +1575,34 @@ export const NUDGE_JAX15_DATA = {
         "std": 0.0
       }
     },
-    "extra": null
+    "extra": null,
+    "scobotsMean": 21.0,
+    "scobotsStd": 0.0,
+    "scobotsSec": 2.26,
+    "scobotsCurve": [
+      -19.44,
+      -18.23,
+      5.48,
+      12.67,
+      17.33,
+      18.25,
+      17.44,
+      17.38,
+      17.65
+    ],
+    "scobotsCurveStd": [
+      0.09,
+      1.89,
+      12.32,
+      9.74,
+      2.87,
+      2.61,
+      5.04,
+      2.86,
+      4.06
+    ],
+    "viperTreeMean": -5.33,
+    "viperFidelity": 0.945
   },
   "seaquest": {
     "id": "seaquest",
@@ -1381,7 +1705,34 @@ export const NUDGE_JAX15_DATA = {
         "std": 55.89
       }
     },
-    "extra": null
+    "extra": null,
+    "scobotsMean": 440.0,
+    "scobotsStd": 84.3,
+    "scobotsSec": 16.33,
+    "scobotsCurve": [
+      65.0,
+      317.08,
+      329.17,
+      268.75,
+      255.42,
+      299.58,
+      342.5,
+      471.25,
+      465.83
+    ],
+    "scobotsCurveStd": [
+      36.41,
+      36.94,
+      22.58,
+      16.43,
+      42.44,
+      29.48,
+      52.12,
+      107.49,
+      142.3
+    ],
+    "viperTreeMean": 266.67,
+    "viperFidelity": 0.821
   },
   "skiing": {
     "id": "skiing",
@@ -1490,7 +1841,34 @@ export const NUDGE_JAX15_DATA = {
       "nudge_gates_passed": 11,
       "nudge_true_ale_score": -8450.0,
       "note": "jax_skiing.py L882 inverts end_penalty: charges -500 per PASSED gate instead of missed gate."
-    }
+    },
+    "scobotsMean": -5440.0,
+    "scobotsStd": 1009.0,
+    "scobotsSec": 3.5,
+    "scobotsCurve": [
+      -7482.6,
+      -11848.42,
+      -12786.79,
+      -9010.23,
+      -7264.48,
+      -7231.06,
+      -6837.35,
+      -9068.25,
+      -8523.19
+    ],
+    "scobotsCurveStd": [
+      171.36,
+      1897.96,
+      2810.8,
+      3465.35,
+      2432.79,
+      1937.93,
+      2332.41,
+      2756.18,
+      2508.76
+    ],
+    "viperTreeMean": -7496.67,
+    "viperFidelity": 0.917
   },
   "tennis": {
     "id": "tennis",
@@ -1593,7 +1971,34 @@ export const NUDGE_JAX15_DATA = {
       }
     ],
     "mods": {},
-    "extra": null
+    "extra": null,
+    "scobotsMean": 3.81,
+    "scobotsStd": 1.87,
+    "scobotsSec": 3.45,
+    "scobotsCurve": [
+      -1.0,
+      -10.33,
+      0.67,
+      1.02,
+      1.0,
+      0.69,
+      1.5,
+      3.04,
+      2.6
+    ],
+    "scobotsCurveStd": [
+      1.41,
+      7.41,
+      0.94,
+      0.03,
+      0.36,
+      0.37,
+      0.5,
+      1.36,
+      2.4
+    ],
+    "viperTreeMean": -1.0,
+    "viperFidelity": 0.855
   },
   "asterix": {
     "id": "asterix",
@@ -1703,6 +2108,13 @@ export const NUDGE_JAX15_DATA = {
     "mods": {},
     "extra": {
       "note": "Original NUDGE paper Atari game (Table 1 OCAtari NUDGE 6,259 at 50M steps vs. DQN 124.5)."
-    }
+    },
+    "scobotsMean": null,
+    "scobotsStd": null,
+    "scobotsSec": null,
+    "scobotsCurve": null,
+    "scobotsCurveStd": null,
+    "viperTreeMean": null,
+    "viperFidelity": null
   }
 };
