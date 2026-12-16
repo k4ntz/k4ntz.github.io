@@ -28,11 +28,6 @@ description: "Summary of BlendRL (ICLR 2025 Spotlight): running differentiable f
 
 Human intelligence seamlessly combines two complementary modes of control — often described as **System 1** (fast, instinctive motor reactions such as punching an incoming monkey, shooting a shark, or carving around an obstacle) and **System 2** (deliberate, abstract reasoning over identifiable concepts such as climbing ladders toward a captive joey or surfacing before oxygen runs out). Traditional reinforcement learning forces an artificial dichotomy: deep neural policies excel at split-second reactive control but remain opaque black boxes prone to shortcut learning and local optima (for example, endlessly shooting sharks in Seaquest until running out of oxygen), whereas symbolic logic policies like **[NUDGE](/blogs/nudge-differentiable-logic-policies/)** provide transparent reasoning and strong generalization yet struggle to express subtle reactive timing without exhaustive expert rules. Sequential planner-to-RL pipelines also fall short when sudden hazards demand instantaneous reflexes without replanning — motivating **BlendRL**, a model-free neuro-symbolic framework that executes and trains symbolic and neural policies **in parallel**, dynamically merging them per state via a differentiable blending module.
 
-<figure class="blog-figure">
-  <img src="/images/blogs/blendrl-neurosymbolic-policy-blending-motivation.jpg" alt="Swiss editorial technical illustration of BlendRL's parallel dual-stream pipeline: a shared 3-tier isometric environment splits into an upper cobalt symbolic logic reasoning track and a lower amber-teal reactive neural network track synchronized in parallel, converging through an optical blending gate into one unified action trajectory" />
-  <figcaption><strong>Reasoning and reacting in parallel:</strong> From a shared environment state (left), BlendRL runs structured symbolic logic reasoning (top, cobalt) and fast reactive neural control (bottom, amber/teal) strictly in parallel, merging both streams through a differentiable blending gate (right) into one decisive action.</figcaption>
-</figure>
-
 <div data-scientific-chart="blendrl-fig1"></div>
 
 ## Method
