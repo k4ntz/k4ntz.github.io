@@ -670,7 +670,6 @@ export function BlendrlArchDiagram() {
             pointerEvents="none"
           />
           <text x="240" y="150" className="blend-svg-title" fill={COLORS.amber}>Symbolic Blender B_λ(z)</text>
-          <text x="446" y="150" textAnchor="end" className="blend-svg-tiny" fill={COLORS.amber}>SELECTOR</text>
           <text x="240" y="168" className="blend-svg-mono" fill="var(--text)">
             {isReact
               ? `${beta.toFixed(2)} neural(X) :- closeby(P,M).`
@@ -1378,7 +1377,7 @@ export function BlendrlQ2ExplanationsChart() {
             <button
               type="button"
               className={`jax-game-chip ${!isNeural ? 'is-active' : ''}`}
-              style={!isNeural ? { borderColor: COLORS.cobalt, color: COLORS.cobalt } : undefined}
+              style={!isNeural ? { background: COLORS.cobalt, borderColor: COLORS.cobalt, color: '#ffffff' } : undefined}
               onClick={() => setMode('logic')}
             >
               Logic-Prioritized · Rule Gradients (S2)
@@ -1386,7 +1385,7 @@ export function BlendrlQ2ExplanationsChart() {
             <button
               type="button"
               className={`jax-game-chip ${isNeural ? 'is-active' : ''}`}
-              style={isNeural ? { borderColor: COLORS.pink, color: COLORS.pink } : undefined}
+              style={isNeural ? { background: COLORS.pink, borderColor: COLORS.pink, color: '#ffffff' } : undefined}
               onClick={() => setMode('neural')}
             >
               Neural-Prioritized · Pixel Gradients (S1)

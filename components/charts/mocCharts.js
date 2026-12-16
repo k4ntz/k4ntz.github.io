@@ -141,7 +141,7 @@ export function MocFig1TypeErrors() {
 
   const W = 860;
   const H = 290;
-  const M = { l: 50, r: 18, t: 24, b: 50 };
+  const M = { l: 66, r: 18, t: 24, b: 50 };
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
   const sy = (v) => M.t + ((100 - Math.max(0, Math.min(100, v))) / 100) * pH;
@@ -211,7 +211,7 @@ export function MocFig1TypeErrors() {
               </text>
               {/* Callout badge for Space Invaders Type II paradox in baseline view */}
               {!isMoc && g.id === 'spaceinvaders' && (
-                <text x={mid + bw / 2 + 2} y={sy(20)} textAnchor="middle" fontSize="8.8" fontFamily="var(--font-mono)" fontWeight="800" fill={COLORS.rose}>
+                <text x={mid + bw / 2 + 4} y={sy(20)} textAnchor="middle" fontSize="8.8" fontFamily="var(--font-mono)" fontWeight="800" fill={COLORS.rose}>
                   Type II!
                 </text>
               )}
@@ -339,7 +339,7 @@ export function MocArchDiagram() {
 
           {/* Lower Box: MOC Self-Supervised Temporal Losses */}
           <rect x="14" y="178" width="892" height="138" rx="6" fill="rgba(37, 99, 235, 0.04)" stroke={COLORS.cobalt} strokeWidth="1.5" strokeDasharray="6 3" />
-          <text x="28" y="198" className="blend-svg-kicker" fill={COLORS.cobalt}>MOC SELF-SUPERVISED TEMPORAL TRAINING SCHEME (DROPPED AT INFERENCE)</text>
+          <text x="28" y="198" className="blend-svg-kicker" fill={COLORS.cobalt}>MOC SELF-SUPERVISED TEMPORAL LOSSES (TRAINING ONLY)</text>
 
           {/* Optical Flow Box */}
           <rect x="28" y="210" width="218" height="92" rx="4" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth="1.6" />
@@ -406,7 +406,7 @@ export function MocQ1DiscoveryChart() {
 
   const W = 860;
   const H = 300;
-  const M = { l: 54, r: 22, t: 24, b: 52 };
+  const M = { l: 68, r: 22, t: 24, b: 52 };
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
   const sy = (v) => M.t + ((100 - Math.max(0, Math.min(100, v))) / 100) * pH;
@@ -618,7 +618,7 @@ export function MocQ2AmiChart() {
 
   const W = 860;
   const H = 295;
-  const M = { l: 52, r: 20, t: 24, b: 52 };
+  const M = { l: 68, r: 20, t: 24, b: 52 };
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
   const sy = (v) => M.t + ((100 - Math.max(0, Math.min(100, v))) / 100) * pH;
@@ -718,7 +718,7 @@ export function MocQ3DownstreamChart() {
 
   const W = 860;
   const H = 295;
-  const M = { l: 54, r: 22, t: 24, b: 52 };
+  const M = { l: 68, r: 22, t: 24, b: 52 };
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
   const sy = (v) => M.t + ((100 - Math.max(0, Math.min(100, v))) / 100) * pH;

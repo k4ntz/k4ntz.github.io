@@ -265,7 +265,7 @@ export function RationalFig1Explorer() {
   // Explorer geometry
   const W = 820;
   const H = 310;
-  const M = { l: 54, r: 26, t: 22, b: 44 };
+  const M = { l: 64, r: 26, t: 22, b: 44 };
   const plotW = W - M.l - M.r;
   const plotH = H - M.t - M.b;
   const xMin = -5;
@@ -276,11 +276,13 @@ export function RationalFig1Explorer() {
   const sy = (y) => M.t + ((yMax - Math.max(yMin, Math.min(yMax, y))) / (yMax - yMin)) * plotH;
 
   const { ratPath, lreluPath, siluPath, kdePath } = useMemo(() => {
+    const mapX = (x) => M.l + ((x - xMin) / (xMax - xMin)) * plotW;
+    const mapY = (y) => M.t + ((yMax - Math.max(yMin, Math.min(yMax, y))) / (yMax - yMin)) * plotH;
     const N = 140;
     const rPts = [];
     const lPts = [];
     const sPts = [];
-    const kPts = [`M ${sx(xMin).toFixed(1)} ${sy(yMin).toFixed(1)}`];
+    const kPts = [`M ${mapX(xMin).toFixed(1)} ${mapY(yMin).toFixed(1)}`];
     for (let i = 0; i <= N; i++) {
       const x = xMin + (i / N) * (xMax - xMin);
       const yr = evalSafeRational(x, aCoeffs, bCoeffs, addResidual);
@@ -288,19 +290,19 @@ export function RationalFig1Explorer() {
       const ys = x / (1 + Math.exp(-x));
       const kde = Math.exp(-0.5 * ((x - preset.kdeMu) / preset.kdeSigma) ** 2);
       const yk = yMin + kde * (yMax - yMin) * 0.58;
-      rPts.push(`${i === 0 ? 'M' : 'L'} ${sx(x).toFixed(1)} ${sy(yr).toFixed(1)}`);
-      lPts.push(`${i === 0 ? 'M' : 'L'} ${sx(x).toFixed(1)} ${sy(yl).toFixed(1)}`);
-      sPts.push(`${i === 0 ? 'M' : 'L'} ${sx(x).toFixed(1)} ${sy(ys).toFixed(1)}`);
-      kPts.push(`L ${sx(x).toFixed(1)} ${sy(yk).toFixed(1)}`);
+      rPts.push(`${i === 0 ? 'M' : 'L'} ${mapX(x).toFixed(1)} ${mapY(yr).toFixed(1)}`);
+      lPts.push(`${i === 0 ? 'M' : 'L'} ${mapX(x).toFixed(1)} ${mapY(yl).toFixed(1)}`);
+      sPts.push(`${i === 0 ? 'M' : 'L'} ${mapX(x).toFixed(1)} ${mapY(ys).toFixed(1)}`);
+      kPts.push(`L ${mapX(x).toFixed(1)} ${mapY(yk).toFixed(1)}`);
     }
-    kPts.push(`L ${sx(xMax).toFixed(1)} ${sy(yMin).toFixed(1)} Z`);
+    kPts.push(`L ${mapX(xMax).toFixed(1)} ${mapY(yMin).toFixed(1)} Z`);
     return {
       ratPath: rPts.join(' '),
       lreluPath: lPts.join(' '),
       siluPath: sPts.join(' '),
       kdePath: kPts.join(' '),
     };
-  }, [aCoeffs, bCoeffs, addResidual, preset, yMin, yMax]);
+  }, [aCoeffs, bCoeffs, addResidual, preset, yMin, yMax, M.l, M.t, plotW, plotH, xMin, xMax]);
 
   const probeVal = evalSafeRational(probeX, aCoeffs, bCoeffs, addResidual);
   const probeGrad =
@@ -318,7 +320,7 @@ export function RationalFig1Explorer() {
   // Fig 2 Ablation geometry
   const f2W = 860;
   const f2H = 315;
-  const f2M = { l: 54, r: 18, t: 30, b: 56 };
+  const f2M = { l: 68, r: 18, t: 30, b: 56 };
   const f2PW = f2W - f2M.l - f2M.r;
   const f2PH = f2H - f2M.t - f2M.b;
   // Log scale from 0.2% to 500%
@@ -699,8 +701,8 @@ export function RationalQ1AtariChart() {
   const hov = hoverIdx != null ? posGames[hoverIdx] : null;
 
   const sW = 860;
-  const sH = 290;
-  const sM = { l: 54, r: 20, t: 18, b: 64 };
+  const sH = 305;
+  const sM = { l: 74, r: 20, t: 18, b: 76 };
   const sPW = sW - sM.l - sM.r;
   const sPH = sH - sM.t - sM.b;
   const logMin = Math.log10(0.4);
@@ -959,7 +961,7 @@ export function RationalQ2RainbowChart() {
 
   const W = 860;
   const H = 305;
-  const M = { l: 54, r: 18, t: 22, b: 54 };
+  const M = { l: 74, r: 18, t: 22, b: 54 };
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
   const logMin = Math.log10(0.4);
@@ -1102,8 +1104,8 @@ export function RationalQ3OverestimationChart() {
 
   // Overestimation log chart: 10^-1 to 10^3.2
   const W = 860;
-  const H = 305;
-  const M = { l: 56, r: 18, t: 30, b: 54 };
+  const H = 315;
+  const M = { l: 68, r: 18, t: 36, b: 52 };
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
   const logMin = -1;
@@ -1182,7 +1184,7 @@ export function RationalQ3OverestimationChart() {
               <g key={grp.name}>
                 <rect x={x0} y={M.t} width={grp.count * gw} height={pH} fill={grp.tint} />
                 {grp.start > 0 && <line x1={x0} y1={M.t} x2={x0} y2={H - M.b} stroke="var(--border-strong)" strokeDasharray="5 3" strokeWidth="1.2" />}
-                <text x={x0 + (grp.count * gw) / 2} y={M.t + 14} textAnchor="middle" className="sci-axis-label" fill="var(--text-muted)">{grp.name}</text>
+                <text x={x0 + (grp.count * gw) / 2} y={M.t - 10} textAnchor="middle" className="blend-svg-kicker" fill="var(--text-muted)">{grp.name}</text>
               </g>
             );
           })}
@@ -1221,9 +1223,12 @@ export function RationalQ3OverestimationChart() {
                         opacity={hoverIdx == null || isHov ? 0.9 : 0.38}
                       />
                       {mi === 0 && d.capNote && (
-                        <text x={bx + bw / 2} y={M.t + 11} textAnchor="middle" fontSize="9" fontFamily="var(--font-mono)" fontWeight="800" fill={COLORS.rose}>
-                          {d.capNote}
-                        </text>
+                        <g>
+                          <rect x={bx + bw / 2 - 22} y={M.t + 3} width="44" height="15" rx="3" fill="var(--bg-elevated)" stroke={COLORS.rose} strokeWidth="0.9" />
+                          <text x={bx + bw / 2} y={M.t + 13.5} textAnchor="middle" fontSize="9" fontFamily="var(--font-mono)" fontWeight="800" fill={COLORS.rose}>
+                            {d.capNote}
+                          </text>
+                        </g>
                       )}
                     </g>
                   );
@@ -1299,7 +1304,7 @@ export function RationalQ4EfficiencyChart() {
 
   const W = 860;
   const H = 285;
-  const M = { l: 56, r: 26, t: 24, b: 48 };
+  const M = { l: 68, r: 30, t: 24, b: 48 };
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
 
@@ -1374,17 +1379,6 @@ export function RationalQ4EfficiencyChart() {
               </g>
             ))}
 
-            {/* 3.5x Efficiency Callout Arrow on CIFAR-10 */}
-            {dataset === 'c10' && (
-              <g>
-                <line x1={sxV(1.37) + 8} y1={syV(84.3)} x2={sxV(4.71) - 8} y2={syV(83.1)} stroke={COLORS.amber} strokeWidth="2" strokeDasharray="4 3" />
-                <rect x={sxV(2.35)} y={syV(84.2) - 18} width="150" height="20" rx="3" fill="var(--bg-elevated)" stroke={COLORS.amber} strokeWidth="1" />
-                <text x={sxV(2.35) + 75} y={syV(84.2) - 5} textAnchor="middle" fontSize="10" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.amber}>
-                  3.5× fewer params!
-                </text>
-              </g>
-            )}
-
             {/* Curves */}
             {[
               { key: dataset === 'c10' ? 'c10TestR' : 'c100TestR', color: COLORS.cobalt, dashed: false },
@@ -1420,6 +1414,17 @@ export function RationalQ4EfficiencyChart() {
                 ))}
               </g>
             ))}
+
+            {/* 3.5x Efficiency Callout Arrow on CIFAR-10 (rendered on top in open gap) */}
+            {dataset === 'c10' && (
+              <g>
+                <line x1={sxV(1.37) + 8} y1={syV(84.3)} x2={sxV(4.71) - 8} y2={syV(83.1)} stroke={COLORS.amber} strokeWidth="2" strokeDasharray="4 3" />
+                <rect x={sxV(2.1)} y={syV(82.4) - 8} width="154" height="22" rx="3" fill="var(--bg-elevated)" stroke={COLORS.amber} strokeWidth="1.2" />
+                <text x={sxV(2.1) + 77} y={syV(82.4) + 6.5} textAnchor="middle" fontSize="10.2" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.amber}>
+                  3.5× fewer params!
+                </text>
+              </g>
+            )}
 
             <text x={M.l + pW / 2} y={H - 8} textAnchor="middle" className="sci-axis-label">Network Parameters (Millions)</text>
             <text x={15} y={M.t + pH / 2} textAnchor="middle" transform={`rotate(-90 15 ${M.t + pH / 2})`} className="sci-axis-label">Top-1 Accuracy (%)</text>

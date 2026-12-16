@@ -2759,7 +2759,8 @@ html[data-bs-theme="dark"] .hljs-function { color: #f8fafc; }
   gap: 0.4rem;
 }
 
-.sci-legend-pill {
+.sci-legend-pill,
+.sci-legend-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -3124,6 +3125,12 @@ html[data-bs-theme="dark"] .hljs-function { color: #f8fafc; }
   font-size: 11px;
   fill: var(--text-muted);
   font-weight: 600;
+}
+
+.sci-axis-tick {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-muted);
 }
 
 .sci-group-kicker {
