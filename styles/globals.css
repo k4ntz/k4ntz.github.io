@@ -5115,6 +5115,30 @@ html[data-bs-theme="dark"] .jax-arch-jit-tag {
   background: var(--accent-soft);
 }
 
+.jax-parity-table.is-dense {
+  font-size: 0.71rem;
+}
+
+.jax-parity-table.is-dense th,
+.jax-parity-table.is-dense td {
+  padding: 0.36rem 0.28rem;
+}
+
+.jax-parity-table.is-dense th {
+  font-size: 0.63rem;
+  letter-spacing: 0.02em;
+}
+
+.jax-parity-table.is-dense td:first-child {
+  white-space: nowrap;
+}
+
+.jax-parity-table td.is-best {
+  font-weight: 800;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, currentColor 55%, transparent);
+}
+
 /* NUDGE Interactive Logic & Gradient Components */
 .nudge-fig1-wrap,
 .nudge-q2-wrap {

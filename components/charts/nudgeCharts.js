@@ -1370,6 +1370,15 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
   const { rYMin, rYMax, hasNeg: rHasNeg, refVal, refLabel, refColor, refInRange } = reproScale;
   const rYPos = (v) => padT + plotH - ((Math.max(rYMin, Math.min(rYMax, v)) - rYMin) / (rYMax - rYMin)) * plotH;
   const rXPos = (idx) => padL + (idx / Math.max(1, rCfg.stepsK.length - 1)) * plotW;
+  const sXPos = (idx, len) => padL + (idx / Math.max(1, len - 1)) * plotW;
+  const sampleAtT = (arr, t) => {
+    if (!arr || !arr.length) return 0;
+    const pos = Math.max(0, Math.min(arr.length - 1, t * (arr.length - 1)));
+    const i0 = Math.floor(pos);
+    const i1 = Math.min(arr.length - 1, Math.ceil(pos));
+    return i0 === i1 ? arr[i0] : arr[i0] + (arr[i1] - arr[i0]) * (pos - i0);
+  };
+  const probeT = safeReproIdx / Math.max(1, rCfg.stepsK.length - 1);
 
   const handleReproMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -1504,7 +1513,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
             {rCfg.scobotsCurve ? (
               <>
                 {' '}· <Link href="/blogs/scobots-concept-bottlenecks/">SCoBots</Link>{' '}
-                <strong>{fmtJaxMeanStd(rCfg.scobotsCurve[Math.min(safeReproIdx, rCfg.scobotsCurve.length - 1)], rCfg.scobotsCurveStd[Math.min(safeReproIdx, rCfg.scobotsCurveStd.length - 1)])}</strong>
+                <strong>{fmtJaxMeanStd(sampleAtT(rCfg.scobotsCurve, probeT), sampleAtT(rCfg.scobotsCurveStd, probeT))}</strong>
               </>
             ) : null}{' '}
             · Neural OC-PPO <strong>{fmtJaxMeanStd(rCfg.neuralCurve[safeReproIdx], rCfg.neuralCurveStd[safeReproIdx])}</strong> · Final NUDGE:{' '}
@@ -1775,7 +1784,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
           {tab === 'table' ? (
             <>
               <div className="jax-table-wrap" style={{ padding: 0 }}>
-                <table className="jax-parity-table">
+                <table className="jax-parity-table is-dense">
                   <thead>
                     <tr>
                       <th>Game (Cl)</th>
@@ -1800,6 +1809,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                     {NUDGE_JAX15_ORDER.map((gId) => {
                       const g = NUDGE_JAX15_DATA[gId];
                       const isSkiing = gId === 'skiing';
+                      const dispName = gId === 'montezumarevenge' ? "Montezuma's Rev." : g.name;
                       const rowVals = [g.random, g.classic, g.neuralMean, g.scobotsMean, g.nudgeMean, g.refOc, g.refPixel].filter(
                         (v) => v != null
                       );
@@ -1816,38 +1826,35 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                           title={`Click to inspect ${g.name} ±1σ learning curve & Prolog clauses (${g.secPerSeed.toFixed(1)}s/seed)`}
                         >
                           <td>
-                            <strong>{g.name}</strong>{' '}
-                            <span style={{ color: 'var(--text-subtle)', fontSize: '0.68rem', fontFamily: 'var(--font-mono)' }}>
+                            <strong>{dispName}</strong>{' '}
+                            <span style={{ color: 'var(--text-subtle)', fontSize: '0.64rem', fontFamily: 'var(--font-mono)' }}>
                               ({g.nClauses})
                             </span>
                           </td>
-                          <td className="num muted" style={{ fontWeight: isBest(g.random) ? 700 : 400 }}>
+                          <td className={`num muted ${isBest(g.random) ? 'is-best' : ''}`}>
                             {fmtJaxScore(g.random)}
                           </td>
-                          <td className="num" style={{ color: COLORS.violet, fontWeight: isBest(g.classic) ? 700 : 400 }}>
+                          <td className={`num ${isBest(g.classic) ? 'is-best' : ''}`} style={{ color: COLORS.violet }}>
                             {fmtJaxScore(g.classic)}
                             {isSkiing ? '†' : ''}
                           </td>
-                          <td className="num" style={{ color: COLORS.orange, fontWeight: isBest(g.neuralMean) ? 700 : 400 }}>
+                          <td className={`num ${isBest(g.neuralMean) ? 'is-best' : ''}`} style={{ color: COLORS.orange }}>
                             {fmtJaxMeanStd(g.neuralMean, g.neuralStd)}
                           </td>
-                          <td className="num" style={{ color: COLORS.emerald, fontWeight: isBest(g.scobotsMean) ? 700 : 400 }}>
+                          <td className={`num ${isBest(g.scobotsMean) ? 'is-best' : ''}`} style={{ color: COLORS.emerald }}>
                             {fmtJaxMeanStd(g.scobotsMean, g.scobotsStd)}
                             {isSkiing ? '†' : ''}
                           </td>
-                          <td className="num" style={{ color: COLORS.cobalt, fontWeight: isBest(g.nudgeMean) ? 700 : 400 }}>
+                          <td className={`num ${isBest(g.nudgeMean) ? 'is-best' : ''}`} style={{ color: COLORS.cobalt }}>
                             {fmtJaxMeanStd(g.nudgeMean, g.nudgeStd)}
                             {isSkiing ? '†' : ''}
                           </td>
-                          <td className="num" style={{ color: COLORS.teal, fontWeight: isBest(g.refOc) ? 700 : 400 }}>
+                          <td className={`num ${isBest(g.refOc) ? 'is-best' : ''}`} style={{ color: COLORS.teal }}>
                             {fmtJaxScore(g.refOc)}
                           </td>
                           <td
-                            className="num"
-                            style={{
-                              color: isBest(g.refPixel) ? 'var(--text)' : 'var(--text-subtle)',
-                              fontWeight: isBest(g.refPixel) ? 700 : 400,
-                            }}
+                            className={`num ${isBest(g.refPixel) ? 'is-best' : ''}`}
+                            style={{ color: isBest(g.refPixel) ? 'var(--text)' : 'var(--text-subtle)' }}
                           >
                             {fmtJaxScore(g.refPixel)}
                           </td>
@@ -2006,12 +2013,12 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                     { id: 'nudge', mean: rCfg.nudgeCurve, std: rCfg.nudgeCurveStd, color: COLORS.cobalt },
                   ].map((s) => {
                     const upper = s.mean.map(
-                      (v, i) => `${i === 0 ? 'M' : 'L'} ${rXPos(i).toFixed(1)},${rYPos(v + s.std[i]).toFixed(1)}`
+                      (v, i) => `${i === 0 ? 'M' : 'L'} ${sXPos(i, s.mean.length).toFixed(1)},${rYPos(v + s.std[i]).toFixed(1)}`
                     );
                     const lower = s.mean
                       .map((v, i) => {
                         const loV = rHasNeg ? v - s.std[i] : Math.max(0, v - s.std[i]);
-                        return `L ${rXPos(i).toFixed(1)},${rYPos(loV).toFixed(1)}`;
+                        return `L ${sXPos(i, s.mean.length).toFixed(1)},${rYPos(loV).toFixed(1)}`;
                       })
                       .reverse();
                     return (
@@ -2033,16 +2040,16 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                     : []),
                   { id: 'nudge', mean: rCfg.nudgeCurve, color: COLORS.cobalt, w: 2.8 },
                 ].map((s) => {
-                  const pIdx = Math.min(safeReproIdx, s.mean.length - 1);
                   const d = s.mean
-                    .map((v, i) => `${i === 0 ? 'M' : 'L'} ${rXPos(i).toFixed(1)},${rYPos(v).toFixed(1)}`)
+                    .map((v, i) => `${i === 0 ? 'M' : 'L'} ${sXPos(i, s.mean.length).toFixed(1)},${rYPos(v).toFixed(1)}`)
                     .join(' ');
+                  const probeVal = sampleAtT(s.mean, probeT);
                   return (
                     <g key={s.id}>
                       <path d={d} fill="none" stroke={s.color} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" />
                       <circle
-                        cx={rXPos(pIdx)}
-                        cy={rYPos(s.mean[pIdx])}
+                        cx={rXPos(safeReproIdx)}
+                        cy={rYPos(probeVal)}
                         r="4.4"
                         fill={s.color}
                         stroke="var(--bg-elevated)"

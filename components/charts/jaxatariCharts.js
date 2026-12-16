@@ -2720,7 +2720,7 @@ export function JaxatariNeurosymbolicChart() {
 
         {/* Associated Full 15-Game Comparison Table (bidirectionally linked to graph above; bold = best per row) */}
         <div className="jax-table-wrap" style={{ padding: 0 }}>
-          <table className="jax-parity-table">
+          <table className="jax-parity-table is-dense">
             <thead>
               <tr>
                 <th>Game (Cl)</th>
@@ -2763,38 +2763,35 @@ export function JaxatariNeurosymbolicChart() {
                     onClick={() => setActiveGame(g.id)}
                   >
                     <td>
-                      <strong>{g.name}</strong>{' '}
-                      <span style={{ color: 'var(--text-subtle)', fontSize: '0.68rem', fontFamily: 'var(--font-mono)' }}>
+                      <strong>{g.shortName}</strong>{' '}
+                      <span style={{ color: 'var(--text-subtle)', fontSize: '0.64rem', fontFamily: 'var(--font-mono)' }}>
                         ({g.nClauses})
                       </span>
                     </td>
-                    <td className="num muted" style={{ fontWeight: isBest(g.random) ? 700 : 400 }}>
+                    <td className={`num muted ${isBest(g.random) ? 'is-best' : ''}`}>
                       {fmtNesyVal(g.random)}
                     </td>
-                    <td className="num" style={{ color: COLORS.violet, fontWeight: isBest(g.classic) ? 700 : 400 }}>
+                    <td className={`num ${isBest(g.classic) ? 'is-best' : ''}`} style={{ color: COLORS.violet }}>
                       {fmtNesyVal(g.classic)}
                       {isSkiing ? '†' : ''}
                     </td>
-                    <td className="num" style={{ color: COLORS.orange, fontWeight: isBest(g.neuralMean) ? 700 : 400 }}>
+                    <td className={`num ${isBest(g.neuralMean) ? 'is-best' : ''}`} style={{ color: COLORS.orange }}>
                       {fmtNesyMeanStd(g.neuralMean, g.neuralStd)}
                     </td>
-                    <td className="num" style={{ color: COLORS.emerald, fontWeight: isBest(g.scobotsMean) ? 700 : 400 }}>
+                    <td className={`num ${isBest(g.scobotsMean) ? 'is-best' : ''}`} style={{ color: COLORS.emerald }}>
                       {fmtNesyMeanStd(g.scobotsMean, g.scobotsStd)}
                       {isSkiing ? '†' : ''}
                     </td>
-                    <td className="num" style={{ color: COLORS.cobalt, fontWeight: isBest(g.nudgeMean) ? 700 : 400 }}>
+                    <td className={`num ${isBest(g.nudgeMean) ? 'is-best' : ''}`} style={{ color: COLORS.cobalt }}>
                       {fmtNesyMeanStd(g.nudgeMean, g.nudgeStd)}
                       {isSkiing ? '†' : ''}
                     </td>
-                    <td className="num" style={{ color: COLORS.teal, fontWeight: isBest(g.refOc) ? 700 : 400 }}>
+                    <td className={`num ${isBest(g.refOc) ? 'is-best' : ''}`} style={{ color: COLORS.teal }}>
                       {fmtNesyVal(g.refOc)}
                     </td>
                     <td
-                      className="num"
-                      style={{
-                        color: isBest(g.refPixel) ? 'var(--text)' : 'var(--text-subtle)',
-                        fontWeight: isBest(g.refPixel) ? 700 : 400,
-                      }}
+                      className={`num ${isBest(g.refPixel) ? 'is-best' : ''}`}
+                      style={{ color: isBest(g.refPixel) ? 'var(--text)' : 'var(--text-subtle)' }}
                     >
                       {fmtNesyVal(g.refPixel)}
                     </td>
@@ -2803,7 +2800,7 @@ export function JaxatariNeurosymbolicChart() {
               })}
               <tr style={{ borderTop: '2px solid var(--border-strong)', background: 'var(--bg-subtle)' }}>
                 <td>
-                  <strong>Mean Norm. (15 Games)</strong>
+                  <strong>Mean Norm. (15)</strong>
                 </td>
                 <td className="num muted">{NESY_SUMMARY.meanNorm.random.toFixed(1)}%</td>
                 <td className="num" style={{ color: COLORS.violet }}>
@@ -2821,7 +2818,7 @@ export function JaxatariNeurosymbolicChart() {
                 <td className="num" style={{ color: COLORS.teal }}>
                   {NESY_SUMMARY.meanNorm.refOc.toFixed(1)}%
                 </td>
-                <td className="num" style={{ color: COLORS.rose, fontWeight: 700 }}>
+                <td className="num is-best" style={{ color: COLORS.rose }}>
                   {NESY_SUMMARY.meanNorm.refPixel.toFixed(1)}%
                 </td>
               </tr>
