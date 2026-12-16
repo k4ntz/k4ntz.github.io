@@ -3643,9 +3643,10 @@ html[data-bs-theme="dark"] .fig1-cap-link.is-executed {
 
 .atari-pane-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.35rem;
+  gap: 0.32rem;
 }
 
 .atari-pane-title-wrap {
@@ -5282,12 +5283,16 @@ html[data-bs-theme="dark"] .nudge-go-ground {
 
 .nudge-prob-cell {
   display: grid;
-  grid-template-columns: 3.5rem 1fr 2.5rem;
+  grid-template-columns: minmax(5.6rem, auto) 1fr 2.2rem;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.42rem;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.67rem;
   color: var(--text-muted);
+}
+
+.nudge-prob-act {
+  white-space: nowrap;
 }
 
 .nudge-prob-cell.is-best {

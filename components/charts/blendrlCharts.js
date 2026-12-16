@@ -281,7 +281,7 @@ export function BlendrlFig1Interactive() {
                     color: neuralDominant ? COLORS.pink : COLORS.cobalt,
                   }}
                 >
-                  {neuralDominant ? `System 1 · Neural (${Math.round(beta * 100)}%)` : `System 2 · Logic (${Math.round(logicShare * 100)}%)`}
+                  {neuralDominant ? `S1 · Neural (${Math.round(beta * 100)}%)` : `S2 · Logic (${Math.round(logicShare * 100)}%)`}
                 </span>
                 <span className="atari-pane-badge is-ok">Score: {cur?.sc ?? 0}</span>
               </div>
