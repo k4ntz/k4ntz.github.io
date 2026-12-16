@@ -57,6 +57,10 @@ Deep reinforcement learning (RL) agents routinely suffer from **goal misalignmen
 
 <div data-scientific-chart="scobots-rq5-relations"></div>
 
+### Unified JAXAtari-15 Neurosymbolic Comparison
+
+<div data-scientific-chart="shared-jax15-scobots"></div>
+
 ## Conclusion
 
 Successive Concept Bottleneck Agents (SCoBots) demonstrate that decomposing visual RL policies into object and relational concept bottlenecks achieves performance on par with — and frequently superior to — black-box deep CNN agents while training faster on average (`7.5 h` vs. `10.8 h`). Crucially, inspecting SCoBots' transparent decision trees uncovered a previously unknown goal misalignment in **Pong** (relying on the enemy paddle's `99.6%`-correlated position rather than the ball) as well as monkey-farming reward hacking in **Kangaroo**, and enabled experts to correct misalignment, reward hacking, and delayed credit assignment directly through minimal concept pruning and object-centric reward shaping. Explicit relational bottlenecks prove essential for transparent decision-tree policies (preventing drops on `6/9` environments) while remaining resilient to noisy object detection on `8/9` games — charting a practical path toward human-inspectable, human-aligned RL agents.

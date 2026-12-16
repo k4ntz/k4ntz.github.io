@@ -4,6 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import AtariScenePlayer from '@/components/charts/AtariScenePlayer';
 import { NUDGE_JAX15_ORDER, NUDGE_JAX15_DATA } from '@/components/charts/nudgeJax15Data';
+import {
+  NeurosymbolicBenchmarkTable,
+  SharedBenchmarkCaption,
+} from '@/components/charts/NeurosymbolicBenchmarkTable';
 
 /* ==========================================================================
    NUDGE — Reusable Interactive Scientific Figures
@@ -21,6 +25,7 @@ const COLORS = {
   orange: '#ea580c',
   violet: '#7c3aed',
   rose: '#e11d48',
+  pink: '#c026d3',
   slate: '#64748b',
 };
 
@@ -1340,6 +1345,12 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
         pts.push(v + sd, hasNeg ? v - sd : Math.max(0, v - sd));
       });
     }
+    if (rCfg.blendrlCurve && rCfg.blendrlCurveStd) {
+      rCfg.blendrlCurve.forEach((v, i) => {
+        const sd = rCfg.blendrlCurveStd[i] || 0;
+        pts.push(v + sd, hasNeg ? v - sd : Math.max(0, v - sd));
+      });
+    }
 
     let lo = Math.min(...pts);
     let hi = Math.max(...pts);
@@ -1457,6 +1468,12 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                 SCoBots (~1M, 3 seeds)
               </span>
             )}
+            {rCfg.blendrlCurve && (
+              <span className="sci-legend-pill">
+                <span className="sci-legend-swatch" style={{ background: COLORS.pink }} />
+                BlendRL (~1M, 3 seeds)
+              </span>
+            )}
             <span className="sci-legend-pill">
               <span className="sci-legend-swatch" style={{ background: COLORS.orange }} />
               Matched Neural OC-PPO (3 seeds)
@@ -1500,10 +1517,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
             <strong>Table 1 Takeaways:</strong> On Atari (OCAtari), NUDGE outperforms DQN dramatically on <strong>Asterix (6,259 ± 1,150 vs. 124.5)</strong> and competes closely on <strong>Freeway (21.4 ± 0.8 vs. 25.8)</strong>. Fixing rule weights to <code>1.0</code> (Classic discrete logic) severely degrades return across all 3 logic environments — proving differentiable weight learning is essential.
           </>
         ) : tab === 'table' ? (
-          <>
-            <strong>JAXAtari-15 Summary (3 seeds, ~1M frames, bold = best per row):</strong> Pure-JAX NUDGE wins <strong>15/15</strong> games vs. matched Neural OC-PPO, <strong>10/15</strong> vs.{' '}
-            <Link href="/blogs/scobots-concept-bottlenecks/">SCoBots</Link> (which itself beats Neural OC on <strong>14/15</strong> and 10M OC on <strong>7/15</strong>, winning Pong <code>21.0</code>, Tennis <code>3.8</code>, Gravitar <code>378</code>, Kangaroo <code>833</code>, Skiing <code>−5,440</code>), and matches/exceeds 10M <strong>JAXtari-OC on 9/15</strong>. Click any row for ±1σ curves &amp; Prolog clauses.
-          </>
+          <SharedBenchmarkCaption currentPost="nudge" includeClickHint />
         ) : (
           <>
             <strong>
@@ -1782,109 +1796,13 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
           </div>
 
           {tab === 'table' ? (
-            <>
-              <div className="jax-table-wrap" style={{ padding: 0 }}>
-                <table className="jax-parity-table is-dense">
-                  <thead>
-                    <tr>
-                      <th>Game (Cl)</th>
-                      <th className="num">Random</th>
-                      <th className="num">Classic</th>
-                      <th className="num">Neural OC</th>
-                      <th className="num">
-                        <Link
-                          href="/blogs/scobots-concept-bottlenecks/"
-                          style={{ color: COLORS.emerald, textDecoration: 'none', borderBottom: '1px dotted currentColor' }}
-                          title="Read the SCoBots (AAAI 2024) summary"
-                        >
-                          SCoBots ↗
-                        </Link>
-                      </th>
-                      <th className="num">NUDGE</th>
-                      <th className="num">10M OC</th>
-                      <th className="num">10M Pixel</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {NUDGE_JAX15_ORDER.map((gId) => {
-                      const g = NUDGE_JAX15_DATA[gId];
-                      const isSkiing = gId === 'skiing';
-                      const dispName = gId === 'montezumarevenge' ? "Montezuma's Rev." : g.name;
-                      const rowVals = [g.random, g.classic, g.neuralMean, g.scobotsMean, g.nudgeMean, g.refOc, g.refPixel].filter(
-                        (v) => v != null
-                      );
-                      const rowBest = Math.max(...rowVals);
-                      const isBest = (v) => v != null && v >= rowBest - 1e-6;
-                      return (
-                        <tr
-                          key={gId}
-                          onClick={() => selectReproGame(gId)}
-                          style={{
-                            cursor: 'pointer',
-                            borderTop: !g.isJax15 ? '2px solid var(--border-strong)' : undefined,
-                          }}
-                          title={`Click to inspect ${g.name} ±1σ learning curve & Prolog clauses (${g.secPerSeed.toFixed(1)}s/seed)`}
-                        >
-                          <td>
-                            <strong>{dispName}</strong>{' '}
-                            <span style={{ color: 'var(--text-subtle)', fontSize: '0.64rem', fontFamily: 'var(--font-mono)' }}>
-                              ({g.nClauses})
-                            </span>
-                          </td>
-                          <td className={`num muted ${isBest(g.random) ? 'is-best' : ''}`}>
-                            {fmtJaxScore(g.random)}
-                          </td>
-                          <td className={`num ${isBest(g.classic) ? 'is-best' : ''}`} style={{ color: COLORS.violet }}>
-                            {fmtJaxScore(g.classic)}
-                            {isSkiing ? '†' : ''}
-                          </td>
-                          <td className={`num ${isBest(g.neuralMean) ? 'is-best' : ''}`} style={{ color: COLORS.orange }}>
-                            {fmtJaxMeanStd(g.neuralMean, g.neuralStd)}
-                          </td>
-                          <td className={`num ${isBest(g.scobotsMean) ? 'is-best' : ''}`} style={{ color: COLORS.emerald }}>
-                            {fmtJaxMeanStd(g.scobotsMean, g.scobotsStd)}
-                            {isSkiing ? '†' : ''}
-                          </td>
-                          <td className={`num ${isBest(g.nudgeMean) ? 'is-best' : ''}`} style={{ color: COLORS.cobalt }}>
-                            {fmtJaxMeanStd(g.nudgeMean, g.nudgeStd)}
-                            {isSkiing ? '†' : ''}
-                          </td>
-                          <td className={`num ${isBest(g.refOc) ? 'is-best' : ''}`} style={{ color: COLORS.teal }}>
-                            {fmtJaxScore(g.refOc)}
-                          </td>
-                          <td
-                            className={`num ${isBest(g.refPixel) ? 'is-best' : ''}`}
-                            style={{ color: isBest(g.refPixel) ? 'var(--text)' : 'var(--text-subtle)' }}
-                          >
-                            {fmtJaxScore(g.refPixel)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Concise Footnote on SCoBots, Skiing bug & Asterix paper game */}
-              <div
-                style={{
-                  fontSize: '0.73rem',
-                  lineHeight: 1.48,
-                  color: 'var(--text-muted)',
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '3px',
-                  padding: '0.45rem 0.65rem',
-                }}
-              >
-                <strong>Bold</strong> = best score per row. <strong>Neural OC</strong>,{' '}
-                <Link href="/blogs/scobots-concept-bottlenecks/"><strong>SCoBots</strong></Link> (successive relational concept bottleneck <code>2×64</code> PPO), and{' '}
-                <strong>NUDGE</strong> all run for ~1M frames (3 seeds, CPU).{' '}
-                <strong>†Skiing (<code>jax_skiing.py#L882</code>):</strong> unmodified end-penalty charges <code>−500</code> per{' '}
-                <em>passed</em> gate; Classic passes <strong>20/20 gates</strong> (true ALE <strong>−3,830</strong>, raw <code>−13,830</code>).{' '}
-                <strong>*Asterix:</strong> original paper Atari game (OCAtari 50M <code>6,259</code> vs. DQN <code>124.5</code>; here 2.46M pure-JAX frames).
-              </div>
-            </>
+            <NeurosymbolicBenchmarkTable
+              currentPost="nudge"
+              activeGame={reproGame}
+              onSelectGame={selectReproGame}
+              showMeanRow
+              includeAsterix
+            />
           ) : (
             <>
               <div className="jax-game-chip-row" style={{ margin: 0 }}>
@@ -2010,6 +1928,9 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                     ...(rCfg.scobotsCurve && rCfg.scobotsCurveStd
                       ? [{ id: 'scobots', mean: rCfg.scobotsCurve, std: rCfg.scobotsCurveStd, color: COLORS.emerald }]
                       : []),
+                    ...(rCfg.blendrlCurve && rCfg.blendrlCurveStd
+                      ? [{ id: 'blendrl', mean: rCfg.blendrlCurve, std: rCfg.blendrlCurveStd, color: COLORS.pink }]
+                      : []),
                     { id: 'nudge', mean: rCfg.nudgeCurve, std: rCfg.nudgeCurveStd, color: COLORS.cobalt },
                   ].map((s) => {
                     const upper = s.mean.map(
@@ -2037,6 +1958,9 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                   { id: 'neural', mean: rCfg.neuralCurve, color: COLORS.orange, w: 2.1 },
                   ...(rCfg.scobotsCurve
                     ? [{ id: 'scobots', mean: rCfg.scobotsCurve, color: COLORS.emerald, w: 2.4 }]
+                    : []),
+                  ...(rCfg.blendrlCurve
+                    ? [{ id: 'blendrl', mean: rCfg.blendrlCurve, color: COLORS.pink, w: 2.5 }]
                     : []),
                   { id: 'nudge', mean: rCfg.nudgeCurve, color: COLORS.cobalt, w: 2.8 },
                 ].map((s) => {
@@ -2115,6 +2039,16 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                           <strong>{fmtJaxMeanStd(rCfg.nudgeMean, rCfg.nudgeStd)}</strong>
                         </td>
                       </tr>
+                      {rCfg.blendrlMean != null && (
+                        <tr>
+                          <td>
+                            <Link href="/blogs/blendrl-neurosymbolic-policy-blending/">BlendRL Neuro-Symbolic (~1M)</Link>
+                          </td>
+                          <td className="num" style={{ color: COLORS.pink }}>
+                            <strong>{fmtJaxMeanStd(rCfg.blendrlMean, rCfg.blendrlStd)}</strong>
+                          </td>
+                        </tr>
+                      )}
                       {rCfg.extra?.classic_true_ale_score != null && (
                         <tr>
                           <td><strong>Classic True ALE (20/20 gates)</strong></td>

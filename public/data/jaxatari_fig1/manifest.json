@@ -1,0 +1,477 @@
+[
+  {
+    "id": "alien",
+    "label": "Alien",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "matrix_theme",
+        "label": "Matrix Theme",
+        "kind": "Visual Mod",
+        "desc": "Recolors maze corridors and sprites in high-contrast matrix green while preserving exact object physics."
+      },
+      {
+        "id": "pacifist_mode",
+        "label": "Pacifist Mode",
+        "kind": "Dynamics Mod",
+        "desc": "Disables flamethrower combat, forcing pure maze evasion around patrolling aliens."
+      }
+    ]
+  },
+  {
+    "id": "asteroids",
+    "label": "Asteroids",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "matrix_theme",
+        "label": "Matrix Theme",
+        "kind": "Visual Mod",
+        "desc": "Applies a monochrome green visual re-skin via JAXGameRenderer without altering asteroid trajectories."
+      },
+      {
+        "id": "slow_asteroids",
+        "label": "Slow Asteroids",
+        "kind": "Dynamics Mod",
+        "desc": "Halves drifting asteroid speed \u2014 a clean task simplification probing timing overfitting."
+      }
+    ]
+  },
+  {
+    "id": "atlantis",
+    "label": "Atlantis",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "jets_only",
+        "label": "Jets Only",
+        "kind": "Dynamics Mod",
+        "desc": "Replaces slow gorgon waves exclusively with fast diving bandit jets."
+      },
+      {
+        "id": "speed_mode_fast",
+        "label": "Fast Speed",
+        "kind": "Dynamics Mod",
+        "desc": "Accelerates enemy fleet traversal speed directly inside the JIT-compiled step kernel."
+      }
+    ]
+  },
+  {
+    "id": "bankheist",
+    "label": "Bank Heist",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "no_police",
+        "label": "No Police",
+        "kind": "Dynamics Mod",
+        "desc": "Removes pursuing police cars from the city grid to isolate bank-collection navigation."
+      },
+      {
+        "id": "unlimited_gas",
+        "label": "Unlimited Gas",
+        "kind": "Dynamics Mod",
+        "desc": "Eliminates fuel depletion constraints while preserving police pursuit dynamics."
+      }
+    ]
+  },
+  {
+    "id": "beamrider",
+    "label": "Beamrider",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "fog_of_war",
+        "label": "Fog of War",
+        "kind": "Visual Mod",
+        "desc": "Occludes distant upper-sector enemies visually while native OC coordinates remain inspectable."
+      },
+      {
+        "id": "hardcore",
+        "label": "Hardcore Mode",
+        "kind": "Dynamics Mod",
+        "desc": "Escalates sector combat difficulty directly inside the JIT-compiled Beamrider step kernel."
+      }
+    ]
+  },
+  {
+    "id": "boxing",
+    "label": "Boxing",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "always_punch",
+        "label": "Always Punch",
+        "kind": "Dynamics Mod",
+        "desc": "Forces continuous opponent aggression, testing defensive footwork and counter-timing."
+      },
+      {
+        "id": "center_enemy",
+        "label": "Center Enemy",
+        "kind": "Dynamics Mod",
+        "desc": "Pins opponent posture near ring center to expose memorized corner-trap exploits."
+      }
+    ]
+  },
+  {
+    "id": "breakout",
+    "label": "Breakout",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "big_paddle",
+        "label": "Big Paddle",
+        "kind": "Internal Mod",
+        "desc": "Doubles paddle width at build time \u2014 OC PPO surges +112% zero-shot while Pixel PPO gains 0%."
+      },
+      {
+        "id": "ball_color",
+        "label": "Ball Color",
+        "kind": "Visual Mod",
+        "desc": "Shifts only the ball sprite hue via JAXGameRenderer \u2014 Pixel PPO collapses \u221286% vs. OC 0%."
+      }
+    ]
+  },
+  {
+    "id": "centipede",
+    "label": "Centipede",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "slow_spell",
+        "label": "Slow Spell",
+        "kind": "Dynamics Mod",
+        "desc": "Slows centipede segments and spiders to probe reaction-speed vs. spatial planning."
+      },
+      {
+        "id": "deadly_mushrooms",
+        "label": "Deadly Mushrooms",
+        "kind": "Dynamics Mod",
+        "desc": "Turns stationary field mushrooms lethal on contact \u2014 a structural rule change."
+      }
+    ]
+  },
+  {
+    "id": "choppercommand",
+    "label": "Chopper Command",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "homing_player_missile",
+        "label": "Homing Missile",
+        "kind": "Internal Mod",
+        "desc": "Upgrades the helicopter's laser bolts to actively track nearby enemy jets and choppers."
+      },
+      {
+        "id": "always_centered",
+        "label": "Always Centered",
+        "kind": "Internal Mod",
+        "desc": "Locks camera scrolling around the player helicopter while preserving convoy radar dynamics."
+      }
+    ]
+  },
+  {
+    "id": "donkeykong",
+    "label": "Donkey Kong",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "shifted_ladders",
+        "label": "Shifted Ladders",
+        "kind": "Internal Mod",
+        "desc": "Relocates girder ladders directly in JAX source geometry, breaking memorized trajectories."
+      },
+      {
+        "id": "no_barrels",
+        "label": "No Barrels",
+        "kind": "Dynamics Mod",
+        "desc": "Disables rolling barrel hazards \u2014 mirrors BlendRL Q3 robustness evaluation."
+      }
+    ]
+  },
+  {
+    "id": "enduro",
+    "label": "Enduro",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "snow",
+        "label": "Snow Weather",
+        "kind": "Visual/Physics Mod",
+        "desc": "Starts directly in icy snow visibility and reduced traction conditions."
+      },
+      {
+        "id": "night",
+        "label": "Night Driving",
+        "kind": "Visual Mod",
+        "desc": "Switches immediately to low-visibility night taillights while keeping identical OC car coordinates."
+      }
+    ]
+  },
+  {
+    "id": "freeway",
+    "label": "Freeway",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "static_cars",
+        "label": "Static Cars",
+        "kind": "Dynamics Mod",
+        "desc": "Freezes all 10 traffic lanes in place \u2014 OC PPO jumps +66% zero-shot vs. Pixel +10%."
+      },
+      {
+        "id": "black_cars",
+        "label": "Black Cars",
+        "kind": "Visual Mod",
+        "desc": "Recolors all highway vehicles black \u2014 Pixel PPO drops \u221212% while OC/NUDGE stay invariant (0%)."
+      }
+    ]
+  },
+  {
+    "id": "frostbite",
+    "label": "Frostbite",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "recolored_obstacles",
+        "label": "Recolored Hazards",
+        "kind": "Visual Mod",
+        "desc": "Alters sea-hazard sprite hues without touching floe or enemy coordinates."
+      },
+      {
+        "id": "no_enemies",
+        "label": "No Enemies",
+        "kind": "Dynamics Mod",
+        "desc": "Removes birds, clams, crabs, and bears \u2014 NUDGE surges +123% zero-shot (2,643 \u2192 5,884)."
+      }
+    ]
+  },
+  {
+    "id": "gravitar",
+    "label": "Gravitar",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "zero_gravity",
+        "label": "Zero Gravity",
+        "kind": "Internal Mod",
+        "desc": "Removes planetary gravitational pull directly in the physics integrator."
+      },
+      {
+        "id": "harmless_enemies",
+        "label": "Harmless Enemies",
+        "kind": "Dynamics Mod",
+        "desc": "Disables bunker fire lethality to isolate orbital thruster navigation."
+      }
+    ]
+  },
+  {
+    "id": "kangaroo",
+    "label": "Kangaroo",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "invert_ladders",
+        "label": "Invert Ladders",
+        "kind": "Internal Mod",
+        "desc": "Flips ROM ladder geometry in source code (impossible via RAM hacking), breaking memorized routes."
+      },
+      {
+        "id": "tanks",
+        "label": "Tanks Sprite",
+        "kind": "Visual Mod",
+        "desc": "Swaps monkey sprites for armored tanks \u2014 Pixel PPO collapses \u221295% vs. OC 0%."
+      }
+    ]
+  },
+  {
+    "id": "montezumarevenge",
+    "label": "Montezuma's Revenge",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "no_enemies",
+        "label": "No Enemies",
+        "kind": "Dynamics Mod",
+        "desc": "Removes the patrolling bottom-floor skull to isolate multi-tier ladder, rope, and key-door reasoning."
+      },
+      {
+        "id": "super_jump",
+        "label": "Super Jump",
+        "kind": "Internal Mod",
+        "desc": "Boosts Panama Joe's jump impulse directly in the physics table for wider platform arcs."
+      }
+    ]
+  },
+  {
+    "id": "mspacman",
+    "label": "MsPacman",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "caged_ghosts",
+        "label": "Caged Ghosts",
+        "kind": "Dynamics Mod",
+        "desc": "Keeps ghosts inside the central pen to evaluate pure pellet-clearing efficiency."
+      },
+      {
+        "id": "set_maze_2",
+        "label": "Maze Layout 2",
+        "kind": "Internal Mod",
+        "desc": "Starts directly on Maze 2's pink corridor topology and dual-tunnel geometry."
+      }
+    ]
+  },
+  {
+    "id": "phoenix",
+    "label": "Phoenix",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "fast_player",
+        "label": "Fast Ship",
+        "kind": "Internal Mod",
+        "desc": "Increases horizontal ship speed for sharper bullet weaving across diving phoenix waves."
+      },
+      {
+        "id": "invincible_player",
+        "label": "Invincible",
+        "kind": "Dynamics Mod",
+        "desc": "Makes the defender immune to alien projectiles to benchmark pure aiming throughput."
+      }
+    ]
+  },
+  {
+    "id": "pong",
+    "label": "Pong",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "lazy_enemy",
+        "label": "Lazy Enemy",
+        "kind": "Dynamics Mod",
+        "desc": "Freezes opponent paddle after hit \u2014 exposes enemy-tracking shortcuts (OC \u221248% vs. NUDGE 21.0)."
+      },
+      {
+        "id": "shift_enemy",
+        "label": "Shift Enemy",
+        "kind": "Internal Mod",
+        "desc": "Translates the opponent paddle horizontally inward, changing rally timing and geometry."
+      }
+    ]
+  },
+  {
+    "id": "qbert",
+    "label": "Q*bert",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "no_enemies",
+        "label": "No Enemies",
+        "kind": "Dynamics Mod",
+        "desc": "Removes Coily, Red Balls, and Slick/Sam to isolate pyramid tile-recoloring search."
+      },
+      {
+        "id": "no_coily",
+        "label": "No Coily",
+        "kind": "Dynamics Mod",
+        "desc": "Disables the pursuing purple snake while keeping falling red-ball hazards active."
+      }
+    ]
+  },
+  {
+    "id": "roadrunner",
+    "label": "Road Runner",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "hue_shift",
+        "label": "Hue Shift",
+        "kind": "Visual Mod",
+        "desc": "Rotates desert palette colors in the renderer while leaving birdseed, trucks, and coyote OC intact."
+      },
+      {
+        "id": "invert_colors",
+        "label": "Invert Colors",
+        "kind": "Visual Mod",
+        "desc": "Inverts all RGB pixel channels \u2014 severe OOD test for pixel CNNs vs. invariant OC policies."
+      }
+    ]
+  },
+  {
+    "id": "seaquest",
+    "label": "Seaquest",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "disable_enemies",
+        "label": "No Enemies",
+        "kind": "Dynamics Mod",
+        "desc": "Clears sharks and hostile submarines to test diver rescue and oxygen surfacing (BlendRL Q3)."
+      },
+      {
+        "id": "fireballs",
+        "label": "Fireballs",
+        "kind": "Visual/Physics Mod",
+        "desc": "Transforms enemy projectiles into high-contrast fireballs with altered sprite signatures."
+      }
+    ]
+  },
+  {
+    "id": "skiing",
+    "label": "Skiing",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "speed_burst",
+        "label": "Speed Burst",
+        "kind": "Dynamics Mod",
+        "desc": "Increases downhill skiing speed across slalom flags and pine obstacles."
+      },
+      {
+        "id": "_more_trees",
+        "label": "Dense Trees",
+        "kind": "Internal Mod",
+        "desc": "Increases pine-tree obstacle density along the slalom course at environment build time."
+      }
+    ]
+  },
+  {
+    "id": "spaceinvaders",
+    "label": "Space Invaders",
+    "jax15": false,
+    "mods": [
+      {
+        "id": "disable_shield_middle",
+        "label": "No Center Shield",
+        "kind": "Internal Mod",
+        "desc": "Removes the middle bunker cover, altering optimal defensive firing lanes."
+      },
+      {
+        "id": "no_danger",
+        "label": "No Enemy Fire",
+        "kind": "Dynamics Mod",
+        "desc": "Disables alien laser fire so policies can be evaluated purely on invasion-clearing speed."
+      }
+    ]
+  },
+  {
+    "id": "tennis",
+    "label": "Tennis",
+    "jax15": true,
+    "mods": [
+      {
+        "id": "lazy_enemy",
+        "label": "Lazy Enemy",
+        "kind": "Dynamics Mod",
+        "desc": "Slows/freezes the opponent player to reveal whether policies rely on enemy posture shortcuts."
+      },
+      {
+        "id": "fast_player",
+        "label": "Fast Player",
+        "kind": "Internal Mod",
+        "desc": "Boosts court traversal speed directly in the JAX physics constants."
+      }
+    ]
+  }
+]

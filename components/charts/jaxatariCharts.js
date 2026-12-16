@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import AtariScenePlayer from '@/components/charts/AtariScenePlayer';
 import { NUDGE_JAX15_ORDER, NUDGE_JAX15_DATA } from '@/components/charts/nudgeJax15Data';
+import {
+  NeurosymbolicBenchmarkTable,
+  SharedBenchmarkCaption,
+} from '@/components/charts/NeurosymbolicBenchmarkTable';
 
 /* ==========================================================================
    JAXtari — Reusable Interactive Scientific Figures
@@ -78,144 +81,87 @@ function fmtScore(val) {
 
 /* ==========================================================================
    FIGURE 1 — Live JAXAtari Dual-Pane Mod & Native Object-Centric Playground
-   Consumes real JAXAtari rollouts (`/data/jaxatari_showcase_scenes.json`)
-   across Kangaroo, Breakout, and Freeway, comparing Original vs. Source-Level
-   Mods side-by-side with toggleable native OC bounding boxes (`Ωₜ`).
+   Lazy-loads real vectorized JAXAtari WebP rollouts (`/data/jaxatari_fig1/`)
+   across 25 Atari games (all 15 JAXtari-15 + 10 iconic classics), comparing
+   Original vs. Source-Level Mods side-by-side with toggleable OC boxes (`Ωₜ`).
    ========================================================================== */
 
-const SHOWCASE_GAMES = [
-  {
-    id: 'kangaroo',
-    label: 'Kangaroo',
-    mods: [
-      {
-        id: 'invert_ladders',
-        label: 'Invert Ladders',
-        kind: 'Internal Mod',
-        code: 'jaxatari.make("kangaroo", mods=["invert_ladders"])',
-        desc: 'Flips fixed ROM ladder geometry directly in JAX source code (impossible via RAM hacking in ALE/HackAtari).',
-        pcNote: 'Structural geometry shift — exposes memorized fixed-path navigation.',
-      },
-      {
-        id: 'tanks',
-        label: 'Tanks Sprite',
-        kind: 'Visual Mod',
-        code: 'jaxatari.make("kangaroo", mods=["tanks"])',
-        desc: 'Replaces enemy monkey sprites with armored tanks while preserving identical underlying object dynamics.',
-        pcNote: 'Zero-shot PC (IQM): Pixel −0.95 vs. OC 0.00 (pure visual brittleness).',
-      },
-    ],
-  },
-  {
-    id: 'breakout',
-    label: 'Breakout',
-    mods: [
-      {
-        id: 'ball_color',
-        label: 'Ball Color',
-        kind: 'Visual Mod',
-        code: 'jaxatari.make("breakout", mods=["ball_color"])',
-        desc: 'Alters only the ball sprite hue via the differentiable JAXGameRenderer while keeping physics untouched.',
-        pcNote: 'Zero-shot PC (IQM): Pixel −0.86 vs. OC 0.00 (pixel shortcut collapse).',
-      },
-      {
-        id: 'big_paddle',
-        label: 'Big Paddle',
-        kind: 'Internal Mod',
-        code: 'jaxatari.make("breakout", mods=["big_paddle"])',
-        desc: 'Doubles the player paddle width at environment construction time — a task simplification.',
-        pcNote: 'Zero-shot PC (IQM): OC +1.12 (exploits wider paddle) vs. Pixel 0.00.',
-      },
-    ],
-  },
-  {
-    id: 'freeway',
-    label: 'Freeway',
-    mods: [
-      {
-        id: 'static_cars',
-        label: 'Static Cars',
-        kind: 'Dynamics Mod',
-        code: 'jaxatari.make("freeway", mods=["static_cars"])',
-        desc: 'Freezes all 10 highway traffic lanes in place — trivially easier for humans, probing timing shortcuts.',
-        pcNote: 'Zero-shot PC (IQM): OC +0.66 vs. Pixel +0.10.',
-      },
-      {
-        id: 'black_cars',
-        label: 'Black Cars',
-        kind: 'Visual Mod',
-        code: 'jaxatari.make("freeway", mods=["black_cars"])',
-        desc: 'Recolors all vehicles to high-contrast black while preserving identical native object coordinates.',
-        pcNote: 'Zero-shot PC (IQM): OC 0.00 vs. Pixel −0.12.',
-      },
-    ],
-  },
+const DEFAULT_SHOWCASE_LIST = [
+  { id: 'kangaroo', label: 'Kangaroo', jax15: true, mods: [{ id: 'invert_ladders', label: 'Invert Ladders', kind: 'Internal Mod', desc: 'Flips ROM ladder geometry in source code.' }] },
 ];
 
 function ocBoxColor(key) {
-  if (key === 'player' || key === 'chicken') return '#22c55e';
-  if (key === 'ball' || key === 'child') return '#38bdf8';
-  if (key.startsWith('ladders')) return '#a78bfa';
-  if (key.startsWith('fruits')) return '#facc15';
+  const k = key.toLowerCase();
+  if (k === 'player' || k === 'chicken' || k === 'ship' || k === 'skier' || k === 'car') return '#22c55e';
+  if (k === 'ball' || k === 'child' || k.startsWith('items') || k.startsWith('key') || k.startsWith('coin') || k.startsWith('diver')) return '#38bdf8';
+  if (k.startsWith('ladder') || k.startsWith('rope') || k.startsWith('floe') || k.startsWith('gate') || k.startsWith('door')) return '#a78bfa';
+  if (k.startsWith('fruit') || k.startsWith('bonus')) return '#facc15';
   return '#f97316';
 }
 
 function shortOcLabel(key) {
-  if (key === 'player') return 'Player';
-  if (key === 'chicken') return 'Chicken';
-  if (key === 'ball') return 'Ball';
-  if (key === 'child') return 'Joey';
-  if (key === 'falling_coconut') return 'Coco';
-  if (key.startsWith('monkeys_')) return 'Enemy';
-  if (key.startsWith('ladders_')) return 'Ladder';
-  if (key.startsWith('fruits_')) return 'Fruit';
-  if (key.startsWith('car_')) return 'Car';
-  return key;
+  const k = key.toLowerCase();
+  if (k === 'player') return 'Player';
+  if (k === 'chicken') return 'Chicken';
+  if (k === 'ship') return 'Ship';
+  if (k === 'ball') return 'Ball';
+  if (k === 'child') return 'Joey';
+  if (k === 'falling_coconut') return 'Coco';
+  if (k.startsWith('monkey') || k.startsWith('enem') || k.startsWith('ghost') || k.startsWith('alien') || k.startsWith('shark') || k.startsWith('sub') || k.startsWith('barrel')) return 'Enemy';
+  if (k.startsWith('ladder')) return 'Ladder';
+  if (k.startsWith('fruit')) return 'Fruit';
+  if (k.startsWith('car')) return 'Car';
+  if (k.startsWith('asteroid')) return 'Rock';
+  if (k.startsWith('item')) return 'Item';
+  if (k.startsWith('door')) return 'Door';
+  if (k.startsWith('rope')) return 'Rope';
+  if (k.startsWith('tree') || k.startsWith('flag')) return k.startsWith('flag') ? 'Gate' : 'Tree';
+  return key.replace(/_\d+$/, '').slice(0, 7);
 }
 
-function buildOcHighlightBoxes(objs, gameId) {
+function buildOcHighlightBoxes(objs) {
   if (!objs) return [];
   const entries = Object.entries(objs).filter(([, arr]) => arr && arr[4] === 1);
-  // Keep labels clean so boxes do not overlap excessively on Freeway (10 cars)
-  let labeledCars = 0;
+  const seenTypes = {};
   return entries.map(([k, [x, y, w, h]]) => {
-    let showLabel = true;
-    if (gameId === 'freeway' && k.startsWith('car_')) {
-      showLabel = labeledCars < 2;
-      labeledCars += 1;
-    } else if (k.startsWith('ladders_') || k.startsWith('fruits_')) {
-      showLabel = k.endsWith('_0');
-    }
+    const lbl = shortOcLabel(k);
+    const cnt = seenTypes[lbl] || 0;
+    seenTypes[lbl] = cnt + 1;
     return {
       x,
       y,
       w,
       h,
       color: ocBoxColor(k),
-      label: showLabel ? shortOcLabel(k) : '',
+      label: cnt < 2 ? lbl : '',
     };
   });
 }
 
 export function JaxatariFig1Showcase() {
-  const [bundle, setBundle] = useState(null);
-  const [loadErr, setLoadErr] = useState(null);
+  const [manifest, setManifest] = useState(DEFAULT_SHOWCASE_LIST);
+  const [filterMode, setFilterMode] = useState('all'); // 'all' | 'jax15' | 'classics'
   const [gameId, setGameId] = useState('kangaroo');
   const [modIdx, setModIdx] = useState(0);
+  const [gameBundles, setGameBundles] = useState({});
+  const [loadErr, setLoadErr] = useState(null);
   const [showOcBoxes, setShowOcBoxes] = useState(true);
   const [speed, setSpeed] = useState(0.7);
   const [panePlay, setPanePlay] = useState({ base: true, mod: true });
   const [paneFrame, setPaneFrame] = useState({ base: 0, mod: 0 });
+  const cacheRef = useRef({});
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/data/jaxatari_showcase_scenes.json')
+    fetch('/data/jaxatari_fig1/manifest.json')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
-      .then((json) => {
-        if (!cancelled) setBundle(json);
+      .then((list) => {
+        if (!cancelled && Array.isArray(list) && list.length) {
+          setManifest(list);
+        }
       })
       .catch((err) => {
         if (!cancelled) setLoadErr(err.message);
@@ -225,11 +171,41 @@ export function JaxatariFig1Showcase() {
     };
   }, []);
 
-  const gameCfg = SHOWCASE_GAMES.find((g) => g.id === gameId) || SHOWCASE_GAMES[0];
-  const modCfg = gameCfg.mods[modIdx] || gameCfg.mods[0];
-  const gameBundle = bundle?.games?.[gameId] || null;
+  useEffect(() => {
+    if (cacheRef.current[gameId]) return undefined;
+    let cancelled = false;
+    fetch(`/data/jaxatari_fig1/${gameId}.json`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((json) => {
+        if (!cancelled) {
+          cacheRef.current[gameId] = json;
+          setGameBundles((prev) => ({ ...prev, [gameId]: json }));
+          setLoadErr(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadErr(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [gameId]);
+
+  const filteredGames = useMemo(() => {
+    if (filterMode === 'jax15') return manifest.filter((g) => g.jax15);
+    if (filterMode === 'classics') return manifest.filter((g) => !g.jax15);
+    return manifest;
+  }, [manifest, filterMode]);
+
+  const gameCfg = manifest.find((g) => g.id === gameId) || manifest[0];
+  const gameBundle = gameBundles[gameId] || cacheRef.current[gameId] || null;
+  const modsList = gameBundle?.mods || gameCfg?.mods || [];
+  const modCfg = modsList[modIdx] || modsList[0] || { id: 'original', label: 'Base', kind: 'Base', desc: '' };
   const baseFrames = gameBundle?.tracks?.original?.frames || [];
-  const modFrames = gameBundle?.tracks?.[modCfg.id]?.frames || [];
+  const modFrames = gameBundle?.tracks?.[modCfg.id]?.frames || baseFrames;
   const totalBase = baseFrames.length || 1;
   const totalMod = modFrames.length || 1;
   const fps = gameBundle?.fps || 12;
@@ -239,7 +215,7 @@ export function JaxatariFig1Showcase() {
   const anyPlaying = panePlay.base || panePlay.mod;
 
   useEffect(() => {
-    if (!bundle || !anyPlaying) return undefined;
+    if (!gameBundle || !anyPlaying) return undefined;
     const stepMs = 1000 / Math.max(1, fps * speed);
     const loop = (ts) => {
       if (!lastTickRef.current) lastTickRef.current = ts;
@@ -257,7 +233,7 @@ export function JaxatariFig1Showcase() {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       lastTickRef.current = 0;
     };
-  }, [bundle, anyPlaying, panePlay.base, panePlay.mod, fps, speed, totalBase, totalMod]);
+  }, [gameBundle, anyPlaying, panePlay.base, panePlay.mod, fps, speed, totalBase, totalMod]);
 
   const baseIdx = paneFrame.base % totalBase;
   const modFIdx = paneFrame.mod % totalMod;
@@ -265,12 +241,12 @@ export function JaxatariFig1Showcase() {
   const curMod = modFrames[modFIdx] || null;
 
   const baseBoxes = useMemo(
-    () => (showOcBoxes && curBase ? buildOcHighlightBoxes(curBase.o, gameId) : []),
-    [showOcBoxes, curBase, gameId]
+    () => (showOcBoxes && curBase ? buildOcHighlightBoxes(curBase.o) : []),
+    [showOcBoxes, curBase]
   );
   const modBoxes = useMemo(
-    () => (showOcBoxes && curMod ? buildOcHighlightBoxes(curMod.o, gameId) : []),
-    [showOcBoxes, curMod, gameId]
+    () => (showOcBoxes && curMod ? buildOcHighlightBoxes(curMod.o) : []),
+    [showOcBoxes, curMod]
   );
 
   const handleGameSwitch = (nextId) => {
@@ -297,7 +273,6 @@ export function JaxatariFig1Showcase() {
     }));
   };
 
-  // Sample 3 readable PyTree entries for live state readout
   const statePreview = useMemo(() => {
     if (!curMod?.o) return [];
     return Object.entries(curMod.o)
@@ -306,30 +281,64 @@ export function JaxatariFig1Showcase() {
       .map(([k, [x, y, w, h]]) => `${shortOcLabel(k)}(x=${Math.round(x)}, y=${Math.round(y)}, ${Math.round(w)}×${Math.round(h)})`);
   }, [curMod]);
 
+  const nJax15 = manifest.filter((g) => g.jax15).length;
+  const nClassics = manifest.length - nJax15;
+
   return (
     <ChartCard
-      title="Figure 1 · Live JAXtari Source-Level Modifications & Native Object-Centric State"
-      subtitle="Real vectorized JAXtari rollouts comparing unmodified Atari environments against one-line source-level mods, with toggleable native OC bounding boxes (Ωₜ)."
-      tabs={SHOWCASE_GAMES.map((g) => ({ id: g.id, label: g.label }))}
-      activeTab={gameId}
-      onTabChange={handleGameSwitch}
+      title={`Figure 1 · Live JAXtari Playground (${manifest.length} Games): Source-Level Mods & Native OC State`}
+      subtitle={`Browse all ${nJax15} JAXtari-15 environments plus ${nClassics} additional Atari classics — comparing unmodified gameplay against one-line source-level modifications with toggleable native OC bounding boxes (Ωₜ).`}
+      tabs={[
+        { id: 'all', label: `All (${manifest.length})` },
+        { id: 'jax15', label: `JAXtari-15 (${nJax15})` },
+        { id: 'classics', label: `More Classics (${nClassics})` },
+      ]}
+      activeTab={filterMode}
+      onTabChange={(nextFilter) => {
+        setFilterMode(nextFilter);
+        const nextList =
+          nextFilter === 'jax15'
+            ? manifest.filter((g) => g.jax15)
+            : nextFilter === 'classics'
+            ? manifest.filter((g) => !g.jax15)
+            : manifest;
+        if (nextList.length && !nextList.some((g) => g.id === gameId)) {
+          handleGameSwitch(nextList[0].id);
+        }
+      }}
       readout={
         <div className="jax-fig1-readout">
           <div>
-            <code>{modCfg.code}</code> — {modCfg.desc}
+            <code>{`jaxatari.make("${gameCfg.id}", mods=["${modCfg.id}"])`}</code> — {modCfg.desc}
           </div>
           <div className="jax-fig1-readout-sub">
-            <strong>Shortcut Diagnostic:</strong> {modCfg.pcNote}
+            <strong>{gameCfg.jax15 ? 'JAXtari-15 Benchmark Environment' : 'Extended JAXtari Suite'}:</strong>{' '}
+            128-frame lossless WebP rollout ({gameCfg.jax15 ? 'driven by pure-JAX trained NUDGE policy' : 'live JAXtari simulation'}) with synchronized native object-centric coordinates.
           </div>
         </div>
       }
     >
       <div className="atari-fig1-wrap">
-        {/* Top control strip: mod variant selector + OC boxes toggle + speed */}
+        {/* Alphabetical 25-Game Chip Selector */}
+        <div className="jax-game-chip-row" style={{ margin: 0 }}>
+          {filteredGames.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className={`jax-game-chip ${gameId === g.id ? 'is-active' : ''}`}
+              onClick={() => handleGameSwitch(g.id)}
+              title={g.jax15 ? `${g.label} (JAXtari-15)` : `${g.label} (Extended Suite)`}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Top control strip: mod variant selector + OC boxes toggle + scrubber + speed */}
         <div className="atari-toolbar">
           <div className="atari-toolbar-group">
             <span className="atari-toolbar-lbl">Mod:</span>
-            {gameCfg.mods.map((m, idx) => (
+            {modsList.map((m, idx) => (
               <button
                 key={m.id}
                 type="button"
@@ -338,7 +347,7 @@ export function JaxatariFig1Showcase() {
               >
                 <span
                   className="atari-hm-swatch"
-                  style={{ background: m.kind === 'Visual Mod' ? COLORS.orange : COLORS.cobalt }}
+                  style={{ background: m.kind.includes('Visual') ? COLORS.orange : COLORS.cobalt }}
                 />
                 {m.label} <span className="jax-mod-kind">({m.kind})</span>
               </button>
@@ -355,8 +364,26 @@ export function JaxatariFig1Showcase() {
               Native OC Boxes (Ωₜ)
             </button>
             <button type="button" className="atari-btn" onClick={toggleAll}>
-              {anyPlaying ? '❚❚ Pause All' : '▶ Play All'}
+              {anyPlaying ? '❚❚ Pause' : '▶ Play'}
             </button>
+            {totalBase > 1 && (
+              <input
+                type="range"
+                min={0}
+                max={totalBase - 1}
+                step={1}
+                value={baseIdx}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setPanePlay({ base: false, mod: false });
+                  setPaneFrame({ base: v, mod: v % totalMod });
+                }}
+                className="atari-speed-slider"
+                style={{ width: '110px' }}
+                aria-label="Scrub synced frames"
+                title={`Frame ${baseIdx + 1} of ${totalBase}`}
+              />
+            )}
             <label className="atari-speed-wrap" title="Adjust playback speed (0.1× to 1.0×)">
               <span className="atari-speed-lbl">{speed.toFixed(1)}×</span>
               <input
@@ -374,7 +401,7 @@ export function JaxatariFig1Showcase() {
         </div>
 
         {loadErr && (
-          <div className="atari-player-empty">Failed to load JAXtari scenes ({loadErr}).</div>
+          <div className="atari-player-empty">Failed to load JAXtari scene ({loadErr}).</div>
         )}
 
         {/* Dual-Pane Live JAXAtari Comparison */}
@@ -419,7 +446,7 @@ export function JaxatariFig1Showcase() {
 
             <div className="atari-pane-foot">
               <span>
-                Action: <strong>{curBase?.al || '—'}</strong> · Score: <strong>{curBase?.sc ?? 0}</strong>
+                Score: <strong>{curBase?.sc ?? 0}</strong> · Objects: <strong>{Object.keys(curBase?.o || {}).length}</strong>
               </span>
               <span className="atari-frame-counter">
                 f {baseIdx + 1}/{totalBase}
@@ -436,7 +463,7 @@ export function JaxatariFig1Showcase() {
                 </span>
                 <span
                   className={`atari-pane-badge ${
-                    modCfg.kind === 'Visual Mod' ? 'is-warn' : 'is-info'
+                    modCfg.kind.includes('Visual') ? 'is-warn' : 'is-info'
                   }`}
                 >
                   {modCfg.kind}
@@ -475,7 +502,7 @@ export function JaxatariFig1Showcase() {
 
             <div className="atari-pane-foot">
               <span>
-                Action: <strong>{curMod?.al || '—'}</strong> · Score: <strong>{curMod?.sc ?? 0}</strong>
+                Score: <strong>{curMod?.sc ?? 0}</strong> · Objects: <strong>{Object.keys(curMod?.o || {}).length}</strong>
               </span>
               <span className="atari-frame-counter">
                 f {modFIdx + 1}/{totalMod}
@@ -2337,6 +2364,7 @@ export function JaxatariRQ3ModsChart() {
 
 const NESY_METHODS = [
   { id: 'nudgeMean', label: 'NUDGE LogicPPO (~1M)', short: 'NUDGE (~1M)', color: COLORS.cobalt, shape: 'circle-lg' },
+  { id: 'blendrlMean', label: 'BlendRL Neuro-Symbolic (~1M)', short: 'BlendRL (~1M)', color: COLORS.pink, shape: 'star' },
   { id: 'scobotsMean', label: 'SCoBots Concept-PPO (~1M)', short: 'SCoBots (~1M)', color: COLORS.emerald, shape: 'triangle' },
   { id: 'neuralMean', label: 'Matched Neural OC (~1M)', short: 'Neural OC (~1M)', color: COLORS.orange, shape: 'square' },
   { id: 'refOc', label: 'Published 10M JAXtari-OC', short: '10M OC', color: COLORS.teal, shape: 'diamond' },
@@ -2353,23 +2381,15 @@ function fmtNesyVal(v) {
   return neg ? `−${s}` : s;
 }
 
-function fmtNesyMeanStd(mean, std) {
-  if (mean == null) return '—';
-  const m = fmtNesyVal(mean);
-  if (std == null) return m;
-  const s = Math.abs(mean) >= 100 ? Math.round(std).toLocaleString('en-US') : std.toFixed(1);
-  return `${m} ± ${s}`;
-}
-
 const NESY_GAMES = NUDGE_JAX15_ORDER.filter((id) => NUDGE_JAX15_DATA[id]?.isJax15).map((id) => {
   const g = NUDGE_JAX15_DATA[id];
-  const vals = NESY_METHODS.map((m) => g[m.id]);
+  const vals = NESY_METHODS.map((m) => g[m.id]).filter((v) => v != null);
   const lo = Math.min(...vals);
   const hi = Math.max(...vals);
   const span = Math.max(1e-9, hi - lo);
   const norm = {};
   NESY_METHODS.forEach((m) => {
-    norm[m.id] = ((g[m.id] - lo) / span) * 100;
+    norm[m.id] = g[m.id] != null ? ((g[m.id] - lo) / span) * 100 : 0;
   });
   return {
     ...g,
@@ -2386,28 +2406,27 @@ const NESY_SUMMARY = (() => {
     meanNorm[m.id] = NESY_GAMES.reduce((acc, g) => acc + g.norm[m.id], 0) / n;
   });
   const avgSec = NESY_GAMES.reduce((acc, g) => acc + g.secPerSeed, 0) / n;
-  const winsVsNeural = NESY_GAMES.filter((g) => g.nudgeMean > g.neuralMean).length;
-  const geScobots = NESY_GAMES.filter((g) => g.nudgeMean >= g.scobotsMean).length;
-  const geClassic = NESY_GAMES.filter((g) => g.nudgeMean >= g.classic).length;
-  const geOc = NESY_GAMES.filter((g) => g.nudgeMean >= g.refOc).length;
-  const gePixel = NESY_GAMES.filter((g) => g.nudgeMean >= g.refPixel - Math.abs(g.refPixel) * 0.025).length;
-  return { n, meanNorm, avgSec, winsVsNeural, geScobots, geClassic, geOc, gePixel };
+  const winsVsNeural = NESY_GAMES.filter((g) => g.blendrlMean > g.neuralMean).length;
+  const geScobots = NESY_GAMES.filter((g) => g.blendrlMean >= g.scobotsMean).length;
+  const geNudge = NESY_GAMES.filter((g) => g.blendrlMean >= g.nudgeMean - 1e-6).length;
+  const geOc = NESY_GAMES.filter((g) => g.blendrlMean >= g.refOc).length;
+  const gePixel = NESY_GAMES.filter((g) => Math.max(g.nudgeMean, g.blendrlMean) >= g.refPixel - Math.abs(g.refPixel) * 0.025).length;
+  return { n, meanNorm, avgSec, winsVsNeural, geScobots, geNudge, geOc, gePixel };
 })();
 
 export function JaxatariNeurosymbolicChart() {
   const [view, setView] = useState('pergame');
-  const [activeGame, setActiveGame] = useState('frostbite');
+  const [activeGame, setActiveGame] = useState('kangaroo');
   const [hidden, setHidden] = useState({});
 
   const toggleMethod = (id) => setHidden((prev) => ({ ...prev, [id]: !prev[id] }));
-  const sel = NESY_GAMES.find((g) => g.id === activeGame) || NESY_GAMES[0];
 
   const xScale = (pct) => 148 + (Math.max(0, Math.min(100, pct)) / 100) * 468;
 
   return (
     <ChartCard
-      title="Neurosymbolic Evaluations · SCoBots & NUDGE vs. Neural Baselines on JAXtari-15"
-      subtitle="Pure-JAX SCoBots (successive relational concept bottleneck PPO) and NUDGE (5–12 weighted Prolog clauses) at ~1M frames (3 seeds, CPU) vs. Random, Classic Logic (w=1.0), Matched Neural OC-PPO (~1M), and published 10M-step JAXtari baselines. Best score per row in bold."
+      title="Neurosymbolic Evaluations · SCoBots, NUDGE & BlendRL vs. Neural Baselines on JAXtari-15"
+      subtitle="Unified 3-seed pure-JAX benchmark (~1M frames on CPU) comparing SCoBots (concept bottleneck PPO), NUDGE (differentiable FOL), and BlendRL (logic + neural reactive mixture) against Random, Classic Logic, Matched Neural OC-PPO, and 10M JAXtari baselines. Best score(s) per row in bold."
       tabs={[
         { id: 'pergame', label: 'Per-Game Comparison Graph' },
         { id: 'aggregate', label: 'Aggregate & Win Rates' },
@@ -2436,18 +2455,7 @@ export function JaxatariNeurosymbolicChart() {
           ))}
         </>
       }
-      readout={
-        <>
-          <strong>
-            {sel.name} ({sel.nClauses} Prolog clauses, {sel.secPerSeed.toFixed(1)}s/seed):
-          </strong>{' '}
-          NUDGE <strong>{fmtNesyMeanStd(sel.nudgeMean, sel.nudgeStd)}</strong> ·{' '}
-          <Link href="/blogs/scobots-concept-bottlenecks/">SCoBots</Link>{' '}
-          <strong>{fmtNesyMeanStd(sel.scobotsMean, sel.scobotsStd)}</strong> · Neural OC (~1M){' '}
-          {fmtNesyMeanStd(sel.neuralMean, sel.neuralStd)} · 10M OC <strong>{fmtNesyVal(sel.refOc)}</strong> · 10M Pixel{' '}
-          {fmtNesyVal(sel.refPixel)}. Hover or click any game in the graph or table below to inspect both together.
-        </>
-      }
+      readout={<SharedBenchmarkCaption currentPost="jaxatari" />}
     >
       <div className="jax-rq1-wrap">
         {view === 'pergame' ? (
@@ -2455,10 +2463,10 @@ export function JaxatariNeurosymbolicChart() {
             viewBox="0 0 740 378"
             className="sci-svg-responsive"
             role="img"
-            aria-label="Normalized per-game comparison across all 15 JAXtari-15 games for NUDGE, SCoBots, Classic Logic, Matched Neural OC, 10M JAXtari-OC, and 10M Pixel"
+            aria-label="Normalized per-game comparison across all 15 JAXtari-15 games for BlendRL, NUDGE, SCoBots, Classic Logic, Matched Neural OC, 10M JAXtari-OC, and 10M Pixel"
           >
             <text x="732" y="13" textAnchor="end" className="sci-annot-lbl" style={{ fontWeight: 700 }}>
-              NUDGE / SCoBots
+              BlendRL / NUDGE
             </text>
 
             {/* Vertical 0..100% grid */}
@@ -2481,6 +2489,7 @@ export function JaxatariNeurosymbolicChart() {
               const y = 26 + idx * 21;
               const isSel = activeGame === g.id;
               const xNudge = xScale(g.norm.nudgeMean);
+              const xBlend = xScale(g.norm.blendrlMean);
               const xNeural = xScale(g.norm.neuralMean);
               const xScobot = xScale(g.norm.scobotsMean);
               return (
@@ -2504,17 +2513,17 @@ export function JaxatariNeurosymbolicChart() {
                   {/* Subtle full-range baseline */}
                   <line x1={xScale(0)} y1={y + 7.5} x2={xScale(100)} y2={y + 7.5} stroke="var(--border-strong)" strokeWidth="1.2" opacity="0.5" />
 
-                  {/* Cobalt gain connector from Matched Neural OC (~1M) to NUDGE (~1M) */}
-                  {!hidden.nudgeMean && !hidden.neuralMean && (
+                  {/* Gain connector from Matched Neural OC (~1M) to best neurosymbolic (~1M) */}
+                  {!hidden.neuralMean && (!hidden.nudgeMean || !hidden.blendrlMean) && (
                     <line
                       x1={xNeural}
                       y1={y + 7.5}
-                      x2={xNudge}
+                      x2={Math.max(!hidden.nudgeMean ? xNudge : xNeural, !hidden.blendrlMean ? xBlend : xNeural)}
                       y2={y + 7.5}
                       stroke={COLORS.cobalt}
                       strokeWidth="3"
                       strokeLinecap="round"
-                      opacity="0.4"
+                      opacity="0.36"
                     />
                   )}
 
@@ -2532,7 +2541,7 @@ export function JaxatariNeurosymbolicChart() {
 
                   {/* Classic Logic (w=1) small dot */}
                   {!hidden.classic && (
-                    <circle cx={xScale(g.norm.classic)} cy={y + 7.5} r="3.3" fill={COLORS.violet} opacity="0.88" />
+                    <circle cx={xScale(g.norm.classic)} cy={y + 7.5} r="3.2" fill={COLORS.violet} opacity="0.88" />
                   )}
 
                   {/* 10M Pixel ring */}
@@ -2580,7 +2589,7 @@ export function JaxatariNeurosymbolicChart() {
                     const cy = y + 7.5;
                     return (
                       <polygon
-                        points={`${xScobot},${cy - 5.2} ${xScobot + 4.8},${cy + 4} ${xScobot - 4.8},${cy + 4}`}
+                        points={`${xScobot},${cy - 5.0} ${xScobot + 4.6},${cy + 3.8} ${xScobot - 4.6},${cy + 3.8}`}
                         fill={COLORS.emerald}
                         stroke="var(--bg-elevated)"
                         strokeWidth="1"
@@ -2588,26 +2597,39 @@ export function JaxatariNeurosymbolicChart() {
                     );
                   })()}
 
-                  {/* NUDGE (~1M) prominent cobalt dot */}
+                  {/* NUDGE (~1M) cobalt dot */}
                   {!hidden.nudgeMean && (
                     <circle
                       cx={xNudge}
                       cy={y + 7.5}
-                      r="5.1"
+                      r="4.8"
                       fill={COLORS.cobalt}
                       stroke="var(--bg-elevated)"
-                      strokeWidth="1.4"
+                      strokeWidth="1.3"
                     />
                   )}
 
+                  {/* BlendRL (~1M) magenta diamond/badge */}
+                  {!hidden.blendrlMean && (() => {
+                    const cy = y + 7.5;
+                    return (
+                      <polygon
+                        points={`${xBlend},${cy - 5.4} ${xBlend + 5.1},${cy} ${xBlend},${cy + 5.4} ${xBlend - 5.1},${cy}`}
+                        fill={COLORS.pink}
+                        stroke="var(--bg-elevated)"
+                        strokeWidth="1.2"
+                      />
+                    );
+                  })()}
+
                   {/* Dedicated right readout column */}
                   <text x="732" y={y + 11} textAnchor="end" className="sci-annot-lbl">
-                    <tspan fill={COLORS.cobalt} fontWeight="700">
-                      {fmtNesyVal(g.nudgeMean)}
+                    <tspan fill={COLORS.pink} fontWeight="700">
+                      {fmtNesyVal(g.blendrlMean)}
                     </tspan>
                     <tspan fill="var(--text-subtle)"> / </tspan>
-                    <tspan fill={COLORS.emerald} fontWeight="600">
-                      {fmtNesyVal(g.scobotsMean)}
+                    <tspan fill={COLORS.cobalt} fontWeight="600">
+                      {fmtNesyVal(g.nudgeMean)}
                     </tspan>
                   </text>
                 </g>
@@ -2616,10 +2638,10 @@ export function JaxatariNeurosymbolicChart() {
           </svg>
         ) : (
           <svg
-            viewBox="0 0 740 256"
+            viewBox="0 0 740 278"
             className="sci-svg-responsive"
             role="img"
-            aria-label="Aggregate mean normalized return across JAXtari-15 and NUDGE head-to-head parity rates"
+            aria-label="Aggregate mean normalized return across JAXtari-15 and neurosymbolic head-to-head parity rates"
           >
             {/* Left panel: Mean Normalized Score across all 15 games */}
             <text x="206" y="18" textAnchor="middle" className="jax-arch-col-title">
@@ -2629,8 +2651,8 @@ export function JaxatariNeurosymbolicChart() {
               const x = 112 + (v / 100) * 218;
               return (
                 <g key={v}>
-                  <line x1={x} y1={30} x2={x} y2={222} className="sci-grid-line" opacity="0.55" />
-                  <text x={x} y={238} textAnchor="middle" className="sci-tick-lbl">
+                  <line x1={x} y1={30} x2={x} y2={244} className="sci-grid-line" opacity="0.55" />
+                  <text x={x} y={260} textAnchor="middle" className="sci-tick-lbl">
                     {v}%
                   </text>
                 </g>
@@ -2640,13 +2662,14 @@ export function JaxatariNeurosymbolicChart() {
             {[
               { id: 'refPixel', label: '10M Pixel', color: COLORS.rose },
               { id: 'nudgeMean', label: 'NUDGE (~1M)', color: COLORS.cobalt, bold: true },
+              { id: 'blendrlMean', label: 'BlendRL (~1M)', color: COLORS.pink, bold: true },
               { id: 'classic', label: 'Classic (w=1)', color: COLORS.violet },
               { id: 'refOc', label: '10M OC', color: COLORS.teal },
               { id: 'scobotsMean', label: 'SCoBots (~1M)', color: COLORS.emerald, bold: true },
               { id: 'neuralMean', label: 'Neural OC (~1M)', color: COLORS.orange },
               { id: 'random', label: 'Random', color: COLORS.slate },
             ].map((row, idx) => {
-              const y = 34 + idx * 26.5;
+              const y = 33 + idx * 26.2;
               const pct = NESY_SUMMARY.meanNorm[row.id];
               const w = (pct / 100) * 218;
               return (
@@ -2660,7 +2683,7 @@ export function JaxatariNeurosymbolicChart() {
                   >
                     {row.label}
                   </text>
-                  <rect x="112" y={y + 2} width={Math.max(3, w)} height="15" rx="2.5" fill={row.color} opacity={row.bold ? 0.94 : 0.8} />
+                  <rect x="112" y={y + 2} width={Math.max(3, w)} height="14.5" rx="2.5" fill={row.color} opacity={row.bold ? 0.94 : 0.8} />
                   <text
                     x={118 + w}
                     y={y + 13}
@@ -2675,18 +2698,18 @@ export function JaxatariNeurosymbolicChart() {
             })}
 
             {/* Divider */}
-            <line x1="382" y1="12" x2="382" y2="242" className="sci-grid-line" strokeDasharray="4 4" />
+            <line x1="382" y1="12" x2="382" y2="262" className="sci-grid-line" strokeDasharray="4 4" />
 
             {/* Right panel: Head-to-head parity counts */}
             <text x="562" y="18" textAnchor="middle" className="jax-arch-col-title">
-              (b) NUDGE (~1M) Head-to-Head Rate
+              (b) BlendRL (~1M) Head-to-Head Rate
             </text>
             {[0, 25, 50, 75, 100].map((v) => {
               const x = 516 + (v / 100) * 166;
               return (
                 <g key={v}>
-                  <line x1={x} y1={30} x2={x} y2={222} className="sci-grid-line" opacity="0.55" />
-                  <text x={x} y={238} textAnchor="middle" className="sci-tick-lbl">
+                  <line x1={x} y1={30} x2={x} y2={244} className="sci-grid-line" opacity="0.55" />
+                  <text x={x} y={260} textAnchor="middle" className="sci-tick-lbl">
                     {v}%
                   </text>
                 </g>
@@ -2696,11 +2719,11 @@ export function JaxatariNeurosymbolicChart() {
             {[
               { lbl: 'vs Neural OC (~1M)', count: NESY_SUMMARY.winsVsNeural, col: COLORS.orange },
               { lbl: '≥ SCoBots (~1M)', count: NESY_SUMMARY.geScobots, col: COLORS.emerald },
-              { lbl: '≥ Classic (w=1.0)', count: NESY_SUMMARY.geClassic, col: COLORS.violet },
               { lbl: '≥ 10M JAXtari-OC', count: NESY_SUMMARY.geOc, col: COLORS.teal },
-              { lbl: '≈/≥ 10M Pixel (±2%)', count: NESY_SUMMARY.gePixel, col: COLORS.rose },
+              { lbl: '≥ NUDGE (~1M)', count: NESY_SUMMARY.geNudge, col: COLORS.cobalt },
+              { lbl: 'NeSy ≈/≥ 10M Pixel', count: NESY_SUMMARY.gePixel, col: COLORS.rose },
             ].map((row, idx) => {
-              const y = 38 + idx * 35;
+              const y = 40 + idx * 39;
               const pct = (row.count / NESY_SUMMARY.n) * 100;
               const w = (pct / 100) * 166;
               return (
@@ -2708,7 +2731,7 @@ export function JaxatariNeurosymbolicChart() {
                   <text x="508" y={y + 14} textAnchor="end" className="sci-tick-lbl" style={{ fontWeight: 600 }}>
                     {row.lbl}
                   </text>
-                  <rect x="516" y={y + 1} width={w} height="17" rx="2.5" fill={COLORS.cobalt} opacity="0.88" />
+                  <rect x="516" y={y + 1} width={w} height="17" rx="2.5" fill={COLORS.pink} opacity="0.88" />
                   <text x={522 + w} y={y + 14} className="sci-annot-lbl" fill={row.col} style={{ fontWeight: 700 }}>
                     {row.count}/15
                   </text>
@@ -2718,131 +2741,14 @@ export function JaxatariNeurosymbolicChart() {
           </svg>
         )}
 
-        {/* Associated Full 15-Game Comparison Table (bidirectionally linked to graph above; bold = best per row) */}
-        <div className="jax-table-wrap" style={{ padding: 0 }}>
-          <table className="jax-parity-table is-dense">
-            <thead>
-              <tr>
-                <th>Game (Cl)</th>
-                <th className="num">Random</th>
-                <th className="num">Classic</th>
-                <th className="num">Neural OC</th>
-                <th className="num">
-                  <Link
-                    href="/blogs/scobots-concept-bottlenecks/"
-                    style={{ color: COLORS.emerald, textDecoration: 'none', borderBottom: '1px dotted currentColor' }}
-                    title="Read the SCoBots (AAAI 2024) summary"
-                  >
-                    SCoBots ↗
-                  </Link>
-                </th>
-                <th className="num">
-                  <Link
-                    href="/blogs/nudge-differentiable-logic-policies/"
-                    style={{ color: COLORS.cobalt, textDecoration: 'none', borderBottom: '1px dotted currentColor' }}
-                    title="Read the NUDGE (NeurIPS 2023) summary"
-                  >
-                    NUDGE ↗
-                  </Link>
-                </th>
-                <th className="num">10M OC</th>
-                <th className="num">10M Pixel</th>
-              </tr>
-            </thead>
-            <tbody>
-              {NESY_GAMES.map((g) => {
-                const isSel = activeGame === g.id;
-                const isSkiing = g.id === 'skiing';
-                const isBest = (v) => v != null && v >= g.rowBest - 1e-6;
-                return (
-                  <tr
-                    key={g.id}
-                    className={isSel ? 'is-selected' : ''}
-                    style={{ cursor: 'pointer' }}
-                    onMouseEnter={() => setActiveGame(g.id)}
-                    onClick={() => setActiveGame(g.id)}
-                  >
-                    <td>
-                      <strong>{g.shortName}</strong>{' '}
-                      <span style={{ color: 'var(--text-subtle)', fontSize: '0.64rem', fontFamily: 'var(--font-mono)' }}>
-                        ({g.nClauses})
-                      </span>
-                    </td>
-                    <td className={`num muted ${isBest(g.random) ? 'is-best' : ''}`}>
-                      {fmtNesyVal(g.random)}
-                    </td>
-                    <td className={`num ${isBest(g.classic) ? 'is-best' : ''}`} style={{ color: COLORS.violet }}>
-                      {fmtNesyVal(g.classic)}
-                      {isSkiing ? '†' : ''}
-                    </td>
-                    <td className={`num ${isBest(g.neuralMean) ? 'is-best' : ''}`} style={{ color: COLORS.orange }}>
-                      {fmtNesyMeanStd(g.neuralMean, g.neuralStd)}
-                    </td>
-                    <td className={`num ${isBest(g.scobotsMean) ? 'is-best' : ''}`} style={{ color: COLORS.emerald }}>
-                      {fmtNesyMeanStd(g.scobotsMean, g.scobotsStd)}
-                      {isSkiing ? '†' : ''}
-                    </td>
-                    <td className={`num ${isBest(g.nudgeMean) ? 'is-best' : ''}`} style={{ color: COLORS.cobalt }}>
-                      {fmtNesyMeanStd(g.nudgeMean, g.nudgeStd)}
-                      {isSkiing ? '†' : ''}
-                    </td>
-                    <td className={`num ${isBest(g.refOc) ? 'is-best' : ''}`} style={{ color: COLORS.teal }}>
-                      {fmtNesyVal(g.refOc)}
-                    </td>
-                    <td
-                      className={`num ${isBest(g.refPixel) ? 'is-best' : ''}`}
-                      style={{ color: isBest(g.refPixel) ? 'var(--text)' : 'var(--text-subtle)' }}
-                    >
-                      {fmtNesyVal(g.refPixel)}
-                    </td>
-                  </tr>
-                );
-              })}
-              <tr style={{ borderTop: '2px solid var(--border-strong)', background: 'var(--bg-subtle)' }}>
-                <td>
-                  <strong>Mean Norm. (15)</strong>
-                </td>
-                <td className="num muted">{NESY_SUMMARY.meanNorm.random.toFixed(1)}%</td>
-                <td className="num" style={{ color: COLORS.violet }}>
-                  {NESY_SUMMARY.meanNorm.classic.toFixed(1)}%
-                </td>
-                <td className="num" style={{ color: COLORS.orange }}>
-                  {NESY_SUMMARY.meanNorm.neuralMean.toFixed(1)}%
-                </td>
-                <td className="num" style={{ color: COLORS.emerald }}>
-                  {NESY_SUMMARY.meanNorm.scobotsMean.toFixed(1)}%
-                </td>
-                <td className="num" style={{ color: COLORS.cobalt }}>
-                  {NESY_SUMMARY.meanNorm.nudgeMean.toFixed(1)}%
-                </td>
-                <td className="num" style={{ color: COLORS.teal }}>
-                  {NESY_SUMMARY.meanNorm.refOc.toFixed(1)}%
-                </td>
-                <td className="num is-best" style={{ color: COLORS.rose }}>
-                  {NESY_SUMMARY.meanNorm.refPixel.toFixed(1)}%
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div
-          style={{
-            fontSize: '0.73rem',
-            lineHeight: 1.48,
-            color: 'var(--text-muted)',
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border)',
-            borderRadius: '3px',
-            padding: '0.45rem 0.65rem',
-          }}
-        >
-          <strong>Bold</strong> = best score per row. <strong>Neural OC</strong>,{' '}
-          <Link href="/blogs/scobots-concept-bottlenecks/"><strong>SCoBots</strong></Link> (successive relational concept bottleneck <code>2×64</code> PPO), and{' '}
-          <Link href="/blogs/nudge-differentiable-logic-policies/"><strong>NUDGE</strong></Link> (differentiable FOL) all run for ~1M frames on <code>ObjectCentricWrapper</code> (3 seeds, Apple M4 Pro CPU).{' '}
-          <strong>†Skiing (<code>jax_skiing.py#L882</code>):</strong> unmodified end-penalty charges <code>−500</code> per{' '}
-          <em>passed</em> gate; Classic passes <strong>20/20 gates</strong> (true ALE <strong>−3,830</strong>, raw <code>−13,830</code>).
-        </div>
+        {/* Shared Unified 15-Game Comparison Table (synced with graph above & all 4 blog posts) */}
+        <NeurosymbolicBenchmarkTable
+          currentPost="jaxatari"
+          activeGame={activeGame}
+          onHoverGame={setActiveGame}
+          onSelectGame={setActiveGame}
+          showMeanRow
+        />
       </div>
     </ChartCard>
   );

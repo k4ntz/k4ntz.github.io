@@ -1,0 +1,1696 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import AtariScenePlayer from '@/components/charts/AtariScenePlayer';
+import { NUDGE_JAX15_ORDER, NUDGE_JAX15_DATA } from '@/components/charts/nudgeJax15Data';
+import {
+  NeurosymbolicBenchmarkTable,
+  SharedBenchmarkCaption,
+  fmtBenchVal,
+} from '@/components/charts/NeurosymbolicBenchmarkTable';
+
+/* ==========================================================================
+   BlendRL — Reusable Interactive Scientific Figures
+   Combines:
+     1. Exact original data from Shindo, Delfosse, Dhami & Kersting
+        (ICLR 2025 Spotlight, arXiv:2410.11689): Tables 1–2, 5–7 & Figs. 3–9.
+     2. Live pure-JAX BlendRL reproduction across ALL 15 JAXAtari-15 games
+        (NUDGE strategic Prolog clauses + 2x64 neural reactive policy +
+         differentiable symbolic blending module B_lambda(z), 3 seeds, ~1M frames).
+   Zero external dependencies; Swiss Editorial Light & Dark mode tokens.
+   ========================================================================== */
+
+const COLORS = {
+  cobalt: '#2563eb',
+  sky: '#0284c7',
+  teal: '#0d9488',
+  emerald: '#059669',
+  amber: '#d97706',
+  orange: '#ea580c',
+  violet: '#7c3aed',
+  rose: '#e11d48',
+  pink: '#c026d3',
+  slate: '#64748b',
+};
+
+const JAX15_ALPHA = NUDGE_JAX15_ORDER.filter((id) => NUDGE_JAX15_DATA[id]?.isJax15).sort((a, b) =>
+  (NUDGE_JAX15_DATA[a]?.name || a).localeCompare(NUDGE_JAX15_DATA[b]?.name || b)
+);
+
+function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
+  return (
+    <figure className="sci-chart-card">
+      <div className="sci-chart-header">
+        <div className="sci-chart-title-row">
+          <div>
+            {title && <div className="sci-chart-title">{title}</div>}
+            {subtitle && <div className="sci-chart-subtitle">{subtitle}</div>}
+          </div>
+          {tabs && tabs.length > 0 && (
+            <div className="sci-chart-tabs" role="tablist">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === t.id}
+                  className={`sci-chart-tab ${activeTab === t.id ? 'is-active' : ''}`}
+                  onClick={() => onTabChange(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {legend && <div className="sci-chart-legend">{legend}</div>}
+      </div>
+      <div className="sci-chart-stage">{children}</div>
+      {readout && <div className="sci-chart-readout">{readout}</div>}
+    </figure>
+  );
+}
+
+function fmtMeanStd(mean, std) {
+  if (mean == null) return '—';
+  const m = fmtBenchVal(mean);
+  if (std == null) return m;
+  const s = Math.abs(mean) >= 100 ? Math.round(std).toLocaleString('en-US') : std.toFixed(1);
+  return `${m} ± ${s}`;
+}
+
+/* ==========================================================================
+   FIGURE 1 — Live Pure-JAX BlendRL across JAXAtari-15
+   Interactive 256-frame WebP rollouts with live System-1 Neural vs. System-2
+   Logic blending gauge beta(s), firing blending rules, synchronized Paper Fig. 5
+   confidence ribbon, and blended Prolog + Neural action outputs.
+   ========================================================================== */
+
+export function BlendrlFig1Interactive() {
+  const [gameId, setGameId] = useState('kangaroo');
+  const [bundles, setBundles] = useState({});
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(0.6);
+  const [frameIdx, setFrameIdx] = useState(0);
+  const cacheRef = useRef({});
+
+  useEffect(() => {
+    if (cacheRef.current[gameId]) return undefined;
+    let cancelled = false;
+    fetch(`/data/blendrl_fig1/${gameId}.json`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((json) => {
+        if (!cancelled) {
+          cacheRef.current[gameId] = json;
+          setBundles((prev) => ({ ...prev, [gameId]: json }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [gameId]);
+
+  const bundle = bundles[gameId] || cacheRef.current[gameId] || null;
+  const frames = bundle?.tracks?.blendrl?.frames || [];
+  const totalFrames = frames.length || 1;
+  const safeIdx = frameIdx % totalFrames;
+  const cur = frames[safeIdx] || null;
+
+  const rafRef = useRef(null);
+  const lastRef = useRef(0);
+
+  useEffect(() => {
+    if (!playing || totalFrames <= 1) return undefined;
+    const stepMs = 1000 / Math.max(1, (bundle?.fps || 12) * speed);
+    const tick = (ts) => {
+      if (!lastRef.current) lastRef.current = ts;
+      if (ts - lastRef.current >= stepMs) {
+        lastRef.current = ts;
+        setFrameIdx((f) => (f + 1) % totalFrames);
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      lastRef.current = 0;
+    };
+  }, [playing, speed, totalFrames, bundle?.fps]);
+
+  const beta = cur?.b ?? 0.5;
+  const logicShare = 1 - beta;
+  const neuralDominant = beta >= 0.5;
+  const bReact = cur?.br ?? 0;
+
+  // Build synchronized Paper Fig. 5 episodic timeline paths
+  const spark = useMemo(() => {
+    if (!frames.length) return null;
+    const W = 440;
+    const H = 64;
+    const n = frames.length;
+    const xOf = (i) => (i / Math.max(1, n - 1)) * W;
+    const yOf = (v) => 6 + (1 - Math.max(0, Math.min(1, v))) * (H - 22);
+    const neuralD = frames.map((fr, i) => `${i === 0 ? 'M' : 'L'} ${xOf(i).toFixed(1)},${yOf(fr.mn).toFixed(1)}`).join(' ');
+    const logicD = frames.map((fr, i) => `${i === 0 ? 'M' : 'L'} ${xOf(i).toFixed(1)},${yOf(fr.ml).toFixed(1)}`).join(' ');
+    // Group contiguous dominant ribbon runs for compact SVG rects
+    const segs = [];
+    let curDom = frames[0].b >= 0.5;
+    let segStart = 0;
+    for (let i = 1; i <= n; i += 1) {
+      const dom = i < n ? frames[i].b >= 0.5 : !curDom;
+      if (dom !== curDom) {
+        segs.push({ x: xOf(segStart), w: Math.max(1.5, xOf(i - 1) - xOf(segStart) + W / n), neural: curDom });
+        curDom = dom;
+        segStart = i;
+      }
+    }
+    return { W, H, xOf, neuralD, logicD, segs };
+  }, [frames]);
+
+  const gInfo = NUDGE_JAX15_DATA[gameId];
+
+  return (
+    <ChartCard
+      title="Figure 1 · Live BlendRL across JAXAtari-15: Parallel Logic Rules & Reactive Neural Blending"
+      subtitle="Select any JAXAtari-15 environment to watch a PPO-trained pure-JAX BlendRL agent dynamically shift its blending weight β(s) between NUDGE Prolog rules (System 2) and reactive neural control (System 1)."
+      readout={
+        <>
+          <strong>
+            Trained Pure-JAX BlendRL ({gInfo?.name || gameId}):
+          </strong>{' '}
+          At frame <strong>{safeIdx + 1}/{totalFrames}</strong>, <code>β(s) = {beta.toFixed(2)}</code> routes{' '}
+          <strong style={{ color: COLORS.pink }}>{Math.round(beta * 100)}% Neural</strong> (<code>{cur?.aln || '—'}</code>) +{' '}
+          <strong style={{ color: COLORS.cobalt }}>{Math.round(logicShare * 100)}% Logic</strong> (<code>{cur?.all || '—'}</code>) → executes{' '}
+          <strong>{cur?.al || '—'}</strong> (clip score <strong>{cur?.sc ?? 0}</strong>, 3-seed eval{' '}
+          <strong>{fmtMeanStd(gInfo?.blendrlMean, gInfo?.blendrlStd)}</strong>).
+        </>
+      }
+    >
+      <div className="nudge-fig1-wrap">
+        <div className="jax-game-chip-row" style={{ margin: 0 }}>
+          {JAX15_ALPHA.map((gId) => (
+            <button
+              key={gId}
+              type="button"
+              className={`jax-game-chip ${gameId === gId ? 'is-active' : ''}`}
+              onClick={() => {
+                setGameId(gId);
+                setFrameIdx(0);
+              }}
+            >
+              {NUDGE_JAX15_DATA[gId]?.name || gId}
+            </button>
+          ))}
+        </div>
+
+        <div className="atari-toolbar">
+          <div className="atari-toolbar-group">
+            <button type="button" className="atari-btn" onClick={() => setPlaying((p) => !p)}>
+              {playing ? '❚❚ Pause' : '▶ Play'}
+            </button>
+            <button
+              type="button"
+              className="atari-mini-btn"
+              onClick={() => {
+                setPlaying(false);
+                setFrameIdx((f) => (f - 1 + totalFrames) % totalFrames);
+              }}
+              aria-label="Previous frame"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="atari-mini-btn"
+              onClick={() => {
+                setPlaying(false);
+                setFrameIdx((f) => (f + 1) % totalFrames);
+              }}
+              aria-label="Next frame"
+            >
+              ›
+            </button>
+            <span className="atari-frame-counter">
+              f {safeIdx + 1}/{totalFrames}
+            </span>
+          </div>
+
+          {totalFrames > 1 && (
+            <input
+              type="range"
+              min={0}
+              max={totalFrames - 1}
+              step={1}
+              value={safeIdx}
+              onChange={(e) => {
+                setPlaying(false);
+                setFrameIdx(Number(e.target.value));
+              }}
+              className="atari-speed-slider"
+              style={{ flex: '1 1 130px', maxWidth: '260px' }}
+              aria-label="Scrub rollout frame"
+            />
+          )}
+
+          <label className="atari-speed-wrap" title="Adjust playback speed (0.1× to 1.0×)">
+            <span className="atari-speed-lbl">{speed.toFixed(1)}×</span>
+            <input
+              type="range"
+              min={0.1}
+              max={1.0}
+              step={0.1}
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+              className="atari-speed-slider"
+              aria-label="Playback speed"
+            />
+          </label>
+        </div>
+
+        <div className="nudge-atari-grid">
+          {/* Left: Live JAXAtari Gameplay + Blended Action Distribution */}
+          <div className="atari-pane">
+            <div className="atari-pane-head">
+              <div className="atari-pane-title-group">
+                <span className="atari-pane-title">{gInfo?.name || gameId}</span>
+                <span
+                  className={`atari-pane-badge ${neuralDominant ? 'is-warn' : 'is-info'}`}
+                  style={{
+                    borderColor: neuralDominant ? COLORS.pink : COLORS.cobalt,
+                    color: neuralDominant ? COLORS.pink : COLORS.cobalt,
+                  }}
+                >
+                  {neuralDominant ? `System 1 · Neural (${Math.round(beta * 100)}%)` : `System 2 · Logic (${Math.round(logicShare * 100)}%)`}
+                </span>
+                <span className="atari-pane-badge is-ok">Score: {cur?.sc ?? 0}</span>
+              </div>
+              <span className="atari-action-pill">
+                <strong>{cur?.al || '—'}</strong>
+              </span>
+            </div>
+
+            <div className="jax-scene-frame">
+              <AtariScenePlayer
+                bundle={bundle}
+                trackName="blendrl"
+                frameIndex={safeIdx}
+                aspectScaleX={1.0}
+                ariaLabel={`Live pure-JAX BlendRL rollout on ${gInfo?.name || gameId}`}
+              />
+            </div>
+
+            {/* Blended action probs */}
+            <div className="nudge-prob-strip" style={{ padding: '0.45rem 0.6rem 0.55rem' }}>
+              {(cur?.pb || []).map(([actLbl, prob]) => (
+                <div key={actLbl} className={`nudge-prob-cell ${actLbl === cur?.al ? 'is-best' : ''}`}>
+                  <span className="nudge-prob-act">{actLbl}</span>
+                  <div className="atari-attr-track">
+                    <div
+                      className="atari-attr-fill"
+                      style={{
+                        width: `${Math.round(prob * 100)}%`,
+                        background: actLbl === cur?.al ? (neuralDominant ? COLORS.pink : COLORS.cobalt) : COLORS.slate,
+                      }}
+                    />
+                  </div>
+                  <span className="nudge-prob-num">{prob.toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right: Live Blending Module B_lambda(z) + Episodic Ribbon + Active Prolog Rules */}
+          <div className="nudge-logic-col">
+            {/* 1. Live Symbolic Blending Module */}
+            <div className="nudge-panel-box">
+              <div className="nudge-pane-kicker">
+                <span>1. Symbolic Blending Module · β(s) = B_λ(z)</span>
+                <span className="nudge-tag" style={{ color: neuralDominant ? COLORS.pink : COLORS.cobalt }}>
+                  β = {beta.toFixed(2)}
+                </span>
+              </div>
+
+              {/* Dual-split animated gauge */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginBottom: '0.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', fontFamily: 'var(--font-mono)' }}>
+                  <span style={{ color: COLORS.pink, fontWeight: 700 }}>
+                    Neural Reaction · {Math.round(beta * 100)}% ({cur?.aln || '—'})
+                  </span>
+                  <span style={{ color: COLORS.cobalt, fontWeight: 700 }}>
+                    ({cur?.all || '—'}) {Math.round(logicShare * 100)}% · Logic Rules
+                  </span>
+                </div>
+                <div
+                  style={{
+                    height: '12px',
+                    width: '100%',
+                    borderRadius: '3px',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    background: 'var(--bg-subtle)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${(beta * 100).toFixed(1)}%`,
+                      background: COLORS.pink,
+                      transition: 'width 0.14s ease',
+                    }}
+                  />
+                  <div
+                    style={{
+                      width: `${(logicShare * 100).toFixed(1)}%`,
+                      background: COLORS.cobalt,
+                      transition: 'width 0.14s ease',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Explicit Blending Rules */}
+              {bundle?.blendRules && (
+                <div className="nudge-rule-list" style={{ gap: '0.3rem' }}>
+                  <div
+                    className={`nudge-rule-row ${bReact >= 0.5 ? 'is-firing' : ''}`}
+                    style={bReact >= 0.5 ? { borderColor: COLORS.pink, background: 'color-mix(in srgb, #c026d3 10%, transparent)' } : undefined}
+                  >
+                    <span className="nudge-rule-w" style={{ color: COLORS.pink }}>
+                      {bReact.toFixed(2)}
+                    </span>
+                    <span className="nudge-rule-code">
+                      <span style={{ color: 'var(--text-subtle)' }}>[λ_N={bundle.blendWeights?.w_neural?.toFixed(2)}]</span>{' '}
+                      {bundle.blendRules.neural_rule}
+                    </span>
+                  </div>
+                  <div
+                    className={`nudge-rule-row ${bReact < 0.5 ? 'is-firing' : ''}`}
+                  >
+                    <span className="nudge-rule-w" style={{ color: COLORS.cobalt }}>
+                      {(1 - bReact).toFixed(2)}
+                    </span>
+                    <span className="nudge-rule-code">
+                      <span style={{ color: 'var(--text-subtle)' }}>[λ_L={bundle.blendWeights?.w_logic?.toFixed(2)}]</span>{' '}
+                      {bundle.blendRules.logic_rule}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Synchronized Episodic Timeline (Live Paper Fig. 5) */}
+            {spark && (
+              <div className="nudge-panel-box">
+                <div className="nudge-pane-kicker">
+                  <span>2. Live Episodic Confidence &amp; Module Ribbon (cf. Fig. 5)</span>
+                  <span className="nudge-tag">Click to Scrub</span>
+                </div>
+                <svg
+                  viewBox={`0 0 ${spark.W} ${spark.H}`}
+                  className="sci-svg-responsive"
+                  style={{ cursor: 'pointer' }}
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    setPlaying(false);
+                    setFrameIdx(Math.round(frac * (totalFrames - 1)));
+                  }}
+                  role="img"
+                  aria-label="Live episodic neural and logic max action confidence with module selection ribbon"
+                >
+                  <line x1="0" y1="6" x2={spark.W} y2="6" className="sci-grid-line" opacity="0.4" />
+                  <line x1="0" y1="27" x2={spark.W} y2="27" className="sci-grid-line" opacity="0.4" />
+                  <path d={spark.logicD} fill="none" stroke={COLORS.cobalt} strokeWidth="1.5" opacity="0.9" />
+                  <path d={spark.neuralD} fill="none" stroke={COLORS.pink} strokeWidth="1.5" opacity="0.9" />
+                  {/* Bottom selection ribbon: magenta = neural dominant, cobalt = logic dominant */}
+                  {spark.segs.map((sg, i) => (
+                    <rect
+                      key={i}
+                      x={sg.x}
+                      y={spark.H - 12}
+                      width={sg.w}
+                      height="10"
+                      fill={sg.neural ? COLORS.pink : COLORS.cobalt}
+                      opacity="0.88"
+                    />
+                  ))}
+                  {/* Live playhead */}
+                  <line
+                    x1={spark.xOf(safeIdx)}
+                    y1="2"
+                    x2={spark.xOf(safeIdx)}
+                    y2={spark.H - 1}
+                    stroke="var(--text)"
+                    strokeWidth="1.8"
+                  />
+                </svg>
+              </div>
+            )}
+
+            {/* 3. Top Firing NUDGE Strategic Prolog Clauses */}
+            <div className="nudge-panel-box">
+              <div className="nudge-pane-kicker">
+                <span>3. Active NUDGE Logic Clauses (π_logic · System 2)</span>
+                <span className="nudge-tag">{bundle?.clauses?.length || 0} Rules</span>
+              </div>
+              <div className="nudge-rule-list" style={{ gap: '0.28rem' }}>
+                {(cur?.tc || []).slice(0, 3).map(([cIdx, val], rank) => {
+                  const cObj = bundle?.clauses?.[cIdx];
+                  if (!cObj) return null;
+                  return (
+                    <div key={cObj.head} className={`nudge-rule-row ${rank === 0 && !neuralDominant ? 'is-firing' : ''}`}>
+                      <span className="nudge-rule-w">{val.toFixed(2)}</span>
+                      <span className="nudge-rule-code">
+                        <span style={{ color: 'var(--text-subtle)' }}>[w={cObj.w.toFixed(2)}]</span> {cObj.text}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   METHOD FIGURE — Responsive BlendRL Dual-Stream Architecture Diagram
+   Interactive toggle: Calm Navigation (Logic-Led) vs. Reactive Hazard (Neural-Led)
+   ========================================================================== */
+
+export function BlendrlArchDiagram() {
+  const [scenario, setScenario] = useState('reactive');
+  const isReact = scenario === 'reactive';
+  const beta = isReact ? 0.78 : 0.14;
+  const logicW = 1 - beta;
+
+  return (
+    <ChartCard
+      title="Figure 2 · BlendRL Parallel Neuro-Symbolic Architecture & Hybrid Critic"
+      subtitle="Toggle between a calm strategic state and an imminent hazard state to inspect how the symbolic blending module B_λ(z) dynamically reweights both the blended actor (Eq. 1) and hybrid value function (Eq. 2)."
+      tabs={[
+        { id: 'reactive', label: 'Reactive Hazard · Monkey Close (β = 0.78)' },
+        { id: 'calm', label: 'Calm Navigation · Ladder Path (β = 0.14)' },
+      ]}
+      activeTab={scenario}
+      onTabChange={setScenario}
+      readout={
+        isReact ? (
+          <>
+            <strong>Reactive State (Monkey/Coconut Close, β = 0.78):</strong> The symbolic blender rule{' '}
+            <code>0.78 neural(X) :- closeby(P, Monkey)</code> fires strongly, routing <strong>78%</strong> weight to the reactive neural policy (<code>PUNCH / DODGE</code>) and hybrid CNN/kinematic critic while retaining <strong>22%</strong> symbolic safety structure.
+          </>
+        ) : (
+          <>
+            <strong>Strategic State (Clear Path to Ladder, β = 0.14):</strong> With no immediate hazard,{' '}
+            <code>logic(X) :- nothing_around(P)</code> shifts <strong>86%</strong> weight to the transparent graph-based differentiable forward reasoner (<code>right(X) :- left_of(P, Ladder), same_floor(P, Ladder)</code>) — scaling linearly in <code>O(C* + G*)</code> memory.
+          </>
+        )
+      }
+    >
+      <div className="nudge-arch-html-wrap">
+        <div className="nudge-arch-flow">
+          {/* Stage 1: Hybrid State */}
+          <div className="nudge-arch-card">
+            <div className="nudge-arch-step">Step 1 · Hybrid State</div>
+            <div className="nudge-arch-name">Dual Observation (x, z)</div>
+            <div className="nudge-arch-box-inner">
+              <div><code>z ∈ ℝ^(n×m)</code> · Object-centric entities &amp; relations</div>
+              <div style={{ marginTop: '0.28rem', color: 'var(--text-muted)' }}>
+                <code>x ∈ ℝ^(F×H×W×C)</code> · Sub-symbolic / kinematic deltas
+              </div>
+            </div>
+          </div>
+
+          <div className="nudge-arch-connector" aria-hidden="true">
+            <svg viewBox="0 0 36 24" width="36" height="24">
+              <path d="M 2 12 L 28 12" stroke={COLORS.slate} strokeWidth="2.2" strokeDasharray="4 3" className="fig1-flow-line" />
+              <polygon points="34,12 26,7 26,17" fill={COLORS.slate} />
+            </svg>
+          </div>
+
+          {/* Stage 2: Parallel System 2 + System 1 + Blender */}
+          <div className="nudge-arch-card" style={{ flex: '1.35 1 250px' }}>
+            <div className="nudge-arch-step">Step 2 · Parallel Policy Streams</div>
+            <div className="nudge-arch-name">Logic + Neural + Blender</div>
+
+            <div
+              className="nudge-arch-box-inner"
+              style={{
+                borderColor: !isReact ? COLORS.cobalt : 'var(--border)',
+                background: !isReact ? 'color-mix(in srgb, #2563eb 10%, transparent)' : undefined,
+                marginBottom: '0.38rem',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: COLORS.cobalt }}>
+                <span>System 2 · π_logic(z) (Graph DFR)</span>
+                <span>1 − β = {logicW.toFixed(2)}</span>
+              </div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                <code>up(X) :- on_ladder(P,L), same_floor(P,L).</code>
+              </div>
+            </div>
+
+            <div
+              className="nudge-arch-box-inner"
+              style={{
+                borderColor: isReact ? COLORS.pink : 'var(--border)',
+                background: isReact ? 'color-mix(in srgb, #c026d3 10%, transparent)' : undefined,
+                marginBottom: '0.38rem',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: COLORS.pink }}>
+                <span>System 1 · π_neural(x) (Reactive Net)</span>
+                <span>β = {beta.toFixed(2)}</span>
+              </div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                Fine-grained shooting, punching, dodging &amp; volley timing
+              </div>
+            </div>
+
+            <div className="nudge-arch-box-inner" style={{ borderStyle: 'dashed', borderColor: COLORS.amber }}>
+              <div style={{ fontWeight: 700, color: COLORS.amber, fontSize: '0.72rem' }}>
+                Symbolic Blending Module B_λ(z) + Entropy Reg. R(β)
+              </div>
+              <div style={{ fontSize: '0.69rem', color: 'var(--text-muted)', marginTop: '0.12rem' }}>
+                <code>{isReact ? '0.78 neural(X) :- closeby(P, Monkey).' : '0.11 logic(X) :- nothing_around(P).'}</code>
+              </div>
+            </div>
+          </div>
+
+          <div className="nudge-arch-connector" aria-hidden="true">
+            <svg viewBox="0 0 36 24" width="36" height="24">
+              <path
+                d="M 2 12 L 28 12"
+                stroke={isReact ? COLORS.pink : COLORS.cobalt}
+                strokeWidth="2.4"
+                strokeDasharray="4 3"
+                className="fig1-flow-line is-fast"
+              />
+              <polygon points="34,12 26,7 26,17" fill={isReact ? COLORS.pink : COLORS.cobalt} />
+            </svg>
+          </div>
+
+          {/* Stage 3: Blended Policy & Hybrid Value PPO */}
+          <div className="nudge-arch-card">
+            <div className="nudge-arch-step">Step 3 · Joint PPO Output</div>
+            <div className="nudge-arch-name">Mixture Actor &amp; Critic</div>
+            <div className="nudge-arch-box-inner" style={{ marginBottom: '0.35rem' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.74rem' }}>Blended Policy (Eq. 1)</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', marginTop: '0.15rem' }}>
+                π(s) = <span style={{ color: COLORS.pink, fontWeight: 700 }}>{beta.toFixed(2)}</span>·π_N(x) +{' '}
+                <span style={{ color: COLORS.cobalt, fontWeight: 700 }}>{logicW.toFixed(2)}</span>·π_L(z)
+              </div>
+            </div>
+            <div className="nudge-arch-box-inner">
+              <div style={{ fontWeight: 700, fontSize: '0.74rem' }}>Hybrid Critic (Eq. 2)</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', marginTop: '0.15rem' }}>
+                V(s) = β·V_neural(x) + (1−β)·V_OC(z)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   Q1 — Can BlendRL overcome both symbolic and neural agents' shortcomings?
+   Tab 1: Unified 4-Post JAXAtari-15 Benchmark Table (bold best-per-row + links)
+   Tab 2: Per-Game Learning Curves ±1σ (BlendRL vs NUDGE vs SCoBots vs Neural OC)
+   Tab 3: Original ICLR 2025 Table 1 (Human-Normalized Scores: Kangaroo/Seaquest/DK)
+   ========================================================================== */
+
+const PAPER_TABLE1 = [
+  {
+    env: 'Kangaroo',
+    dqn: 98.4,
+    ppo: 26.1,
+    nlrl: 111.2,
+    nudge: 112.1,
+    scobots: 149.7,
+    interp: 64.4,
+    insight: null,
+    blendrl: 474.4,
+    rawBlend: '12,619 ± 132',
+    rawNudge: '3,058 ± 25',
+    rawPpo: '790 ± 281',
+  },
+  {
+    env: 'Seaquest',
+    dqn: 61.3,
+    ppo: 14.8,
+    nlrl: -3.3,
+    nudge: -3.6,
+    scobots: 52.2,
+    interp: 20.8,
+    insight: 58.2,
+    blendrl: 94.7,
+    rawBlend: '4,204 ± 10',
+    rawNudge: '64 ± 0',
+    rawPpo: '837 ± 47',
+  },
+  {
+    env: 'DonkeyKong',
+    dqn: 3.5,
+    ppo: 28.4,
+    nlrl: 0.4,
+    nudge: 1.7,
+    scobots: 5.8,
+    interp: 25.1,
+    insight: null,
+    blendrl: 48.4,
+    rawBlend: '3,541 ± 43',
+    rawNudge: '122 ± 25',
+    rawPpo: '2,080 ± 1,032',
+  },
+];
+
+export function BlendrlQ1PerformanceChart() {
+  const [tab, setTab] = useState('table');
+  const [gameId, setGameId] = useState('kangaroo');
+  const [probeIdx, setProbeIdx] = useState(8);
+  const [showStd, setShowStd] = useState(true);
+
+  const g = NUDGE_JAX15_DATA[gameId] || NUDGE_JAX15_DATA.kangaroo;
+  const W = 740;
+  const H = 252;
+  const padL = 62;
+  const padR = 22;
+  const padT = 18;
+  const padB = 42;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const seriesList = useMemo(() => {
+    const out = [
+      { id: 'neural', label: 'Neural OC (~1M)', mean: g.neuralCurve, std: g.neuralCurveStd, color: COLORS.orange, w: 1.9 },
+    ];
+    if (g.scobotsCurve) out.push({ id: 'scobots', label: 'SCoBots (~1M)', mean: g.scobotsCurve, std: g.scobotsCurveStd, color: COLORS.emerald, w: 2.1 });
+    out.push({ id: 'nudge', label: 'NUDGE (~1M)', mean: g.nudgeCurve, std: g.nudgeCurveStd, color: COLORS.cobalt, w: 2.3 });
+    if (g.blendrlCurve) out.push({ id: 'blendrl', label: 'BlendRL (~1M)', mean: g.blendrlCurve, std: g.blendrlCurveStd, color: COLORS.pink, w: 2.9 });
+    return out;
+  }, [g]);
+
+  const { yMin, yMax, hasNeg } = useMemo(() => {
+    const pts = [];
+    seriesList.forEach((s) => {
+      s.mean.forEach((v, i) => {
+        const sd = s.std?.[i] || 0;
+        pts.push(v + sd, v - sd);
+      });
+    });
+    const hasN = pts.some((v) => v < 0);
+    const lo = hasN ? Math.min(...pts) : Math.max(0, Math.min(...pts));
+    const hi = Math.max(...pts, 1);
+    const span = Math.max(1, hi - lo);
+    return { yMin: hasN ? lo - span * 0.1 : 0, yMax: hi + span * 0.14, hasNeg: hasN };
+  }, [seriesList]);
+
+  const xPos = (i, len) => padL + (i / Math.max(1, len - 1)) * plotW;
+  const yPos = (v) => padT + plotH - ((Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * plotH;
+  const nSteps = g.stepsK.length;
+  const safeProbe = Math.min(probeIdx, nSteps - 1);
+  const probeT = safeProbe / Math.max(1, nSteps - 1);
+
+  const sampleAtT = (arr, t) => {
+    if (!arr || !arr.length) return 0;
+    const pos = Math.max(0, Math.min(arr.length - 1, t * (arr.length - 1)));
+    const i0 = Math.floor(pos);
+    const i1 = Math.min(arr.length - 1, Math.ceil(pos));
+    return i0 === i1 ? arr[i0] : arr[i0] + (arr[i1] - arr[i0]) * (pos - i0);
+  };
+
+  return (
+    <ChartCard
+      title="Q1 · BlendRL vs. Symbolic & Neural Baselines across JAXAtari-15 & ICLR 2025 Table 1"
+      subtitle="Unified 3-seed pure-JAX benchmark (~1M frames on CPU) comparing BlendRL against NUDGE, SCoBots, Classic Logic, Matched Neural OC-PPO, and 10M JAXtari references — plus the original ICLR 2025 human-normalized scores."
+      tabs={[
+        { id: 'table', label: 'Unified JAXAtari-15 Table' },
+        { id: 'curves', label: 'Per-Game Curves ±1σ' },
+        { id: 'paper1', label: 'Original Paper Table 1' },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+      legend={
+        tab === 'curves' ? (
+          <>
+            {seriesList.map((s) => (
+              <span key={s.id} className="sci-legend-pill">
+                <span className="sci-legend-swatch" style={{ background: s.color }} />
+                {s.label}
+              </span>
+            ))}
+            <button type="button" className={`sci-legend-pill ${showStd ? '' : 'is-hidden'}`} onClick={() => setShowStd((v) => !v)}>
+              ±1σ Std Bands
+            </button>
+          </>
+        ) : null
+      }
+      readout={
+        tab === 'table' ? (
+          <SharedBenchmarkCaption currentPost="blendrl" includeClickHint />
+        ) : tab === 'curves' ? (
+          <>
+            <strong>
+              {g.name} at {(g.stepsK[safeProbe] / 1000).toFixed(2)}M frames:
+            </strong>{' '}
+            BlendRL <strong>{fmtMeanStd(sampleAtT(g.blendrlCurve, probeT), sampleAtT(g.blendrlCurveStd, probeT))}</strong> · NUDGE{' '}
+            <strong>{fmtMeanStd(g.nudgeCurve[safeProbe], g.nudgeCurveStd[safeProbe])}</strong> · SCoBots{' '}
+            <strong>{fmtMeanStd(sampleAtT(g.scobotsCurve, probeT), sampleAtT(g.scobotsCurveStd, probeT))}</strong> · Neural OC{' '}
+            {fmtMeanStd(g.neuralCurve[safeProbe], g.neuralCurveStd[safeProbe])}. Final BlendRL:{' '}
+            <strong>{fmtMeanStd(g.blendrlMean, g.blendrlStd)}</strong> (mean β = {g.blendrlBeta?.toFixed(2) ?? '—'}).
+          </>
+        ) : (
+          <>
+            <strong>Original ICLR 2025 Table 1 (Human-Normalized %):</strong> BlendRL dominates all 7 deep &amp; neurosymbolic baselines across all three Atari games — <strong>474.4%</strong> on Kangaroo (raw <code>12,619 ± 132</code> vs. NUDGE <code>3,058</code>), <strong>94.7%</strong> on Seaquest (<code>4,204 ± 10</code> vs. PPO <code>837</code>, NUDGE <code>64</code>), and <strong>48.4%</strong> on DonkeyKong (<code>3,541 ± 43</code>).
+          </>
+        )
+      }
+    >
+      {tab === 'table' ? (
+        <div className="jax-rq1-wrap">
+          <NeurosymbolicBenchmarkTable
+            currentPost="blendrl"
+            activeGame={gameId}
+            onSelectGame={(id) => {
+              setGameId(id);
+              setProbeIdx((NUDGE_JAX15_DATA[id]?.stepsK?.length || 8) - 1);
+              setTab('curves');
+            }}
+            showMeanRow
+          />
+        </div>
+      ) : tab === 'curves' ? (
+        <div className="jax-rq1-wrap">
+          <div className="jax-game-chip-row" style={{ margin: 0 }}>
+            {JAX15_ALPHA.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={`jax-game-chip ${gameId === id ? 'is-active' : ''}`}
+                onClick={() => {
+                  setGameId(id);
+                  setProbeIdx((NUDGE_JAX15_DATA[id]?.stepsK?.length || 8) - 1);
+                }}
+              >
+                {NUDGE_JAX15_DATA[id]?.name || id}
+              </button>
+            ))}
+          </div>
+
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="sci-svg-responsive"
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const relX = ((e.clientX - rect.left) / rect.width) * W;
+              const idx = Math.round(((relX - padL) / plotW) * (nSteps - 1));
+              setProbeIdx(Math.max(0, Math.min(nSteps - 1, idx)));
+            }}
+            role="img"
+            aria-label={`BlendRL vs NUDGE, SCoBots, and Neural OC learning curves on JAXAtari ${g.name}`}
+          >
+            {[0, 0.25, 0.5, 0.75, 1].map((t, i) => {
+              const v = yMin + t * (yMax - yMin);
+              const py = yPos(v);
+              return (
+                <g key={i}>
+                  <line x1={padL} y1={py} x2={W - padR} y2={py} className="sci-grid-line" />
+                  <text x={padL - 8} y={py + 3.5} textAnchor="end" className="sci-tick-lbl">
+                    {fmtBenchVal(v)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {g.stepsK.map((sk, i) => {
+              if (i !== nSteps - 1 && (i % 2 !== 0 || i === nSteps - 2)) return null;
+              const px = xPos(i, nSteps);
+              return (
+                <g key={`${sk}-${i}`}>
+                  <line x1={px} y1={padT} x2={px} y2={H - padB} className="sci-grid-line" opacity="0.45" />
+                  <text x={px} y={H - padB + 16} textAnchor="middle" className="sci-tick-lbl">
+                    {sk === 0 ? '0' : `${(sk / 1000).toFixed(2)}M`}
+                  </text>
+                </g>
+              );
+            })}
+            <text x={padL + plotW / 2} y={H - 5} textAnchor="middle" className="sci-axis-lbl">
+              JAXAtari Environment Frames ({g.framesM}M frames, frame_skip=4, 3 seeds)
+            </text>
+
+            <line
+              x1={xPos(safeProbe, nSteps)}
+              y1={padT}
+              x2={xPos(safeProbe, nSteps)}
+              y2={H - padB}
+              stroke="var(--text-subtle)"
+              strokeWidth="1.1"
+              strokeDasharray="3 3"
+            />
+
+            {showStd &&
+              seriesList.map((s) => {
+                if (!s.std) return null;
+                const up = s.mean.map((v, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i, s.mean.length).toFixed(1)},${yPos(v + s.std[i]).toFixed(1)}`);
+                const lo = s.mean
+                  .map((v, i) => `L ${xPos(i, s.mean.length).toFixed(1)},${yPos(hasNeg ? v - s.std[i] : Math.max(0, v - s.std[i])).toFixed(1)}`)
+                  .reverse();
+                return <path key={`${s.id}-b`} d={`${up.join(' ')} ${lo.join(' ')} Z`} fill={s.color} fillOpacity="0.14" />;
+              })}
+
+            {seriesList.map((s) => {
+              const d = s.mean.map((v, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i, s.mean.length).toFixed(1)},${yPos(v).toFixed(1)}`).join(' ');
+              const pv = sampleAtT(s.mean, probeT);
+              return (
+                <g key={s.id}>
+                  <path d={d} fill="none" stroke={s.color} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx={xPos(safeProbe, nSteps)} cy={yPos(pv)} r="4.3" fill={s.color} stroke="var(--bg-elevated)" strokeWidth="1.4" />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      ) : (
+        <div className="jax-rq1-wrap">
+          <div className="jax-table-wrap" style={{ padding: 0 }}>
+            <table className="jax-parity-table is-dense">
+              <thead>
+                <tr>
+                  <th>Atari Env</th>
+                  <th className="num">DQN</th>
+                  <th className="num">PPO</th>
+                  <th className="num">NLRL</th>
+                  <th className="num">NUDGE</th>
+                  <th className="num">SCoBots</th>
+                  <th className="num">INTERP.</th>
+                  <th className="num">INSIGHT</th>
+                  <th className="num" style={{ color: COLORS.pink }}>BlendRL</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PAPER_TABLE1.map((r) => (
+                  <tr key={r.env}>
+                    <td><strong>{r.env}</strong></td>
+                    <td className="num muted">{r.dqn.toFixed(1)}</td>
+                    <td className="num" style={{ color: COLORS.orange }}>{r.ppo.toFixed(1)}</td>
+                    <td className="num muted">{r.nlrl.toFixed(1)}</td>
+                    <td className="num" style={{ color: COLORS.cobalt }}>{r.nudge.toFixed(1)}</td>
+                    <td className="num" style={{ color: COLORS.emerald }}>{r.scobots.toFixed(1)}</td>
+                    <td className="num muted">{r.interp.toFixed(1)}</td>
+                    <td className="num muted">{r.insight != null ? r.insight.toFixed(1) : '—'}</td>
+                    <td className="num is-best" style={{ color: COLORS.pink }}>{r.blendrl.toFixed(1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   Q2 — Can BlendRL produce both neural and symbolic explanations?
+   Interactive side-by-side inspector showing weighted Prolog rules, blending
+   rule attribution, neural reactive focus, and LLM textual explanations.
+   ========================================================================== */
+
+const Q2_CASES = [
+  {
+    id: 'kangaroo',
+    env: 'Kangaroo',
+    logicScene: {
+      beta: 0.14,
+      action: 'RIGHT',
+      blendRule: '0.11 logic(X) :- nothing_around(Player).',
+      policyRule: '0.74 right(X) :- left_of(Player, Ladder), same_floor(Player, Ladder).',
+      focus: 'Object-centric logic gradients cleanly isolate Player & Ladder1 (zero noisy background attribution).',
+      llmText:
+        '“The agent observed that it was positioned to the left of ladder1 on the same floor. Since no immediate threats are around, it selected RIGHT to reach the ladder and ascend toward the joey.”',
+    },
+    neuralScene: {
+      beta: 0.78,
+      action: 'FIRE (Punch)',
+      blendRule: '0.78 neural(X) :- closeby(Player, Monkey).',
+      policyRule: '0.51 neural(X) :- closeby(Player, Coconut).',
+      focus: 'Integrated Gradients highlight the approaching monkey & falling coconut while the symbolic blender explicitly explains WHY neural control took over.',
+      llmText:
+        '“A monkey closed within striking distance on the same floor, triggering the neural reactive blender rule (β=0.78) to time a precise punch and evade the thrown coconut.”',
+    },
+  },
+  {
+    id: 'seaquest',
+    env: 'Seaquest',
+    logicScene: {
+      beta: 0.18,
+      action: 'DOWN / UP (Oxygen)',
+      blendRule: '1.00 logic(X) :- full_divers(X).  /  0.02 logic(X) :- oxygen_low(B).',
+      policyRule: '0.22 down_to_diver(X) :- higher_than_diver(P, D), visible_diver(D).',
+      focus: 'Symbolic attributions highlight the active diver coordinates and oxygen gauge, avoiding neural PPO’s oxygen-starvation failure mode.',
+      llmText:
+        '“The agent moved downwards because the player is positioned above a diver and there are no immediate threats around, prioritizing diver rescue before surfacing.”',
+    },
+    neuralScene: {
+      beta: 0.84,
+      action: 'FIRE (Torpedo)',
+      blendRule: '0.98 neural(X) :- close_by_enemy(P, E).',
+      policyRule: '0.74 neural(X) :- close_by_missile(P, M).',
+      focus: 'Neural saliency concentrates tightly on the hostile submarine and oncoming torpedo, executing rapid horizontal alignment and firing (54% of neural actions).',
+      llmText:
+        '“An enemy shark entered the same horizontal lane (close_by_enemy), raising β to 0.84 so the neural reactor aligns and fires a torpedo.”',
+    },
+  },
+  {
+    id: 'frostbite',
+    env: 'Frostbite',
+    logicScene: {
+      beta: 0.06,
+      action: 'UP / DOWN (Ice Floe)',
+      blendRule: 'logic(X) :- floe_and_igloo_plan(P).',
+      policyRule: 'jump_up_white(X) :- not_igloo_done, white_floe_above_safe(P, I).',
+      focus: 'With β=0.06 on calm floes, pure differentiable Prolog rules orchestrate multi-step igloo construction and shore return.',
+      llmText:
+        '“No hazard shares the current ice row; BlendRL relies 94% on its symbolic floe-building rules to turn white ice blocks blue and walk into the completed igloo.”',
+    },
+    neuralScene: {
+      beta: 0.34,
+      action: 'RIGHT / JUMP',
+      blendRule: 'neural(X) :- obs_close_same_row(P, O).',
+      policyRule: 'dodge_hazard_up(X) :- obs_close_same_row(P, O), safe_floe_above(P, I).',
+      focus: 'When a crab, clam, or polar bear closes in, β rises 5.7× (0.06 → 0.34), blending neural micro-evasion with safe-floe logic to reach 2,866 pts (#1 overall).',
+      llmText:
+        '“A sea hazard approached on the same row, elevating neural blending weight by 5.7× to execute a split-second sidestep without jumping into freezing water.”',
+    },
+  },
+  {
+    id: 'montezuma',
+    env: "Montezuma's Rev.",
+    logicScene: {
+      beta: 0.72,
+      action: 'UP / DOWN (Ladder)',
+      blendRule: 'logic(X) :- ladder_key_door_plan(P).',
+      policyRule: 'down_ladder(X) :- on_descent_ladder(P, L).  /  right_to_door(X) :- has_key(P), goal_right(P).',
+      focus: 'Symbolic state atoms cleanly track key inventory and multi-tier ladder/door milestones across Room 4 (400 ± 0 score).',
+      llmText:
+        '“Panama Joe carries the key and aligns with the middle ladder; symbolic navigation guides him back to the top floor to unlock the right door (+300).”',
+    },
+    neuralScene: {
+      beta: 0.87,
+      action: 'LEFTFIRE (Jump Skull)',
+      blendRule: 'neural(X) :- skull_close(P, E) ; rope_or_gap(P, R).',
+      policyRule: 'jump_left_skull(X) :- skull_jump_left(P, E).',
+      focus: 'At tight timing gates (jumping cleanly over the patrolling skull & across the rope/top gap), reactive blending spikes to β=0.87 with zero lives lost.',
+      llmText:
+        '“The patrolling bottom-floor skull entered the 12–14px jump window, elevating reactive blending to time a clean arc overhead without taking damage.”',
+    },
+  },
+];
+
+export function BlendrlQ2ExplanationsChart() {
+  const [envIdx, setEnvIdx] = useState(0);
+  const [mode, setMode] = useState('logic'); // 'logic' | 'neural'
+  const c = Q2_CASES[envIdx] || Q2_CASES[0];
+  const cur = mode === 'logic' ? c.logicScene : c.neuralScene;
+
+  return (
+    <ChartCard
+      title="Q2 · Dual Symbolic & Neural Explanations (Rules, Blending Attribution & LLM Glosses)"
+      subtitle="BlendRL explains BOTH what action was taken (via weighted Prolog rules & integrated gradients) and WHY either System 2 (logic) or System 1 (neural) controlled the decision (via the transparent blending rule)."
+      tabs={[
+        { id: 'logic', label: 'Logic-Prioritized State (System 2)' },
+        { id: 'neural', label: 'Neural-Prioritized State (System 1)' },
+      ]}
+      activeTab={mode}
+      onTabChange={setMode}
+      readout={
+        <>
+          <strong>{c.env} · {mode === 'logic' ? 'Strategic Logic Explanation' : 'Reactive Neural Explanation'}:</strong>{' '}
+          {cur.focus}
+        </>
+      }
+    >
+      <div className="jax-rq1-wrap">
+        <div className="jax-game-chip-row" style={{ margin: 0 }}>
+          {Q2_CASES.map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`jax-game-chip ${envIdx === idx ? 'is-active' : ''}`}
+              onClick={() => setEnvIdx(idx)}
+            >
+              {item.env}
+            </button>
+          ))}
+        </div>
+
+        <div className="nudge-t1-grid" style={{ padding: 0 }}>
+          <div className="nudge-t1-card">
+            <div className="nudge-pane-kicker">
+              <span>Transparent Rules &amp; Blending Gate</span>
+              <span className="nudge-tag" style={{ color: mode === 'neural' ? COLORS.pink : COLORS.cobalt }}>
+                β = {cur.beta.toFixed(2)} · {cur.action}
+              </span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.74rem' }}>
+              <div>
+                <div style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-subtle)', marginBottom: '0.18rem' }}>
+                  Active Blending Rule B_λ(z)
+                </div>
+                <div className="nudge-prolog-code" style={{ borderLeft: `3px solid ${mode === 'neural' ? COLORS.pink : COLORS.cobalt}`, paddingLeft: '0.5rem' }}>
+                  {cur.blendRule}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-subtle)', marginBottom: '0.18rem' }}>
+                  Dominant Policy Clause / Trigger
+                </div>
+                <div className="nudge-prolog-code">{cur.policyRule}</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.15rem' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: COLORS.pink, fontWeight: 700 }}>
+                  Neural {Math.round(cur.beta * 100)}%
+                </span>
+                <div style={{ flex: 1, height: '9px', borderRadius: '2px', overflow: 'hidden', display: 'flex', border: '1px solid var(--border)' }}>
+                  <div style={{ width: `${cur.beta * 100}%`, background: COLORS.pink }} />
+                  <div style={{ width: `${(1 - cur.beta) * 100}%`, background: COLORS.cobalt }} />
+                </div>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: COLORS.cobalt, fontWeight: 700 }}>
+                  Logic {Math.round((1 - cur.beta) * 100)}%
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="nudge-t1-card">
+            <div className="nudge-pane-kicker">
+              <span>Grounded Natural-Language Explanation (App. K)</span>
+              <span className="nudge-tag is-amber">Audit Trail</span>
+            </div>
+            <p style={{ fontSize: '0.78rem', lineHeight: 1.55, color: 'var(--text)', margin: '0 0 0.5rem' }}>
+              <em>{cur.llmText}</em>
+            </p>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', lineHeight: 1.45, borderTop: '1px solid var(--border)', paddingTop: '0.45rem' }}>
+              <strong>Complementarity (App. J):</strong> When logic dominates, symbolic object attributions stay crisp while neural saliency is noisy; when threats arrive, neural gradients pinpoint the exact reactive target.
+            </div>
+          </div>
+        </div>
+      </div>
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   Q3 — Are BlendRL agents robust to environmental changes?
+   Tab 1: Zero-Shot JAXAtari Modifications (BlendRL vs NUDGE vs 10M OC & Pixel)
+   Tab 2: Original Paper HackAtari Shifts (Table 2) & OC Noise Ablation (Fig. 9)
+   ========================================================================== */
+
+const PAPER_NOISE_DATA = {
+  ratios: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5],
+  kangaroo: { ret: [1.0, 0.24, 0.26, 0.19, 0.23, 0.11], len: [1.0, 0.69, 0.65, 0.61, 0.68, 0.64], color: COLORS.rose },
+  seaquest: { ret: [1.0, 0.46, 0.16, 0.08, 0.01, 0.0], len: [1.0, 0.62, 0.43, 0.32, 0.16, 0.07], color: COLORS.cobalt },
+  donkeykong: { ret: [1.0, 0.86, 0.88, 0.73, 0.48, 0.17], len: [1.0, 0.94, 1.12, 1.17, 1.32, 1.23], color: COLORS.amber },
+};
+
+export function BlendrlQ3RobustnessChart() {
+  const [tab, setTab] = useState('jaxmods');
+  const [selIdx, setSelIdx] = useState(0);
+
+  // Pull real zero-shot mod evaluations from NUDGE_JAX15_DATA
+  const modRows = useMemo(() => {
+    const out = [];
+    JAX15_ALPHA.forEach((id) => {
+      const g = NUDGE_JAX15_DATA[id];
+      if (!g?.blendrlMods) return;
+      Object.entries(g.blendrlMods).forEach(([mk, mv]) => {
+        if (mv?.mean == null) return;
+        const nMod = g.mods?.[mk]?.mean ?? null;
+        out.push({
+          key: `${id}-${mk}`,
+          game: g.name,
+          mod: mk,
+          base: g.blendrlMean,
+          blendMod: mv.mean,
+          blendStd: mv.std,
+          betaMod: mv.betaMean,
+          betaBase: g.blendrlBeta,
+          nudgeMod: nMod,
+        });
+      });
+    });
+    return out;
+  }, []);
+
+  const active = modRows[selIdx] || modRows[0] || null;
+
+  return (
+    <ChartCard
+      title="Q3 · Zero-Shot Robustness to Environmental Shifts & Object-Detection Noise"
+      subtitle="Base-trained BlendRL policies evaluated zero-shot without retraining across JAXAtari modifications, plus original ICLR 2025 HackAtari shifts (Table 2) and OC dropout noise ablations (Fig. 9)."
+      tabs={[
+        { id: 'jaxmods', label: 'JAXAtari Zero-Shot Mods' },
+        { id: 'paper2', label: 'Paper Table 2 & Noise Ablation' },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+      readout={
+        tab === 'jaxmods' && active ? (
+          <>
+            <strong>
+              {active.game} · {active.mod}:
+            </strong>{' '}
+            BlendRL Base <strong>{fmtBenchVal(active.base)}</strong> → Zero-Shot{' '}
+            <strong>{fmtMeanStd(active.blendMod, active.blendStd)}</strong> (β shifts{' '}
+            <code>{active.betaBase?.toFixed(2)} → {active.betaMod?.toFixed(2)}</code> as threat density changes
+            {active.nudgeMod != null ? `; NUDGE zero-shot ${fmtBenchVal(active.nudgeMod)}` : ''}).
+          </>
+        ) : (
+          <>
+            <strong>Original ICLR 2025 Table 2 &amp; Noise Ablation:</strong> Removing enemies/barrels collapses pure Neural PPO to{' '}
+            <strong>0.0 ± 0.0</strong> on all 3 games, while BlendRL retains <strong>187 ± 120</strong> (Kangaroo),{' '}
+            <strong>113 ± 106</strong> (Seaquest), and <strong>263 ± 124</strong> (DonkeyKong). Under OC dropout noise (right), DonkeyKong holds <strong>88%</strong> return at 20% missing objects whereas enemy-dense Seaquest degrades faster.
+          </>
+        )
+      }
+    >
+      {tab === 'jaxmods' ? (
+        <div className="nudge-q2-wrap">
+          <div className="nudge-adapt-grid">
+            {modRows.map((m, idx) => {
+              const hi = Math.max(1, m.base, m.blendMod) * 1.05;
+              const pctBase = Math.max(3, Math.min(100, (Math.max(0, m.base) / hi) * 100));
+              const pctMod = Math.max(3, Math.min(100, (Math.max(0, m.blendMod) / hi) * 100));
+              const rel = m.base !== 0 ? ((m.blendMod - m.base) / Math.abs(m.base)) * 100 : 0;
+              const relStr = Math.abs(rel) < 1 ? '0% shift' : `${rel > 0 ? '+' : '−'}${Math.round(Math.abs(rel))}%`;
+              return (
+                <div
+                  key={m.key}
+                  className={`nudge-adapt-card ${selIdx === idx ? 'is-selected' : ''}`}
+                  onMouseEnter={() => setSelIdx(idx)}
+                  onClick={() => setSelIdx(idx)}
+                >
+                  <div className="nudge-adapt-head">
+                    <strong>
+                      {m.game} · {m.mod}
+                    </strong>
+                    <span className="nudge-adapt-shift" style={{ color: rel >= -1 ? COLORS.emerald : COLORS.amber, fontWeight: 700 }}>
+                      {relStr}
+                    </span>
+                  </div>
+                  <div className="nudge-adapt-bar-row">
+                    <span className="nudge-adapt-lbl">Base</span>
+                    <div className="atari-attr-track">
+                      <div className="atari-attr-fill" style={{ width: `${pctBase}%`, background: COLORS.pink }} />
+                    </div>
+                    <span className="nudge-adapt-num">{fmtBenchVal(m.base)}</span>
+                  </div>
+                  <div className="nudge-adapt-bar-row">
+                    <span className="nudge-adapt-lbl">0-Shot</span>
+                    <div className="atari-attr-track">
+                      <div className="atari-attr-fill" style={{ width: `${pctMod}%`, background: COLORS.emerald }} />
+                    </div>
+                    <span className="nudge-adapt-num is-bold">{fmtBenchVal(m.blendMod)}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="nudge-t1-grid" style={{ padding: '0.6rem 0.75rem' }}>
+          {/* Paper Table 2 */}
+          <div className="nudge-t1-card">
+            <div className="nudge-pane-kicker">
+              <span>Table 2 · HackAtari Zero-Shot Shifts (10 Seeds)</span>
+              <span className="nudge-tag">Return ↑</span>
+            </div>
+            <table className="jax-parity-table is-dense">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th className="num">Kangaroo</th>
+                  <th className="num">Seaquest</th>
+                  <th className="num">DonkeyKong</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Neural PPO</td>
+                  <td className="num" style={{ color: COLORS.orange }}>0.0 ± 0.0</td>
+                  <td className="num" style={{ color: COLORS.orange }}>0.0 ± 0.0</td>
+                  <td className="num" style={{ color: COLORS.orange }}>0.0 ± 0.0</td>
+                </tr>
+                <tr>
+                  <td><strong>BlendRL</strong></td>
+                  <td className="num is-best" style={{ color: COLORS.pink }}>187 ± 120</td>
+                  <td className="num is-best" style={{ color: COLORS.pink }}>113 ± 106</td>
+                  <td className="num is-best" style={{ color: COLORS.pink }}>263 ± 124</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Paper Fig. 9 Noise Ablation SVG */}
+          <div className="nudge-t1-card">
+            <div className="nudge-pane-kicker">
+              <span>Fig. 9 · Normalized Return vs. OC Dropout Noise</span>
+              <span className="nudge-tag">0% → 50%</span>
+            </div>
+            <svg viewBox="0 0 340 148" className="sci-svg-responsive" role="img" aria-label="BlendRL normalized return under object-centric detection dropout noise">
+              {[0, 0.5, 1.0].map((v) => {
+                const y = 114 - v * 92;
+                return (
+                  <g key={v}>
+                    <line x1="38" y1={y} x2="322" y2={y} className="sci-grid-line" opacity="0.55" />
+                    <text x="32" y={y + 3.5} textAnchor="end" className="sci-tick-lbl">{v.toFixed(1)}</text>
+                  </g>
+                );
+              })}
+              {PAPER_NOISE_DATA.ratios.map((r, i) => {
+                const x = 44 + (i / 5) * 270;
+                return (
+                  <text key={r} x={x} y="132" textAnchor="middle" className="sci-tick-lbl">
+                    {Math.round(r * 100)}%
+                  </text>
+                );
+              })}
+              {[
+                { k: 'donkeykong', lbl: 'DonkeyKong', ...PAPER_NOISE_DATA.donkeykong },
+                { k: 'kangaroo', lbl: 'Kangaroo', ...PAPER_NOISE_DATA.kangaroo },
+                { k: 'seaquest', lbl: 'Seaquest', ...PAPER_NOISE_DATA.seaquest },
+              ].map((s) => {
+                const d = s.ret
+                  .map((v, i) => `${i === 0 ? 'M' : 'L'} ${(44 + (i / 5) * 270).toFixed(1)},${(114 - v * 92).toFixed(1)}`)
+                  .join(' ');
+                return (
+                  <g key={s.k}>
+                    <path d={d} fill="none" stroke={s.color} strokeWidth="2.1" strokeLinecap="round" />
+                    {s.ret.map((v, i) => (
+                      <circle
+                        key={i}
+                        cx={44 + (i / 5) * 270}
+                        cy={114 - v * 92}
+                        r="3"
+                        fill="var(--bg-elevated)"
+                        stroke={s.color}
+                        strokeWidth="1.6"
+                      />
+                    ))}
+                  </g>
+                );
+              })}
+              <text x="206" y="18" className="sci-annot-lbl" fill={COLORS.amber} fontWeight="700">DonkeyKong</text>
+              <text x="128" y="88" className="sci-annot-lbl" fill={COLORS.rose} fontWeight="700">Kangaroo</text>
+              <text x="236" y="106" className="sci-annot-lbl" fill={COLORS.cobalt} fontWeight="700">Seaquest</text>
+            </svg>
+          </div>
+        </div>
+      )}
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   Q4 — How do the neural and symbolic modules interact?
+   Tab 1: Context-Conditioned Blending (beta_reactive vs beta_calm) across 15 games
+   Tab 2: Original Paper Action Specialization, Progressive Seaquest Shift &
+          Logic vs. Neural Blender Ablation (Table 5 & Fig. 8)
+   ========================================================================== */
+
+export function BlendrlQ4InteractionChart() {
+  const [tab, setTab] = useState('jaxbeta');
+  const [selGame, setSelGame] = useState('kangaroo');
+
+  const rows = useMemo(
+    () =>
+      JAX15_ALPHA.map((id) => {
+        const g = NUDGE_JAX15_DATA[id];
+        return {
+          id,
+          name: id === 'montezumarevenge' ? "Montezuma's Rev." : g.name,
+          beta: g.blendrlBeta ?? 0,
+          react: g.blendrlBetaReact ?? 0,
+          calm: g.blendrlBetaCalm ?? 0,
+          entropy: g.blendrlEntropy ?? 0,
+          role: g.blendrlRole || '',
+        };
+      }),
+    []
+  );
+
+  const active = rows.find((r) => r.id === selGame) || rows[0];
+  const xPos = (v) => 148 + Math.max(0, Math.min(1, v)) * 450;
+
+  return (
+    <ChartCard
+      title="Q4 · Symbolic–Neural Policy Interaction & Context-Dependent Blending"
+      subtitle="Across all 15 JAXAtari-15 games, BlendRL routes higher neural weight β_reactive during threats/shooting/punching and higher logic weight (1 − β_calm) during strategic navigation — mirroring ICLR 2025 Fig. 5 & Table 5."
+      tabs={[
+        { id: 'jaxbeta', label: 'JAXAtari-15 Context Shift (β_react vs. β_calm)' },
+        { id: 'paperq4', label: 'Paper Fig. 5, Action Split & Blender Ablation' },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+      legend={
+        tab === 'jaxbeta' ? (
+          <>
+            <span className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: COLORS.cobalt }} />
+              Calm / Strategic State (β_calm)
+            </span>
+            <span className="sci-legend-pill">
+              <span className="sci-legend-swatch" style={{ background: COLORS.pink }} />
+              Reactive / Threat State (β_reactive)
+            </span>
+          </>
+        ) : null
+      }
+      readout={
+        tab === 'jaxbeta' && active ? (
+          <>
+            <strong>{active.name}:</strong> Neural blending weight shifts from{' '}
+            <strong style={{ color: COLORS.cobalt }}>β_calm = {active.calm.toFixed(2)}</strong> during strategic navigation up to{' '}
+            <strong style={{ color: COLORS.pink }}>β_reactive = {active.react.toFixed(2)}</strong> during reactive events (blending entropy{' '}
+            <strong>H = {active.entropy.toFixed(2)} bits</strong>). {active.role}.
+          </>
+        ) : (
+          <>
+            <strong>Paper Synergy Analysis (Fig. 5, Fig. 8, Fig. 12 &amp; Table 5):</strong> On Seaquest, the neural module owns <strong>54% FIRE</strong> while logic drives navigation; as enemy density climbs from <code>0M → 20M</code> steps, neural selection adapts progressively from <strong>38% → 72%</strong>. Crucially, a <strong>Logic Blender</strong> doubles return over a Neural Blender (Kangaroo <strong>186 vs. 91.6</strong>, Seaquest <strong>39.9 vs. 17.8</strong>) by maintaining higher blending entropy.
+          </>
+        )
+      }
+    >
+      {tab === 'jaxbeta' ? (
+        <div className="jax-rq1-wrap">
+          <svg
+            viewBox="0 0 740 366"
+            className="sci-svg-responsive"
+            role="img"
+            aria-label="Context-conditioned neural blending ratio beta_calm vs beta_reactive across all 15 JAXAtari-15 games"
+          >
+            <text x="730" y="13" textAnchor="end" className="sci-annot-lbl" style={{ fontWeight: 700 }}>
+              calm → react (H)
+            </text>
+            {[0, 0.25, 0.5, 0.75, 1.0].map((v) => {
+              const x = xPos(v);
+              return (
+                <g key={v}>
+                  <line x1={x} y1={20} x2={x} y2={334} className="sci-grid-line" opacity={v === 0.5 ? 0.85 : 0.45} strokeDasharray={v === 0.5 ? '3 3' : undefined} />
+                  <text x={x} y={349} textAnchor="middle" className="sci-tick-lbl">{Math.round(v * 100)}%</text>
+                </g>
+              );
+            })}
+            <text x={148 + 225} y={363} textAnchor="middle" className="sci-axis-lbl">
+              Neural Policy Weight β(s) · Left = Logic Dominant (System 2) · Right = Neural Dominant (System 1)
+            </text>
+
+            {rows.map((r, idx) => {
+              const y = 26 + idx * 20.4;
+              const isSel = r.id === selGame;
+              const xc = xPos(r.calm);
+              const xr = xPos(r.react);
+              return (
+                <g
+                  key={r.id}
+                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={() => setSelGame(r.id)}
+                  onClick={() => setSelGame(r.id)}
+                >
+                  {isSel && <rect x="4" y={y - 2} width="732" height="18.5" rx="3" fill="var(--accent-soft)" />}
+                  <text
+                    x="138"
+                    y={y + 11}
+                    textAnchor="end"
+                    className="sci-tick-lbl"
+                    style={{ fontWeight: isSel ? 700 : 500, fill: isSel ? 'var(--text)' : undefined }}
+                  >
+                    {r.name}
+                  </text>
+                  <line x1={xPos(0)} y1={y + 7.5} x2={xPos(1)} y2={y + 7.5} stroke="var(--border)" strokeWidth="1" opacity="0.55" />
+                  <line x1={xc} y1={y + 7.5} x2={xr} y2={y + 7.5} stroke={COLORS.pink} strokeWidth="3" strokeLinecap="round" opacity="0.55" />
+                  <circle cx={xc} cy={y + 7.5} r="4.3" fill={COLORS.cobalt} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                  <circle cx={xr} cy={y + 7.5} r="4.8" fill={COLORS.pink} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                  <text x="730" y={y + 11} textAnchor="end" className="sci-annot-lbl">
+                    <tspan fill={COLORS.cobalt}>{Math.round(r.calm * 100)}%</tspan>
+                    <tspan fill="var(--text-subtle)"> → </tspan>
+                    <tspan fill={COLORS.pink} fontWeight="700">{Math.round(r.react * 100)}%</tspan>
+                    <tspan fill="var(--text-subtle)"> ({r.entropy.toFixed(2)})</tspan>
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      ) : (
+        <div className="nudge-t1-grid" style={{ padding: '0.6rem 0.75rem' }}>
+          {/* Left: Progressive Neural/Logic Ratio on Seaquest (Fig. 5 right) */}
+          <div className="nudge-t1-card">
+            <div className="nudge-pane-kicker">
+              <span>Fig. 5 (Right) · Progressive Seaquest Ratio</span>
+              <span className="nudge-tag">0M → 20M</span>
+            </div>
+            <svg viewBox="0 0 340 165" className="sci-svg-responsive" role="img" aria-label="Progressive shift from logic to neural selection across Seaquest training">
+              {[
+                { step: '0M', neural: 0.38 },
+                { step: '5M', neural: 0.50 },
+                { step: '10M', neural: 0.55 },
+                { step: '15M', neural: 0.60 },
+                { step: '20M', neural: 0.72 },
+              ].map((pt, i) => {
+                const x = 44 + i * 58;
+                const hTot = 112;
+                const hN = pt.neural * hTot;
+                const hL = (1 - pt.neural) * hTot;
+                return (
+                  <g key={pt.step}>
+                    <rect x={x} y={20} width="32" height={hL} rx="2" fill={COLORS.cobalt} opacity="0.88" />
+                    <rect x={x} y={20 + hL} width="32" height={hN} rx="2" fill={COLORS.pink} opacity="0.9" />
+                    <text x={x + 16} y={20 + hL + hN / 2 + 3.5} textAnchor="middle" style={{ fontSize: '9px', fontFamily: 'var(--font-mono)', fill: '#fff', fontWeight: 700 }}>
+                      {Math.round(pt.neural * 100)}%
+                    </text>
+                    <text x={x + 16} y={148} textAnchor="middle" className="sci-tick-lbl">{pt.step}</text>
+                  </g>
+                );
+              })}
+              <text x="170" y="12" textAnchor="middle" className="sci-annot-lbl">
+                <tspan fill={COLORS.cobalt} fontWeight="700">■ Logic</tspan>
+                <tspan fill="var(--text-subtle)">  vs.  </tspan>
+                <tspan fill={COLORS.pink} fontWeight="700">■ Neural (more enemies unlocked)</tspan>
+              </text>
+            </svg>
+          </div>
+
+          {/* Right: Logic vs. Neural Blender Ablation (Table 5 & Fig. 8) */}
+          <div className="nudge-t1-card">
+            <div className="nudge-pane-kicker">
+              <span>Table 5 &amp; Fig. 8 · Logic vs. Neural Blender</span>
+              <span className="nudge-tag">10 Seeds</span>
+            </div>
+            <table className="jax-parity-table is-dense">
+              <thead>
+                <tr>
+                  <th>Blender Type</th>
+                  <th className="num">Kangaroo</th>
+                  <th className="num">H(β)</th>
+                  <th className="num">Seaquest</th>
+                  <th className="num">H(β)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Neural Blender</td>
+                  <td className="num muted">91.6 ± 43.6</td>
+                  <td className="num muted">0.40</td>
+                  <td className="num muted">17.8 ± 0.55</td>
+                  <td className="num muted">0.18</td>
+                </tr>
+                <tr>
+                  <td><strong>Logic Blender</strong></td>
+                  <td className="num is-best" style={{ color: COLORS.pink }}>186 ± 12</td>
+                  <td className="num is-best" style={{ color: COLORS.cobalt }}>0.52</td>
+                  <td className="num is-best" style={{ color: COLORS.pink }}>39.9 ± 7.12</td>
+                  <td className="num is-best" style={{ color: COLORS.cobalt }}>0.25</td>
+                </tr>
+              </tbody>
+            </table>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.5rem', lineHeight: 1.42 }}>
+              <strong>Seaquest Action Split (Fig. 12):</strong> Neural actor issues <strong>54% FIRE</strong> (+19% UP, 18% DOWN), whereas Logic actor drives pure strategic positioning (<strong>38% RIGHT, 30% DOWN, 24% LEFT, 8% UP, 0% FIRE</strong>).
+            </div>
+          </div>
+        </div>
+      )}
+    </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   COLLAPSED-BY-DEFAULT APPENDIX — Exact Original ICLR 2025 Raw Tables & Rules
+   ========================================================================== */
+
+export function BlendrlOriginalAppendix() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const checkHash = () => {
+      if (window.location.hash === '#original-results') setOpen(true);
+    };
+    const onDocClick = (e) => {
+      if (e.target?.closest?.('a[href="#original-results"]')) setOpen(true);
+    };
+    const raf = requestAnimationFrame(checkHash);
+    window.addEventListener('hashchange', checkHash);
+    document.addEventListener('click', onDocClick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('hashchange', checkHash);
+      document.removeEventListener('click', onDocClick);
+    };
+  }, []);
+
+  return (
+    <section id="original-results" className="nudge-appendix" aria-label="Original ICLR 2025 BlendRL Paper Appendix">
+      <button type="button" className="nudge-appendix-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <div>
+          <div className="nudge-appendix-kicker">Appendix · ICLR 2025 Spotlight Original Paper Tables &amp; Rules</div>
+          <div className="nudge-appendix-title">
+            Original OCAtari Raw Scores, LLM Few-Shot Rule Ablation &amp; Weighted Prolog Rulesets
+          </div>
+          <div className="nudge-appendix-sub">
+            Collapsed by default — click to inspect exact raw returns (App. Table 3), GPT-4o few-shot rule generation ablation (Table 7), and full learned rulesets for Kangaroo, Seaquest &amp; DonkeyKong.
+          </div>
+        </div>
+        <span className="nudge-appendix-pill">{open ? 'Hide Appendix ▴' : 'Show Appendix ▾'}</span>
+      </button>
+
+      {open && (
+        <div className="nudge-appendix-body">
+          <div className="nudge-appendix-subhead">Original Raw Episodic Returns (App. C · 20M Timesteps, 3 Seeds)</div>
+          <div className="jax-table-wrap" style={{ padding: 0 }}>
+            <table className="jax-parity-table is-dense">
+              <thead>
+                <tr>
+                  <th>Env</th>
+                  <th className="num">Random</th>
+                  <th className="num">Human</th>
+                  <th className="num">DQN</th>
+                  <th className="num">PPO</th>
+                  <th className="num">NUDGE</th>
+                  <th className="num">SCoBots</th>
+                  <th className="num" style={{ color: COLORS.pink }}>BlendRL</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Kangaroo</strong></td>
+                  <td className="num muted">100</td>
+                  <td className="num muted">2,739</td>
+                  <td className="num muted">2,696</td>
+                  <td className="num" style={{ color: COLORS.orange }}>790 ± 281</td>
+                  <td className="num" style={{ color: COLORS.cobalt }}>3,058 ± 25</td>
+                  <td className="num" style={{ color: COLORS.emerald }}>4,050 ± 218</td>
+                  <td className="num is-best" style={{ color: COLORS.pink }}>12,619 ± 132</td>
+                </tr>
+                <tr>
+                  <td><strong>Seaquest</strong></td>
+                  <td className="num muted">215.5</td>
+                  <td className="num muted">4,425</td>
+                  <td className="num muted">2,794</td>
+                  <td className="num" style={{ color: COLORS.orange }}>837 ± 47</td>
+                  <td className="num" style={{ color: COLORS.cobalt }}>64 ± 0</td>
+                  <td className="num" style={{ color: COLORS.emerald }}>2,411 ± 377</td>
+                  <td className="num is-best" style={{ color: COLORS.pink }}>4,204 ± 10</td>
+                </tr>
+                <tr>
+                  <td><strong>DonkeyKong</strong></td>
+                  <td className="num muted">—</td>
+                  <td className="num muted">7,320</td>
+                  <td className="num muted">253 ± 45</td>
+                  <td className="num" style={{ color: COLORS.orange }}>2,080 ± 1,032</td>
+                  <td className="num" style={{ color: COLORS.cobalt }}>122 ± 25</td>
+                  <td className="num" style={{ color: COLORS.emerald }}>427 ± 64</td>
+                  <td className="num is-best" style={{ color: COLORS.pink }}>3,541 ± 43</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="nudge-appendix-subhead">LLM Rule-Generation Few-Shot Ablation (App. M, Table 7 · GPT-4o, 10 Trials)</div>
+          <div className="jax-table-wrap" style={{ padding: 0 }}>
+            <table className="jax-parity-table is-dense">
+              <thead>
+                <tr>
+                  <th>Prompting Setup</th>
+                  <th className="num">Kangaroo</th>
+                  <th className="num">Seaquest</th>
+                  <th className="num">DonkeyKong</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>NUDGE Rules (5 Optimal Examples)</td>
+                  <td className="num is-best" style={{ color: COLORS.emerald }}>100%</td>
+                  <td className="num is-best" style={{ color: COLORS.emerald }}>100%</td>
+                  <td className="num is-best" style={{ color: COLORS.emerald }}>100%</td>
+                </tr>
+                <tr>
+                  <td>Suboptimal Rules (3 Examples)</td>
+                  <td className="num is-best" style={{ color: COLORS.emerald }}>100%</td>
+                  <td className="num is-best" style={{ color: COLORS.emerald }}>100%</td>
+                  <td className="num is-best" style={{ color: COLORS.emerald }}>100%</td>
+                </tr>
+                <tr>
+                  <td>Suboptimal Rule (1 Example)</td>
+                  <td className="num">90%</td>
+                  <td className="num" style={{ color: COLORS.orange }}>10%</td>
+                  <td className="num">90%</td>
+                </tr>
+                <tr>
+                  <td>Zero Examples (No Few-Shot Structure)</td>
+                  <td className="num muted">0%</td>
+                  <td className="num muted">0%</td>
+                  <td className="num muted">0%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="nudge-appendix-subhead">Learned Paper Prolog Blending &amp; Policy Rulesets (App. B)</div>
+          <pre
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '0.71rem',
+              lineHeight: 1.5,
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border)',
+              borderRadius: '4px',
+              padding: '0.7rem 0.85rem',
+              overflowX: 'auto',
+              margin: 0,
+            }}
+          >{`% Kangaroo — Blending & Strategic Policy Rules
+0.78 neural(X) :- closeby(Player, Monkey).
+0.51 neural(X) :- closeby(Player, Coconut).
+0.11 logic(X)  :- nothing_around(Player).
+0.73 up(X)     :- on_ladder(Player, Ladder), same_floor(Player, Ladder).
+0.74 right(X)  :- left_of(Player, Ladder), same_floor(Player, Ladder).
+0.72 left(X)   :- right_of(Player, Ladder), same_floor(Player, Ladder).
+
+% Seaquest — Blending & Strategic Policy Rules
+0.98 neural_agent(X) :- close_by_enemy(P, E).
+0.74 neural_agent(X) :- close_by_missile(P, M).
+1.00 logic_agent(X)  :- full_divers(X).
+0.21 up_air(X)       :- oxygen_low(B).
+0.22 up_rescue(X)    :- full_divers(X).
+0.24 right_to_diver(X) :- left_of_diver(P, D), visible_diver(D).`}</pre>
+        </div>
+      )}
+    </section>
+  );
+}

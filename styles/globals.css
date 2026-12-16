@@ -5133,6 +5133,26 @@ html[data-bs-theme="dark"] .jax-arch-jit-tag {
   white-space: nowrap;
 }
 
+.jax-parity-table.is-nine-col {
+  font-size: 0.685rem;
+}
+
+.jax-parity-table.is-nine-col th,
+.jax-parity-table.is-nine-col td {
+  padding: 0.34rem 0.22rem;
+}
+
+.jax-parity-table.is-nine-col th {
+  font-size: 0.6rem;
+  letter-spacing: 0.015em;
+}
+
+.jax-parity-table .sci-pm {
+  font-size: 0.84em;
+  opacity: 0.72;
+  font-weight: 400;
+}
+
 .jax-parity-table td.is-best {
   font-weight: 800;
   background: color-mix(in srgb, currentColor 9%, transparent);

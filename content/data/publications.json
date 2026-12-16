@@ -362,6 +362,7 @@
             "Explainable RL"
         ],
         "links": {
+            "Paper Summary": "/blogs/blendrl-neurosymbolic-policy-blending/",
             "View Publication": "https://openreview.net/forum?id=60i0ksMAhd",
             "arXiv": "https://arxiv.org/abs/2410.11689",
             "GitHub": "https://github.com/ml-research/blendrl"

@@ -100,8 +100,11 @@ export default function AtariScenePlayer({
   const glowFilterId = `atari-glow-${uid}`;
   const sheetClipId = `atari-sheet-clip-${uid}`;
 
+  const track = bundle?.tracks?.[trackName] || null;
+  const activeSheets = track?.sheets || bundle?.sheets || null;
+
   // Preload WebP sprite sheets so transitions across sheet boundaries (e.g. f255 -> f256) are instant
-  const sheetUrlsKey = bundle?.sheets?.urls ? bundle.sheets.urls.join('|') : '';
+  const sheetUrlsKey = activeSheets?.urls ? activeSheets.urls.join('|') : '';
   useEffect(() => {
     if (!sheetUrlsKey || typeof window === 'undefined') return;
     sheetUrlsKey.split('|').forEach((u) => {
@@ -112,7 +115,6 @@ export default function AtariScenePlayer({
     });
   }, [sheetUrlsKey]);
 
-  const track = bundle?.tracks?.[trackName] || null;
   const frames = track?.frames || [];
   const totalFrames = frames.length;
   const isControlled = typeof controlledFrameIndex === 'number';
@@ -218,19 +220,19 @@ export default function AtariScenePlayer({
         </defs>
 
         {/* LAYER 1: Authentic JAXAtari Pixel Frames (WebP sprite sheets, PNG raster, or vector sprites) */}
-        {bundle?.sheets?.urls?.length ? (
+        {activeSheets?.urls?.length ? (
           (() => {
-            const perSheet = bundle.sheets.perSheet || 256;
-            const cols = bundle.sheets.cols || 16;
-            const rows = bundle.sheets.rows || 16;
-            const sIdx = Math.min(bundle.sheets.urls.length - 1, Math.floor(curIdx / perSheet));
+            const perSheet = activeSheets.perSheet || 256;
+            const cols = activeSheets.cols || 16;
+            const rows = activeSheets.rows || 16;
+            const sIdx = Math.min(activeSheets.urls.length - 1, Math.floor(curIdx / perSheet));
             const localIdx = curIdx % perSheet;
             const col = localIdx % cols;
             const row = Math.floor(localIdx / cols);
             return (
               <g clipPath={`url(#${sheetClipId})`}>
                 <image
-                  href={bundle.sheets.urls[sIdx]}
+                  href={activeSheets.urls[sIdx]}
                   x={-col * viewW}
                   y={-row * viewH}
                   width={cols * viewW}

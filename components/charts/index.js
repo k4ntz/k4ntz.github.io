@@ -38,6 +38,20 @@ import {
   NudgeJaxQ3ExplainabilityChart,
   NudgeOriginalAppendix,
 } from '@/components/charts/nudgeCharts';
+import {
+  BlendrlFig1Interactive,
+  BlendrlArchDiagram,
+  BlendrlQ1PerformanceChart,
+  BlendrlQ2ExplanationsChart,
+  BlendrlQ3RobustnessChart,
+  BlendrlQ4InteractionChart,
+  BlendrlOriginalAppendix,
+} from '@/components/charts/blendrlCharts';
+import { SharedNeurosymbolicBenchmarkCard } from '@/components/charts/NeurosymbolicBenchmarkTable';
+
+function SharedJax15ScobotsCard() {
+  return <SharedNeurosymbolicBenchmarkCard currentPost="scobots" />;
+}
 
 /**
  * Interactive reproduction of Streufert & Driver's Theory (Optimal Incongruity)
@@ -211,6 +225,14 @@ export const SCIENTIFIC_CHARTS = {
   'nudge-jax-q2': NudgeJaxQ2AdaptationChart,
   'nudge-jax-q3': NudgeJaxQ3ExplainabilityChart,
   'nudge-original-appendix': NudgeOriginalAppendix,
+  'blendrl-fig1': BlendrlFig1Interactive,
+  'blendrl-architecture': BlendrlArchDiagram,
+  'blendrl-q1-performance': BlendrlQ1PerformanceChart,
+  'blendrl-q2-explanations': BlendrlQ2ExplanationsChart,
+  'blendrl-q3-robustness': BlendrlQ3RobustnessChart,
+  'blendrl-q4-interaction': BlendrlQ4InteractionChart,
+  'blendrl-original-appendix': BlendrlOriginalAppendix,
+  'shared-jax15-scobots': SharedJax15ScobotsCard,
 };
 
 export function ScientificChartByName({ name }) {
@@ -273,6 +295,22 @@ export function ScientificChartByName({ name }) {
       return <NudgeJaxQ3ExplainabilityChart />;
     case 'nudge-original-appendix':
       return <NudgeOriginalAppendix />;
+    case 'blendrl-fig1':
+      return <BlendrlFig1Interactive />;
+    case 'blendrl-architecture':
+      return <BlendrlArchDiagram />;
+    case 'blendrl-q1-performance':
+      return <BlendrlQ1PerformanceChart />;
+    case 'blendrl-q2-explanations':
+      return <BlendrlQ2ExplanationsChart />;
+    case 'blendrl-q3-robustness':
+      return <BlendrlQ3RobustnessChart />;
+    case 'blendrl-q4-interaction':
+      return <BlendrlQ4InteractionChart />;
+    case 'blendrl-original-appendix':
+      return <BlendrlOriginalAppendix />;
+    case 'shared-jax15-scobots':
+      return <SharedJax15ScobotsCard />;
     default:
       return null;
   }

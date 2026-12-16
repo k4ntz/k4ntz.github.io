@@ -120,6 +120,7 @@
             "Spotlight"
         ],
         "links": {
+            "Paper Summary": "/blogs/blendrl-neurosymbolic-policy-blending/",
             "Paper": "https://arxiv.org/abs/2410.11689",
             "OpenReview": "https://openreview.net/forum?id=60i0ksMAhd",
             "GitHub": "https://github.com/ml-research/blendrl"

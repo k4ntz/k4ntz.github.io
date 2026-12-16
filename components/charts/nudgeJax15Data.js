@@ -1,4 +1,4 @@
-// Auto-generated from verified 3-seed pure-JAX NUDGE + SCoBots JAXAtari-15 benchmark runs
+// Auto-generated from verified 3-seed pure-JAX NUDGE + SCoBots + BlendRL JAXAtari-15 benchmark runs
 // Source code: k4ntz/JAXtari scripts/nudge_jax15/ (Apple M4 Pro CPU, frame_skip=4)
 
 export const NUDGE_JAX15_ORDER = ["asteroids", "beamrider", "breakout", "enduro", "freeway", "frostbite", "gravitar", "kangaroo", "montezumarevenge", "mspacman", "phoenix", "pong", "seaquest", "skiing", "tennis", "asterix"];
@@ -132,7 +132,42 @@ export const NUDGE_JAX15_DATA = {
       122.83
     ],
     "viperTreeMean": 1480.83,
-    "viperFidelity": 0.747
+    "viperFidelity": 0.747,
+    "blendrlMean": 4497.08,
+    "blendrlStd": 391.59,
+    "blendrlSec": 18.1,
+    "blendrlCurve": [
+      4654.58,
+      3791.25,
+      3926.67,
+      4724.58,
+      4582.92,
+      4458.75,
+      3719.58,
+      4046.67,
+      3466.67,
+      4344.17,
+      4782.08
+    ],
+    "blendrlCurveStd": [
+      230.84,
+      431.19,
+      434.49,
+      31.0,
+      509.6,
+      1010.16,
+      264.14,
+      313.62,
+      31.13,
+      273.96,
+      892.17
+    ],
+    "blendrlBeta": 0.031,
+    "blendrlBetaReact": 0.034,
+    "blendrlBetaCalm": 0.02,
+    "blendrlEntropy": 0.201,
+    "blendrlRole": "Neural: rapid firing & close dodge \u00b7 Logic: target turning & thrust",
+    "blendrlMods": {}
   },
   "beamrider": {
     "id": "beamrider",
@@ -262,7 +297,40 @@ export const NUDGE_JAX15_DATA = {
       48.77
     ],
     "viperTreeMean": 478.5,
-    "viperFidelity": 0.937
+    "viperFidelity": 0.937,
+    "blendrlMean": 1151.0,
+    "blendrlStd": 78.69,
+    "blendrlSec": 30.1,
+    "blendrlCurve": [
+      1047.75,
+      1241.08,
+      999.42,
+      773.83,
+      991.67,
+      938.5,
+      943.25,
+      1368.67,
+      1428.17,
+      1298.67
+    ],
+    "blendrlCurveStd": [
+      25.06,
+      229.61,
+      38.29,
+      85.03,
+      87.81,
+      119.97,
+      226.96,
+      111.7,
+      122.13,
+      239.07
+    ],
+    "blendrlBeta": 0.13,
+    "blendrlBetaReact": 0.136,
+    "blendrlBetaCalm": 0.119,
+    "blendrlEntropy": 0.556,
+    "blendrlRole": "Neural: reactive firing & torpedo dodge \u00b7 Logic: lane tracking",
+    "blendrlMods": {}
   },
   "breakout": {
     "id": "breakout",
@@ -401,7 +469,51 @@ export const NUDGE_JAX15_DATA = {
       18.39
     ],
     "viperTreeMean": 35.0,
-    "viperFidelity": 0.944
+    "viperFidelity": 0.944,
+    "blendrlMean": 171.67,
+    "blendrlStd": 13.1,
+    "blendrlSec": 3.13,
+    "blendrlCurve": [
+      143.0,
+      159.67,
+      142.33,
+      114.67,
+      112.67,
+      97.33,
+      116.33,
+      137.33,
+      117.0,
+      110.67
+    ],
+    "blendrlCurveStd": [
+      0.0,
+      22.45,
+      31.51,
+      27.26,
+      22.98,
+      13.82,
+      18.52,
+      37.15,
+      17.11,
+      9.03
+    ],
+    "blendrlBeta": 0.302,
+    "blendrlBetaReact": 0.348,
+    "blendrlBetaCalm": 0.236,
+    "blendrlEntropy": 0.884,
+    "blendrlRole": "Neural: paddle-edge spin return \u00b7 Logic: serve & center tracking",
+    "blendrlMods": {
+      "ball_color": {
+        "mean": 187.0,
+        "std": 0.0,
+        "betaMean": 0.278
+      },
+      "big_paddle": {
+        "mean": 425.0,
+        "std": 0.0,
+        "betaMean": 0.265
+      }
+    }
   },
   "enduro": {
     "id": "enduro",
@@ -531,7 +643,40 @@ export const NUDGE_JAX15_DATA = {
       0.0
     ],
     "viperTreeMean": 0.0,
-    "viperFidelity": 0.977
+    "viperFidelity": 0.977,
+    "blendrlMean": 402.67,
+    "blendrlStd": 6.94,
+    "blendrlSec": 7.81,
+    "blendrlCurve": [
+      378.67,
+      376.67,
+      388.0,
+      379.33,
+      387.33,
+      393.33,
+      291.33,
+      391.0,
+      399.33,
+      397.0
+    ],
+    "blendrlCurveStd": [
+      0.47,
+      3.86,
+      10.2,
+      11.03,
+      8.65,
+      11.47,
+      109.5,
+      10.98,
+      6.94,
+      10.71
+    ],
+    "blendrlBeta": 0.271,
+    "blendrlBetaReact": 0.335,
+    "blendrlBetaCalm": 0.249,
+    "blendrlEntropy": 0.842,
+    "blendrlRole": "Neural: close-quarters overtake \u00b7 Logic: road-center curve steering",
+    "blendrlMods": {}
   },
   "freeway": {
     "id": "freeway",
@@ -665,7 +810,49 @@ export const NUDGE_JAX15_DATA = {
       1.14
     ],
     "viperTreeMean": 17.0,
-    "viperFidelity": 0.999
+    "viperFidelity": 0.999,
+    "blendrlMean": 30.33,
+    "blendrlStd": 1.7,
+    "blendrlSec": 2.41,
+    "blendrlCurve": [
+      24.0,
+      27.33,
+      26.0,
+      27.33,
+      28.67,
+      28.33,
+      29.33,
+      28.67,
+      30.0
+    ],
+    "blendrlCurveStd": [
+      0.0,
+      1.89,
+      3.27,
+      1.25,
+      2.49,
+      1.7,
+      1.7,
+      1.25,
+      1.63
+    ],
+    "blendrlBeta": 0.437,
+    "blendrlBetaReact": 0.642,
+    "blendrlBetaCalm": 0.386,
+    "blendrlEntropy": 0.989,
+    "blendrlRole": "Neural: split-second traffic darting \u00b7 Logic: highway ascent",
+    "blendrlMods": {
+      "black_cars": {
+        "mean": 32.0,
+        "std": 0.0,
+        "betaMean": 0.477
+      },
+      "static_cars": {
+        "mean": 41.0,
+        "std": 0.0,
+        "betaMean": 0.401
+      }
+    }
   },
   "frostbite": {
     "id": "frostbite",
@@ -804,7 +991,51 @@ export const NUDGE_JAX15_DATA = {
       12.84
     ],
     "viperTreeMean": 125.83,
-    "viperFidelity": 0.944
+    "viperFidelity": 0.944,
+    "blendrlMean": 2866.25,
+    "blendrlStd": 289.71,
+    "blendrlSec": 9.85,
+    "blendrlCurve": [
+      3110.42,
+      3235.42,
+      2630.0,
+      2577.5,
+      2564.17,
+      2043.75,
+      2364.58,
+      2132.92,
+      2577.92,
+      2411.67
+    ],
+    "blendrlCurveStd": [
+      333.06,
+      59.55,
+      306.0,
+      76.57,
+      56.33,
+      517.97,
+      549.18,
+      452.67,
+      532.55,
+      455.24
+    ],
+    "blendrlBeta": 0.147,
+    "blendrlBetaReact": 0.337,
+    "blendrlBetaCalm": 0.063,
+    "blendrlEntropy": 0.601,
+    "blendrlRole": "Neural: crab/bear evasion \u00b7 Logic: ice-floe building & igloo entry",
+    "blendrlMods": {
+      "no_enemies": {
+        "mean": 6440.0,
+        "std": 1579.69,
+        "betaMean": 0.045
+      },
+      "recolored_obstacles": {
+        "mean": 2806.25,
+        "std": 1039.92,
+        "betaMean": 0.057
+      }
+    }
   },
   "gravitar": {
     "id": "gravitar",
@@ -934,7 +1165,40 @@ export const NUDGE_JAX15_DATA = {
       16.73
     ],
     "viperTreeMean": 0.0,
-    "viperFidelity": 0.891
+    "viperFidelity": 0.891,
+    "blendrlMean": 287.5,
+    "blendrlStd": 31.04,
+    "blendrlSec": 17.19,
+    "blendrlCurve": [
+      247.92,
+      318.75,
+      335.42,
+      179.17,
+      266.67,
+      179.17,
+      210.42,
+      254.17,
+      216.67,
+      300.0
+    ],
+    "blendrlCurveStd": [
+      51.12,
+      57.51,
+      7.8,
+      96.06,
+      230.06,
+      127.1,
+      95.79,
+      117.74,
+      44.59,
+      31.04
+    ],
+    "blendrlBeta": 0.415,
+    "blendrlBetaReact": 0.423,
+    "blendrlBetaCalm": 0.343,
+    "blendrlEntropy": 0.979,
+    "blendrlRole": "Neural: precision shooting & hover \u00b7 Logic: planet orientation",
+    "blendrlMods": {}
   },
   "kangaroo": {
     "id": "kangaroo",
@@ -1073,22 +1337,66 @@ export const NUDGE_JAX15_DATA = {
       565.72
     ],
     "viperTreeMean": 0.0,
-    "viperFidelity": 0.967
+    "viperFidelity": 0.967,
+    "blendrlMean": 2000.0,
+    "blendrlStd": 787.4,
+    "blendrlSec": 6.84,
+    "blendrlCurve": [
+      800.0,
+      1166.67,
+      600.0,
+      333.33,
+      1266.67,
+      533.33,
+      700.0,
+      433.33,
+      666.67,
+      600.0
+    ],
+    "blendrlCurveStd": [
+      0.0,
+      1084.23,
+      588.78,
+      94.28,
+      805.54,
+      249.44,
+      216.02,
+      47.14,
+      94.28,
+      163.3
+    ],
+    "blendrlBeta": 0.502,
+    "blendrlBetaReact": 0.711,
+    "blendrlBetaCalm": 0.462,
+    "blendrlEntropy": 1.0,
+    "blendrlRole": "Neural: punching monkeys & dodging coconuts \u00b7 Logic: ladder path to joey",
+    "blendrlMods": {
+      "no_monkey": {
+        "mean": 600.0,
+        "std": 0.0,
+        "betaMean": 0.341
+      },
+      "no_falling_coconut": {
+        "mean": 2100.0,
+        "std": 0.0,
+        "betaMean": 0.344
+      }
+    }
   },
   "montezumarevenge": {
     "id": "montezumarevenge",
     "name": "Montezuma's Revenge",
     "cat": "Maze & Sparse",
     "isJax15": true,
-    "nClauses": 11,
+    "nClauses": 12,
     "framesM": 0.82,
-    "secPerSeed": 18.33,
-    "fps": 44690,
+    "secPerSeed": 18.51,
+    "fps": 44253,
     "random": 0.0,
-    "classic": 100.0,
+    "classic": 400.0,
     "neuralMean": 0.0,
     "neuralStd": 0.0,
-    "nudgeMean": 100.0,
+    "nudgeMean": 400.0,
     "nudgeStd": 0.0,
     "refOc": 0.0,
     "refPixel": 67.1,
@@ -1104,24 +1412,24 @@ export const NUDGE_JAX15_DATA = {
       819
     ],
     "nudgeCurve": [
-      100.0,
+      400.0,
+      133.33,
+      66.67,
       33.33,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0
+      66.67,
+      66.67,
+      66.67,
+      66.67
     ],
     "nudgeCurveStd": [
       0.0,
+      188.56,
       47.14,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0
+      47.14,
+      47.14,
+      47.14,
+      47.14,
+      47.14
     ],
     "neuralCurve": [
       0.0,
@@ -1145,34 +1453,64 @@ export const NUDGE_JAX15_DATA = {
     ],
     "clauses": [
       {
-        "head": "right_to_door(X)",
-        "w": 0.509,
-        "text": "right_to_door(X) :- no_key_in_room, goal_right(P), not_climbing, safe_skull(P, E)."
+        "head": "down_ladder(X)",
+        "w": 0.556,
+        "text": "down_ladder(X) :- on_descent_ladder(P, L)."
       },
       {
-        "head": "up_left_ladder(X)",
-        "w": 0.5,
-        "text": "up_left_ladder(X) :- key_present(K), on_left_ladder(P, L)."
+        "head": "up_ladder(X)",
+        "w": 0.626,
+        "text": "up_ladder(X) :- on_climb_ladder(P, L)."
+      },
+      {
+        "head": "wait_for_skull(X)",
+        "w": 0.716,
+        "text": "wait_for_skull(X) :- skull_approaching_gap(P, E)."
+      },
+      {
+        "head": "jump_left_skull(X)",
+        "w": 0.651,
+        "text": "jump_left_skull(X) :- skull_jump_left(P, E)."
       },
       {
         "head": "jump_right_skull(X)",
-        "w": 0.5,
-        "text": "jump_right_skull(X) :- skull_close_right(P, E)."
+        "w": 0.436,
+        "text": "jump_right_skull(X) :- skull_jump_right(P, E)."
+      },
+      {
+        "head": "jump_right_gap(X)",
+        "w": 0.475,
+        "text": "jump_right_gap(X) :- right_rope_or_top_gap(P, R)."
+      },
+      {
+        "head": "jump_left_rope(X)",
+        "w": 0.465,
+        "text": "jump_left_rope(X) :- has_key(P), left_rope_gap(P, R)."
+      },
+      {
+        "head": "jump_grab_key(X)",
+        "w": 0.472,
+        "text": "jump_grab_key(X) :- key_present(K), key_jump_zone(P, K)."
+      },
+      {
+        "head": "left_to_key(X)",
+        "w": 0.602,
+        "text": "left_to_key(X) :- key_present(K), target_left(P), safe_path(P)."
+      },
+      {
+        "head": "right_to_key(X)",
+        "w": 0.543,
+        "text": "right_to_key(X) :- key_present(K), target_right(P), safe_path(P)."
+      },
+      {
+        "head": "right_to_door(X)",
+        "w": 0.484,
+        "text": "right_to_door(X) :- has_key(P), goal_right(P), safe_path(P)."
       },
       {
         "head": "left_to_door(X)",
-        "w": 0.499,
-        "text": "left_to_door(X) :- no_key_in_room, goal_left(P), not_climbing, safe_skull(P, E)."
-      },
-      {
-        "head": "up_ladder_door(X)",
-        "w": 0.496,
-        "text": "up_ladder_door(X) :- no_key_in_room, on_climb_ladder(P, L)."
-      },
-      {
-        "head": "jump_onto_rope(X)",
-        "w": 0.495,
-        "text": "jump_onto_rope(X) :- key_present(K), rope_right_gap(P, R)."
+        "w": 0.361,
+        "text": "left_to_door(X) :- has_key(P), goal_left(P), safe_path(P)."
       }
     ],
     "mods": {},
@@ -1203,7 +1541,40 @@ export const NUDGE_JAX15_DATA = {
       25.17
     ],
     "viperTreeMean": 0.0,
-    "viperFidelity": 1.0
+    "viperFidelity": 1.0,
+    "blendrlMean": 400.0,
+    "blendrlStd": 0.0,
+    "blendrlSec": 21.45,
+    "blendrlCurve": [
+      400.0,
+      400.0,
+      400.0,
+      266.67,
+      133.33,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "blendrlCurveStd": [
+      0.0,
+      0.0,
+      0.0,
+      188.56,
+      188.56,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "blendrlBeta": 0.758,
+    "blendrlBetaReact": 0.871,
+    "blendrlBetaCalm": 0.757,
+    "blendrlEntropy": 0.798,
+    "blendrlRole": "Neural: skull & gap jump timing \u00b7 Logic: multi-stage key-to-door route",
+    "blendrlMods": {}
   },
   "mspacman": {
     "id": "mspacman",
@@ -1333,7 +1704,42 @@ export const NUDGE_JAX15_DATA = {
       96.06
     ],
     "viperTreeMean": 368.33,
-    "viperFidelity": 0.926
+    "viperFidelity": 0.926,
+    "blendrlMean": 1763.33,
+    "blendrlStd": 72.96,
+    "blendrlSec": 13.8,
+    "blendrlCurve": [
+      2382.5,
+      1981.25,
+      1410.0,
+      1799.17,
+      1614.17,
+      1541.67,
+      2010.0,
+      1551.67,
+      1666.25,
+      1562.92,
+      1795.0
+    ],
+    "blendrlCurveStd": [
+      320.85,
+      446.14,
+      422.8,
+      842.78,
+      296.67,
+      502.01,
+      881.1,
+      256.94,
+      211.82,
+      234.35,
+      200.05
+    ],
+    "blendrlBeta": 0.166,
+    "blendrlBetaReact": 0.535,
+    "blendrlBetaCalm": 0.083,
+    "blendrlEntropy": 0.647,
+    "blendrlRole": "Neural: close ghost corridor escape \u00b7 Logic: pellet & scared-ghost routing",
+    "blendrlMods": {}
   },
   "phoenix": {
     "id": "phoenix",
@@ -1463,7 +1869,42 @@ export const NUDGE_JAX15_DATA = {
       824.99
     ],
     "viperTreeMean": 200.0,
-    "viperFidelity": 0.863
+    "viperFidelity": 0.863,
+    "blendrlMean": 3196.67,
+    "blendrlStd": 614.29,
+    "blendrlSec": 11.88,
+    "blendrlCurve": [
+      2920.0,
+      1563.33,
+      1460.0,
+      813.33,
+      843.33,
+      180.0,
+      166.67,
+      186.67,
+      946.67,
+      120.0,
+      113.33
+    ],
+    "blendrlCurveStd": [
+      602.16,
+      1113.32,
+      1448.4,
+      671.18,
+      573.31,
+      74.83,
+      111.16,
+      95.68,
+      1169.2,
+      28.28,
+      33.99
+    ],
+    "blendrlBeta": 0.333,
+    "blendrlBetaReact": 0.449,
+    "blendrlBetaCalm": 0.148,
+    "blendrlEntropy": 0.918,
+    "blendrlRole": "Neural: rapid shooting & bullet weave \u00b7 Logic: wave column tracking",
+    "blendrlMods": {}
   },
   "pong": {
     "id": "pong",
@@ -1602,7 +2043,51 @@ export const NUDGE_JAX15_DATA = {
       4.06
     ],
     "viperTreeMean": -5.33,
-    "viperFidelity": 0.945
+    "viperFidelity": 0.945,
+    "blendrlMean": 21.0,
+    "blendrlStd": 0.0,
+    "blendrlSec": 2.42,
+    "blendrlCurve": [
+      21.0,
+      5.0,
+      -4.0,
+      1.33,
+      11.0,
+      10.0,
+      11.67,
+      13.67,
+      13.67,
+      13.33
+    ],
+    "blendrlCurveStd": [
+      0.0,
+      6.38,
+      10.03,
+      13.1,
+      8.52,
+      8.29,
+      3.86,
+      10.37,
+      8.99,
+      8.81
+    ],
+    "blendrlBeta": 0.536,
+    "blendrlBetaReact": 0.758,
+    "blendrlBetaCalm": 0.44,
+    "blendrlEntropy": 0.996,
+    "blendrlRole": "Neural: paddle-edge angle return \u00b7 Logic: center tracking & serve",
+    "blendrlMods": {
+      "lazy_enemy": {
+        "mean": 21.0,
+        "std": 0.0,
+        "betaMean": 0.339
+      },
+      "random_enemy": {
+        "mean": 21.0,
+        "std": 0.0,
+        "betaMean": 0.151
+      }
+    }
   },
   "seaquest": {
     "id": "seaquest",
@@ -1732,7 +2217,46 @@ export const NUDGE_JAX15_DATA = {
       142.3
     ],
     "viperTreeMean": 266.67,
-    "viperFidelity": 0.821
+    "viperFidelity": 0.821,
+    "blendrlMean": 473.33,
+    "blendrlStd": 99.63,
+    "blendrlSec": 11.43,
+    "blendrlCurve": [
+      431.67,
+      443.33,
+      215.83,
+      176.67,
+      165.83,
+      165.83,
+      159.17,
+      157.5,
+      155.0,
+      156.67
+    ],
+    "blendrlCurveStd": [
+      49.22,
+      11.24,
+      58.96,
+      13.12,
+      19.29,
+      3.12,
+      6.24,
+      10.61,
+      4.08,
+      7.17
+    ],
+    "blendrlBeta": 0.14,
+    "blendrlBetaReact": 0.242,
+    "blendrlBetaCalm": 0.072,
+    "blendrlEntropy": 0.584,
+    "blendrlRole": "Neural: shooting sharks/subs & torpedo dodge \u00b7 Logic: oxygen & diver rescue",
+    "blendrlMods": {
+      "unlimited_oxygen": {
+        "mean": 797.5,
+        "std": 49.43,
+        "betaMean": 0.044
+      }
+    }
   },
   "skiing": {
     "id": "skiing",
@@ -1868,7 +2392,38 @@ export const NUDGE_JAX15_DATA = {
       2508.76
     ],
     "viperTreeMean": -7496.67,
-    "viperFidelity": 0.917
+    "viperFidelity": 0.917,
+    "blendrlMean": -9457.0,
+    "blendrlStd": 908.65,
+    "blendrlSec": 3.07,
+    "blendrlCurve": [
+      -13830.0,
+      -13974.0,
+      -14060.33,
+      -15049.0,
+      -12528.0,
+      -12701.0,
+      -10987.0,
+      -10060.33,
+      -10721.33
+    ],
+    "blendrlCurveStd": [
+      0.0,
+      32.54,
+      310.8,
+      1147.31,
+      1432.35,
+      1268.26,
+      2779.41,
+      1396.23,
+      614.14
+    ],
+    "blendrlBeta": 0.02,
+    "blendrlBetaReact": 0.02,
+    "blendrlBetaCalm": 0.02,
+    "blendrlEntropy": 0.141,
+    "blendrlRole": "Neural: fine carving & tree weaving \u00b7 Logic: downhill gate alignment",
+    "blendrlMods": {}
   },
   "tennis": {
     "id": "tennis",
@@ -1998,7 +2553,40 @@ export const NUDGE_JAX15_DATA = {
       2.4
     ],
     "viperTreeMean": -1.0,
-    "viperFidelity": 0.855
+    "viperFidelity": 0.855,
+    "blendrlMean": 1.67,
+    "blendrlStd": 0.47,
+    "blendrlSec": 3.87,
+    "blendrlCurve": [
+      0.0,
+      0.33,
+      1.0,
+      0.33,
+      0.0,
+      1.0,
+      0.67,
+      0.0,
+      0.33,
+      0.33
+    ],
+    "blendrlCurveStd": [
+      0.0,
+      0.47,
+      0.82,
+      0.47,
+      0.0,
+      0.82,
+      0.47,
+      0.0,
+      0.47,
+      0.47
+    ],
+    "blendrlBeta": 0.427,
+    "blendrlBetaReact": 0.683,
+    "blendrlBetaCalm": 0.419,
+    "blendrlEntropy": 0.984,
+    "blendrlRole": "Neural: reactive swing & volley timing \u00b7 Logic: baseline positioning",
+    "blendrlMods": {}
   },
   "asterix": {
     "id": "asterix",
