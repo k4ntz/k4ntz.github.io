@@ -112,7 +112,7 @@
         "organization": "ICLR 2025 (Spotlight)",
         "start": "2024",
         "end": "2025",
-        "image": "/images/alignment/blendrl.gif",
+        "image": "/images/blogs/blendrl-neurosymbolic-policy-blending.jpg",
         "skills": [
             "Neurosymbolic RL",
             "Hybrid Policies",
@@ -192,7 +192,7 @@
         "organization": "ICLR 2024 (Spotlight)",
         "start": "2021",
         "end": "2024",
-        "image": "/images/alignment/rational-rl.svg",
+        "image": "/images/blogs/adaptive-rational-activations-rl.jpg",
         "skills": [
             "Neural Plasticity",
             "Rational Activations",
@@ -200,6 +200,7 @@
             "Spotlight"
         ],
         "links": {
+            "Paper Summary": "/blogs/adaptive-rational-activations-rl/",
             "Paper": "https://arxiv.org/abs/2102.09407",
             "OpenReview": "https://openreview.net/pdf?id=g90ysX1sVs",
             "GitHub": "https://github.com/k4ntz/rational_rl"
@@ -216,9 +217,7 @@
         "organization": "ECML/PKDD 2023",
         "start": "2022",
         "end": "2023",
-        "image": "/images/alignment/moc.svg",
-        "imageFit": "contain",
-        "imageBg": "#ffffff",
+        "image": "/images/blogs/moc-object-representation-learning.jpg",
         "skills": [
             "Unsupervised Vision",
             "Object Detection",
@@ -226,6 +225,7 @@
             "Time Consistency"
         ],
         "links": {
+            "Paper Summary": "/blogs/moc-object-representation-learning/",
             "Paper": "https://arxiv.org/abs/2211.09771",
             "GitHub": "https://github.com/k4ntz/MOC"
         },

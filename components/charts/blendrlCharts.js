@@ -483,130 +483,439 @@ export function BlendrlFig1Interactive() {
 
 export function BlendrlArchDiagram() {
   const [scenario, setScenario] = useState('reactive');
-  const isReact = scenario === 'reactive';
-  const beta = isReact ? 0.78 : 0.14;
+  const [customBeta, setCustomBeta] = useState(null);
+
+  const handlePreset = (next) => {
+    setScenario(next);
+    setCustomBeta(null);
+  };
+
+  const presetBeta = scenario === 'reactive' ? 0.78 : 0.14;
+  const beta = customBeta != null ? customBeta : presetBeta;
   const logicW = 1 - beta;
+  const isReact = beta >= 0.5;
+
+  const logicPct = Math.round(logicW * 100);
+  const neuralPct = Math.round(beta * 100);
+  const logicStroke = 1.6 + logicW * 5.6;
+  const neuralStroke = 1.6 + beta * 5.6;
+
+  // Dual-arc ring around the Mixture Gate ⊕ (radius = 23, circumference = 2*pi*23)
+  const gateR = 23;
+  const gateCirc = 2 * Math.PI * gateR;
+  const logicArc = gateCirc * logicW;
+  const neuralArc = gateCirc * beta;
 
   return (
     <ChartCard
-      title="Figure 2 · BlendRL Parallel Neuro-Symbolic Architecture & Hybrid Critic"
-      subtitle="Toggle between a calm strategic state and an imminent hazard state to inspect how the symbolic blending module B_λ(z) dynamically reweights both the blended actor (Eq. 1) and hybrid value function (Eq. 2)."
+      title="Figure 2 · BlendRL Parallel Neuro-Symbolic Architecture & Symbolic Blender Gating"
+      subtitle="Toggle scenarios or drag the blending dial to see how the Symbolic Blender B_λ(z) inspects z and actively turns the (1−β) and β valves selecting how much System 2 (logic) vs. System 1 (neural) drives the final action."
       tabs={[
         { id: 'reactive', label: 'Reactive Hazard · Monkey Close (β = 0.78)' },
         { id: 'calm', label: 'Calm Navigation · Ladder Path (β = 0.14)' },
       ]}
       activeTab={scenario}
-      onTabChange={setScenario}
+      onTabChange={handlePreset}
       readout={
         isReact ? (
           <>
-            <strong>Reactive State (Monkey/Coconut Close, β = 0.78):</strong> The symbolic blender rule{' '}
-            <code>0.78 neural(X) :- closeby(P, Monkey)</code> fires strongly, routing <strong>78%</strong> weight to the reactive neural policy (<code>PUNCH / DODGE</code>) and hybrid CNN/kinematic critic while retaining <strong>22%</strong> symbolic safety structure.
+            <strong>Neural-Dominant Blend (β = {beta.toFixed(2)}, Logic {logicPct}% / Neural {neuralPct}%):</strong>{' '}
+            The symbolic blender rule <code>{beta.toFixed(2)} neural(X) :- closeby(P, Monkey)</code> opens the{' '}
+            <strong style={{ color: COLORS.pink }}>× {beta.toFixed(2)} neural valve</strong> to execute reactive{' '}
+            <code>PUNCH / DODGE</code> while damping the symbolic valve to <code>× {logicW.toFixed(2)}</code>.
           </>
         ) : (
           <>
-            <strong>Strategic State (Clear Path to Ladder, β = 0.14):</strong> With no immediate hazard,{' '}
-            <code>logic(X) :- nothing_around(P)</code> shifts <strong>86%</strong> weight to the transparent graph-based differentiable forward reasoner (<code>right(X) :- left_of(P, Ladder), same_floor(P, Ladder)</code>) — scaling linearly in <code>O(C* + G*)</code> memory.
+            <strong>Logic-Dominant Blend (β = {beta.toFixed(2)}, Logic {logicPct}% / Neural {neuralPct}%):</strong>{' '}
+            With no imminent hazard, <code>{logicW.toFixed(2)} logic(X) :- nothing_around(P)</code> opens the{' '}
+            <strong style={{ color: COLORS.cobalt }}>× {logicW.toFixed(2)} logic valve</strong> to follow transparent
+            Prolog rules (<code>right(X) :- left_of(P, Ladder)</code>) while throttling System 1 to{' '}
+            <code>× {beta.toFixed(2)}</code>.
           </>
         )
       }
     >
       <div className="blend-arch-wrap">
-        <div className="blend-arch-flow">
-          {/* Stage 1: Hybrid State */}
-          <div className="blend-arch-card">
-            <div className="blend-arch-step">Step 1 · Hybrid State</div>
-            <div className="blend-arch-name">Dual Observation (x, z)</div>
-            <div className="blend-arch-box">
-              <div className="blend-arch-box-head" style={{ color: COLORS.cobalt }}>Symbolic State z</div>
-              <div className="blend-arch-box-code"><code>z ∈ ℝ^(n×m)</code></div>
-              <div className="blend-arch-box-desc">Object-centric entities, positions &amp; predicates</div>
-            </div>
-            <div className="blend-arch-box">
-              <div className="blend-arch-box-head" style={{ color: COLORS.pink }}>Sub-Symbolic State x</div>
-              <div className="blend-arch-box-code"><code>x ∈ ℝ^(F×H×W×C)</code></div>
-              <div className="blend-arch-box-desc">Raw frames / fine-grained kinematic deltas</div>
-            </div>
-          </div>
-
-          <div className="blend-arch-conn" aria-hidden="true">
-            <svg viewBox="0 0 28 24" width="28" height="24">
-              <path d="M 1 12 L 21 12" stroke={COLORS.slate} strokeWidth="2.2" strokeDasharray="4 3" className="fig1-flow-line" />
-              <polygon points="27,12 19,7 19,17" fill={COLORS.slate} />
-            </svg>
-          </div>
-
-          {/* Stage 2: Parallel System 2 + System 1 + Blender */}
-          <div className="blend-arch-card">
-            <div className="blend-arch-step">Step 2 · Parallel Policy Streams</div>
-            <div className="blend-arch-name">Logic + Neural + Blender</div>
-
-            <div className={`blend-arch-box ${!isReact ? 'is-cobalt' : ''}`}>
-              <div className="blend-arch-row-head">
-                <span style={{ color: COLORS.cobalt }}>System 2 · π_logic(z)</span>
-                <span className="blend-arch-weight" style={{ color: COLORS.cobalt }}>1 − β = {logicW.toFixed(2)}</span>
-              </div>
-              <div className="blend-arch-box-desc">Graph DFR · O(C* + G*) memory</div>
-              <div className="blend-arch-box-code"><code>up(X) :- on_ladder(P,L), same_floor(P,L).</code></div>
-            </div>
-
-            <div className={`blend-arch-box ${isReact ? 'is-pink' : ''}`}>
-              <div className="blend-arch-row-head">
-                <span style={{ color: COLORS.pink }}>System 1 · π_neural(x)</span>
-                <span className="blend-arch-weight" style={{ color: COLORS.pink }}>β = {beta.toFixed(2)}</span>
-              </div>
-              <div className="blend-arch-box-desc">Reactive shooting, punching, dodging &amp; volley timing</div>
-            </div>
-
-            <div className="blend-arch-box is-amber">
-              <div className="blend-arch-row-head">
-                <span style={{ color: COLORS.amber }}>Symbolic Blender B_λ(z)</span>
-                <span className="blend-arch-weight" style={{ color: COLORS.amber }}>+ R(β)</span>
-              </div>
-              <div className="blend-arch-box-code">
-                <code>{isReact ? '0.78 neural(X) :- closeby(P, Monkey).' : '0.11 logic(X) :- nothing_around(P).'}</code>
-              </div>
-            </div>
-          </div>
-
-          <div className="blend-arch-conn" aria-hidden="true">
-            <svg viewBox="0 0 28 24" width="28" height="24">
-              <path
-                d="M 1 12 L 21 12"
-                stroke={isReact ? COLORS.pink : COLORS.cobalt}
-                strokeWidth="2.4"
-                strokeDasharray="4 3"
-                className="fig1-flow-line is-fast"
-              />
-              <polygon points="27,12 19,7 19,17" fill={isReact ? COLORS.pink : COLORS.cobalt} />
-            </svg>
-          </div>
-
-          {/* Stage 3: Blended Policy & Hybrid Value PPO */}
-          <div className="blend-arch-card">
-            <div className="blend-arch-step">Step 3 · Joint PPO Output</div>
-            <div className="blend-arch-name">Mixture Actor &amp; Critic</div>
-
-            <div className={`blend-arch-box ${isReact ? 'is-pink' : 'is-cobalt'}`}>
-              <div className="blend-arch-box-head">Blended Policy (Eq. 1)</div>
-              <div className="blend-arch-formula">
-                π(s) = <span style={{ color: COLORS.pink, fontWeight: 700 }}>{beta.toFixed(2)}</span>·π_N(x) +{' '}
-                <span style={{ color: COLORS.cobalt, fontWeight: 700 }}>{logicW.toFixed(2)}</span>·π_L(z)
-              </div>
-              <div className="blend-arch-box-desc">
-                Executes <strong>{isReact ? 'PUNCH / DODGE' : 'RIGHT → LADDER'}</strong>
-              </div>
-            </div>
-
-            <div className="blend-arch-box">
-              <div className="blend-arch-box-head">Hybrid Critic (Eq. 2)</div>
-              <div className="blend-arch-formula">
-                V(s) = β·V_neural(x) + (1−β)·V_OC(z)
-              </div>
-              <div className="blend-arch-box-desc">Shared advantage gradients train (W, θ, λ) end-to-end</div>
-            </div>
-          </div>
+        {/* Interactive Blender Dial Control Bar */}
+        <div className="blend-arch-dial-bar">
+          <span className="blend-arch-dial-lbl" style={{ color: COLORS.cobalt }}>
+            System 2 Logic · 1−β = {logicPct}%
+          </span>
+          <input
+            type="range"
+            min="0.02"
+            max="0.98"
+            step="0.01"
+            value={beta}
+            aria-label="Inspect symbolic blender weight beta"
+            onChange={(e) => setCustomBeta(parseFloat(e.target.value))}
+            className="blend-arch-slider"
+          />
+          <span className="blend-arch-dial-lbl" style={{ color: COLORS.pink }}>
+            System 1 Neural · β = {neuralPct}%
+          </span>
         </div>
+
+        {/* Full-Width Responsive SVG Architecture with Explicit Symbolic Blender Control Valves */}
+        <svg
+          viewBox="0 0 940 370"
+          className="blend-arch-svg"
+          role="img"
+          aria-label="BlendRL parallel architecture showing Symbolic Blender B_lambda(z) routing gating weights (1 minus beta) and beta to combine System 2 logic and System 1 neural policies"
+        >
+          <defs>
+            <marker id="blend-arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.slate} />
+            </marker>
+            <marker id="blend-arr-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.cobalt} />
+            </marker>
+            <marker id="blend-arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.pink} />
+            </marker>
+            <marker id="blend-arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.amber} />
+            </marker>
+          </defs>
+
+          {/* Column Stage Headers */}
+          <text x="96" y="18" textAnchor="middle" className="blend-svg-kicker">1 · DUAL OBSERVATION</text>
+          <text x="342" y="18" textAnchor="middle" className="blend-svg-kicker">2 · PARALLEL MODULES + BLENDER</text>
+          <text x="580" y="18" textAnchor="middle" className="blend-svg-kicker">3 · BLENDER GATING VALVES</text>
+          <text x="822" y="18" textAnchor="middle" className="blend-svg-kicker">4 · MIXTURE OUTPUT</text>
+
+          {/* ================= STAGE 1: DUAL OBSERVATION (x, z) ================= */}
+          {/* Symbolic State z */}
+          <rect x="12" y="34" width="168" height="106" rx="5" fill="var(--bg-subtle)" stroke={COLORS.cobalt} strokeWidth="1.5" />
+          <text x="24" y="56" className="blend-svg-title" fill={COLORS.cobalt}>Symbolic State z</text>
+          <text x="24" y="75" className="blend-svg-mono">z ∈ ℝ^(n×m)</text>
+          <text x="24" y="96" className="blend-svg-desc">Object entities, coords</text>
+          <text x="24" y="112" className="blend-svg-desc">&amp; relational predicates</text>
+          <text x="24" y="129" className="blend-svg-tiny" fill={COLORS.cobalt}>Feeds Logic + Blender</text>
+
+          {/* Sub-Symbolic State x */}
+          <rect x="12" y="232" width="168" height="104" rx="5" fill="var(--bg-subtle)" stroke={COLORS.pink} strokeWidth="1.5" />
+          <text x="24" y="254" className="blend-svg-title" fill={COLORS.pink}>Sub-Symbolic State x</text>
+          <text x="24" y="273" className="blend-svg-mono">x ∈ ℝ^(F×H×W×C)</text>
+          <text x="24" y="294" className="blend-svg-desc">Raw frames / fine-grained</text>
+          <text x="24" y="310" className="blend-svg-desc">kinematic deltas</text>
+          <text x="24" y="326" className="blend-svg-tiny" fill={COLORS.pink}>Feeds Neural Policy</text>
+
+          {/* Connectors: Stage 1 -> Stage 2 */}
+          {/* z -> System 2 Logic */}
+          <path d="M 180 72 L 224 72" stroke={COLORS.cobalt} strokeWidth="2.1" fill="none" markerEnd="url(#blend-arr-cobalt)" />
+          {/* z -> Symbolic Blender B_lambda(z) */}
+          <path
+            d="M 180 106 C 202 106, 200 184, 224 184"
+            stroke={COLORS.amber}
+            strokeWidth="2.1"
+            strokeDasharray="4 3"
+            fill="none"
+            className="fig1-flow-line"
+            markerEnd="url(#blend-arr-amber)"
+          />
+          {/* x -> System 1 Neural */}
+          <path d="M 180 288 L 224 288" stroke={COLORS.pink} strokeWidth="2.1" fill="none" markerEnd="url(#blend-arr-pink)" />
+
+          {/* ================= STAGE 2: PARALLEL MODULES + SYMBOLIC BLENDER ================= */}
+          {/* System 2: Logic Policy */}
+          <rect
+            x="228"
+            y="30"
+            width="230"
+            height="86"
+            rx="5"
+            fill="var(--bg-elevated)"
+            stroke={COLORS.cobalt}
+            strokeWidth={isReact ? 1.3 : 2.3}
+            strokeOpacity={0.45 + logicW * 0.55}
+          />
+          <rect
+            x="228"
+            y="30"
+            width="230"
+            height="86"
+            rx="5"
+            fill={COLORS.cobalt}
+            fillOpacity={0.04 + logicW * 0.09}
+            pointerEvents="none"
+          />
+          <text x="240" y="51" className="blend-svg-title" fill={COLORS.cobalt}>System 2 · π_logic(z)</text>
+          <text x="446" y="51" textAnchor="end" className="blend-svg-badge" fill={COLORS.cobalt}>{logicPct}%</text>
+          <text x="240" y="70" className="blend-svg-desc">Graph DFR · O(C* + G*) memory</text>
+          <text x="240" y="92" className="blend-svg-mono" fill="var(--text)">
+            {isReact ? 'up(X) :- on_ladder(P,L).' : 'right(X) :- left_of(P,L).'}
+          </text>
+
+          {/* Symbolic Blender B_lambda(z) — Center Controller Hub */}
+          <rect
+            x="228"
+            y="130"
+            width="230"
+            height="112"
+            rx="6"
+            fill="var(--bg-elevated)"
+            stroke={COLORS.amber}
+            strokeWidth="2.2"
+            strokeDasharray="5 3"
+          />
+          <rect
+            x="228"
+            y="130"
+            width="230"
+            height="112"
+            rx="6"
+            fill={COLORS.amber}
+            fillOpacity="0.07"
+            pointerEvents="none"
+          />
+          <text x="240" y="150" className="blend-svg-title" fill={COLORS.amber}>Symbolic Blender B_λ(z)</text>
+          <text x="446" y="150" textAnchor="end" className="blend-svg-tiny" fill={COLORS.amber}>SELECTOR</text>
+          <text x="240" y="168" className="blend-svg-mono" fill="var(--text)">
+            {isReact
+              ? `${beta.toFixed(2)} neural(X) :- closeby(P,M).`
+              : `${logicW.toFixed(2)} logic(X) :- clear_path(P).`}
+          </text>
+          <text x="240" y="186" className="blend-svg-desc">Selects module mix (1−β, β) + R(β)</text>
+
+          {/* Live Proportional Split Bar inside Blender Hub */}
+          <rect x="240" y="196" width="206" height="14" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1" />
+          <rect x="240" y="196" width={Math.max(4, 206 * logicW)} height="14" rx="3" fill={COLORS.cobalt} />
+          <rect
+            x={240 + 206 * logicW}
+            y="196"
+            width={Math.max(4, 206 * beta)}
+            height="14"
+            rx="3"
+            fill={COLORS.pink}
+          />
+          <text x="242" y="226" className="blend-svg-tiny" fill={COLORS.cobalt}>Logic {logicPct}%</text>
+          <text x="446" y="226" textAnchor="end" className="blend-svg-tiny" fill={COLORS.pink}>Neural {neuralPct}%</text>
+
+          {/* System 1: Neural Policy */}
+          <rect
+            x="228"
+            y="256"
+            width="230"
+            height="86"
+            rx="5"
+            fill="var(--bg-elevated)"
+            stroke={COLORS.pink}
+            strokeWidth={isReact ? 2.3 : 1.3}
+            strokeOpacity={0.45 + beta * 0.55}
+          />
+          <rect
+            x="228"
+            y="256"
+            width="230"
+            height="86"
+            rx="5"
+            fill={COLORS.pink}
+            fillOpacity={0.04 + beta * 0.09}
+            pointerEvents="none"
+          />
+          <text x="240" y="277" className="blend-svg-title" fill={COLORS.pink}>System 1 · π_neural(x)</text>
+          <text x="446" y="277" textAnchor="end" className="blend-svg-badge" fill={COLORS.pink}>{neuralPct}%</text>
+          <text x="240" y="296" className="blend-svg-desc">Reactive CNN / MLP policy</text>
+          <text x="240" y="316" className="blend-svg-desc">Punching, dodging &amp; volley timing</text>
+
+          {/* ================= STAGE 3: DYNAMIC GATING VALVES & MIXTURE GATE ⊕ ================= */}
+          {/* Logic stream: System 2 -> Logic Valve -> Mixture Gate ⊕ */}
+          <line
+            x1="458"
+            y1="73"
+            x2="518"
+            y2="73"
+            stroke={COLORS.cobalt}
+            strokeWidth={logicStroke}
+            strokeOpacity={0.32 + logicW * 0.68}
+          />
+          <path
+            d="M 594 73 C 632 73, 650 112, 656 156"
+            stroke={COLORS.cobalt}
+            strokeWidth={logicStroke}
+            strokeOpacity={0.32 + logicW * 0.68}
+            fill="none"
+            strokeDasharray="6 4"
+            className="fig1-flow-line"
+          />
+
+          {/* Neural stream: System 1 -> Neural Valve -> Mixture Gate ⊕ */}
+          <line
+            x1="458"
+            y1="299"
+            x2="518"
+            y2="299"
+            stroke={COLORS.pink}
+            strokeWidth={neuralStroke}
+            strokeOpacity={0.32 + beta * 0.68}
+          />
+          <path
+            d="M 594 299 C 632 299, 650 260, 656 216"
+            stroke={COLORS.pink}
+            strokeWidth={neuralStroke}
+            strokeOpacity={0.32 + beta * 0.68}
+            fill="none"
+            strokeDasharray="6 4"
+            className="fig1-flow-line is-fast"
+          />
+
+          {/* Amber Control Arrows FROM Symbolic Blender B_lambda(z) TO BOTH Valves! */}
+          {/* Control trunk out of Blender */}
+          <path
+            d="M 458 186 L 556 186 L 556 96"
+            stroke={COLORS.amber}
+            strokeWidth="2.2"
+            strokeDasharray="4 3"
+            fill="none"
+            className="fig1-flow-line"
+            markerEnd="url(#blend-arr-amber)"
+          />
+          <path
+            d="M 556 186 L 556 276"
+            stroke={COLORS.amber}
+            strokeWidth="2.2"
+            strokeDasharray="4 3"
+            fill="none"
+            className="fig1-flow-line"
+            markerEnd="url(#blend-arr-amber)"
+          />
+          {/* Control labels */}
+          <rect x="466" y="132" width="84" height="22" rx="3" fill="var(--bg-elevated)" stroke={COLORS.amber} strokeWidth="1" />
+          <text x="508" y="147" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.amber}>
+            sets 1−β={logicW.toFixed(2)}
+          </text>
+          <rect x="466" y="218" width="84" height="22" rx="3" fill="var(--bg-elevated)" stroke={COLORS.amber} strokeWidth="1" />
+          <text x="508" y="233" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.amber}>
+            sets β={beta.toFixed(2)}
+          </text>
+
+          {/* Logic Multiplier Valve Pill */}
+          <rect
+            x="518"
+            y="53"
+            width="76"
+            height="40"
+            rx="20"
+            fill="var(--bg-elevated)"
+            stroke={COLORS.cobalt}
+            strokeWidth={isReact ? 1.5 : 2.5}
+          />
+          <text x="556" y="70" textAnchor="middle" className="blend-svg-mono" fill={COLORS.cobalt} fontWeight="700">
+            × {logicW.toFixed(2)}
+          </text>
+          <text x="556" y="84" textAnchor="middle" className="blend-svg-tiny" fill="var(--text-muted)">
+            Logic gate
+          </text>
+
+          {/* Neural Multiplier Valve Pill */}
+          <rect
+            x="518"
+            y="279"
+            width="76"
+            height="40"
+            rx="20"
+            fill="var(--bg-elevated)"
+            stroke={COLORS.pink}
+            strokeWidth={isReact ? 2.5 : 1.5}
+          />
+          <text x="556" y="296" textAnchor="middle" className="blend-svg-mono" fill={COLORS.pink} fontWeight="700">
+            × {beta.toFixed(2)}
+          </text>
+          <text x="556" y="310" textAnchor="middle" className="blend-svg-tiny" fill="var(--text-muted)">
+            Neural gate
+          </text>
+
+          {/* Mixture Gate ⊕ Node with Dual Proportional Ring */}
+          <g transform="translate(658, 186)">
+            <circle r="27" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+            {/* Logic arc (cobalt) */}
+            <circle
+              r={gateR}
+              fill="none"
+              stroke={COLORS.cobalt}
+              strokeWidth="4.5"
+              strokeDasharray={`${logicArc} ${gateCirc}`}
+              transform="rotate(-90)"
+            />
+            {/* Neural arc (pink) */}
+            <circle
+              r={gateR}
+              fill="none"
+              stroke={COLORS.pink}
+              strokeWidth="4.5"
+              strokeDasharray={`${neuralArc} ${gateCirc}`}
+              strokeDashoffset={-logicArc}
+              transform="rotate(-90)"
+            />
+            <text y="6" textAnchor="middle" className="blend-svg-plus">⊕</text>
+          </g>
+          <text x="658" y="229" textAnchor="middle" className="blend-svg-tiny" fill="var(--text-muted)">Mixture Gate</text>
+
+          {/* Output Arrow: ⊕ -> Stage 4 */}
+          <path
+            d="M 686 186 L 718 186"
+            stroke={isReact ? COLORS.pink : COLORS.cobalt}
+            strokeWidth="2.8"
+            fill="none"
+            markerEnd={isReact ? 'url(#blend-arr-pink)' : 'url(#blend-arr-cobalt)'}
+          />
+
+          {/* ================= STAGE 4: BLENDED ACTOR & HYBRID CRITIC ================= */}
+          {/* Blended Policy Actor */}
+          <rect
+            x="722"
+            y="40"
+            width="206"
+            height="160"
+            rx="5"
+            fill="var(--bg-elevated)"
+            stroke={isReact ? COLORS.pink : COLORS.cobalt}
+            strokeWidth="2"
+          />
+          <text x="734" y="62" className="blend-svg-title" fill="var(--text)">Blended Policy π(s)</text>
+          <text x="734" y="80" className="blend-svg-tiny" fill="var(--text-muted)">Eq. 1 · Weighted Mixture Actor</text>
+          <rect x="734" y="90" width="182" height="44" rx="4" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1" />
+          <text x="742" y="108" className="blend-svg-mono" fill={COLORS.cobalt} fontWeight="700">
+            {logicW.toFixed(2)}·π_L(z)
+          </text>
+          <text x="822" y="108" className="blend-svg-mono" fill="var(--text)">+</text>
+          <text x="836" y="108" className="blend-svg-mono" fill={COLORS.pink} fontWeight="700">
+            {beta.toFixed(2)}·π_N(x)
+          </text>
+          <text x="742" y="126" className="blend-svg-tiny" fill="var(--text-muted)">
+            {isReact ? 'Reactive override dominates' : 'Symbolic plan dominates'}
+          </text>
+
+          <rect
+            x="734"
+            y="146"
+            width="182"
+            height="42"
+            rx="4"
+            fill={isReact ? COLORS.pink : COLORS.cobalt}
+            fillOpacity="0.12"
+            stroke={isReact ? COLORS.pink : COLORS.cobalt}
+            strokeWidth="1.2"
+          />
+          <text x="825" y="163" textAnchor="middle" className="blend-svg-tiny" fill={isReact ? COLORS.pink : COLORS.cobalt}>
+            EXECUTED ACTION
+          </text>
+          <text x="825" y="180" textAnchor="middle" className="blend-svg-title" fill={isReact ? COLORS.pink : COLORS.cobalt}>
+            {isReact ? 'PUNCH / DODGE' : 'RIGHT → LADDER'}
+          </text>
+
+          {/* Hybrid Critic */}
+          <rect x="722" y="216" width="206" height="122" rx="5" fill="var(--bg-subtle)" stroke="var(--border-strong)" strokeWidth="1.4" />
+          <text x="734" y="238" className="blend-svg-title" fill="var(--text)">Hybrid Critic V(s)</text>
+          <text x="734" y="256" className="blend-svg-tiny" fill="var(--text-muted)">Eq. 2 · Same Blender Weights</text>
+          <rect x="734" y="266" width="182" height="28" rx="3" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
+          <text x="825" y="284" textAnchor="middle" className="blend-svg-mono" fill="var(--text)">
+            (1−β)·V_OC(z) + β·V_N(x)
+          </text>
+          <text x="734" y="313" className="blend-svg-desc">Shared PPO gradients update</text>
+          <text x="734" y="328" className="blend-svg-mono" fill="var(--text-muted)">(W_logic, θ_neural, λ_blend)</text>
+        </svg>
       </div>
     </ChartCard>
   );
@@ -1008,7 +1317,7 @@ const Q2_CASES = [
 ];
 
 export function BlendrlQ2ExplanationsChart() {
-  const [envIdx, setEnvIdx] = useState(0);
+  const [envId, setEnvId] = useState(Q2_CASES[0].id);
   const [mode, setMode] = useState('logic'); // 'logic' | 'neural'
   const [showOverlay, setShowOverlay] = useState(true);
   const [q2Data, setQ2Data] = useState(null);
@@ -1026,7 +1335,7 @@ export function BlendrlQ2ExplanationsChart() {
     };
   }, []);
 
-  const c = Q2_CASES[envIdx] || Q2_CASES[0];
+  const c = Q2_CASES.find((item) => item.id === envId) || Q2_CASES[0];
   const fallback = mode === 'logic' ? c.logicScene : c.neuralScene;
   const liveGame = q2Data?.[c.id];
   const live = liveGame ? liveGame[mode] : null;
@@ -1050,13 +1359,10 @@ export function BlendrlQ2ExplanationsChart() {
   return (
     <ChartCard
       title="Q2 · Dual Symbolic & Neural Explanations (Rule Gradients, Pixel Saliency & LLM Glosses)"
-      subtitle="Inspect real trained pure-JAX BlendRL frames: when System 2 (logic) leads, exact jax.grad rule-atom gradients highlight structured symbolic entities and Prolog clauses; when System 1 (neural) leads, neural gradients project onto the raw Atari pixels."
-      tabs={[
-        { id: 'logic', label: 'Logic-Prioritized · Rule Gradients (S2)' },
-        { id: 'neural', label: 'Neural-Prioritized · Pixel Gradients (S1)' },
-      ]}
-      activeTab={mode}
-      onTabChange={setMode}
+      subtitle="Pick an environment first, then switch between Logic-Prioritized (S2 rule gradients) and Neural-Prioritized (S1 raw-pixel saliency) moments from trained pure-JAX BlendRL episodes."
+      tabs={Q2_CASES.map((item) => ({ id: item.id, label: item.env }))}
+      activeTab={envId}
+      onTabChange={setEnvId}
       readout={
         <>
           <strong>
@@ -1069,16 +1375,22 @@ export function BlendrlQ2ExplanationsChart() {
       <div className="jax-rq1-wrap">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
           <div className="jax-game-chip-row" style={{ margin: 0 }}>
-            {Q2_CASES.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`jax-game-chip ${envIdx === idx ? 'is-active' : ''}`}
-                onClick={() => setEnvIdx(idx)}
-              >
-                {item.env}
-              </button>
-            ))}
+            <button
+              type="button"
+              className={`jax-game-chip ${!isNeural ? 'is-active' : ''}`}
+              style={!isNeural ? { borderColor: COLORS.cobalt, color: COLORS.cobalt } : undefined}
+              onClick={() => setMode('logic')}
+            >
+              Logic-Prioritized · Rule Gradients (S2)
+            </button>
+            <button
+              type="button"
+              className={`jax-game-chip ${isNeural ? 'is-active' : ''}`}
+              style={isNeural ? { borderColor: COLORS.pink, color: COLORS.pink } : undefined}
+              onClick={() => setMode('neural')}
+            >
+              Neural-Prioritized · Pixel Gradients (S1)
+            </button>
           </div>
           <button
             type="button"

@@ -506,6 +506,7 @@
             "Deep RL"
         ],
         "links": {
+            "Paper Summary": "/blogs/adaptive-rational-activations-rl/",
             "View Publication": "https://openreview.net/pdf?id=g90ysX1sVs",
             "arXiv": "https://arxiv.org/abs/2102.09407",
             "GitHub": "https://github.com/k4ntz/rational_rl"
@@ -769,6 +770,7 @@
             "Computer Vision"
         ],
         "links": {
+            "Paper Summary": "/blogs/moc-object-representation-learning/",
             "arXiv": "https://arxiv.org/abs/2211.09771",
             "GitHub": "https://github.com/k4ntz/MOC"
         },

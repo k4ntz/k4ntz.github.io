@@ -48,6 +48,20 @@ import {
   BlendrlOriginalAppendix,
 } from '@/components/charts/blendrlCharts';
 import { SharedNeurosymbolicBenchmarkCard } from '@/components/charts/NeurosymbolicBenchmarkTable';
+import {
+  RationalFig1Explorer,
+  RationalQ1AtariChart,
+  RationalQ2RainbowChart,
+  RationalQ3OverestimationChart,
+  RationalQ4EfficiencyChart,
+} from '@/components/charts/rationalRlCharts';
+import {
+  MocFig1TypeErrors,
+  MocArchDiagram,
+  MocQ1DiscoveryChart,
+  MocQ2AmiChart,
+  MocQ3DownstreamChart,
+} from '@/components/charts/mocCharts';
 
 function SharedJax15ScobotsCard() {
   return <SharedNeurosymbolicBenchmarkCard currentPost="scobots" />;
@@ -233,6 +247,16 @@ export const SCIENTIFIC_CHARTS = {
   'blendrl-q4-interaction': BlendrlQ4InteractionChart,
   'blendrl-original-appendix': BlendrlOriginalAppendix,
   'shared-jax15-scobots': SharedJax15ScobotsCard,
+  'rational-fig1': RationalFig1Explorer,
+  'rational-q1': RationalQ1AtariChart,
+  'rational-q2': RationalQ2RainbowChart,
+  'rational-q3': RationalQ3OverestimationChart,
+  'rational-q4': RationalQ4EfficiencyChart,
+  'moc-fig1': MocFig1TypeErrors,
+  'moc-architecture': MocArchDiagram,
+  'moc-q1': MocQ1DiscoveryChart,
+  'moc-q2': MocQ2AmiChart,
+  'moc-q3': MocQ3DownstreamChart,
 };
 
 export function ScientificChartByName({ name }) {
@@ -311,6 +335,26 @@ export function ScientificChartByName({ name }) {
       return <BlendrlOriginalAppendix />;
     case 'shared-jax15-scobots':
       return <SharedJax15ScobotsCard />;
+    case 'rational-fig1':
+      return <RationalFig1Explorer />;
+    case 'rational-q1':
+      return <RationalQ1AtariChart />;
+    case 'rational-q2':
+      return <RationalQ2RainbowChart />;
+    case 'rational-q3':
+      return <RationalQ3OverestimationChart />;
+    case 'rational-q4':
+      return <RationalQ4EfficiencyChart />;
+    case 'moc-fig1':
+      return <MocFig1TypeErrors />;
+    case 'moc-architecture':
+      return <MocArchDiagram />;
+    case 'moc-q1':
+      return <MocQ1DiscoveryChart />;
+    case 'moc-q2':
+      return <MocQ2AmiChart />;
+    case 'moc-q3':
+      return <MocQ3DownstreamChart />;
     default:
       return null;
   }
