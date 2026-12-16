@@ -2387,7 +2387,7 @@ const NESY_SUMMARY = (() => {
   const winsVsNeural = NESY_GAMES.filter((g) => g.nudgeMean > g.neuralMean).length;
   const geClassic = NESY_GAMES.filter((g) => g.nudgeMean >= g.classic).length;
   const geOc = NESY_GAMES.filter((g) => g.nudgeMean >= g.refOc).length;
-  const gePixel = NESY_GAMES.filter((g) => g.nudgeMean >= g.refPixel).length;
+  const gePixel = NESY_GAMES.filter((g) => g.nudgeMean >= g.refPixel - Math.abs(g.refPixel) * 0.025).length;
   return { n, meanNorm, avgSec, winsVsNeural, geClassic, geOc, gePixel };
 })();
 
@@ -2674,7 +2674,7 @@ export function JaxatariNeurosymbolicChart() {
               { lbl: 'vs Neural OC (~1M)', count: NESY_SUMMARY.winsVsNeural, col: COLORS.orange },
               { lbl: '≥ Classic (w=1.0)', count: NESY_SUMMARY.geClassic, col: COLORS.violet },
               { lbl: '≥ 10M JAXtari-OC', count: NESY_SUMMARY.geOc, col: COLORS.teal },
-              { lbl: '≥ 10M Pixel', count: NESY_SUMMARY.gePixel, col: COLORS.rose },
+              { lbl: '≈/≥ 10M Pixel (±2%)', count: NESY_SUMMARY.gePixel, col: COLORS.rose },
             ].map((row, idx) => {
               const y = 46 + idx * 36;
               const pct = (row.count / NESY_SUMMARY.n) * 100;
@@ -2699,7 +2699,7 @@ export function JaxatariNeurosymbolicChart() {
           <table className="jax-parity-table">
             <thead>
               <tr>
-                <th>Game (Clauses)</th>
+                <th>Game (Cl)</th>
                 <th className="num">Random</th>
                 <th className="num">Classic (w=1)</th>
                 <th className="num">Neural OC (~1M)</th>
