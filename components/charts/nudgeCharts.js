@@ -1797,7 +1797,7 @@ export function NudgeRQ1PerformanceChart() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(242px, 1fr))',
                     gap: '0.35rem',
                     marginTop: '0.45rem',
                   }}
@@ -1882,11 +1882,17 @@ export function NudgeRQ1PerformanceChart() {
                 {[0, 0.25, 0.5, 0.75, 1].map((t, i) => {
                   const v = rYMin + t * (rYMax - rYMin);
                   const py = rYPos(v);
+                  const tickLbl =
+                    Math.abs(rYMax - rYMin) >= 50
+                      ? v < 0
+                        ? `−${Math.round(Math.abs(v)).toLocaleString()}`
+                        : Math.round(v).toLocaleString()
+                      : fmtJaxScore(v);
                   return (
                     <g key={i}>
                       <line x1={padL} y1={py} x2={W - padR} y2={py} className="sci-grid-line" />
                       <text x={padL - 8} y={py + 3.5} textAnchor="end" className="sci-tick-lbl">
-                        {Math.abs(rYMax - rYMin) >= 50 ? fmtJaxScore(Math.round(v)) : fmtJaxScore(v)}
+                        {tickLbl}
                       </text>
                     </g>
                   );
@@ -1894,7 +1900,8 @@ export function NudgeRQ1PerformanceChart() {
 
                 {/* X grid */}
                 {rCfg.stepsK.map((sk, idx) => {
-                  if (idx % 2 !== 0 && idx !== rCfg.stepsK.length - 1) return null;
+                  const lastIdx = rCfg.stepsK.length - 1;
+                  if (idx !== lastIdx && (idx % 2 !== 0 || idx === lastIdx - 1)) return null;
                   return (
                     <g key={`${sk}-${idx}`}>
                       <line x1={rXPos(idx)} y1={padT} x2={rXPos(idx)} y2={H - padB} className="sci-grid-line" opacity="0.45" />
@@ -1924,7 +1931,11 @@ export function NudgeRQ1PerformanceChart() {
                     />
                     <text
                       x={W - padR - 4}
-                      y={rYPos(refVal) < padT + 16 ? rYPos(refVal) + 12 : rYPos(refVal) - 5}
+                      y={
+                        rYPos(refVal) < padT + 16 || rYPos(refVal) > H - padB - 26
+                          ? Math.min(H - padB - 3, rYPos(refVal) + 11)
+                          : rYPos(refVal) - 5
+                      }
                       textAnchor="end"
                       className="sci-annot-lbl"
                       fill={refColor}
