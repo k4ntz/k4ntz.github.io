@@ -21,7 +21,7 @@ description: "Summary of NUDGE (NeurIPS 2023): using pretrained neural agents to
 </div>
 
 <div class="nudge-repro-note">
-  <strong>Note on JAXAtari Reproduction:</strong> To provide live playable rollouts and broader Atari benchmark coverage, Figure 1 and the three research questions (Q1–Q3) below are reproduced natively in pure JAX using <a href="/blogs/jaxatari-high-throughput-arcade/">JAXAtari</a> environments (the full <strong>JAXAtari-15</strong> suite plus <strong>Asterix</strong>). All original NeurIPS 2023 results on <strong>GetOut</strong>, <strong>3Fishes</strong>, <strong>Loot</strong>, and <strong>OCAtari</strong> (Figs. 1–6 &amp; Tables 1–3) remain preserved in the <a href="#original-results">collapsed Appendix at the end of this post ↓</a>.
+  <strong>Note on JAXAtari Reproduction:</strong> To provide live playable rollouts and broader Atari benchmark coverage, Figure 1 and the three research questions (Q1–Q3) below are reproduced natively in pure JAX using <a href="/blogs/jaxatari-high-throughput-arcade/">JAXAtari</a> environments (the full <strong>JAXAtari-15</strong> suite plus <strong>Asterix</strong>). All original NeurIPS 2023 results on <strong>GetOut</strong>, <strong>3Fishes</strong>, <strong>Loot</strong>, and <strong>OCAtari</strong> (Figs. 1–6 &amp; Tables 1–2) remain preserved in the <a href="#original-results">collapsed Appendix at the end of this post ↓</a>.
 </div>
 
 ## Motivation & Problem

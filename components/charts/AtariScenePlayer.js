@@ -201,72 +201,84 @@ export default function AtariScenePlayer({
           </filter>
         </defs>
 
-        {/* LAYER 1: Authentic JAXAtari Pixel Sprites (scaled to 4:3 Atari CRT aspect) */}
-        <g transform={`scale(${aspectScaleX}, 1)`} shapeRendering="crispEdges">
-          {/* Background */}
-          {bgSprite &&
-            bgSprite.p.map(([cid, d], i) => (
-              <path key={`bg-${i}`} d={d} fill={resolvedPalette[cid] || '#000000'} />
-            ))}
+        {/* LAYER 1: Authentic JAXAtari Pixel Frames (PNG raster or layered vector sprites) */}
+        {frame.img ? (
+          <image
+            href={frame.img}
+            x="0"
+            y="0"
+            width={viewW}
+            height={viewH}
+            preserveAspectRatio="none"
+            style={{ imageRendering: 'pixelated' }}
+          />
+        ) : (
+          <g transform={`scale(${aspectScaleX}, 1)`} shapeRendering="crispEdges">
+            {/* Background */}
+            {bgSprite &&
+              bgSprite.p.map(([cid, d], i) => (
+                <path key={`bg-${i}`} d={d} fill={resolvedPalette[cid] || '#000000'} />
+              ))}
 
-          {/* Dynamic sprites & primitives */}
-          {frame.d.map((draw, i) => {
-            if (draw.k === 'rect') {
+            {/* Dynamic sprites & primitives */}
+            {(frame.d || []).map((draw, i) => {
+              if (draw.k === 'rect') {
+                return (
+                  <rect
+                    key={`r-${i}`}
+                    x={draw.x}
+                    y={draw.y}
+                    width={draw.w}
+                    height={draw.h}
+                    fill={resolvedPalette[draw.c] || '#ffffff'}
+                  />
+                );
+              }
+              const sp = sprites[draw.s];
+              if (!sp) return null;
+              const tag = draw.t || null;
+              const isPruned = tag && prunedObjects.includes(tag);
+              const isHovered = tag && hoveredObject === tag;
               return (
-                <rect
-                  key={`r-${i}`}
-                  x={draw.x}
-                  y={draw.y}
-                  width={draw.w}
-                  height={draw.h}
-                  fill={resolvedPalette[draw.c] || '#ffffff'}
-                />
+                <g
+                  key={`s-${i}`}
+                  transform={`translate(${draw.x}, ${draw.y})`}
+                  data-object-tag={tag || undefined}
+                  opacity={isPruned ? 0.34 : 1}
+                  style={{ cursor: tag && onHoverObject ? 'pointer' : 'default' }}
+                  onMouseEnter={tag && onHoverObject ? () => onHoverObject(tag) : undefined}
+                  onMouseLeave={tag && onHoverObject ? () => onHoverObject(null) : undefined}
+                >
+                  {sp.p.map(([cid, d], j) => (
+                    <path key={j} d={d} fill={resolvedPalette[cid] || '#ffffff'} />
+                  ))}
+                  {/* Generous invisible hit area for hovering tiny sprites like the Pong ball */}
+                  {tag && onHoverObject && (
+                    <rect
+                      x={-6}
+                      y={-6}
+                      width={(sp.w || 4) + 12}
+                      height={(sp.h || 4) + 12}
+                      fill="transparent"
+                    />
+                  )}
+                  {isHovered && (
+                    <rect
+                      x={-1.5}
+                      y={-1.5}
+                      width={(sp.w || 4) + 3}
+                      height={(sp.h || 4) + 3}
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="0.9"
+                      strokeDasharray="2 1.5"
+                    />
+                  )}
+                </g>
               );
-            }
-            const sp = sprites[draw.s];
-            if (!sp) return null;
-            const tag = draw.t || null;
-            const isPruned = tag && prunedObjects.includes(tag);
-            const isHovered = tag && hoveredObject === tag;
-            return (
-              <g
-                key={`s-${i}`}
-                transform={`translate(${draw.x}, ${draw.y})`}
-                data-object-tag={tag || undefined}
-                opacity={isPruned ? 0.34 : 1}
-                style={{ cursor: tag && onHoverObject ? 'pointer' : 'default' }}
-                onMouseEnter={tag && onHoverObject ? () => onHoverObject(tag) : undefined}
-                onMouseLeave={tag && onHoverObject ? () => onHoverObject(null) : undefined}
-              >
-                {sp.p.map(([cid, d], j) => (
-                  <path key={j} d={d} fill={resolvedPalette[cid] || '#ffffff'} />
-                ))}
-                {/* Generous invisible hit area for hovering tiny sprites like the Pong ball */}
-                {tag && onHoverObject && (
-                  <rect
-                    x={-6}
-                    y={-6}
-                    width={(sp.w || 4) + 12}
-                    height={(sp.h || 4) + 12}
-                    fill="transparent"
-                  />
-                )}
-                {isHovered && (
-                  <rect
-                    x={-1.5}
-                    y={-1.5}
-                    width={(sp.w || 4) + 3}
-                    height={(sp.h || 4) + 3}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth="0.9"
-                    strokeDasharray="2 1.5"
-                  />
-                )}
-              </g>
-            );
-          })}
-        </g>
+            })}
+          </g>
+        )}
 
         {/* LAYER 2: Subtle Contrast Scrim + Real Overlapping Per-Object Perturbation Heatmaps */}
         {hasHeatmaps && (

@@ -163,28 +163,34 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
   const [getoutIdx, setGetoutIdx] = useState(0);
   const [hoveredObjs, setHoveredObjs] = useState([]);
 
-  const [bundle, setBundle] = useState(null);
+  const [sceneCache, setSceneCache] = useState({});
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(0.6);
   const [frameIdx, setFrameIdx] = useState(0);
   const [showAllRules, setShowAllRules] = useState(false);
+  const [showAllAtoms, setShowAllAtoms] = useState(false);
+
+  const isAtari = !isOriginalOnly && tab !== 'getout';
+  const hasCachedScene = Boolean(sceneCache[tab]);
 
   useEffect(() => {
-    if (isOriginalOnly) return undefined;
+    if (!isAtari || hasCachedScene) return undefined;
     let cancelled = false;
-    fetch('/data/nudge_atari_scenes.json')
+    fetch(`/data/nudge_fig1/${tab}.json`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (!cancelled && json) setBundle(json);
+        if (!cancelled && json) {
+          setSceneCache((prev) => ({ ...prev, [tab]: json }));
+        }
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [isOriginalOnly]);
+  }, [isAtari, tab, hasCachedScene]);
 
-  const isAtari = tab === 'freeway' || tab === 'asterix';
-  const atariGame = isAtari ? bundle?.games?.[tab] || null : null;
+  const atariGame = isAtari ? sceneCache[tab] || null : null;
+  const gameDisplayName = NUDGE_JAX15_DATA[tab]?.name || atariGame?.name || tab;
   const atariFrames = atariGame?.tracks?.nudge?.frames || [];
   const totalFrames = atariFrames.length || 1;
   const fps = atariGame?.fps || 12;
@@ -247,33 +253,34 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
       .slice(0, 6);
   }, [atariGame, curAtari, showAllRules]);
 
+  const visibleAtariAtoms = useMemo(() => {
+    const atoms = atariGame?.atoms || [];
+    const indexed = atoms.map((atom, idx) => ({
+      atom,
+      idx,
+      g: curAtari?.grads?.[idx] ?? 0,
+      v0: curAtari?.v0?.[idx] ?? 0,
+    }));
+    if (showAllAtoms || indexed.length <= 8) return indexed;
+    return indexed
+      .slice()
+      .sort((a, b) => b.g - a.g || b.v0 - a.v0)
+      .slice(0, 7);
+  }, [atariGame, curAtari, showAllAtoms]);
+
   return (
     <ChartCard
       title={
         isOriginalOnly
           ? 'Original Figure 1 · NUDGE on GetOut: Weighted Rules & Input-Gradient Explanations (Paper Fig. 1 & App. B.2)'
-          : 'Figure 1 · NUDGE on JAXAtari: Interpretable Weighted Rules & Live jax.grad Explanations'
+          : 'Figure 1 · NUDGE across JAXAtari-15: Weighted Prolog Rules & Live jax.grad Explanations'
       }
       subtitle={
         isOriginalOnly
           ? 'Original NeurIPS 2023 GetOut relational states showing weighted FOL policy rules and exact input-atom gradient attributions.'
-          : 'Watch PPO-trained pure-JAX NUDGE policies playing JAXAtari Freeway & Asterix live with firing weighted Prolog rules and exact jax.grad atom attributions.'
+          : 'Select any of the 15 JAXAtari-15 environments (+ Asterix*) to watch its PPO-trained pure-JAX NUDGE logic policy live with active weighted Prolog clauses and exact jax.grad atom attributions.'
       }
-      tabs={
-        isOriginalOnly
-          ? null
-          : [
-              { id: 'freeway', label: 'Freeway (JAXAtari Trained)' },
-              { id: 'asterix', label: 'Asterix (JAXAtari Trained)' },
-            ]
-      }
-      activeTab={tab}
-      onTabChange={(next) => {
-        setTab(next);
-        setFrameIdx(0);
-        setHoveredObjs([]);
-        setShowAllRules(false);
-      }}
+      tabs={null}
       readout={
         !isAtari ? (
           <>
@@ -281,11 +288,11 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
           </>
         ) : (
           <>
-            <strong>Trained JAXAtari-NUDGE Policy ({tab === 'freeway' ? 'Freeway' : 'Asterix'}):</strong>{' '}
+            <strong>Trained JAXAtari-NUDGE Policy ({gameDisplayName}):</strong>{' '}
             At frame <strong>{safeIdx + 1}/{totalFrames}</strong>, NUDGE executes{' '}
             <strong>{curAtari?.al || '—'}</strong> (clip score <strong>{curAtari?.sc ?? 0}</strong>
             {atariGame?.eval_mean != null
-              ? `, 3-seed eval ${Math.round(atariGame.eval_mean).toLocaleString()} ± ${Math.round(atariGame.eval_std ?? 0).toLocaleString()}`
+              ? `, 3-seed eval ${fmtJaxMeanStd(atariGame.eval_mean, atariGame.eval_std)}`
               : ''}
             ) by differentiating <code>v_A</code> w.r.t. fuzzy input atoms <code>v⁽⁰⁾</code> via <code>jax.grad</code>.
           </>
@@ -507,6 +514,27 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
         </div>
       ) : (
         <div className="nudge-fig1-wrap">
+          <div className="jax-game-chip-row" style={{ margin: 0 }}>
+            {NUDGE_JAX15_ORDER.map((gId) => {
+              const info = NUDGE_JAX15_DATA[gId];
+              return (
+                <button
+                  key={gId}
+                  type="button"
+                  className={`jax-game-chip ${tab === gId ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setTab(gId);
+                    setFrameIdx(0);
+                    setShowAllRules(false);
+                    setShowAllAtoms(false);
+                  }}
+                >
+                  {info.name}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="atari-toolbar">
             <div className="atari-toolbar-group">
               <button
@@ -563,7 +591,7 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
               <div className="atari-pane-head">
                 <div className="atari-pane-title-group">
                   <span className="atari-pane-title">
-                    {tab === 'freeway' ? 'Freeway' : 'Asterix'}
+                    {gameDisplayName}
                   </span>
                   {atariGame?.trained && (
                     <span className="atari-pane-badge is-info">
@@ -655,12 +683,21 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
               <div className="nudge-panel-box">
                 <div className="nudge-pane-kicker">
                   <span>Live jax.grad Attribution ∂v_A / ∂v⁽⁰⁾</span>
-                  <span className="nudge-tag is-amber">Exact Backprop</span>
+                  {(atariGame?.atoms?.length || 0) > 8 ? (
+                    <button
+                      type="button"
+                      className="atari-hm-pill"
+                      style={{ padding: '0.12rem 0.45rem', fontSize: '0.67rem' }}
+                      onClick={() => setShowAllAtoms((v) => !v)}
+                    >
+                      {showAllAtoms ? 'Top 7 Active' : `Show All ${atariGame.atoms.length}`}
+                    </button>
+                  ) : (
+                    <span className="nudge-tag is-amber">Exact Backprop</span>
+                  )}
                 </div>
                 <div className="nudge-grad-list">
-                  {(atariGame?.atoms || []).map((atom, idx) => {
-                    const g = curAtari?.grads?.[idx] ?? 0;
-                    const v0 = curAtari?.v0?.[idx] ?? 0;
+                  {visibleAtariAtoms.map(({ atom, g, v0 }) => {
                     const pct = Math.min(100, Math.round((g / maxGradAtari) * 100));
                     return (
                       <div key={atom} className={`nudge-grad-row ${g >= maxGradAtari * 0.45 ? 'is-key' : ''}`}>
@@ -2133,20 +2170,13 @@ const ADAPT_ROWS = [
   },
 ];
 
-const TABLE3_METHODS = [
-  { name: 'NLRL', fol: true, ng: false, int: true, exp: false },
-  { name: 'NeSyRL', fol: true, ng: false, int: true, exp: false },
-  { name: 'DiffSES', fol: false, ng: true, int: true, exp: false },
-  { name: 'NUDGE (ours)', fol: true, ng: true, int: true, exp: true, highlight: true },
-];
-
 export function NudgeRQ2AdaptationChart() {
   const [selected, setSelected] = useState(0);
   const active = ADAPT_ROWS[selected] || ADAPT_ROWS[0];
 
   return (
     <ChartCard
-      title="Q2 · Zero-Shot Adaptation to Environment Shifts & Framework Capabilities (Tables 2 & 3)"
+      title="Q2 · Zero-Shot Adaptation to Environment Shifts & Loot-Hard (Table 2)"
       subtitle="Zero-shot transfer without retraining on shifted environments (3Fishes-C, GetOut+, Loot-C) plus Loot-Hard. Click or hover any row to inspect the shift."
       legend={
         <>
@@ -2209,22 +2239,6 @@ export function NudgeRQ2AdaptationChart() {
               </div>
             );
           })}
-        </div>
-
-        {/* Compact Table 3 Capability Comparison Strip */}
-        <div className="nudge-t3-wrap">
-          <span className="jax-pytree-kicker">Table 3 · Logic RL Capabilities:</span>
-          <div className="nudge-t3-pills">
-            {TABLE3_METHODS.map((m) => (
-              <div key={m.name} className={`nudge-t3-card ${m.highlight ? 'is-ours' : ''}`}>
-                <strong>{m.name}</strong>
-                <span>FOL {m.fol ? '✓' : '✕'}</span>
-                <span>N.G. {m.ng ? '✓' : '✕'}</span>
-                <span>Int. {m.int ? '✓' : '✕'}</span>
-                <span>Exp. {m.exp ? '✓' : '✕'}</span>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
     </ChartCard>
@@ -2714,7 +2728,7 @@ export function NudgeJaxQ2AdaptationChart() {
 
   return (
     <ChartCard
-      title="Q2 · Zero-Shot Adaptation to JAXAtari Modifications & Capabilities"
+      title="Q2 · Zero-Shot Adaptation to JAXAtari Modifications"
       subtitle="Base-trained pure-JAX NUDGE policies (~1M frames) evaluated zero-shot across 11 JAXAtari visual and dynamics modifications — compared directly against published 10M-step JAXtari-OC & Pixel PPO."
       tabs={[
         { id: 'compare', label: 'NUDGE vs. 10M Neural Shift (PC)' },
@@ -2861,22 +2875,6 @@ export function NudgeJaxQ2AdaptationChart() {
               );
             })}
           </svg>
-
-          {/* Table 3 Logic RL Capabilities Strip */}
-          <div className="nudge-t3-wrap">
-            <span className="jax-pytree-kicker">Logic RL Capabilities (Table 3):</span>
-            <div className="nudge-t3-pills">
-              {TABLE3_METHODS.map((m) => (
-                <div key={m.name} className={`nudge-t3-card ${m.highlight ? 'is-ours' : ''}`}>
-                  <strong>{m.name}</strong>
-                  <span>FOL {m.fol ? '✓' : '✕'}</span>
-                  <span>N.G. {m.ng ? '✓' : '✕'}</span>
-                  <span>Int. {m.int ? '✓' : '✕'}</span>
-                  <span>Exp. {m.exp ? '✓' : '✕'}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       ) : (
         <div className="nudge-q2-wrap">
@@ -3340,7 +3338,7 @@ export function NudgeOriginalAppendix() {
         <div>
           <div className="nudge-appendix-kicker">Appendix · NeurIPS 2023 Original Paper Results</div>
           <div className="nudge-appendix-title">
-            Original Benchmarks: GetOut, 3Fishes, Loot &amp; OCAtari (Figs. 1, 3–6 &amp; Tables 1–3)
+            Original Benchmarks: GetOut, 3Fishes, Loot &amp; OCAtari (Figs. 1, 3–6 &amp; Tables 1–2)
           </div>
           <div className="nudge-appendix-sub">
             Collapsed by default — click to inspect the exact original learning curves, zero-shot shifts, gradient heatmaps, and Prolog rules reported in Delfosse et al. (2023).
@@ -3361,7 +3359,7 @@ export function NudgeOriginalAppendix() {
           <div className="nudge-appendix-subhead">Original Q1 · Logic Learning Curves ±1σ (Fig. 3) &amp; Table 1</div>
           <NudgeRQ1PerformanceChart mode="original" />
 
-          <div className="nudge-appendix-subhead">Original Q2 · Zero-Shot Shifts &amp; Capabilities (Tables 2 &amp; 3)</div>
+          <div className="nudge-appendix-subhead">Original Q2 · Zero-Shot Shifts &amp; Loot-Hard (Table 2)</div>
           <NudgeRQ2AdaptationChart />
 
           <div className="nudge-appendix-subhead">Original Q3 · GetOut Gradients vs. Neural PPO, Prolog Rules &amp; Weight Pruning (Figs. 4–6)</div>
