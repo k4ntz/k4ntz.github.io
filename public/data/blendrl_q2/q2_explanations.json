@@ -1,0 +1,806 @@
+{
+  "kangaroo": {
+    "id": "kangaroo",
+    "name": "Kangaroo",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 135,
+      "score": 100,
+      "beta": 0.178,
+      "bReact": 0.001,
+      "action": "LEFT",
+      "logicAction": "LEFT",
+      "neuralAction": "DOWNRIGHTFIRE",
+      "blendRule": "logic(X) :- nothing_around(P).",
+      "topClause": {
+        "head": "left_to_ladder(X)",
+        "text": "left_to_ladder(X) :- on_left(P, L_floor), not_on_ladder(P, L).",
+        "w": 0.438,
+        "val": 0.438,
+        "act": "LEFT"
+      },
+      "atomGrads": [
+        {
+          "atom": "ladder_left(P, L)",
+          "val": 1.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "on_climbable_ladder(P, L)",
+          "val": 0.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "on_top_floor(P)",
+          "val": 0.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "child_right(P, C)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "ladder_right(P, L)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Monkey (\u0394x, \u0394y, range)",
+          "grad": 1.0
+        },
+        {
+          "label": "Ladder / Joey Offset",
+          "grad": 0.957
+        },
+        {
+          "label": "Thrown Coconut (\u0394x, \u0394y)",
+          "grad": 0.89
+        },
+        {
+          "label": "Kangaroo Pos & Facing",
+          "grad": 0.834
+        },
+        {
+          "label": "Falling Coconut (\u0394x, \u0394y)",
+          "grad": 0.446
+        }
+      ],
+      "boxes": [
+        {
+          "x": 85,
+          "y": 100,
+          "w": 8,
+          "h": 24,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 20,
+          "y": 84,
+          "w": 8,
+          "h": 36,
+          "label": "Ladder",
+          "group": "structure",
+          "grad": 0.91
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/kangaroo_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 269,
+      "score": 200,
+      "beta": 0.91,
+      "bReact": 0.96,
+      "action": "RIGHTFIRE",
+      "logicAction": "RIGHT",
+      "neuralAction": "RIGHTFIRE",
+      "blendRule": "neural(X) :- monkey_close(P, M) ; coconut_close(P, K).",
+      "topClause": {
+        "head": "right_to_ladder(X)",
+        "text": "right_to_ladder(X) :- on_right(P, L_floor), not_on_ladder(P, L).",
+        "w": 0.534,
+        "val": 0.534,
+        "act": "RIGHT"
+      },
+      "atomGrads": [
+        {
+          "atom": "on_top_floor(P)",
+          "val": 0.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "ladder_right(P, L)",
+          "val": 1.0,
+          "grad": 0.999
+        },
+        {
+          "atom": "on_climbable_ladder(P, L)",
+          "val": 0.0,
+          "grad": 0.999
+        },
+        {
+          "atom": "child_right(P, C)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "monkey_close_right(P, M)",
+          "val": 0.96,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Thrown Coconut (\u0394x, \u0394y)",
+          "grad": 1.0
+        },
+        {
+          "label": "Monkey (\u0394x, \u0394y, range)",
+          "grad": 0.789
+        },
+        {
+          "label": "Kangaroo Pos & Facing",
+          "grad": 0.447
+        },
+        {
+          "label": "Falling Coconut (\u0394x, \u0394y)",
+          "grad": 0.257
+        },
+        {
+          "label": "Ladder / Joey Offset",
+          "grad": 0.172
+        }
+      ],
+      "boxes": [
+        {
+          "x": 108,
+          "y": 52,
+          "w": 8,
+          "h": 24,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 119,
+          "y": 61,
+          "w": 6,
+          "h": 15,
+          "label": "Monkey",
+          "group": "hazard",
+          "grad": 1.0
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/kangaroo_neural_raw.webp",
+        "heat": "/data/blendrl_q2/kangaroo_neural_heat.webp"
+      }
+    }
+  },
+  "seaquest": {
+    "id": "seaquest",
+    "name": "Seaquest",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 424,
+      "score": 240,
+      "beta": 0.411,
+      "bReact": 0.217,
+      "action": "UP",
+      "logicAction": "UP",
+      "neuralAction": "UPLEFT",
+      "blendRule": "logic(X) :- oxygen_emergency(O) ; divers_full(D) ; clear_diver_path(P).",
+      "topClause": {
+        "head": "up_full_divers(X)",
+        "text": "up_full_divers(X) :- divers_full(D), underwater(P).",
+        "w": 0.907,
+        "val": 0.705,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "divers_full(D)",
+          "val": 0.78,
+          "grad": 1.0
+        },
+        {
+          "atom": "at_surface(P)",
+          "val": 0.0,
+          "grad": 0.777
+        },
+        {
+          "atom": "deep_enough(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "has_diver(D)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "diver_above(P, D)",
+          "val": 0.99,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Enemy Torpedoes (\u0394x, \u0394y)",
+          "grad": 1.0
+        },
+        {
+          "label": "Same-Lane Enemy (\u0394x, \u0394y)",
+          "grad": 0.759
+        },
+        {
+          "label": "Nearest Enemies (\u0394x, \u0394y)",
+          "grad": 0.7
+        },
+        {
+          "label": "Sub Pos, Facing & O\u2082",
+          "grad": 0.539
+        },
+        {
+          "label": "Nearest Diver (\u0394x, \u0394y)",
+          "grad": 0.431
+        }
+      ],
+      "boxes": [
+        {
+          "x": 122,
+          "y": 89,
+          "w": 16,
+          "h": 11,
+          "label": "Sub",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 54,
+          "y": 176,
+          "w": 56,
+          "h": 14,
+          "label": "6 Divers",
+          "group": "goal",
+          "grad": 0.94
+        },
+        {
+          "x": 46,
+          "y": 38,
+          "w": 68,
+          "h": 12,
+          "label": "Surface",
+          "group": "structure",
+          "grad": 0.88
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/seaquest_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 264,
+      "score": 100,
+      "beta": 0.972,
+      "bReact": 0.942,
+      "action": "DOWNRIGHTFIRE",
+      "logicAction": "UP",
+      "neuralAction": "DOWNRIGHTFIRE",
+      "blendRule": "neural(X) :- (enemy_in_lane(P, E) ; torpedo_close(P, T)), not_ox_emergency(O).",
+      "topClause": {
+        "head": "up_low_oxygen(X)",
+        "text": "up_low_oxygen(X) :- oxygen_low(O), has_diver(D), underwater(P).",
+        "w": 0.438,
+        "val": 0.025,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "divers_full(D)",
+          "val": 0.02,
+          "grad": 1.0
+        },
+        {
+          "atom": "oxygen_low(O)",
+          "val": 0.06,
+          "grad": 0.567
+        },
+        {
+          "atom": "diver_above(P, D)",
+          "val": 0.0,
+          "grad": 0.244
+        },
+        {
+          "atom": "at_surface(P)",
+          "val": 0.0,
+          "grad": 0.055
+        },
+        {
+          "atom": "has_diver(D)",
+          "val": 1.0,
+          "grad": 0.033
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Same-Lane Enemy (\u0394x, \u0394y)",
+          "grad": 1.0
+        },
+        {
+          "label": "Sub Pos, Facing & O\u2082",
+          "grad": 0.859
+        },
+        {
+          "label": "Nearest Enemies (\u0394x, \u0394y)",
+          "grad": 0.665
+        },
+        {
+          "label": "Enemy Torpedoes (\u0394x, \u0394y)",
+          "grad": 0.552
+        },
+        {
+          "label": "Nearest Diver (\u0394x, \u0394y)",
+          "grad": 0.5
+        }
+      ],
+      "boxes": [
+        {
+          "x": 85,
+          "y": 85,
+          "w": 16,
+          "h": 11,
+          "label": "Sub",
+          "group": "player",
+          "grad": 0.859
+        },
+        {
+          "x": 45,
+          "y": 93,
+          "w": 8,
+          "h": 11,
+          "label": "Enemy",
+          "group": "hazard",
+          "grad": 0.666
+        },
+        {
+          "x": 70,
+          "y": 92,
+          "w": 8,
+          "h": 4,
+          "label": "Torpedo",
+          "group": "hazard",
+          "grad": 0.915
+        },
+        {
+          "x": 61,
+          "y": 97,
+          "w": 8,
+          "h": 4,
+          "label": "Torpedo",
+          "group": "hazard",
+          "grad": 0.796
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/seaquest_neural_raw.webp",
+        "heat": "/data/blendrl_q2/seaquest_neural_heat.webp"
+      }
+    }
+  },
+  "frostbite": {
+    "id": "frostbite",
+    "name": "Frostbite",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 826,
+      "score": 2370,
+      "beta": 0.177,
+      "bReact": 0.0,
+      "action": "DOWN",
+      "logicAction": "DOWN",
+      "neuralAction": "DOWNRIGHT",
+      "blendRule": "logic(X) :- floe_and_igloo_plan(P).",
+      "topClause": {
+        "head": "jump_down_white(X)",
+        "text": "jump_down_white(X) :- not_igloo_done, not_bottom_row(P), white_floe_below_safe(P, I).",
+        "w": 0.625,
+        "val": 0.443,
+        "act": "DOWN"
+      },
+      "atomGrads": [
+        {
+          "atom": "white_floe_below_safe(P, I)",
+          "val": 0.71,
+          "grad": 1.0
+        },
+        {
+          "atom": "igloo_done(G)",
+          "val": 0.0,
+          "grad": 0.699
+        },
+        {
+          "atom": "on_bottom_row(P)",
+          "val": 0.0,
+          "grad": 0.699
+        },
+        {
+          "atom": "safe_floe_below(P, I)",
+          "val": 0.71,
+          "grad": 0.015
+        },
+        {
+          "atom": "left_of_igloo(P)",
+          "val": 1.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Safe-Jump Clear & Floes",
+          "grad": 1.0
+        },
+        {
+          "label": "Bailey Pos & Igloo State",
+          "grad": 0.995
+        },
+        {
+          "label": "Same-Row Crab/Goose (\u0394x, dir)",
+          "grad": 0.823
+        },
+        {
+          "label": "Adjacent-Row Hazards",
+          "grad": 0.772
+        },
+        {
+          "label": "Polar Bear on Shore",
+          "grad": 0.392
+        }
+      ],
+      "boxes": [
+        {
+          "x": 63,
+          "y": 84,
+          "w": 8,
+          "h": 18,
+          "label": "Bailey",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 114,
+          "y": 32,
+          "w": 22,
+          "h": 24,
+          "label": "Igloo",
+          "group": "goal",
+          "grad": 0.62
+        },
+        {
+          "x": 58,
+          "y": 122,
+          "w": 24,
+          "h": 8,
+          "label": "WhiteFloe",
+          "group": "structure",
+          "grad": 0.9
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/frostbite_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 901,
+      "score": 2520,
+      "beta": 0.846,
+      "bReact": 0.907,
+      "action": "LEFT",
+      "logicAction": "NOOP",
+      "neuralAction": "UPLEFT",
+      "blendRule": "neural(X) :- enemy_close_row(P, O) ; bear_close_shore(P, B).",
+      "topClause": {
+        "head": "ride_floe_wait(X)",
+        "text": "ride_floe_wait(X) :- on_ice(P), centered_x(P), safe_from_obs(P, O).",
+        "w": 0.438,
+        "val": 0.022,
+        "act": "NOOP"
+      },
+      "atomGrads": [
+        {
+          "atom": "obs_close_same_row(P, O)",
+          "val": 0.91,
+          "grad": 1.0
+        },
+        {
+          "atom": "near_left_edge(P)",
+          "val": 0.01,
+          "grad": 0.093
+        },
+        {
+          "atom": "on_shore(P)",
+          "val": 0.0,
+          "grad": 0.093
+        },
+        {
+          "atom": "left_of_igloo(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "white_floe_above_safe(P, I)",
+          "val": 0.02,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Safe-Jump Clear & Floes",
+          "grad": 1.0
+        },
+        {
+          "label": "Bailey Pos & Igloo State",
+          "grad": 0.485
+        },
+        {
+          "label": "Same-Row Crab/Goose (\u0394x, dir)",
+          "grad": 0.375
+        },
+        {
+          "label": "Adjacent-Row Hazards",
+          "grad": 0.236
+        },
+        {
+          "label": "Polar Bear on Shore",
+          "grad": 0.18
+        }
+      ],
+      "boxes": [
+        {
+          "x": 55,
+          "y": 107,
+          "w": 8,
+          "h": 18,
+          "label": "Bailey",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 64,
+          "y": 107,
+          "w": 8,
+          "h": 8,
+          "label": "Hazard",
+          "group": "hazard",
+          "grad": 0.383
+        },
+        {
+          "x": 96,
+          "y": 107,
+          "w": 8,
+          "h": 8,
+          "label": "Hazard",
+          "group": "hazard",
+          "grad": 0.261
+        },
+        {
+          "x": 64,
+          "y": 132,
+          "w": 8,
+          "h": 8,
+          "label": "Hazard",
+          "group": "hazard",
+          "grad": 0.302
+        },
+        {
+          "x": 50,
+          "y": 122,
+          "w": 24,
+          "h": 8,
+          "label": "WhiteFloe",
+          "group": "structure",
+          "grad": 0.817
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/frostbite_neural_raw.webp",
+        "heat": "/data/blendrl_q2/frostbite_neural_heat.webp"
+      }
+    }
+  },
+  "montezumarevenge": {
+    "id": "montezumarevenge",
+    "name": "Montezuma's Rev.",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 140,
+      "score": 100,
+      "beta": 0.808,
+      "bReact": 0.0,
+      "action": "UP",
+      "logicAction": "UP",
+      "neuralAction": "DOWNRIGHTFIRE",
+      "blendRule": "logic(X) :- ladder_key_door_plan(P).",
+      "topClause": {
+        "head": "up_ladder(X)",
+        "text": "up_ladder(X) :- on_climb_ladder(P, L).",
+        "w": 0.776,
+        "val": 0.764,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "on_climb_ladder(P, L)",
+          "val": 0.98,
+          "grad": 1.0
+        },
+        {
+          "atom": "target_left(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "goal_left(P)",
+          "val": 0.85,
+          "grad": 0.0
+        },
+        {
+          "atom": "key_present(K)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "on_descent_ladder(P, L)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Panama Joe Pos & Key",
+          "grad": 1.0
+        },
+        {
+          "label": "Patrolling Skull (\u0394x, \u0394y)",
+          "grad": 0.575
+        },
+        {
+          "label": "Rope & Top Gap Offset",
+          "grad": 0.46
+        },
+        {
+          "label": "Ladder & Door Targets",
+          "grad": 0.35
+        }
+      ],
+      "boxes": [
+        {
+          "x": 133,
+          "y": 132,
+          "w": 7,
+          "h": 19,
+          "label": "Joe",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 128,
+          "y": 140,
+          "w": 16,
+          "h": 40,
+          "label": "Ladder",
+          "group": "structure",
+          "grad": 0.92
+        },
+        {
+          "x": 140,
+          "y": 54,
+          "w": 4,
+          "h": 37,
+          "label": "Door",
+          "group": "goal",
+          "grad": 0.65
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/montezumarevenge_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 148,
+      "score": 100,
+      "beta": 0.896,
+      "bReact": 0.996,
+      "action": "UPRIGHTFIRE",
+      "logicAction": "LEFTFIRE",
+      "neuralAction": "UPRIGHTFIRE",
+      "blendRule": "neural(X) :- skull_close(P, E) ; rope_or_gap(P, R).",
+      "topClause": {
+        "head": "jump_left_rope(X)",
+        "text": "jump_left_rope(X) :- has_key(P), left_rope_gap(P, R).",
+        "w": 0.532,
+        "val": 0.529,
+        "act": "LEFTFIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "left_rope_gap(P, R)",
+          "val": 1.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "target_right(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "goal_left(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "key_present(K)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "on_descent_ladder(P, L)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Panama Joe Pos & Key",
+          "grad": 1.0
+        },
+        {
+          "label": "Patrolling Skull (\u0394x, \u0394y)",
+          "grad": 0.975
+        },
+        {
+          "label": "Ladder & Door Targets",
+          "grad": 0.763
+        },
+        {
+          "label": "Rope & Top Gap Offset",
+          "grad": 0.545
+        }
+      ],
+      "boxes": [
+        {
+          "x": 117,
+          "y": 105,
+          "w": 8,
+          "h": 20,
+          "label": "Joe",
+          "group": "player",
+          "grad": 1.0
+        },
+        {
+          "x": 72,
+          "y": 97,
+          "w": 16,
+          "h": 38,
+          "label": "Ladder",
+          "group": "structure",
+          "grad": 0.316
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/montezumarevenge_neural_raw.webp",
+        "heat": "/data/blendrl_q2/montezumarevenge_neural_heat.webp"
+      }
+    }
+  }
+}

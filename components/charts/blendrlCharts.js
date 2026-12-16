@@ -984,25 +984,25 @@ const Q2_CASES = [
     },
   },
   {
-    id: 'montezuma',
+    id: 'montezumarevenge',
     env: "Montezuma's Rev.",
     logicScene: {
-      beta: 0.72,
-      action: 'UP / DOWN (Ladder)',
+      beta: 0.81,
+      action: 'UP (Ladder w/ Key)',
       blendRule: 'logic(X) :- ladder_key_door_plan(P).',
-      policyRule: 'down_ladder(X) :- on_descent_ladder(P, L).  /  right_to_door(X) :- has_key(P), goal_right(P).',
-      focus: 'Symbolic state atoms cleanly track key inventory and multi-tier ladder/door milestones across Room 4 (400 ± 0 score).',
+      policyRule: 'up_ladder(X) :- on_climb_ladder(P, L).',
+      focus: 'With zero hazard in range (b_react = 0.00), symbolic rule gradients isolate Panama Joe and the climbable ladder while carrying the key back toward the top-right door (+300).',
       llmText:
-        '“Panama Joe carries the key and aligns with the middle ladder; symbolic navigation guides him back to the top floor to unlock the right door (+300).”',
+        '“Panama Joe already holds the key and stands aligned on the right ladder; symbolic logic selects UP to ascend toward the top floor and unlock the door (+300).”',
     },
     neuralScene: {
-      beta: 0.87,
-      action: 'LEFTFIRE (Jump Skull)',
+      beta: 0.90,
+      action: 'UPRIGHTFIRE (Rope Jump)',
       blendRule: 'neural(X) :- skull_close(P, E) ; rope_or_gap(P, R).',
-      policyRule: 'jump_left_skull(X) :- skull_jump_left(P, E).',
-      focus: 'At tight timing gates (jumping cleanly over the patrolling skull & across the rope/top gap), reactive blending spikes to β=0.87 with zero lives lost.',
+      policyRule: 'System 1 reactive timing MLP (over rope, gap & skull deltas)',
+      focus: 'At tight jump-timing gates (leaping onto the swinging rope above the patrolling skull), reactive blending spikes to β=0.90 and neural pixel saliency focuses tightly on Joe, the rope, and the skull below.',
       llmText:
-        '“The patrolling bottom-floor skull entered the 12–14px jump window, elevating reactive blending to time a clean arc overhead without taking damage.”',
+        '“The rope gap and patrolling skull triggered the reactive timing gate (β=0.90), handing control to System 1 to execute a crisp UPRIGHTFIRE leap onto the rope with 5/5 lives intact.”',
     },
   },
 ];
@@ -1010,88 +1010,365 @@ const Q2_CASES = [
 export function BlendrlQ2ExplanationsChart() {
   const [envIdx, setEnvIdx] = useState(0);
   const [mode, setMode] = useState('logic'); // 'logic' | 'neural'
+  const [showOverlay, setShowOverlay] = useState(true);
+  const [q2Data, setQ2Data] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/data/blendrl_q2/q2_explanations.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d) setQ2Data(d);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const c = Q2_CASES[envIdx] || Q2_CASES[0];
-  const cur = mode === 'logic' ? c.logicScene : c.neuralScene;
+  const fallback = mode === 'logic' ? c.logicScene : c.neuralScene;
+  const liveGame = q2Data?.[c.id];
+  const live = liveGame ? liveGame[mode] : null;
+
+  const isNeural = mode === 'neural';
+  const betaVal = live ? live.beta : fallback.beta;
+  const actionStr = live ? live.action : fallback.action;
+  const blendRuleStr = live ? live.blendRule : fallback.blendRule;
+  const imgHref = live
+    ? isNeural
+      ? showOverlay
+        ? live.images.heat
+        : live.images.raw
+      : live.images.raw
+    : null;
+
+  const boxes = live?.boxes || [];
+  const playerBox = boxes.find((b) => b.group === 'player');
+  const targetBoxes = boxes.filter((b) => b.group !== 'player');
 
   return (
     <ChartCard
-      title="Q2 · Dual Symbolic & Neural Explanations (Rules, Blending Attribution & LLM Glosses)"
-      subtitle="BlendRL explains BOTH what action was taken (via weighted Prolog rules & integrated gradients) and WHY either System 2 (logic) or System 1 (neural) controlled the decision (via the transparent blending rule)."
+      title="Q2 · Dual Symbolic & Neural Explanations (Rule Gradients, Pixel Saliency & LLM Glosses)"
+      subtitle="Inspect real trained pure-JAX BlendRL frames: when System 2 (logic) leads, exact jax.grad rule-atom gradients highlight structured symbolic entities and Prolog clauses; when System 1 (neural) leads, neural gradients project onto the raw Atari pixels."
       tabs={[
-        { id: 'logic', label: 'Logic-Prioritized State (System 2)' },
-        { id: 'neural', label: 'Neural-Prioritized State (System 1)' },
+        { id: 'logic', label: 'Logic-Prioritized · Rule Gradients (S2)' },
+        { id: 'neural', label: 'Neural-Prioritized · Pixel Gradients (S1)' },
       ]}
       activeTab={mode}
       onTabChange={setMode}
       readout={
         <>
-          <strong>{c.env} · {mode === 'logic' ? 'Strategic Logic Explanation' : 'Reactive Neural Explanation'}:</strong>{' '}
-          {cur.focus}
+          <strong>
+            {c.env} · {isNeural ? 'Raw-Pixel Neural Gradient Explanation (S1)' : 'Symbolic Rule Gradient Explanation (S2)'}:
+          </strong>{' '}
+          {fallback.focus}
         </>
       }
     >
       <div className="jax-rq1-wrap">
-        <div className="jax-game-chip-row" style={{ margin: 0 }}>
-          {Q2_CASES.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`jax-game-chip ${envIdx === idx ? 'is-active' : ''}`}
-              onClick={() => setEnvIdx(idx)}
-            >
-              {item.env}
-            </button>
-          ))}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+          <div className="jax-game-chip-row" style={{ margin: 0 }}>
+            {Q2_CASES.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`jax-game-chip ${envIdx === idx ? 'is-active' : ''}`}
+                onClick={() => setEnvIdx(idx)}
+              >
+                {item.env}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="atari-btn"
+            onClick={() => setShowOverlay((v) => !v)}
+            style={{ fontSize: '0.72rem', padding: '0.28rem 0.6rem' }}
+          >
+            {showOverlay
+              ? isNeural
+                ? '● Pixel Saliency: ON'
+                : '● Rule Boxes: ON'
+              : '○ Raw Frame Only'}
+          </button>
         </div>
 
-        <div className="nudge-t1-grid" style={{ padding: 0 }}>
-          <div className="nudge-t1-card">
-            <div className="nudge-pane-kicker">
-              <span>Transparent Rules &amp; Blending Gate</span>
-              <span className="nudge-tag" style={{ color: mode === 'neural' ? COLORS.pink : COLORS.cobalt }}>
-                β = {cur.beta.toFixed(2)} · {cur.action}
+        <div className="nudge-atari-grid">
+          {/* Left Pane: Real Atari Frame with Logic Entity/Rule Boxes OR Raw-Pixel Neural Saliency Heatmap */}
+          <div className="atari-pane">
+            <div className="atari-pane-head">
+              <div className="atari-pane-title-group">
+                <span className="atari-pane-title">{c.env}</span>
+                <span
+                  className="atari-pane-badge"
+                  style={{
+                    borderColor: isNeural ? COLORS.pink : COLORS.cobalt,
+                    color: isNeural ? COLORS.pink : COLORS.cobalt,
+                  }}
+                >
+                  {isNeural ? `Pixel Grad · β=${betaVal.toFixed(2)}` : `Rule Grad · 1−β=${(1 - betaVal).toFixed(2)}`}
+                </span>
+                {live && <span className="atari-pane-badge is-ok">Score: {live.score}</span>}
+              </div>
+              <span className="atari-action-pill">
+                <strong>{actionStr}</strong>
               </span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.74rem' }}>
-              <div>
-                <div style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-subtle)', marginBottom: '0.18rem' }}>
-                  Active Blending Rule B_λ(z)
+
+            <div className="jax-scene-frame" style={{ background: '#0b1020', borderRadius: '3px', overflow: 'hidden' }}>
+              <svg
+                viewBox="0 0 160 210"
+                className="atari-player-svg"
+                role="img"
+                aria-label={`${c.env} ${isNeural ? 'raw-pixel neural saliency heatmap' : 'symbolic logic object attribution'} frame`}
+              >
+                {imgHref && (
+                  <image
+                    href={imgHref}
+                    x={0}
+                    y={0}
+                    width={160}
+                    height={210}
+                    preserveAspectRatio="none"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                )}
+
+                {/* Logic Mode Overlay: Cobalt/Emerald Symbolic Entity Boxes & Relational Lines */}
+                {!isNeural && showOverlay && (
+                  <g>
+                    {playerBox &&
+                      targetBoxes.map((tb, idx) => {
+                        const x1 = playerBox.x + playerBox.w / 2;
+                        const y1 = playerBox.y + playerBox.h / 2;
+                        const x2 = tb.x + tb.w / 2;
+                        const y2 = tb.y + tb.h / 2;
+                        return (
+                          <line
+                            key={`rel-${idx}`}
+                            x1={x1}
+                            y1={y1}
+                            x2={x2}
+                            y2={y2}
+                            stroke="#60a5fa"
+                            strokeWidth={1.35}
+                            strokeDasharray="3 2"
+                            opacity={0.9}
+                          />
+                        );
+                      })}
+                    {boxes.map((b, idx) => {
+                      const isP = b.group === 'player';
+                      const strokeCol = isP ? '#22c55e' : b.group === 'goal' ? '#38bdf8' : '#60a5fa';
+                      const lblY = b.y > 16 ? b.y - 3 : b.y + b.h + 9;
+                      const lblX = Math.max(2, Math.min(110, b.x));
+                      return (
+                        <g key={`box-${idx}`}>
+                          <rect
+                            x={Math.max(1, b.x - 1.5)}
+                            y={Math.max(1, b.y - 1.5)}
+                            width={Math.min(158, b.w + 3)}
+                            height={Math.min(208, b.h + 3)}
+                            fill={strokeCol}
+                            fillOpacity={0.14}
+                            stroke={strokeCol}
+                            strokeWidth={1.45}
+                            rx={1.5}
+                          />
+                          <rect
+                            x={lblX - 1}
+                            y={lblY - 7.5}
+                            width={Math.min(54, (b.label.length + 5) * 4.2)}
+                            height={9}
+                            rx={1.5}
+                            fill="rgba(15, 23, 42, 0.88)"
+                            stroke={strokeCol}
+                            strokeWidth={0.6}
+                          />
+                          <text
+                            x={lblX + 1.5}
+                            y={lblY - 0.8}
+                            fill="#f8fafc"
+                            fontSize="6.4"
+                            fontFamily="var(--font-mono)"
+                            fontWeight="700"
+                          >
+                            {b.label} {b.grad.toFixed(2)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </g>
+                )}
+              </svg>
+            </div>
+
+            {/* Bottom Attribution Scale / Legend */}
+            <div style={{ padding: '0.45rem 0.6rem 0.52rem', fontSize: '0.67rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+              {isNeural ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.24rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Raw-pixel saliency</span>
+                    <span style={{ color: COLORS.pink, fontWeight: 700 }}>|∂ log π_N(a*) / ∂x|</span>
+                  </div>
+                  <div
+                    style={{
+                      height: '7px',
+                      borderRadius: '2px',
+                      background: 'linear-gradient(90deg, rgba(15,23,42,0.5) 0%, #c026d3 38%, #f97316 74%, #fef08a 100%)',
+                      border: '1px solid var(--border)',
+                    }}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.62rem' }}>
+                    <span>0.0 (bg)</span>
+                    <span>0.5</span>
+                    <span>1.0 (peak pixel grad)</span>
+                  </div>
                 </div>
-                <div className="nudge-prolog-code" style={{ borderLeft: `3px solid ${mode === 'neural' ? COLORS.pink : COLORS.cobalt}`, paddingLeft: '0.5rem' }}>
-                  {cur.blendRule}
+              ) : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', alignItems: 'center' }}>
+                  <span>
+                    <span style={{ color: '#22c55e', fontWeight: 800 }}>■</span> Agent
+                  </span>
+                  <span>
+                    <span style={{ color: '#60a5fa', fontWeight: 800 }}>■</span> Rule Entity (∂v_A/∂v)
+                  </span>
+                  <span>
+                    <span style={{ color: '#38bdf8', fontWeight: 800 }}>---</span> Relation
+                  </span>
                 </div>
-              </div>
-              <div>
-                <div style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-subtle)', marginBottom: '0.18rem' }}>
-                  Dominant Policy Clause / Trigger
-                </div>
-                <div className="nudge-prolog-code">{cur.policyRule}</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.15rem' }}>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: COLORS.pink, fontWeight: 700 }}>
-                  Neural {Math.round(cur.beta * 100)}%
-                </span>
-                <div style={{ flex: 1, height: '9px', borderRadius: '2px', overflow: 'hidden', display: 'flex', border: '1px solid var(--border)' }}>
-                  <div style={{ width: `${cur.beta * 100}%`, background: COLORS.pink }} />
-                  <div style={{ width: `${(1 - cur.beta) * 100}%`, background: COLORS.cobalt }} />
-                </div>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: COLORS.cobalt, fontWeight: 700 }}>
-                  Logic {Math.round((1 - cur.beta) * 100)}%
-                </span>
-              </div>
+              )}
             </div>
           </div>
 
-          <div className="nudge-t1-card">
-            <div className="nudge-pane-kicker">
-              <span>Grounded Natural-Language Explanation (App. K)</span>
-              <span className="nudge-tag is-amber">Audit Trail</span>
+          {/* Right Pane: Blending Gate + Exact jax.grad Rule/Neural Gradients + LLM Gloss */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            {/* 1. Symbolic Blending Gate */}
+            <div className="nudge-t1-card" style={{ padding: '0.68rem 0.8rem' }}>
+              <div className="nudge-pane-kicker">
+                <span>1. Symbolic Blending Gate · B_λ(z)</span>
+                <span className="nudge-tag" style={{ color: isNeural ? COLORS.pink : COLORS.cobalt }}>
+                  β = {betaVal.toFixed(2)} · {isNeural ? 'System 1' : 'System 2'}
+                </span>
+              </div>
+              <div
+                className="nudge-prolog-code"
+                style={{ borderLeft: `3px solid ${isNeural ? COLORS.pink : COLORS.cobalt}`, paddingLeft: '0.5rem', marginBottom: '0.45rem' }}
+              >
+                {blendRuleStr}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.67rem', color: COLORS.pink, fontWeight: 700 }}>
+                  Neural {Math.round(betaVal * 100)}%
+                </span>
+                <div style={{ flex: 1, height: '8px', borderRadius: '2px', overflow: 'hidden', display: 'flex', border: '1px solid var(--border)' }}>
+                  <div style={{ width: `${betaVal * 100}%`, background: COLORS.pink }} />
+                  <div style={{ width: `${(1 - betaVal) * 100}%`, background: COLORS.cobalt }} />
+                </div>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.67rem', color: COLORS.cobalt, fontWeight: 700 }}>
+                  Logic {Math.round((1 - betaVal) * 100)}%
+                </span>
+              </div>
             </div>
-            <p style={{ fontSize: '0.78rem', lineHeight: 1.55, color: 'var(--text)', margin: '0 0 0.5rem' }}>
-              <em>{cur.llmText}</em>
-            </p>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', lineHeight: 1.45, borderTop: '1px solid var(--border)', paddingTop: '0.45rem' }}>
-              <strong>Complementarity (App. J):</strong> When logic dominates, symbolic object attributions stay crisp while neural saliency is noisy; when threats arrive, neural gradients pinpoint the exact reactive target.
+
+            {/* 2. Exact jax.grad Gradients on Rules (Logic) OR Neural Pixel Channels (Neural) */}
+            <div className="nudge-t1-card" style={{ padding: '0.68rem 0.8rem' }}>
+              <div className="nudge-pane-kicker">
+                <span>
+                  {isNeural
+                    ? '2. Neural Reactive Gradients · |∂ log π_neural(a*) / ∂x|'
+                    : '2. Active Prolog Clause & Rule Gradients · ∂v_A / ∂v^(0)'}
+                </span>
+                <span className="nudge-tag" style={{ color: isNeural ? COLORS.pink : COLORS.amber }}>
+                  jax.grad (live)
+                </span>
+              </div>
+
+              {!isNeural && live?.topClause && (
+                <div
+                  className="nudge-prolog-code"
+                  style={{
+                    borderColor: COLORS.cobalt,
+                    background: 'color-mix(in srgb, #2563eb 7%, var(--bg-subtle))',
+                    marginBottom: '0.5rem',
+                    fontSize: '0.72rem',
+                  }}
+                >
+                  <strong style={{ color: COLORS.cobalt }}>[w={live.topClause.w.toFixed(2)}]</strong> {live.topClause.text}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.32rem' }}>
+                {!isNeural
+                  ? (live?.atomGrads || []).slice(0, 4).map((ag) => (
+                      <div
+                        key={ag.atom}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'minmax(11rem, 1.35fr) 1fr 2.4rem',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '0.69rem',
+                        }}
+                      >
+                        <span style={{ color: ag.grad > 0.2 ? 'var(--text)' : 'var(--text-muted)', fontWeight: ag.grad > 0.2 ? 700 : 400, overflowWrap: 'anywhere' }}>
+                          {ag.atom}{' '}
+                          <span style={{ color: 'var(--text-subtle)', fontWeight: 400 }}>v={ag.val.toFixed(1)}</span>
+                        </span>
+                        <div className="atari-attr-track">
+                          <div
+                            className="atari-attr-fill"
+                            style={{ width: `${Math.round(ag.grad * 100)}%`, background: COLORS.amber }}
+                          />
+                        </div>
+                        <span style={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                          {ag.grad.toFixed(2)}
+                        </span>
+                      </div>
+                    ))
+                  : (live?.neuralGrads || []).slice(0, 4).map((ng) => (
+                      <div
+                        key={ng.label}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'minmax(11rem, 1.35fr) 1fr 2.4rem',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '0.69rem',
+                        }}
+                      >
+                        <span style={{ color: ng.grad > 0.5 ? 'var(--text)' : 'var(--text-muted)', fontWeight: ng.grad > 0.5 ? 700 : 400 }}>
+                          {ng.label}
+                        </span>
+                        <div className="atari-attr-track">
+                          <div
+                            className="atari-attr-fill"
+                            style={{ width: `${Math.round(ng.grad * 100)}%`, background: COLORS.pink }}
+                          />
+                        </div>
+                        <span style={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: COLORS.pink }}>
+                          {ng.grad.toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+              </div>
+            </div>
+
+            {/* 3. Grounded Natural-Language Explanation */}
+            <div className="nudge-t1-card" style={{ padding: '0.68rem 0.8rem' }}>
+              <div className="nudge-pane-kicker">
+                <span>3. Grounded Natural-Language Explanation (App. K)</span>
+                <span className="nudge-tag is-amber">Audit Trail</span>
+              </div>
+              <p style={{ fontSize: '0.76rem', lineHeight: 1.5, color: 'var(--text)', margin: '0 0 0.42rem' }}>
+                <em>{fallback.llmText}</em>
+              </p>
+              <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', lineHeight: 1.42, borderTop: '1px solid var(--border)', paddingTop: '0.4rem' }}>
+                <strong>Complementarity (App. J):</strong> When logic dominates, symbolic object &amp; rule gradients cleanly isolate the exact strategic entity (e.g., target ladder, 6 divers, white floe) with zero noisy background attribution; when reactive hazards arrive, raw-pixel neural gradients pinpoint the exact combat sprite pixels (monkey, enemy sub/torpedo, king crab, skull).
+              </div>
             </div>
           </div>
         </div>
