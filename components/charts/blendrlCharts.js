@@ -111,8 +111,8 @@ export function BlendrlFig1Interactive() {
     };
   }, [gameId]);
 
-  const bundle = bundles[gameId] || cacheRef.current[gameId] || null;
-  const frames = bundle?.tracks?.blendrl?.frames || [];
+  const bundle = bundles[gameId] || null;
+  const frames = useMemo(() => bundle?.tracks?.blendrl?.frames || [], [bundle]);
   const totalFrames = frames.length || 1;
   const safeIdx = frameIdx % totalFrames;
   const cur = frames[safeIdx] || null;

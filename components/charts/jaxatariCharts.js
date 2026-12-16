@@ -201,7 +201,7 @@ export function JaxatariFig1Showcase() {
   }, [manifest, filterMode]);
 
   const gameCfg = manifest.find((g) => g.id === gameId) || manifest[0];
-  const gameBundle = gameBundles[gameId] || cacheRef.current[gameId] || null;
+  const gameBundle = gameBundles[gameId] || null;
   const modsList = gameBundle?.mods || gameCfg?.mods || [];
   const modCfg = modsList[modIdx] || modsList[0] || { id: 'original', label: 'Base', kind: 'Base', desc: '' };
   const baseFrames = gameBundle?.tracks?.original?.frames || [];
