@@ -927,7 +927,7 @@ const Q2_CASES = [
       policyRule: 'right_to_ladder(X) :- on_right(P, L_floor), not_on_ladder(P, L).',
       focus: 'Object-centric logic gradients cleanly isolate Player & Ladder1 (zero noisy background attribution), guiding pure multi-floor climbing to the joey (+1,600).',
       llmText:
-        '“The agent observed that it was positioned to the left of ladder1 on the same floor. Since no immediate threats are around, it selected RIGHT to reach the ladder and ascend toward the joey.”',
+        '“The agent observed that it was positioned to the right of the Floor-1 ladder. Since no immediate threats are around (β=0.18), it selected LEFT to reach the ladder and ascend toward the joey.”',
     },
     neuralScene: {
       beta: 0.91,
@@ -949,7 +949,7 @@ const Q2_CASES = [
       policyRule: 'up_full_divers(X) :- divers_full(D), underwater(P).  /  up_low_oxygen(X) :- oxygen_low(O), has_diver(D).',
       focus: 'Symbolic logic overrides combat when oxygen drops below 24 or all 6 divers are aboard, surfacing cleanly for the full rescue bonus and preventing neural PPO’s suffocation failure mode.',
       llmText:
-        '“All six divers have been collected (or oxygen reached the safety threshold). Logic overrides reactive combat (β=0.23) to ascend to the surface and complete the rescue bonus.”',
+        '“All six divers are visibly aboard (divers_full). Symbolic logic takes priority (1−β=0.59, β=0.41) to ascend UP toward the surface and cash in the full rescue bonus.”',
     },
     neuralScene: {
       beta: 0.91,
@@ -958,7 +958,7 @@ const Q2_CASES = [
       policyRule: 'System 1 reactive combat MLP (2×128 over sorted same-lane enemy & torpedo deltas)',
       focus: 'When sharks, enemy subs, or torpedoes enter the firing lane, β jumps 4.0× (0.23 → 0.91), driving rapid directional firing & torpedo weaving to reach 1,376 ± 458 pts (3.1× NUDGE).',
       llmText:
-        '“Hostile sharks and torpedoes entered the lane while oxygen was safe, spiking β to 0.91 so the neural reactor aligns, fires rapid torpedoes, and weaves clear of return fire.”',
+        '“An enemy submarine, torpedoes, and sharks entered the firing zone while oxygen was safe, spiking β to 0.97 so the neural reactor aligns and fires DOWNRIGHTFIRE.”',
     },
   },
   {
@@ -980,7 +980,7 @@ const Q2_CASES = [
       policyRule: 'System 1 reactive evasion MLP (2×128 over safe-jump-clear floes, hazards & shore bear)',
       focus: 'When a same-row crab, clam, goose, or the Level 3+ shore polar bear closes in, β rises 4.2× (0.20 → 0.83), leaping onto obstacle-free floes to reach 2,813 ± 45 pts (#1 overall).',
       llmText:
-        '“An approaching sea hazard (or polar bear on shore) closed within striking range, spiking neural weight to β=0.83 to leap safely onto an obstacle-free floe without burning igloo blocks.”',
+        '“King crabs closed in on Bailey’s ice row on Level 3, spiking neural weight to β=0.85 so System 1 sidesteps LEFT toward an obstacle-free floe without burning igloo blocks.”',
     },
   },
   {
