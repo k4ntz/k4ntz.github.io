@@ -1797,7 +1797,7 @@ export function NudgeRQ1PerformanceChart() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(242px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(275px, 1fr))',
                     gap: '0.35rem',
                     marginTop: '0.45rem',
                   }}
@@ -1931,11 +1931,14 @@ export function NudgeRQ1PerformanceChart() {
                     />
                     <text
                       x={W - padR - 4}
-                      y={
-                        rYPos(refVal) < padT + 16 || rYPos(refVal) > H - padB - 26
-                          ? Math.min(H - padB - 3, rYPos(refVal) + 11)
-                          : rYPos(refVal) - 5
-                      }
+                      y={(() => {
+                        const ry = rYPos(refVal);
+                        const neuralLast = rCfg.neuralCurve[rCfg.neuralCurve.length - 1];
+                        const nearBelowNeural = refVal < neuralLast && Math.abs(ry - rYPos(neuralLast)) < 20;
+                        return ry < padT + 16 || nearBelowNeural
+                          ? Math.min(H - padB - 3, ry + 11)
+                          : ry - 5;
+                      })()}
                       textAnchor="end"
                       className="sci-annot-lbl"
                       fill={refColor}
