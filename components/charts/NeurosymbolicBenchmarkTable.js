@@ -325,8 +325,12 @@ export function NeurosymbolicBenchmarkTable({
         }}
       >
         <strong>Bold</strong> = best score per row. <strong>Neural OC</strong>, <strong>SCoBots</strong> (relational concept bottleneck <code>2×64</code> PPO),{' '}
-        <strong>NUDGE</strong> (differentiable FOL), and <strong>BlendRL</strong> (symbolic logic + neural reactive mixture) all run for ~1M frames on{' '}
-        <code>ObjectCentricWrapper</code> (3 seeds, CPU; Montezuma uses training-only progress shaping, evaluated on unmodified sparse score).{' '}
+        <strong>NUDGE</strong> (differentiable FOL), and <strong>BlendRL</strong> (symbolic logic + neural reactive mixture) all run on{' '}
+        <code>ObjectCentricWrapper</code> (3 seeds, CPU; training-only reward shaping used on Montezuma and BlendRL Kangaroo/Seaquest/Frostbite — full formulas in the{' '}
+        <Link href="/blogs/blendrl-neurosymbolic-policy-blending/#appendix-reward-shaping">
+          <strong>Reward Shaping Appendix</strong>
+        </Link>
+        ; all evaluations report 100% unmodified sparse Atari scores).{' '}
         <strong>†Skiing (<code>jax_skiing.py#L882</code>):</strong> unmodified end-penalty charges <code>−500</code> per <em>passed</em> gate (Classic passes 20/20 gates, true ALE <strong>−3,830</strong>).{' '}
         {includeAsterix && (
           <>

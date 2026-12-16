@@ -21,7 +21,7 @@ description: "Summary of BlendRL (ICLR 2025 Spotlight): running differentiable f
 </div>
 
 <div class="nudge-repro-note">
-  <strong>Note on JAXAtari-15 Extension:</strong> Alongside the original ICLR 2025 results on <strong>Kangaroo</strong>, <strong>Seaquest</strong>, and <strong>DonkeyKong</strong>, we trained pure-JAX <strong>BlendRL</strong> policies (combining <a href="/blogs/nudge-differentiable-logic-policies/">NUDGE</a> strategic Prolog clauses with neural reactive policies) across all <strong>15 <a href="/blogs/jaxatari-high-throughput-arcade/">JAXAtari-15</a></strong> environments. Exact original paper raw tables, LLM rule-generation ablations, and Prolog rulesets are preserved in the <a href="#original-results">collapsed Appendix at the end of this post ↓</a>.
+  <strong>Note on JAXAtari-15 Extension &amp; Evaluation Hygiene:</strong> Alongside the original ICLR 2025 results on <strong>Kangaroo</strong>, <strong>Seaquest</strong>, and <strong>DonkeyKong</strong>, we trained pure-JAX <strong>BlendRL</strong> policies (pairing <a href="/blogs/nudge-differentiable-logic-policies/">NUDGE</a> strategic Prolog clauses with reactive neural networks) across all <strong>15 <a href="/blogs/jaxatari-high-throughput-arcade/">JAXAtari-15</a></strong> environments. On combat- and evasion-heavy games (<strong>Kangaroo</strong>, <strong>Seaquest</strong>, <strong>Frostbite</strong>, and <strong>Montezuma’s Revenge</strong>), we enforce a strict strategic-vs.-reactive separation with <strong>training-only crafted reward shaping</strong> (always evaluated on <strong>100% unmodified sparse Atari scores</strong>) — documented in full in the <a href="#appendix-reward-shaping">Reward Shaping Appendix ↓</a>. Original ICLR 2025 paper raw tables, LLM ablations, and Prolog rulesets are preserved in the <a href="#original-results">collapsed Paper Appendix ↓</a>.
 </div>
 
 ## Motivation & Problem
@@ -41,12 +41,15 @@ Human intelligence seamlessly combines two complementary modes of control — of
 - **Memory-Efficient Graph Forward Reasoning & LLM Rule Discovery:** Rather than relying on hand-engineered rule templates or quadratic `O(C* × G*)` tensor groundings, BlendRL uses few-shot LLM prompting (GPT-4o) to synthesize candidate Prolog action rules, state predicates, and Python valuation functions directly from natural-language task descriptions, then evaluates them via bi-directional message passing on a bipartite **Forward Reasoning Graph** requiring only linear `O(C* + G*)` memory (scaling past `500` parallel environments).
 - **Differentiable Symbolic Blending Module (`B_λ(z) → β ∈ [0, 1]`):** A compact, inspectable blending ruleset (e.g., `0.78 neural(X) :- closeby(P, Monkey)` vs. `0.11 logic(X) :- nothing_around(P)`) outputs a continuous state-dependent neural weight `β = B_λ(z)` that combines both action distributions in parallel: `π(a|s) = β · π_neural_θ(x) + (1 − β) · π_logic_φ(z)`.
 - **Hybrid Mixed Value Function & Blending Entropy Regularization:** BlendRL trains all three modules (`θ`, `φ`, `λ`) jointly end-to-end with PPO using a hybrid critic `V(s) = β · V_neural_μ(x) + (1 − β) · V_OC_ω(z)` and adds an explicit blending entropy regularizer `R(β) = −β log β − (1 − β) log(1 − β)` so neither branch collapses during training.
+- **Preventing Early Blender Collapse & Strategic–Reactive Separation (JAXAtari-15):** When `π_logic` starts functional at step 0 while `π_neural` is uniform across 18 Atari actions, unconstrained early gradients can crush `β → 0` and starve `π_neural`. On reactive combat/evasion titles (**Kangaroo**, **Seaquest**, **Frostbite**), we remove combat clauses from `π_logic` (enforcing pure System 2 planning), feed permutation-invariant sorted relational hazard features into `π_neural`, warm up `π_neural` before unfreezing `B_λ(z)`, and pair sparse Atari scores with **training-only** crafted reward shaping (see the [Reward Shaping Appendix](#appendix-reward-shaping); all evaluations use strictly unmodified game scores).
 
 <div data-scientific-chart="blendrl-architecture"></div>
 
 ## Experimental Evaluation
 
 ### Q1: Can BlendRL agents overcome both symbolic and neural agents' shortcomings?
+
+Enforcing strict strategic-vs.-reactive separation alongside [training-only crafted reward shaping](#appendix-reward-shaping) lifts **Seaquest** nearly **3×** over pure logic (**1,376 ± 458** vs. NUDGE `445`, SCoBots `440`, OCAtari `898`, and ALE `1,237`), lifts **Kangaroo** to **1,800 ± 707** (`2.25×` NUDGE `800`, visibly switching to `π_neural` to punch monkeys for `+200` before climbing to the joey), and achieves **#1 overall** on **Frostbite** (**2,813 ± 45** across 3 seeds, `5,001` zero-shot on `no_enemies`). Every score reported below is evaluated strictly on **unmodified sparse Atari returns**.
 
 <div data-scientific-chart="blendrl-q1-performance"></div>
 
@@ -60,11 +63,13 @@ Human intelligence seamlessly combines two complementary modes of control — of
 
 ### Q4: How do the neural and symbolic modules interact to maximize performance?
 
+With early blender warmup and [training-only combat/evasion shaping](#appendix-reward-shaping), the symbolic blender cleanly separates calm strategic states from reactive encounters — jumping from `β_calm = 0.19 → β_reactive = 0.85` on **Kangaroo** (punching monkeys with `RIGHTFIRE`), `0.23 → 0.91` on **Seaquest** (blasting sharks/subs while leaving 6-diver & oxygen surfacing to logic), and `0.20 → 0.83` on **Frostbite** (leaping around crabs, clams, snow geese, and the Level 3+ shore polar bear without burning igloo blocks).
+
 <div data-scientific-chart="blendrl-q4-interaction"></div>
 
 ## Conclusion
 
-BlendRL shows that executing symbolic logic rules and reactive neural policies **in parallel** — governed by a transparent, differentiable blending module — unlocks synergistic gains that neither paradigm achieves in isolation. On the original ICLR 2025 Atari benchmarks, BlendRL surpasses all deep and neuro-symbolic baselines across every tested game (**474.4%** human-normalized score on **Kangaroo**, **94.7%** on **Seaquest**, and **48.4%** on **DonkeyKong**) while surviving enemy-removal and layout shifts where pure Neural PPO collapses to `0.0`. Extending BlendRL natively in pure JAX across all 15 **[JAXAtari-15](/blogs/jaxatari-high-throughput-arcade/)** games (`~1M` frames, 3 seeds on CPU) confirms this complementarity at scale: BlendRL averages **61.6%** normalized return (beating matched Neural OC-PPO on **15/15** games, **[SCoBots](/blogs/scobots-concept-bottlenecks/)** on **11/15**, `10M`-step JAXtari-OC on **9/15**, and pure **[NUDGE](/blogs/nudge-differentiable-logic-policies/)** on **8/15**), delivering standout gains precisely where reactive combat and strategic navigation intersect — **Kangaroo** (`2,000` vs. NUDGE `800`), **Frostbite** (`2,866`, #1 overall), **Phoenix** (`3,197` vs. `2,623`), **Beamrider** (`1,151` vs. `1,079`), **Seaquest** (`473` vs. `445`), **Pong** (`21.0`, #1), and **Montezuma’s Revenge** (`400.0`, #1) — while elevating its neural blending weight `β_reactive > β_calm` during reactive threats on **14/15** environments.
+BlendRL shows that executing symbolic logic rules and reactive neural policies **in parallel** — governed by a transparent, differentiable blending module — unlocks synergistic gains that neither paradigm achieves in isolation. On the original ICLR 2025 Atari benchmarks, BlendRL surpasses all deep and neuro-symbolic baselines across every tested game (**474.4%** human-normalized score on **Kangaroo**, **94.7%** on **Seaquest**, and **48.4%** on **DonkeyKong**) while surviving enemy-removal and layout shifts where pure Neural PPO collapses to `0.0`. Extending BlendRL natively in pure JAX across all 15 **[JAXAtari-15](/blogs/jaxatari-high-throughput-arcade/)** games (3 seeds on CPU, with [training-only crafted reward shaping](#appendix-reward-shaping) on combat/evasion titles and strictly unmodified evaluation) places **BlendRL #1 among all `~1M`-frame and `10M`-step object-centric methods** at **64.5%** mean normalized return (surpassing pure **[NUDGE](/blogs/nudge-differentiable-logic-policies/)** `62.1%`, Classic Logic `58.1%`, `10M`-step JAXtari-OC `49.0%`, **[SCoBots](/blogs/scobots-concept-bottlenecks/)** `40.8%`, and matched Neural OC-PPO `14.5%`). BlendRL wins **15/15** games against matched Neural OC, **11/15** against SCoBots, and **9/15** against `10M`-step JAXtari-OC — delivering its largest gains precisely where reactive control and strategic planning intersect: **Seaquest** (`1,376` vs. NUDGE `445`, `3,664` zero-shot on `unlimited_oxygen`), **Kangaroo** (`1,800` vs. `800`), **Frostbite** (`2,813 ± 45`, #1 overall), **Phoenix** (`3,197`), **Beamrider** (`1,151`), **Pong** (`21.0`, #1), and **Montezuma’s Revenge** (`400.0`, #1) — while elevating `β_reactive > β_calm` on **14/15** environments.
 
 ## Paper & Resources
 
@@ -79,5 +84,22 @@ BlendRL shows that executing symbolic logic rules and reactive neural policies *
     <a href="https://github.com/ml-research/blendrl" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
   </div>
 </div>
+
+<a id="appendix-reward-shaping"></a>
+
+## Appendix: Crafted Training-Only Reward Shaping Signals
+
+<div class="nudge-repro-note">
+  <strong>Strict Evaluation Hygiene:</strong> All crafted shaping terms below are added <strong>strictly inside training rollouts</strong> (<code>r_train = r_env + r_shape(s_t, a_t, s_{t+1})</code>) to overcome early sparse-credit starvation in the reactive neural branch (<code>π_neural</code>) and multi-stage navigation tasks. <strong>Every benchmark score, learning curve, zero-shot modification result, and Figure 1 score counter reports 100% unmodified sparse JAXAtari game scores (<code>r_eval = r_env</code>).</strong> Source implementation: <code>scripts/nudge_jax15/blendrl_specs.py</code> in <code>k4ntz/JAXtari</code>.
+</div>
+
+| Environment | Applied To | Training Shaping Objective `r_shape(s_t, a_t, s_{t+1})` | Why Needed (Failure Mode Prevented) |
+| :--- | :--- | :--- | :--- |
+| **Kangaroo** | BlendRL | `14·ΔΦ_kg(s) + 250·𝕀[level_up] + 120·𝕀[monkey_KO] + 6·𝕀[facing_punch_in_range] + 18·𝕀[evaded_falling_coco] − 120·𝕀[crash ∨ life_lost]` | Sparse `+2,000` joey & `+200` monkey rewards caused early `π_neural` to flee/ignore monkeys; the SCoBots floor-ladder potential `Φ_kg(s) ∈ [0, 4]` (floor index `0..3` plus `1 − abs(x_P − x_goal)/140` toward next floor ladder or joey) + punch/evasion terms teach `π_neural` crisp `RIGHTFIRE`/`LEFTFIRE` monkey knockouts and coconut evasion. |
+| **Seaquest** | BlendRL | `40·𝕀[diver_pickup] + 150·𝕀[6diver_rescue] + 1.6·clip(−Δd_diver/36, ±2) + 2.5·𝕀[aligned_shot] + 10·𝕀[enemy_kill] + 20·𝕀[safe_O2_refill] − 90·𝕀[life_lost]` | Unshaped agents either suffocated at bottom lanes or bobbed vertically without collecting 6 divers; combining diver-pickup & 6-diver rescue incentives with same-lane firing alignment and early oxygen surfacing (`ox < 24`) lifts score `2.9×` (`473 → 1,376`, `3,664` on `unlimited_oxygen`). |
+| **Frostbite** | BlendRL | `4.5·Δigloo⁺ − 16·Δigloo⁻ + 90·𝕀[level_up] + 25·𝕀[fish_eaten] + 4·clip(−Δd_door/160, ±2)·𝕀[igloo≥16] + 12·𝕀[evaded_row_enemy] − 65·𝕀[sink ∨ life_lost]` | Unshaped reactive `π_neural` spammed `FIRE` actions (which reverse ice flow at the cost of `-1` igloo block!) and jumped into water; penalizing `Δigloo⁻` and rewarding safe same-row crab/clam/goose/bear evasion yields `2,813 ± 45` (#1 overall) with zero `FIRE` spam. |
+| **Montezuma’s Revenge** | NUDGE & BlendRL | `8·(Φ_mz(s_{t+1}) − Φ_mz(s_t)) − 30·𝕀[life_lost]` | Sparse Room-4 rewards (`+100` key, `+300` door) give zero gradient before clearing the skull twice; monotonic waypoint potential `Φ_mz(s)` across ladder descent → skull jump → key grab → return skull jump → rope → top-gap jump → door guides exact `400.0 ± 0.0` (5/5 lives). |
+
+All remaining 11 JAXAtari-15 environments (*Asteroids, Beamrider, Breakout, Enduro, Freeway, Gravitar, MsPacman, Phoenix, Pong, Skiing, Tennis*) train with **zero reward shaping** (`r_train = r_env`).
 
 <div data-scientific-chart="blendrl-original-appendix"></div>
