@@ -2809,12 +2809,12 @@ html[data-bs-theme="dark"] .hljs-function { color: #f8fafc; }
 
 .sci-chart-stage {
   padding: 0.75rem 1rem 0.4rem;
-  touch-action: none;
+  touch-action: pan-x pan-y pinch-zoom;
 }
 
 .sci-chart-canvas-wrap {
   padding: 0.65rem 0.85rem 0.25rem;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
 }
 
 .sci-chart-svg {
@@ -2823,6 +2823,7 @@ html[data-bs-theme="dark"] .hljs-function { color: #f8fafc; }
   display: block;
   cursor: crosshair;
   user-select: none;
+  touch-action: pan-y pinch-zoom;
 }
 
 .sci-axis-line {
@@ -4721,6 +4722,7 @@ html[data-bs-theme="dark"] .arch-mt-node.is-active {
   width: 100%;
   height: auto;
   overflow: visible;
+  touch-action: pan-y pinch-zoom;
 }
 
 .sci-grid-line {
@@ -5068,6 +5070,9 @@ html[data-bs-theme="dark"] .jax-arch-jit-tag {
 .jax-table-wrap {
   padding: 0.65rem 0.85rem;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y pinch-zoom;
 }
 
 .jax-parity-table {
@@ -5759,5 +5764,11 @@ html[data-bs-theme="dark"] .atari-pane-badge.is-warn {
   .nudge-appendix-toggle {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .sci-chart-header {
+    padding: 0.85rem 0.9rem 0.65rem;
+  }
+  .sci-chart-stage {
+    padding: 0.55rem 0.65rem 0.35rem;
   }
 }
