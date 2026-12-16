@@ -511,105 +511,99 @@ export function BlendrlArchDiagram() {
         )
       }
     >
-      <div className="nudge-arch-html-wrap">
-        <div className="nudge-arch-flow">
+      <div className="blend-arch-wrap">
+        <div className="blend-arch-flow">
           {/* Stage 1: Hybrid State */}
-          <div className="nudge-arch-card">
-            <div className="nudge-arch-step">Step 1 · Hybrid State</div>
-            <div className="nudge-arch-name">Dual Observation (x, z)</div>
-            <div className="nudge-arch-box-inner">
-              <div><code>z ∈ ℝ^(n×m)</code> · Object-centric entities &amp; relations</div>
-              <div style={{ marginTop: '0.28rem', color: 'var(--text-muted)' }}>
-                <code>x ∈ ℝ^(F×H×W×C)</code> · Sub-symbolic / kinematic deltas
-              </div>
+          <div className="blend-arch-card">
+            <div className="blend-arch-step">Step 1 · Hybrid State</div>
+            <div className="blend-arch-name">Dual Observation (x, z)</div>
+            <div className="blend-arch-box">
+              <div className="blend-arch-box-head" style={{ color: COLORS.cobalt }}>Symbolic State z</div>
+              <div className="blend-arch-box-code"><code>z ∈ ℝ^(n×m)</code></div>
+              <div className="blend-arch-box-desc">Object-centric entities, positions &amp; predicates</div>
+            </div>
+            <div className="blend-arch-box">
+              <div className="blend-arch-box-head" style={{ color: COLORS.pink }}>Sub-Symbolic State x</div>
+              <div className="blend-arch-box-code"><code>x ∈ ℝ^(F×H×W×C)</code></div>
+              <div className="blend-arch-box-desc">Raw frames / fine-grained kinematic deltas</div>
             </div>
           </div>
 
-          <div className="nudge-arch-connector" aria-hidden="true">
-            <svg viewBox="0 0 36 24" width="36" height="24">
-              <path d="M 2 12 L 28 12" stroke={COLORS.slate} strokeWidth="2.2" strokeDasharray="4 3" className="fig1-flow-line" />
-              <polygon points="34,12 26,7 26,17" fill={COLORS.slate} />
+          <div className="blend-arch-conn" aria-hidden="true">
+            <svg viewBox="0 0 28 24" width="28" height="24">
+              <path d="M 1 12 L 21 12" stroke={COLORS.slate} strokeWidth="2.2" strokeDasharray="4 3" className="fig1-flow-line" />
+              <polygon points="27,12 19,7 19,17" fill={COLORS.slate} />
             </svg>
           </div>
 
           {/* Stage 2: Parallel System 2 + System 1 + Blender */}
-          <div className="nudge-arch-card" style={{ flex: '1.35 1 250px' }}>
-            <div className="nudge-arch-step">Step 2 · Parallel Policy Streams</div>
-            <div className="nudge-arch-name">Logic + Neural + Blender</div>
+          <div className="blend-arch-card">
+            <div className="blend-arch-step">Step 2 · Parallel Policy Streams</div>
+            <div className="blend-arch-name">Logic + Neural + Blender</div>
 
-            <div
-              className="nudge-arch-box-inner"
-              style={{
-                borderColor: !isReact ? COLORS.cobalt : 'var(--border)',
-                background: !isReact ? 'color-mix(in srgb, #2563eb 10%, transparent)' : undefined,
-                marginBottom: '0.38rem',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: COLORS.cobalt }}>
-                <span>System 2 · π_logic(z) (Graph DFR)</span>
-                <span>1 − β = {logicW.toFixed(2)}</span>
+            <div className={`blend-arch-box ${!isReact ? 'is-cobalt' : ''}`}>
+              <div className="blend-arch-row-head">
+                <span style={{ color: COLORS.cobalt }}>System 2 · π_logic(z)</span>
+                <span className="blend-arch-weight" style={{ color: COLORS.cobalt }}>1 − β = {logicW.toFixed(2)}</span>
               </div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
-                <code>up(X) :- on_ladder(P,L), same_floor(P,L).</code>
-              </div>
+              <div className="blend-arch-box-desc">Graph DFR · O(C* + G*) memory</div>
+              <div className="blend-arch-box-code"><code>up(X) :- on_ladder(P,L), same_floor(P,L).</code></div>
             </div>
 
-            <div
-              className="nudge-arch-box-inner"
-              style={{
-                borderColor: isReact ? COLORS.pink : 'var(--border)',
-                background: isReact ? 'color-mix(in srgb, #c026d3 10%, transparent)' : undefined,
-                marginBottom: '0.38rem',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: COLORS.pink }}>
-                <span>System 1 · π_neural(x) (Reactive Net)</span>
-                <span>β = {beta.toFixed(2)}</span>
+            <div className={`blend-arch-box ${isReact ? 'is-pink' : ''}`}>
+              <div className="blend-arch-row-head">
+                <span style={{ color: COLORS.pink }}>System 1 · π_neural(x)</span>
+                <span className="blend-arch-weight" style={{ color: COLORS.pink }}>β = {beta.toFixed(2)}</span>
               </div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
-                Fine-grained shooting, punching, dodging &amp; volley timing
-              </div>
+              <div className="blend-arch-box-desc">Reactive shooting, punching, dodging &amp; volley timing</div>
             </div>
 
-            <div className="nudge-arch-box-inner" style={{ borderStyle: 'dashed', borderColor: COLORS.amber }}>
-              <div style={{ fontWeight: 700, color: COLORS.amber, fontSize: '0.72rem' }}>
-                Symbolic Blending Module B_λ(z) + Entropy Reg. R(β)
+            <div className="blend-arch-box is-amber">
+              <div className="blend-arch-row-head">
+                <span style={{ color: COLORS.amber }}>Symbolic Blender B_λ(z)</span>
+                <span className="blend-arch-weight" style={{ color: COLORS.amber }}>+ R(β)</span>
               </div>
-              <div style={{ fontSize: '0.69rem', color: 'var(--text-muted)', marginTop: '0.12rem' }}>
+              <div className="blend-arch-box-code">
                 <code>{isReact ? '0.78 neural(X) :- closeby(P, Monkey).' : '0.11 logic(X) :- nothing_around(P).'}</code>
               </div>
             </div>
           </div>
 
-          <div className="nudge-arch-connector" aria-hidden="true">
-            <svg viewBox="0 0 36 24" width="36" height="24">
+          <div className="blend-arch-conn" aria-hidden="true">
+            <svg viewBox="0 0 28 24" width="28" height="24">
               <path
-                d="M 2 12 L 28 12"
+                d="M 1 12 L 21 12"
                 stroke={isReact ? COLORS.pink : COLORS.cobalt}
                 strokeWidth="2.4"
                 strokeDasharray="4 3"
                 className="fig1-flow-line is-fast"
               />
-              <polygon points="34,12 26,7 26,17" fill={isReact ? COLORS.pink : COLORS.cobalt} />
+              <polygon points="27,12 19,7 19,17" fill={isReact ? COLORS.pink : COLORS.cobalt} />
             </svg>
           </div>
 
           {/* Stage 3: Blended Policy & Hybrid Value PPO */}
-          <div className="nudge-arch-card">
-            <div className="nudge-arch-step">Step 3 · Joint PPO Output</div>
-            <div className="nudge-arch-name">Mixture Actor &amp; Critic</div>
-            <div className="nudge-arch-box-inner" style={{ marginBottom: '0.35rem' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.74rem' }}>Blended Policy (Eq. 1)</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', marginTop: '0.15rem' }}>
+          <div className="blend-arch-card">
+            <div className="blend-arch-step">Step 3 · Joint PPO Output</div>
+            <div className="blend-arch-name">Mixture Actor &amp; Critic</div>
+
+            <div className={`blend-arch-box ${isReact ? 'is-pink' : 'is-cobalt'}`}>
+              <div className="blend-arch-box-head">Blended Policy (Eq. 1)</div>
+              <div className="blend-arch-formula">
                 π(s) = <span style={{ color: COLORS.pink, fontWeight: 700 }}>{beta.toFixed(2)}</span>·π_N(x) +{' '}
                 <span style={{ color: COLORS.cobalt, fontWeight: 700 }}>{logicW.toFixed(2)}</span>·π_L(z)
               </div>
+              <div className="blend-arch-box-desc">
+                Executes <strong>{isReact ? 'PUNCH / DODGE' : 'RIGHT → LADDER'}</strong>
+              </div>
             </div>
-            <div className="nudge-arch-box-inner">
-              <div style={{ fontWeight: 700, fontSize: '0.74rem' }}>Hybrid Critic (Eq. 2)</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', marginTop: '0.15rem' }}>
+
+            <div className="blend-arch-box">
+              <div className="blend-arch-box-head">Hybrid Critic (Eq. 2)</div>
+              <div className="blend-arch-formula">
                 V(s) = β·V_neural(x) + (1−β)·V_OC(z)
               </div>
+              <div className="blend-arch-box-desc">Shared advantage gradients train (W, θ, λ) end-to-end</div>
             </div>
           </div>
         </div>

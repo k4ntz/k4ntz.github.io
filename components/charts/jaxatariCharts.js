@@ -108,6 +108,7 @@ function shortOcLabel(key) {
   if (k === 'child') return 'Joey';
   if (k === 'falling_coconut') return 'Coco';
   if (k.startsWith('monkey') || k.startsWith('enem') || k.startsWith('ghost') || k.startsWith('alien') || k.startsWith('shark') || k.startsWith('sub') || k.startsWith('barrel')) return 'Enemy';
+  if (k.startsWith('platform')) return 'Platform';
   if (k.startsWith('ladder')) return 'Ladder';
   if (k.startsWith('fruit')) return 'Fruit';
   if (k.startsWith('car')) return 'Car';
@@ -115,8 +116,10 @@ function shortOcLabel(key) {
   if (k.startsWith('item')) return 'Item';
   if (k.startsWith('door')) return 'Door';
   if (k.startsWith('rope')) return 'Rope';
+  if (k.startsWith('missile') || k.startsWith('bullet') || k.startsWith('shot')) return 'Shot';
   if (k.startsWith('tree') || k.startsWith('flag')) return k.startsWith('flag') ? 'Gate' : 'Tree';
-  return key.replace(/_\d+$/, '').slice(0, 7);
+  const clean = key.replace(/_\d+$/, '');
+  return clean.charAt(0).toUpperCase() + clean.slice(1, 8);
 }
 
 function buildOcHighlightBoxes(objs) {
