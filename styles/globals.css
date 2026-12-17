@@ -6213,3 +6213,45 @@ html[data-bs-theme="dark"] .nudge-arch-act-row.is-best {
     flex-basis: 100%;
   }
 }
+
+/* Crisp LaTeX-style inline math symbols (true superscripts & subscripts) */
+.math-sym {
+  font-family: "STIX Two Math", "Cambria Math", Georgia, "Times New Roman", serif;
+  font-style: normal;
+  font-size: 1.04em;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.math-sym var,
+.math-sym i {
+  font-style: italic;
+}
+
+.math-sym sup,
+.math-sym sub {
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+.math-sym sup {
+  top: -0.44em;
+}
+
+.math-sym sub {
+  bottom: -0.24em;
+}
+
+.math-sym .math-subsup {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: -0.32em;
+  line-height: 0.92;
+  font-size: 0.68em;
+  margin-left: 0.05em;
+  text-align: left;
+}

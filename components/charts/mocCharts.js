@@ -14,10 +14,20 @@ import {
   JAX_RL_SUMMARY,
 } from '@/components/charts/mocJaxData';
 
+function M({ base, sub = null, sup = null, italic = true }) {
+  return (
+    <span className="math-sym">
+      {italic ? <i>{base}</i> : base}
+      {sub != null && <sub>{sub}</sub>}
+      {sup != null && <sup>{sup}</sup>}
+    </span>
+  );
+}
+
 const SCOPE_META = {
+  all: { label: 'All 19 Games', short: 'All 19', n: 19 },
   jax15: { label: 'JAXAtari-15 (15)', short: 'JAXAtari-15', n: 15 },
   moc8: { label: 'Original MOC-8 (8)', short: 'MOC-8', n: 8 },
-  all: { label: 'All 19 Games', short: 'All 19', n: 19 },
 };
 
 function getScopeBundle(scope) {
@@ -29,33 +39,33 @@ function getScopeBundle(scope) {
       meta: SCOPE_META.moc8,
     };
   }
-  if (scope === 'all') {
+  if (scope === 'jax15') {
     return {
-      games: JAX_MOC_GAMES,
-      summary: JAX_MOC_SUMMARY_ALL,
-      fsaAvg: JAX_FSA_AVG_ALL,
-      meta: SCOPE_META.all,
+      games: JAX_MOC_GAMES.filter((g) => g.inJax15),
+      summary: JAX_MOC_SUMMARY_JAX15,
+      fsaAvg: JAX_FSA_AVG_JAX15,
+      meta: SCOPE_META.jax15,
     };
   }
   return {
-    games: JAX_MOC_GAMES.filter((g) => g.inJax15),
-    summary: JAX_MOC_SUMMARY_JAX15,
-    fsaAvg: JAX_FSA_AVG_JAX15,
-    meta: SCOPE_META.jax15,
+    games: JAX_MOC_GAMES,
+    summary: JAX_MOC_SUMMARY_ALL,
+    fsaAvg: JAX_FSA_AVG_ALL,
+    meta: SCOPE_META.all,
   };
 }
 
 function ScopeBar({ scope, onScopeChange, extraRight = null, rlCounts = null }) {
   const opts = rlCounts
     ? [
+        { id: 'all', label: `All ${rlCounts.all} Games` },
         { id: 'jax15', label: `JAXAtari-15 (${rlCounts.jax15})` },
         { id: 'moc8', label: `Original MOC-8 (${rlCounts.moc8})` },
-        { id: 'all', label: `All ${rlCounts.all} Games` },
       ]
     : [
+        { id: 'all', label: 'All 19 Games' },
         { id: 'jax15', label: 'JAXAtari-15 (15)' },
         { id: 'moc8', label: 'Original MOC-8 (8)' },
-        { id: 'all', label: 'All 19 Games' },
       ];
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.45rem' }}>
@@ -331,7 +341,7 @@ function DetectionFramePanel({ title, subtitle, frameSrc, frameW = 160, frameH =
 
 export function MocFig1TypeErrors({ source = 'jax' }) {
   const isJax = source === 'jax';
-  const [scope, setScope] = useState('jax15'); // 'jax15' | 'moc8' | 'all'
+  const [scope, setScope] = useState('all'); // 'all' | 'jax15' | 'moc8'
   const bundle = isJax ? getScopeBundle(scope) : null;
   const games = isJax ? bundle.games : PAPER_GAMES8;
   const summary = isJax ? bundle.summary : null;
@@ -592,45 +602,113 @@ export function MocArchDiagram() {
   const zoneNotes = {
     input: (
       <>
-        <strong>Input Sequence <code>{'{x_{t-1}, x_t, x_{t+1}}'}</code>:</strong> Consecutive RGB frames from JAXAtari Ms. Pacman are passed in parallel through the shared per-frame encoder during training (at test time, only a single frame is needed).
+        <strong>
+          Input Sequence {'{'}<M base="x" sub={<><i>t</i>−1</>} />, <M base="x" sub={<i>t</i>} />, <M base="x" sub={<><i>t</i>+1</>} />{'}'}:
+        </strong>{' '}
+        Consecutive RGB frames from JAXAtari Ms. Pacman are passed in parallel through the shared per-frame encoder during training (at test time, only a single frame is needed).
       </>
     ),
     loc: (
       <>
-        <strong>Spatial Latents <code>loc</code> ({isSpace ? 'z_pres, z_where' : 'Slot Masks α_l'}):</strong> Each detected object is isolated into its own {isSpace ? 'bounding-box glimpse card (blue = Ms. Pacman, rose = Ghost)' : 'soft pixel attention mask (blue = Ms. Pacman, rose = Ghost)'} and supervised directly against unsupervised motion contours <code>loĉ</code>.
+        <strong>
+          Spatial Latents <M base="loc" italic={false} /> (
+          {isSpace ? (
+            <>
+              <M base="z" sub="pres" />, <M base="z" sub="where" />
+            </>
+          ) : (
+            <>
+              Slot Masks <M base="α" sub={<i>l</i>} />
+            </>
+          )}
+          ):
+        </strong>{' '}
+        Each detected object is isolated into its own {isSpace ? 'bounding-box glimpse card (blue = Ms. Pacman, rose = Ghost)' : 'soft pixel attention mask (blue = Ms. Pacman, rose = Ghost)'} and flows downward into Motion Supervision (<M base="L" sup="M" />) against unsupervised motion contours <M base="loĉ" italic={false} />.
       </>
     ),
     enc: (
       <>
-        <strong>Identity Encodings <code>enc</code> ({isSpace ? '32-d z_what vectors' : '32-d slot embeddings z_l'}):</strong> Color-coded object latent vectors extracted across all consecutive frames flow downward into the contrastive Object Continuity loss <code>L^OC</code>.
+        <strong>
+          Identity Encodings <M base="enc" italic={false} /> (
+          {isSpace ? (
+            <>
+              32-d <M base="z" sub="what" /> vectors
+            </>
+          ) : (
+            <>
+              32-d slot embeddings <M base="z" sub={<i>l</i>} />
+            </>
+          )}
+          ):
+        </strong>{' '}
+        Color-coded object latent vectors extracted across consecutive frames flow straight down the colored wires into the contrastive Object Continuity loss <M base="L" sup="OC" />.
       </>
     ),
     motion: (
       <>
-        <strong>Motion Supervision <code>L^M</code> (Weight <code>1 − λ = {motionW.toFixed(2)}</code>):</strong> Unsupervised optical-flow / mode-difference silhouettes <code>α̂ → loĉ</code> supervise <code>loc</code> to eliminate Type I missed detections with zero human labels.
+        <strong>
+          Motion Supervision <M base="L" sup="M" /> (Weight 1 − <M base="λ" sub="align" /> = {motionW.toFixed(2)}):
+        </strong>{' '}
+        Unsupervised optical-flow / mode-difference silhouettes <M base="α̂" /> → <M base="loĉ" italic={false} /> supervise <M base="loc" italic={false} /> to eliminate Type I missed detections with zero human labels.
       </>
     ),
     oc: (
       <>
-        <strong>Object Continuity <code>L^OC</code> (Weight <code>λ = {ocW.toFixed(2)}</code>, β = 5):</strong> Tracks each object across <code>t → t+1</code> via spatial + cosine agreement (<code>enc* = loc*</code>), pulling its embeddings together across frames while separating distinct local neighbors.
+        <strong>
+          Object Continuity <M base="L" sup="OC" /> (Weight <M base="λ" sub="align" /> = {ocW.toFixed(2)}, <M base="β" /> = 5):
+        </strong>{' '}
+        Tracks each object across <M base="t" /> → <M base="t" />+1 via spatial + cosine agreement (<M base="enc" sup="*" italic={false} /> = <M base="loc" sup="*" italic={false} />), pulling its embeddings together across frames while separating distinct local neighbors.
       </>
     ),
     recon: (
       <>
-        <strong>Base Reconstruction Loss <code>L^B</code> ({isSpace ? 'SPACE ELBO' : 'Slot Attention MSE'}):</strong> The unchanged base decoder reconstructs each frame from <code>loc ⊕ enc</code>, preserving pixel-level visual fidelity alongside MOC’s temporal priors.
+        <strong>
+          Base Reconstruction Loss <M base="L" sup="B" /> ({isSpace ? 'SPACE ELBO' : 'Slot Attention MSE'}):
+        </strong>{' '}
+        The unchanged base decoder reconstructs each frame from <M base="loc" italic={false} /> ⊕ <M base="enc" italic={false} />, preserving pixel-level visual fidelity alongside MOC’s temporal priors.
       </>
     ),
   };
 
-  const op = (zone) => (hoverZone == null || hoverZone === zone ? 1 : 0.36);
+  // Highlight full connected pipelines on hover so hovering enc exposes the entire enc -> wires -> L^OC pathway (and loc exposes loc -> L^M)
+  const ZONE_PATHS = {
+    input: ['input', 'motion', 'recon'],
+    loc: ['loc', 'motion'],
+    enc: ['enc', 'oc'],
+    motion: ['input', 'loc', 'motion'],
+    oc: ['enc', 'oc'],
+    recon: ['input', 'recon'],
+  };
+  const isLit = (zone) => hoverZone == null || (ZONE_PATHS[hoverZone] || [hoverZone]).includes(zone);
+  const op = (zone) => (isLit(zone) ? 1 : 0.28);
+  const ocFocus = hoverZone === 'enc' || hoverZone === 'oc';
+  const motionFocus = hoverZone === 'loc' || hoverZone === 'motion';
 
   return (
     <ChartCard
       title="Figure 2 · Model-Agnostic Motion & Object Continuity (MOC) Architecture"
-      subtitle="Interactive visual architecture matching Fig. 3 of the paper using real consecutive JAXAtari Ms. Pacman frames, unsupervised motion silhouettes (α̂), and isolated object cards (loc). Slide λ_align to see how supervision shifts from Motion (L^M) to Object Continuity (L^OC), or hover any module."
+      subtitle={
+        <>
+          Interactive visual architecture matching Fig. 3 of the paper using real consecutive JAXAtari Ms. Pacman frames, unsupervised motion silhouettes (<M base="α̂" />), and isolated object cards (<M base="loc" italic={false} />). Slide <M base="λ" sub="align" /> to see how supervision shifts from Motion (<M base="L" sup="M" />) to Object Continuity (<M base="L" sup="OC" />), or hover any module to trace its full pipeline.
+        </>
+      }
       tabs={[
-        { id: 'space', label: 'Base: SPACE (Bounding-Box loc · z_what)' },
-        { id: 'slat', label: 'Base: Slot Attention (Soft Masks α_l · Slots)' },
+        {
+          id: 'space',
+          label: (
+            <>
+              Base: SPACE (Bounding-Box <M base="loc" italic={false} /> · <M base="z" sub="what" />)
+            </>
+          ),
+        },
+        {
+          id: 'slat',
+          label: (
+            <>
+              Base: Slot Attention (Soft Masks <M base="α" sub={<i>l</i>} /> · Slots)
+            </>
+          ),
+        },
       ]}
       activeTab={baseModel}
       onTabChange={setBaseModel}
@@ -640,12 +718,20 @@ export function MocArchDiagram() {
         ) : (
           <>
             <strong>Scheduled Objective (Eq. 4):</strong>{' '}
-            <code>L^MOC = L^B + ({motionW.toFixed(2)})·L^M + ({ocW.toFixed(2)})·λ_OC·L^OC</code>.{' '}
-            {lambdaAlign < 0.35
-              ? 'Early training: Motion Supervision (L^M) dominates so loc locks onto every moving sprite (fixing Type I misses).'
-              : lambdaAlign > 0.65
-                ? 'Late training: Object Continuity (L^OC) dominates, pulling same-object encodings across t−1 → t → t+1 into tight semantic clusters (fixing Type II clutter).'
-                : 'Mid training: balanced co-adaptation of spatial discovery (L^M) and temporal latent alignment (L^OC).'}
+            <M base="L" sup="MOC" /> = <M base="L" sup="B" /> + ({motionW.toFixed(2)}) · <M base="L" sup="M" /> + ({ocW.toFixed(2)}) · <M base="λ" sub="OC" /> · <M base="L" sup="OC" />.{' '}
+            {lambdaAlign < 0.35 ? (
+              <>
+                Early training: Motion Supervision (<M base="L" sup="M" />) dominates so <M base="loc" italic={false} /> locks onto every moving sprite (fixing Type I misses).
+              </>
+            ) : lambdaAlign > 0.65 ? (
+              <>
+                Late training: Object Continuity (<M base="L" sup="OC" />) dominates, pulling same-object encodings across <M base="t" />−1 → <M base="t" /> → <M base="t" />+1 into tight semantic clusters (fixing Type II clutter).
+              </>
+            ) : (
+              <>
+                Mid training: balanced co-adaptation of spatial discovery (<M base="L" sup="M" />) and temporal latent alignment (<M base="L" sup="OC" />).
+              </>
+            )}
           </>
         )
       }
@@ -653,7 +739,7 @@ export function MocArchDiagram() {
       <div className="blend-arch-wrap">
         <div className="blend-arch-dial-bar">
           <span className="blend-arch-dial-lbl" style={{ color: COLORS.cobalt }}>
-            Motion Weight (1 − λ) = {Math.round(motionW * 100)}%
+            Motion Weight (1 − <M base="λ" sub="align" />) = {Math.round(motionW * 100)}%
           </span>
           <input
             type="range"
@@ -666,7 +752,7 @@ export function MocArchDiagram() {
             className="blend-arch-slider"
           />
           <span className="blend-arch-dial-lbl" style={{ color: COLORS.teal }}>
-            Continuity Weight λ_align = {Math.round(ocW * 100)}%
+            Continuity Weight <M base="λ" sub="align" /> = {Math.round(ocW * 100)}%
           </span>
         </div>
 
@@ -807,12 +893,20 @@ export function MocArchDiagram() {
               })}
               {/* Curly-style bracket & clean loc badge in whitespace band between boxes */}
               <path d="M 288 202 Q 288 209 300 209 L 324 209 Q 334 209 334 215 Q 334 209 344 209 L 368 209 Q 380 209 380 202" fill="none" stroke="var(--text-muted)" strokeWidth="1.4" />
-              <rect x="282" y="222" width="104" height="32" rx="4" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="0.9" />
+              <rect x="282" y="222" width="104" height="32" rx="4" fill="var(--bg-elevated)" stroke={motionFocus ? COLORS.cobalt : 'var(--border)'} strokeWidth={motionFocus ? '1.4' : '0.9'} />
               <text x="334" y="236" textAnchor="middle" fontSize="12" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
                 loc
               </text>
-              <text x="334" y="249" textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fill="var(--text-muted)">
-                {isSpace ? '(z_pres, z_where)' : '(masks α_l)'}
+              <text x="334" y="249" textAnchor="middle" fontSize="9.4" fontFamily="Georgia, serif" fill="var(--text-muted)">
+                {isSpace ? (
+                  <>
+                    (<tspan fontStyle="italic">z</tspan><tspan dy="2.5" fontSize="6.8">pres</tspan><tspan dy="-2.5">, </tspan><tspan fontStyle="italic">z</tspan><tspan dy="2.5" fontSize="6.8">where</tspan><tspan dy="-2.5">)</tspan>
+                  </>
+                ) : (
+                  <>
+                    (masks <tspan fontStyle="italic">α</tspan><tspan dy="2.5" fontSize="6.8" fontStyle="italic">l</tspan><tspan dy="-2.5">)</tspan>
+                  </>
+                )}
               </text>
             </g>
 
@@ -825,7 +919,7 @@ export function MocArchDiagram() {
 
             {/* enc Vertical Capsule with Color-Coded Latent Chips + Multi-Frame Wires */}
             <g onMouseEnter={() => setHoverZone('enc')} style={{ cursor: 'pointer' }} opacity={op('enc')}>
-              <rect x="424" y="76" width="44" height="106" rx="8" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="1.6" />
+              <rect x="424" y="76" width="44" height="106" rx="8" fill="var(--bg-elevated)" stroke={ocFocus ? COLORS.sky : 'var(--border-strong)'} strokeWidth={ocFocus ? '2.1' : '1.6'} />
               {/* Chip 1: Sky-Blue (Ms. Pacman) */}
               <rect x="431" y="84" width="30" height="26" rx="4" fill="rgba(56, 189, 248, 0.35)" stroke="#0284c7" strokeWidth="1.4" />
               {/* Chip 2: Indigo/Violet (Other Object) */}
@@ -834,18 +928,26 @@ export function MocArchDiagram() {
               <rect x="431" y="148" width="30" height="26" rx="4" fill="rgba(244, 63, 94, 0.30)" stroke="#e11d48" strokeWidth="1.4" />
 
               {/* Colored temporal wires dropping from the 3 chips across t-1, t, t+1 */}
-              <path d="M 468 97 L 502 97 L 502 252" fill="none" stroke="#0284c7" strokeWidth="1.7" />
-              <path d="M 468 129 L 491 129 L 491 252" fill="none" stroke="#7c3aed" strokeWidth="1.7" />
-              <path d="M 468 161 L 480 161 L 480 252" fill="none" stroke="#e11d48" strokeWidth="1.7" />
+              <path d="M 468 97 L 502 97 L 502 252" fill="none" stroke="#0284c7" strokeWidth={ocFocus ? '2.4' : '1.7'} />
+              <path d="M 468 129 L 491 129 L 491 252" fill="none" stroke="#7c3aed" strokeWidth={ocFocus ? '2.4' : '1.7'} />
+              <path d="M 468 161 L 480 161 L 480 252" fill="none" stroke="#e11d48" strokeWidth={ocFocus ? '2.4' : '1.7'} />
 
               {/* enc label pill cleanly placed in whitespace band */}
-              <line x1="446" y1="184" x2="446" y2="222" stroke="var(--text-muted)" strokeWidth="1.4" />
-              <rect x="410" y="222" width="66" height="32" rx="4" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="0.9" />
+              <line x1="446" y1="184" x2="446" y2="222" stroke={ocFocus ? COLORS.sky : 'var(--text-muted)'} strokeWidth={ocFocus ? '2.0' : '1.4'} />
+              <rect x="410" y="222" width="66" height="32" rx="4" fill="var(--bg-elevated)" stroke={ocFocus ? COLORS.sky : 'var(--border)'} strokeWidth={ocFocus ? '1.4' : '0.9'} />
               <text x="443" y="236" textAnchor="middle" fontSize="12" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.teal}>
                 enc
               </text>
-              <text x="443" y="249" textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fill="var(--text-muted)">
-                {isSpace ? '(z_what)' : '(slots z_l)'}
+              <text x="443" y="249" textAnchor="middle" fontSize="9.4" fontFamily="Georgia, serif" fill="var(--text-muted)">
+                {isSpace ? (
+                  <>
+                    (<tspan fontStyle="italic">z</tspan><tspan dy="2.5" fontSize="6.8">what</tspan><tspan dy="-2.5">)</tspan>
+                  </>
+                ) : (
+                  <>
+                    (slots <tspan fontStyle="italic">z</tspan><tspan dy="2.5" fontSize="6.8" fontStyle="italic">l</tspan><tspan dy="-2.5">)</tspan>
+                  </>
+                )}
               </text>
             </g>
 
@@ -899,8 +1001,8 @@ export function MocArchDiagram() {
             {/* Reconstruction Loss Pill */}
             <rect x="786" y="68" width="148" height="50" rx="6" fill="url(#moc2-lb-fill)" stroke="#ea580c" strokeWidth="1.6" />
             <text x="860" y="90" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">Reconstruction Loss</text>
-            <text x="860" y="108" textAnchor="middle" fontSize="10.5" fontFamily="var(--font-mono)" fontWeight="700" fill="#ea580c">
-              {isSpace ? 'L^B (SPACE ELBO)' : 'L^B (Slot MSE)'}
+            <text x="860" y="109" textAnchor="middle" fontSize="10.8" fontFamily="Georgia, serif" fontWeight="700" fill="#ea580c">
+              <tspan fontStyle="italic">L</tspan><tspan dy="-3.6" fontSize="7.6">B</tspan><tspan dy="3.6" fontFamily="var(--font-mono)" fontSize="9.8">{isSpace ? ' (SPACE ELBO)' : ' (Slot MSE)'}</tspan>
             </text>
 
             {/* Base Detection Model Corner Badge */}
@@ -962,41 +1064,41 @@ export function MocArchDiagram() {
             <text x="234" y="322" textAnchor="middle" fontSize="12.5" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>loĉ</text>
 
             {/* Main Motion Supervision Wire: loĉ + loc -> Motion Supervision Loss */}
-            <line x1="258" y1="318" x2="682" y2="318" stroke={COLORS.cobalt} strokeWidth={1.6 + motionW * 2.4} markerEnd="url(#moc2-arr-b)" />
+            <line x1="258" y1="318" x2="682" y2="318" stroke={COLORS.cobalt} strokeWidth={(motionFocus ? 2.3 : 1.6) + motionW * 2.4} markerEnd="url(#moc2-arr-b)" />
             {/* Vertical drop from loc into Motion Supervision Wire */}
-            <line x1="334" y1="254" x2="334" y2="318" stroke={COLORS.cobalt} strokeWidth={1.6 + motionW * 2.4} />
-            <circle cx="334" cy="318" r="3.6" fill={COLORS.cobalt} />
+            <line x1="334" y1="254" x2="334" y2="318" stroke={COLORS.cobalt} strokeWidth={(motionFocus ? 2.3 : 1.6) + motionW * 2.4} />
+            <circle cx="334" cy="318" r={motionFocus ? '4.4' : '3.6'} fill={COLORS.cobalt} />
 
             {/* Motion Supervision Loss Box with Dynamic (1 - λ) Fill */}
-            <rect x="690" y="294" width="244" height="42" rx="6" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth={1.3 + motionW * 1.4} />
+            <rect x="690" y="294" width="244" height="42" rx="6" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth={(motionFocus ? 2.0 : 1.3) + motionW * 1.4} />
             <rect x="691" y="295" width={Math.max(4, 242 * motionW)} height="40" rx="5" fill="url(#moc2-lm-fill)" />
             <text x="812" y="313" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">
-              Motion Supervision Loss · L^M
+              Motion Supervision Loss · <tspan fontFamily="Georgia, serif" fontStyle="italic">L</tspan><tspan dy="-3.6" fontSize="8" fontFamily="Georgia, serif">M</tspan>
             </text>
-            <text x="812" y="328" textAnchor="middle" fontSize="9.8" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
-              Weight (1 − λ) = {motionW.toFixed(2)} · fixes Type I
+            <text x="812" y="329" textAnchor="middle" fontSize="9.8" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
+              Weight (1 − <tspan fontFamily="Georgia, serif" fontStyle="italic">λ</tspan><tspan dy="2.2" fontSize="7.2">align</tspan><tspan dy="-2.2">) = {motionW.toFixed(2)} · fixes Type I</tspan>
             </text>
           </g>
 
           {/* 5. OBJECT CONTINUITY WIRES (t-1, t, t+1 enc bundle -> L^OC) */}
           <g onMouseEnter={() => setHoverZone('oc')} style={{ cursor: 'pointer' }} opacity={op('oc')}>
             {/* Vertical drops from the 3 temporal enc strands */}
-            <line x1="446" y1="254" x2="446" y2="364" stroke="var(--text)" strokeWidth="1.5" />
-            <line x1="480" y1="252" x2="480" y2="364" stroke="#e11d48" strokeWidth="1.6" />
-            <line x1="491" y1="252" x2="491" y2="364" stroke="#7c3aed" strokeWidth="1.6" />
-            <line x1="502" y1="252" x2="502" y2="364" stroke="#0284c7" strokeWidth="1.6" />
+            <line x1="446" y1="254" x2="446" y2="364" stroke={ocFocus ? COLORS.sky : 'var(--text)'} strokeWidth={ocFocus ? '2.2' : '1.5'} />
+            <line x1="480" y1="252" x2="480" y2="364" stroke="#e11d48" strokeWidth={ocFocus ? '2.4' : '1.6'} />
+            <line x1="491" y1="252" x2="491" y2="364" stroke="#7c3aed" strokeWidth={ocFocus ? '2.4' : '1.6'} />
+            <line x1="502" y1="252" x2="502" y2="364" stroke="#0284c7" strokeWidth={ocFocus ? '2.4' : '1.6'} />
 
             {/* Horizontal bundle wire into Object Continuity Loss */}
-            <line x1="446" y1="364" x2="682" y2="364" stroke={COLORS.sky} strokeWidth={1.6 + ocW * 2.4} markerEnd="url(#moc2-arr-t)" />
-            <circle cx="480" cy="364" r="2.8" fill="#e11d48" />
-            <circle cx="491" cy="364" r="2.8" fill="#7c3aed" />
-            <circle cx="502" cy="364" r="2.8" fill="#0284c7" />
-            <text x="596" y="356" textAnchor="middle" fontSize="9.3" fontFamily="var(--font-mono)" fontWeight="600" fill={COLORS.teal}>
-              t−1→t→t+1 · enc*=loc*, β=5
+            <line x1="446" y1="364" x2="682" y2="364" stroke={COLORS.sky} strokeWidth={(ocFocus ? 2.4 : 1.6) + ocW * 2.4} markerEnd="url(#moc2-arr-t)" />
+            <circle cx="480" cy="364" r={ocFocus ? '3.6' : '2.8'} fill="#e11d48" />
+            <circle cx="491" cy="364" r={ocFocus ? '3.6' : '2.8'} fill="#7c3aed" />
+            <circle cx="502" cy="364" r={ocFocus ? '3.6' : '2.8'} fill="#0284c7" />
+            <text x="596" y="356" textAnchor="middle" fontSize="9.4" fontFamily="Georgia, serif" fontWeight="600" fill={COLORS.teal}>
+              <tspan fontStyle="italic">t</tspan>−1→<tspan fontStyle="italic">t</tspan>→<tspan fontStyle="italic">t</tspan>+1 · enc<tspan dy="-3" fontSize="7.2">*</tspan><tspan dy="3">=loc</tspan><tspan dy="-3" fontSize="7.2">*</tspan><tspan dy="3">, </tspan><tspan fontStyle="italic">β</tspan>=5
             </text>
 
             {/* Object Continuity Loss Box with Dynamic λ Fill */}
-            <rect x="690" y="344" width="244" height="42" rx="6" fill="var(--bg-elevated)" stroke={COLORS.sky} strokeWidth={1.3 + ocW * 1.4} />
+            <rect x="690" y="344" width="244" height="42" rx="6" fill="var(--bg-elevated)" stroke={COLORS.sky} strokeWidth={(ocFocus ? 2.1 : 1.3) + ocW * 1.4} />
             <rect
               x={691 + 242 * (1 - ocW)}
               y="345"
@@ -1006,10 +1108,10 @@ export function MocArchDiagram() {
               fill="url(#moc2-loc-fill)"
             />
             <text x="812" y="363" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">
-              Object Continuity Loss · L^OC
+              Object Continuity Loss · <tspan fontFamily="Georgia, serif" fontStyle="italic">L</tspan><tspan dy="-3.6" fontSize="8" fontFamily="Georgia, serif">OC</tspan>
             </text>
-            <text x="812" y="378" textAnchor="middle" fontSize="9.8" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.teal}>
-              Weight λ = {ocW.toFixed(2)} · fixes Type II
+            <text x="812" y="379" textAnchor="middle" fontSize="9.8" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.teal}>
+              Weight <tspan fontFamily="Georgia, serif" fontStyle="italic">λ</tspan><tspan dy="2.2" fontSize="7.2">align</tspan><tspan dy="-2.2"> = {ocW.toFixed(2)} · fixes Type II</tspan>
             </text>
           </g>
 
@@ -1030,7 +1132,7 @@ export function MocArchDiagram() {
 
 export function MocQ1DiscoveryChart({ source = 'jax' }) {
   const isJax = source === 'jax';
-  const [scope, setScope] = useState('jax15'); // 'jax15' | 'moc8' | 'all'
+  const [scope, setScope] = useState('all'); // 'all' | 'jax15' | 'moc8'
   const bundle = isJax ? getScopeBundle(scope) : null;
   const games = isJax ? bundle.games : PAPER_GAMES8;
   const summary = isJax ? bundle.summary : null;
@@ -1382,7 +1484,7 @@ export function MocQ1DiscoveryChart({ source = 'jax' }) {
    Helper: 2D PCA Latent Cluster Scatter (w/o OC vs. Full MOC)
    ========================================================================== */
 
-function PcaScatterPanel({ title, subtitle, points, classes }) {
+function PcaScatterPanel({ title, ariaTitle, subtitle, points, classes }) {
   const W = 380;
   const H = 240;
   const pad = 22;
@@ -1413,7 +1515,7 @@ function PcaScatterPanel({ title, subtitle, points, classes }) {
     <div style={{ flex: '1 1 280px', minWidth: 0, border: '1px solid var(--border)', borderRadius: '4px', padding: '0.6rem', background: 'var(--bg-elevated)' }}>
       <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text)' }}>{title}</div>
       <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>{subtitle}</div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="sci-svg" style={{ touchAction: 'pan-y', background: 'var(--bg-subtle)', borderRadius: '3px' }} role="img" aria-label={title}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="sci-svg" style={{ touchAction: 'pan-y', background: 'var(--bg-subtle)', borderRadius: '3px' }} role="img" aria-label={ariaTitle || (typeof title === 'string' ? title : '2D PCA latent scatter')}>
         <line x1={pad} y1={H / 2} x2={W - pad} y2={H / 2} stroke="var(--border)" strokeDasharray="3 3" strokeWidth="0.8" />
         <line x1={W / 2} y1={pad} x2={W / 2} y2={H - pad} stroke="var(--border)" strokeDasharray="3 3" strokeWidth="0.8" />
         {points && points.map((p, idx) => (
@@ -1443,7 +1545,7 @@ function PcaScatterPanel({ title, subtitle, points, classes }) {
 
 export function MocQ2AmiChart({ source = 'jax' }) {
   const isJax = source === 'jax';
-  const [scope, setScope] = useState('jax15'); // 'jax15' | 'moc8' | 'all'
+  const [scope, setScope] = useState('all'); // 'all' | 'jax15' | 'moc8'
   const bundle = isJax ? getScopeBundle(scope) : null;
   const games = isJax ? bundle.games : PAPER_GAMES8;
   const summary = isJax ? bundle.summary : null;
@@ -1512,9 +1614,13 @@ export function MocQ2AmiChart({ source = 'jax' }) {
           : 'Original Q2 · Latent Object Encoding Quality: Adjusted Mutual Information (Fig. 5)'
       }
       subtitle={
-        isJax
-          ? `Across ${bundle.meta.short} (${games.length} games), adding contrastive Object Continuity (L^OC) lifts K-Means AMI from ${summary['space+m'].ami.toFixed(1)}% → ${summary['space+moc'].ami.toFixed(1)}% (+${(summary['space+moc'].ami - summary['space+m'].ami).toFixed(1)} pts over motion-only; Kangaroo 31.3% → 89.4%, Tennis 56.7% → 80.3%, Ms. Pacman 12.0% → 29.8%, Seaquest 51.9% → 62.4%). Switch to 2D PCA to inspect real z_what clusters.`
-          : 'Original Atari-OCTA K-Means clustering AMI (%): MOC lifts SPACE AMI from 25.8% → 70.0% and Slot Attention AMI from 16.6% → 37.1%.'
+        isJax ? (
+          <>
+            Across {bundle.meta.short} ({games.length} games), adding contrastive Object Continuity (<M base="L" sup="OC" />) lifts K-Means AMI from {summary['space+m'].ami.toFixed(1)}% → {summary['space+moc'].ami.toFixed(1)}% (+{(summary['space+moc'].ami - summary['space+m'].ami).toFixed(1)} pts over motion-only; Kangaroo 31.3% → 89.4%, Tennis 56.7% → 80.3%, Ms. Pacman 12.0% → 29.8%, Seaquest 51.9% → 62.4%). Switch to 2D PCA to inspect real <M base="z" sub="what" /> clusters.
+          </>
+        ) : (
+          'Original Atari-OCTA K-Means clustering AMI (%): MOC lifts SPACE AMI from 25.8% → 70.0% and Slot Attention AMI from 16.6% → 37.1%.'
+        )
       }
       tabs={tabs}
       activeTab={tab}
@@ -1527,9 +1633,15 @@ export function MocQ2AmiChart({ source = 'jax' }) {
       readout={
         tab === 'pca' && pcaStat ? (
           <>
-            <strong>{pcaStat.name} Real <code>z_what</code> Embeddings (Seed 0):</strong> Motion-only <code>SPACE+MOC (w/o OC)</code> achieves{' '}
+            <strong>
+              {pcaStat.name} Real <M base="z" sub="what" /> Embeddings (Seed 0):
+            </strong>{' '}
+            Motion-only <code>SPACE+MOC (w/o OC)</code> achieves{' '}
             <code>{pcaStat.woAmi.toFixed(1)}%</code> AMI and <code>{pcaStat.fsa1[1].toFixed(1)}%</code> 1-shot accuracy; adding{' '}
-            <strong style={{ color: COLORS.cobalt }}>Object Continuity (<code>L^OC</code>)</strong> yields{' '}
+            <strong style={{ color: COLORS.cobalt }}>
+              Object Continuity (<M base="L" sup="OC" />)
+            </strong>{' '}
+            yields{' '}
             <strong style={{ color: COLORS.cobalt }}>{pcaStat.mocAmi.toFixed(1)}%</strong> AMI (<code>{pcaStat.mocAmi - pcaStat.woAmi >= 0 ? '+' : ''}{(pcaStat.mocAmi - pcaStat.woAmi).toFixed(1)} pts</code>) and{' '}
             <strong style={{ color: COLORS.teal }}>{pcaStat.fsa1[2].toFixed(1)}%</strong> 1-shot accuracy.
           </>
@@ -1538,7 +1650,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
             <>
               <strong>{hov.name} (AMI %):</strong> SPACE <code>{hov.spAmi.toFixed(1)}%</code> → SPACE+MOC w/o OC{' '}
               <code>{hov.woAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAmi.toFixed(1)}%</strong>{' '}
-              (<code>{hov.mocAmi - hov.woAmi >= 0 ? '+' : ''}{(hov.mocAmi - hov.woAmi).toFixed(1)} pts</code> from <code>L^OC</code>) | SLAT{' '}
+              (<code>{hov.mocAmi - hov.woAmi >= 0 ? '+' : ''}{(hov.mocAmi - hov.woAmi).toFixed(1)} pts</code> from <M base="L" sup="OC" />) | SLAT{' '}
               <code>{hov.slatAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.teal }}>SLAT+MOC {hov.slatMocAmi.toFixed(1)}%</strong>.
             </>
           ) : (
@@ -1550,7 +1662,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
           )
         ) : isJax ? (
           <>
-            <strong>Consistent OC Gains ({bundle.meta.short} · {games.length} games):</strong> Contrastive <code>L^OC</code> lifts mean K-Means AMI from{' '}
+            <strong>Consistent OC Gains ({bundle.meta.short} · {games.length} games):</strong> Contrastive <M base="L" sup="OC" /> lifts mean K-Means AMI from{' '}
             <code>{summary.space.ami.toFixed(1)}%</code> (SPACE) → <code>{summary['space+m'].ami.toFixed(1)}%</code> (w/o OC) →{' '}
             <strong>{summary['space+moc'].ami.toFixed(1)}%</strong> (Full), led by <strong>Kangaroo</strong> (<code>+58.1</code>),{' '}
             <strong>Tennis</strong> (<code>+23.6</code>), <strong>Ms. Pacman</strong> (<code>+17.8</code>), and <strong>Seaquest</strong> (<code>+10.5</code>).{' '}
@@ -1598,7 +1710,12 @@ export function MocQ2AmiChart({ source = 'jax' }) {
               classes={pcaVis.classes}
             />
             <PcaScatterPanel
-              title="SPACE + MOC (Full · Motion + L^OC)"
+              title={
+                <>
+                  SPACE + MOC (Full · Motion + <M base="L" sup="OC" />)
+                </>
+              }
+              ariaTitle="SPACE + MOC (Full · Motion + Object Continuity)"
               subtitle={`AMI = ${pcaStat.mocAmi.toFixed(1)}% · 1-shot = ${pcaStat.fsa1[2].toFixed(1)}% · Cluster-NN = ${pcaStat.cluster[2].toFixed(1)}%`}
               points={pcaVis.pca['space+moc']}
               classes={pcaVis.classes}
@@ -1697,7 +1814,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
 
 export function MocQ3DownstreamChart({ source = 'jax' }) {
   const isJax = source === 'jax';
-  const [scope, setScope] = useState('jax15'); // 'jax15' | 'moc8' | 'all'
+  const [scope, setScope] = useState('all'); // 'all' | 'jax15' | 'moc8'
   const bundle = isJax ? getScopeBundle(scope) : null;
   const games = isJax ? bundle.games : PAPER_GAMES8;
   const fsaAvg = isJax ? bundle.fsaAvg : PAPER_FSA_AVG;
@@ -1809,7 +1926,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
               <strong>Strong 1-Shot Jump &amp; Consistent OC Gain ({bundle.meta.short} · {games.length} games):</strong>{' '}
               <strong>SPACE + MOC</strong> reaches <strong>{fsaAvg.spaceMoc[0].toFixed(1)}%</strong> 1-shot accuracy (vs.{' '}
               <code>{fsaAvg.space[0].toFixed(1)}%</code> SPACE and <code>{fsaAvg.spaceWoOc[0].toFixed(1)}%</code> w/o OC,{' '}
-              <code>+{(fsaAvg.spaceMoc[0] - fsaAvg.spaceWoOc[0]).toFixed(1)} pts</code> from <code>L^OC</code>), climbing to{' '}
+              <code>+{(fsaAvg.spaceMoc[0] - fsaAvg.spaceWoOc[0]).toFixed(1)} pts</code> from <M base="L" sup="OC" />), climbing to{' '}
               <strong>{fsaAvg.spaceMoc[3].toFixed(1)}%</strong> at 64 shots. <strong>SLAT + MOC</strong> jumps from{' '}
               <code>{fsaAvg.slat[0].toFixed(1)}% → {fsaAvg.slatMoc[0].toFixed(1)}%</code> (1-shot) and{' '}
               <code>{fsaAvg.slat[2].toFixed(1)}% → {fsaAvg.slatMoc[2].toFixed(1)}%</code> (16-shot).
@@ -1829,11 +1946,11 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
             </>
           ) : isJax ? (
             <>
-              <strong>Isolating Object Continuity ({bundle.meta.short} · {games.length} games):</strong> Motion alone recovers detections, while <code>L^OC</code> systematically sharpens low-shot class separation — e.g., at 1-shot: <strong>Kangaroo</strong> <code>67.2% → 96.4%</code> (<code>+29.2</code>), <strong>Asteroids</strong> <code>62.5% → 77.0%</code> (<code>+14.5</code>), <strong>Seaquest</strong> <code>58.3% → 70.4%</code> (<code>+12.1</code>), <strong>Gravitar</strong> <code>52.3% → 60.6%</code> (<code>+8.3</code>), and <strong>Montezuma’s Revenge</strong> <code>92.2% → 100.0%</code>.
+              <strong>Isolating Object Continuity ({bundle.meta.short} · {games.length} games):</strong> Motion alone recovers detections, while <M base="L" sup="OC" /> systematically sharpens low-shot class separation — e.g., at 1-shot: <strong>Kangaroo</strong> <code>67.2% → 96.4%</code> (<code>+29.2</code>), <strong>Asteroids</strong> <code>62.5% → 77.0%</code> (<code>+14.5</code>), <strong>Seaquest</strong> <code>58.3% → 70.4%</code> (<code>+12.1</code>), <strong>Gravitar</strong> <code>52.3% → 60.6%</code> (<code>+8.3</code>), and <strong>Montezuma’s Revenge</strong> <code>92.2% → 100.0%</code>.
             </>
           ) : (
             <>
-              <strong>Isolating Object Continuity (App. Tables 8–12):</strong> At 1-shot on Atari-OCTA, <code>L^OC</code> lifts Ms. Pacman <code>32.9% → 65.9%</code>, Space Invaders <code>29.4% → 63.2%</code>, and Riverraid <code>34.0% → 61.4%</code>.
+              <strong>Isolating Object Continuity (App. Tables 8–12):</strong> At 1-shot on Atari-OCTA, <M base="L" sup="OC" /> lifts Ms. Pacman <code>32.9% → 65.9%</code>, Space Invaders <code>29.4% → 63.2%</code>, and Riverraid <code>34.0% → 61.4%</code>.
             </>
           )
         ) : isJax ? (
