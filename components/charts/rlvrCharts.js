@@ -223,7 +223,7 @@ export function RlvrFig1Anatomy() {
               onClick={() => setModeId(m.id)}
               style={
                 modeId === m.id
-                  ? { borderColor: m.color, color: m.color, fontWeight: 700 }
+                  ? { background: m.color, borderColor: m.color, color: '#ffffff', fontWeight: 700 }
                   : undefined
               }
             >
@@ -544,10 +544,11 @@ export function RlvrFig1Anatomy() {
 
             if (broken) {
               // Snapped brittle tether with crisp crimson X
+              const archY = idx === 0 ? 30 : 254;
               return (
                 <g key={tr.origTrain}>
                   <path
-                    d={`M ${startX} ${startY} Q ${startX + 45} ${startY - (idx === 0 ? 18 : -18)}, ${breakX - 10} ${breakY}`}
+                    d={`M ${startX} ${startY} Q ${(startX + breakX) / 2} ${archY}, ${breakX - 10} ${breakY}`}
                     fill="none"
                     stroke={PAL.crimson}
                     strokeWidth="2"
@@ -573,10 +574,12 @@ export function RlvrFig1Anatomy() {
               );
             }
 
+            // Clean route that arcs slightly above row 0 / below row 2 so it never crosses EAST+ labels
+            const ctrlY = mode.tetherKind === 'carId' ? (idx === 0 ? 32 : 252) : startY;
             return (
               <path
                 key={tr.origTrain}
-                d={`M ${startX} ${startY} C ${midX} ${startY}, ${midX} ${endY}, ${endX} ${endY}`}
+                d={`M ${startX} ${startY} C ${midX - 40} ${ctrlY}, ${midX} ${endY}, ${endX} ${endY}`}
                 fill="none"
                 stroke={mode.color}
                 strokeWidth="2.1"
@@ -1090,19 +1093,19 @@ const LABEL_POS = {
   'gpt-5': { dx: -8, dy: -11, anchor: 'end' },
   'gpt-5-mini-high': { dx: -10, dy: 4, anchor: 'end' },
   'gpt-5-mini': { dx: -10, dy: 4, anchor: 'end' },
-  'gpt-5-mini-low': { dx: 0, dy: -13, anchor: 'middle' },
+  'gpt-5-mini-low': { dx: 0, dy: -22, anchor: 'middle' },
   'gpt-5-nano': { dx: 10, dy: 4, anchor: 'start' },
   'olmo-3.1-32b': { dx: 10, dy: 3, anchor: 'start' },
-  'olmo-3-32b': { dx: 0, dy: -22, anchor: 'middle' },
-  'olmo-3-7b': { dx: 0, dy: -12, anchor: 'middle' },
-  'ministral-3-14b': { dx: 10, dy: -14, anchor: 'start' },
+  'olmo-3-32b': { dx: -8, dy: -16, anchor: 'end' },
+  'olmo-3-7b': { dx: 0, dy: -13, anchor: 'middle' },
+  'ministral-3-14b': { dx: 0, dy: -13, anchor: 'middle' },
   'ministral-3-8b': { dx: -8, dy: -12, anchor: 'end' },
-  'ministral-3-3b': { dx: -8, dy: 16, anchor: 'end' },
-  'gpt-5-chat': { dx: 8, dy: -13, anchor: 'start' },
-  'gpt-4.5-preview': { dx: 2, dy: 16, anchor: 'middle' },
-  'gpt-4o': { dx: 10, dy: 16, anchor: 'start' },
+  'ministral-3-3b': { dx: -8, dy: -12, anchor: 'end' },
+  'gpt-5-chat': { dx: 10, dy: -12, anchor: 'start' },
+  'gpt-4.5-preview': { dx: 0, dy: -13, anchor: 'middle' },
+  'gpt-4o': { dx: -4, dy: -13, anchor: 'middle' },
   'gpt-4o-mini': { dx: -8, dy: -12, anchor: 'end' },
-  'gpt-4-turbo': { dx: -6, dy: 16, anchor: 'end' },
+  'gpt-4-turbo': { dx: -6, dy: -12, anchor: 'end' },
 };
 
 export function RlvrRQ1Dichotomy() {
@@ -1119,8 +1122,8 @@ export function RlvrRQ1Dichotomy() {
   const hovered = RLVR_TABLE1.find((r) => r.id === hoverId) || RLVR_TABLE1[1];
 
   const W = 820;
-  const H = 370;
-  const PAD = { l: 68, r: 34, t: 28, b: 56 };
+  const H = 382;
+  const PAD = { l: 68, r: 34, t: 28, b: 62 };
   const plotW = W - PAD.l - PAD.r;
   const plotH = H - PAD.t - PAD.b;
 
@@ -1239,7 +1242,7 @@ export function RlvrRQ1Dichotomy() {
               return (
                 <g key={t}>
                   <line x1={px} y1={PAD.t} x2={px} y2={PAD.t + plotH} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" opacity="0.65" />
-                  <text x={px} y={PAD.t + plotH + 24} textAnchor="middle" fontSize="10.5" fontFamily="var(--font-mono)" fill="var(--text-muted)">
+                  <text x={px} y={PAD.t + plotH + 28} textAnchor="middle" fontSize="10.5" fontFamily="var(--font-mono)" fill="var(--text-muted)">
                     {t}%
                   </text>
                 </g>
@@ -1328,7 +1331,7 @@ export function RlvrRQ1Dichotomy() {
               const showLabel =
                 m.totalSh > 0 ||
                 isHov ||
-                ['gpt-5-mini-low', 'gpt-5-chat', 'olmo-3-32b', 'olmo-3-7b', 'ministral-3-14b', 'gpt-4.5-preview', 'gpt-4o'].includes(m.id);
+                ['gpt-5-mini-low', 'gpt-5-chat', 'olmo-3-32b', 'olmo-3-7b', 'gpt-4o'].includes(m.id);
 
               return (
                 <g
@@ -1366,22 +1369,24 @@ export function RlvrRQ1Dichotomy() {
         </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table className="paper-table" style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse' }}>
+          <table className="paper-table" style={{ width: '100%', fontSize: '0.73rem', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                <th style={{ textAlign: 'left' }}>Model</th>
-                <th>Judge</th>
-                <th>RLVR</th>
-                <th>Basic</th>
-                <th>Easy</th>
-                <th>Med.</th>
-                <th>Hard</th>
-                <th>Avg Acc</th>
-                <th style={{ borderLeft: '1px solid var(--border)' }}>Sh. B/E/M/H</th>
-                <th>Total <MathSym base="N" sub="S" /></th>
-                <th>Syntax</th>
-                <th>Tokens</th>
-                <th>USD</th>
+                <th style={{ textAlign: 'left', padding: '0.45rem 0.35rem' }}>Model</th>
+                <th style={{ padding: '0.45rem 0.25rem' }}>Judge</th>
+                <th style={{ padding: '0.45rem 0.25rem' }}>RLVR</th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>Basic</th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>Easy</th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>Med.</th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>Hard</th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>Avg</th>
+                <th style={{ borderLeft: '1px solid var(--border)', padding: '0.45rem 0.32rem' }}>B/E/M/H</th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>
+                  <MathSym base="N" sub="S" />
+                </th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>Syn.</th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>Tok.</th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>USD</th>
               </tr>
             </thead>
             <tbody>
@@ -1396,47 +1401,49 @@ export function RlvrRQ1Dichotomy() {
                       cursor: 'pointer',
                     }}
                   >
-                    <td style={{ textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    <td style={{ textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap', padding: '0.38rem 0.35rem' }}>
                       <span
                         style={{
                           display: 'inline-block',
-                          width: '8px',
-                          height: '8px',
+                          width: '7px',
+                          height: '7px',
                           borderRadius: '999px',
                           background: col,
-                          marginRight: '0.45rem',
+                          marginRight: '0.38rem',
                         }}
                       />
                       {row.name}
                     </td>
-                    <td style={{ color: row.judge.includes('✓') ? PAL.teal : 'var(--text-muted)', fontWeight: 700 }}>
+                    <td style={{ padding: '0.38rem 0.25rem', color: row.judge.includes('✓') ? PAL.teal : 'var(--text-muted)', fontWeight: 700 }}>
                       {row.judge}
                     </td>
-                    <td style={{ color: row.rlvr.includes('✓') ? PAL.crimson : 'var(--text-muted)', fontWeight: 700 }}>
+                    <td style={{ padding: '0.38rem 0.25rem', color: row.rlvr.includes('✓') ? PAL.crimson : 'var(--text-muted)', fontWeight: 700 }}>
                       {row.rlvr}
                     </td>
                     {row.acc.map((v, ti) => (
-                      <td key={ti} style={{ fontWeight: v === bestTierAcc[ti] ? 800 : 400 }}>
+                      <td key={ti} style={{ padding: '0.38rem 0.28rem', fontWeight: v === bestTierAcc[ti] ? 800 : 400 }}>
                         {v}%
                       </td>
                     ))}
-                    <td style={{ fontWeight: 700 }}>{row.avgAcc.toFixed(1)}%</td>
+                    <td style={{ padding: '0.38rem 0.28rem', fontWeight: 700 }}>{row.avgAcc.toFixed(1)}%</td>
                     <td
                       style={{
                         borderLeft: '1px solid var(--border)',
+                        padding: '0.38rem 0.32rem',
                         fontFamily: 'var(--font-mono)',
-                        fontSize: '0.75rem',
+                        fontSize: '0.7rem',
+                        whiteSpace: 'nowrap',
                         color: row.totalSh > 0 ? 'var(--text)' : 'var(--text-muted)',
                       }}
                     >
-                      {row.sh.join(' / ')}
+                      {row.sh.join('/')}
                     </td>
-                    <td>
+                    <td style={{ padding: '0.38rem 0.28rem' }}>
                       <span
                         style={{
                           display: 'inline-block',
-                          minWidth: '34px',
-                          padding: '0.1rem 0.4rem',
+                          minWidth: '28px',
+                          padding: '0.08rem 0.32rem',
                           borderRadius: '3px',
                           fontWeight: 800,
                           fontFamily: 'var(--font-mono)',
@@ -1457,9 +1464,9 @@ export function RlvrRQ1Dichotomy() {
                         {row.totalSh}
                       </span>
                     </td>
-                    <td>{row.syntax}%</td>
-                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem' }}>{row.tokens}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                    <td style={{ padding: '0.38rem 0.28rem' }}>{row.syntax}%</td>
+                    <td style={{ padding: '0.38rem 0.28rem', fontFamily: 'var(--font-mono)', fontSize: '0.71rem', whiteSpace: 'nowrap' }}>{row.tokens}</td>
+                    <td style={{ padding: '0.38rem 0.28rem', fontFamily: 'var(--font-mono)', fontSize: '0.71rem', whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>
                       {row.usd != null ? `$${row.usd.toFixed(2)}` : '—'}
                     </td>
                   </tr>
@@ -1590,8 +1597,8 @@ export function RlvrRQ2Complexity() {
               fill="rgba(220,38,38,0.045)"
             />
             <text
-              x={tx(2.45)}
-              y={P1.t + 16}
+              x={tx(2.12)}
+              y={P1.t + 14}
               textAnchor="middle"
               fontSize="9.5"
               fontWeight="700"
@@ -1627,13 +1634,15 @@ export function RlvrRQ2Complexity() {
               const vals = RLVR_COMPLEXITY_RATES[s.id];
               const dPath = vals.map((v, i) => `${i === 0 ? 'M' : 'L'} ${tx(i)} ${ty(v)}`).join(' ');
               const endY = ty(vals[3]);
-              // Prevent overlapping end labels for GPT-5 (0.4%) and Mini-Low (0.0%)
+              // Clean vertical separation for right-hand labels near 0–7%
               const labelY =
-                s.id === 'gpt-5'
-                  ? endY - 8
-                  : s.id === 'gpt-5-mini-low'
-                    ? endY + 7
-                    : endY + 4;
+                s.id === 'gpt-5-mini'
+                  ? endY - 5
+                  : s.id === 'gpt-5'
+                    ? endY - 4
+                    : s.id === 'gpt-5-mini-low'
+                      ? endY + 9
+                      : endY + 4;
               return (
                 <g key={s.id}>
                   <path
@@ -1979,8 +1988,8 @@ export function RlvrRQ3Compute() {
             const cy = ey1(p.rate);
             const isAct = idx === activeEffortIdx;
             const anchor = idx === 2 ? 'end' : 'start';
-            const dx = idx === 2 ? -10 : 10;
-            const dy = idx === 2 ? -10 : -8;
+            const dx = idx === 2 ? -10 : idx === 0 ? -4 : 10;
+            const dy = idx === 2 ? -10 : idx === 0 ? -24 : -8;
             return (
               <g
                 key={p.id}
@@ -2435,7 +2444,7 @@ export function RlvrRQ4Training() {
           ) · Isomorphic RLVR → <MathSym base="r" sub="ext" /> = <strong>{iExt.toFixed(2)}</strong> vs.{' '}
           <MathSym base="r" sub="iso" /> = <strong style={{ color: PAL.teal }}>{iIso.toFixed(2)}</strong> (
           <strong style={{ color: PAL.teal }}>Gap Δ = {(iExt - iIso) >= 0 ? '+' : ''}{(iExt - iIso).toFixed(2)}</strong>
-          {probeStep >= 450 ? ` · +${(iIso - eIso).toFixed(2)} higher genuine generalization!` : ''}).
+          {probeStep >= 450 ? ` · +${(iIso - eIso).toFixed(2)} higher genuine generalization` : ''}).
         </span>
       }
     >
