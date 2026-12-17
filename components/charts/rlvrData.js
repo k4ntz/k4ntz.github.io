@@ -1,4 +1,4 @@
-// Exact extracted data from Helff, Delfosse et al. (ICLR 2026) — arXiv:2604.15149
+// Exact extracted data from Helff, Delfosse et al. (ICLR 2027) — arXiv:2604.15149
 // Sources: Table 1 (shortcut_table_short.tex) and vector PDF streams of Figs. 1, 2, and 3.
 
 export const RLVR_TABLE1 = [

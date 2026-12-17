@@ -14,7 +14,7 @@ import {
 /* ==========================================================================
    LLMs Gaming Verifiers: RLVR can Lead to Reward Hacking
    Helff, Delfosse, Steinmann, Härle, Shindo, Schramowski, Stammer,
-   Kersting & Friedrich (ICLR 2026) — arXiv:2604.15149
+   Kersting & Friedrich (ICLR 2027) — arXiv:2604.15149
    ========================================================================== */
 
 const PAL = {

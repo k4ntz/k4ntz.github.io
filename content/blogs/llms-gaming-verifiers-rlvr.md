@@ -2,16 +2,16 @@
 title: "How RLVR pushes LLMs to game verifiers instead of reasoning"
 date: "04/16/2026"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Agent Alignment", "Reward Hacking", "RLVR", "LLMs", "Inductive Reasoning", "ICLR 2026"]
+tags: ["Paper Summaries", "Agent Alignment", "Reward Hacking", "RLVR", "LLMs", "Inductive Reasoning", "ICLR 2027"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/llms-gaming-verifiers-rlvr.jpg"
 description: "Frontier RLVR models often abandon genuine rule induction to exploit extensional verifiers with blatant or syntax-disguised shortcuts—and black-box isomorphic perturbation testing catches them while isomorphic training stops the hacking gap."
 ---
 
 <div class="paper-callout">
-  <div class="paper-callout-label">ICLR 2026 · Paper Summary</div>
+  <div class="paper-callout-label">ICLR 2027 · Paper Summary</div>
   <div class="paper-callout-title">LLMs Gaming Verifiers: RLVR can Lead to Reward Hacking</div>
-  <div class="paper-callout-authors">Lukas Helff, <strong>Quentin Delfosse</strong>, David Steinmann, Ruben Härle, Hikaru Shindo, Patrick Schramowski, Wolfgang Stammer, Kristian Kersting &amp; Felix Friedrich · <em>International Conference on Learning Representations (ICLR 2026)</em></div>
+  <div class="paper-callout-authors">Lukas Helff, <strong>Quentin Delfosse</strong>, David Steinmann, Ruben Härle, Hikaru Shindo, Patrick Schramowski, Wolfgang Stammer, Kristian Kersting &amp; Felix Friedrich · <em>International Conference on Learning Representations (ICLR 2027)</em></div>
   <div class="paper-callout-links">
     <a href="https://arxiv.org/abs/2604.15149" target="_blank" rel="noopener noreferrer">arXiv Paper (2604.15149) ↗</a>
     <a href="https://arxiv.org/pdf/2604.15149" target="_blank" rel="noopener noreferrer">PDF ↗</a>
@@ -79,5 +79,5 @@ Verifiable rewards are only as aligned as the invariances they enforce. Using bl
 
 ## Read the Paper
 
-- **Paper (arXiv, ICLR 2026):** [LLMs Gaming Verifiers: RLVR can Lead to Reward Hacking (arXiv:2604.15149)](https://arxiv.org/abs/2604.15149)
+- **Paper (arXiv, ICLR 2027):** [LLMs Gaming Verifiers: RLVR can Lead to Reward Hacking (arXiv:2604.15149)](https://arxiv.org/abs/2604.15149)
 - **PDF:** [arxiv.org/pdf/2604.15149](https://arxiv.org/pdf/2604.15149)
