@@ -14,7 +14,7 @@ import {
   JAX_RL_SUMMARY,
 } from '@/components/charts/mocJaxData';
 
-function M({ base, sub = null, sup = null, italic = true }) {
+function MathSym({ base, sub = null, sup = null, italic = true }) {
   return (
     <span className="math-sym">
       {italic ? <i>{base}</i> : base}
@@ -603,7 +603,7 @@ export function MocArchDiagram() {
     input: (
       <>
         <strong>
-          Input Sequence {'{'}<M base="x" sub={<><i>t</i>−1</>} />, <M base="x" sub={<i>t</i>} />, <M base="x" sub={<><i>t</i>+1</>} />{'}'}:
+          Input Sequence {'{'}<MathSym base="x" sub={<><i>t</i>−1</>} />, <MathSym base="x" sub={<i>t</i>} />, <MathSym base="x" sub={<><i>t</i>+1</>} />{'}'}:
         </strong>{' '}
         Consecutive RGB frames from JAXAtari Ms. Pacman are passed in parallel through the shared per-frame encoder during training (at test time, only a single frame is needed).
       </>
@@ -611,61 +611,61 @@ export function MocArchDiagram() {
     loc: (
       <>
         <strong>
-          Spatial Latents <M base="loc" italic={false} /> (
+          Spatial Latents <MathSym base="loc" italic={false} /> (
           {isSpace ? (
             <>
-              <M base="z" sub="pres" />, <M base="z" sub="where" />
+              <MathSym base="z" sub="pres" />, <MathSym base="z" sub="where" />
             </>
           ) : (
             <>
-              Slot Masks <M base="α" sub={<i>l</i>} />
+              Slot Masks <MathSym base="α" sub={<i>l</i>} />
             </>
           )}
           ):
         </strong>{' '}
-        Each detected object is isolated into its own {isSpace ? 'bounding-box glimpse card (blue = Ms. Pacman, rose = Ghost)' : 'soft pixel attention mask (blue = Ms. Pacman, rose = Ghost)'} and flows downward into Motion Supervision (<M base="L" sup="M" />) against unsupervised motion contours <M base="loĉ" italic={false} />.
+        Each detected object is isolated into its own {isSpace ? 'bounding-box glimpse card (blue = Ms. Pacman, rose = Ghost)' : 'soft pixel attention mask (blue = Ms. Pacman, rose = Ghost)'} and flows downward into Motion Supervision (<MathSym base="L" sup="M" />) against unsupervised motion contours <MathSym base="loĉ" italic={false} />.
       </>
     ),
     enc: (
       <>
         <strong>
-          Identity Encodings <M base="enc" italic={false} /> (
+          Identity Encodings <MathSym base="enc" italic={false} /> (
           {isSpace ? (
             <>
-              32-d <M base="z" sub="what" /> vectors
+              32-d <MathSym base="z" sub="what" /> vectors
             </>
           ) : (
             <>
-              32-d slot embeddings <M base="z" sub={<i>l</i>} />
+              32-d slot embeddings <MathSym base="z" sub={<i>l</i>} />
             </>
           )}
           ):
         </strong>{' '}
-        Color-coded object latent vectors extracted across consecutive frames flow straight down the colored wires into the contrastive Object Continuity loss <M base="L" sup="OC" />.
+        Color-coded object latent vectors extracted across consecutive frames flow straight down the colored wires into the contrastive Object Continuity loss <MathSym base="L" sup="OC" />.
       </>
     ),
     motion: (
       <>
         <strong>
-          Motion Supervision <M base="L" sup="M" /> (Weight 1 − <M base="λ" sub="align" /> = {motionW.toFixed(2)}):
+          Motion Supervision <MathSym base="L" sup="M" /> (Weight 1 − <MathSym base="λ" sub="align" /> = {motionW.toFixed(2)}):
         </strong>{' '}
-        Unsupervised optical-flow / mode-difference silhouettes <M base="α̂" /> → <M base="loĉ" italic={false} /> supervise <M base="loc" italic={false} /> to eliminate Type I missed detections with zero human labels.
+        Unsupervised optical-flow / mode-difference silhouettes <MathSym base="α̂" /> → <MathSym base="loĉ" italic={false} /> supervise <MathSym base="loc" italic={false} /> to eliminate Type I missed detections with zero human labels.
       </>
     ),
     oc: (
       <>
         <strong>
-          Object Continuity <M base="L" sup="OC" /> (Weight <M base="λ" sub="align" /> = {ocW.toFixed(2)}, <M base="β" /> = 5):
+          Object Continuity <MathSym base="L" sup="OC" /> (Weight <MathSym base="λ" sub="align" /> = {ocW.toFixed(2)}, <MathSym base="β" /> = 5):
         </strong>{' '}
-        Tracks each object across <M base="t" /> → <M base="t" />+1 via spatial + cosine agreement (<M base="enc" sup="*" italic={false} /> = <M base="loc" sup="*" italic={false} />), pulling its embeddings together across frames while separating distinct local neighbors.
+        Tracks each object across <MathSym base="t" /> → <MathSym base="t" />+1 via spatial + cosine agreement (<MathSym base="enc" sup="*" italic={false} /> = <MathSym base="loc" sup="*" italic={false} />), pulling its embeddings together across frames while separating distinct local neighbors.
       </>
     ),
     recon: (
       <>
         <strong>
-          Base Reconstruction Loss <M base="L" sup="B" /> ({isSpace ? 'SPACE ELBO' : 'Slot Attention MSE'}):
+          Base Reconstruction Loss <MathSym base="L" sup="B" /> ({isSpace ? 'SPACE ELBO' : 'Slot Attention MSE'}):
         </strong>{' '}
-        The unchanged base decoder reconstructs each frame from <M base="loc" italic={false} /> ⊕ <M base="enc" italic={false} />, preserving pixel-level visual fidelity alongside MOC’s temporal priors.
+        The unchanged base decoder reconstructs each frame from <MathSym base="loc" italic={false} /> ⊕ <MathSym base="enc" italic={false} />, preserving pixel-level visual fidelity alongside MOC’s temporal priors.
       </>
     ),
   };
@@ -689,7 +689,7 @@ export function MocArchDiagram() {
       title="Figure 2 · Model-Agnostic Motion & Object Continuity (MOC) Architecture"
       subtitle={
         <>
-          Interactive visual architecture matching Fig. 3 of the paper using real consecutive JAXAtari Ms. Pacman frames, unsupervised motion silhouettes (<M base="α̂" />), and isolated object cards (<M base="loc" italic={false} />). Slide <M base="λ" sub="align" /> to see how supervision shifts from Motion (<M base="L" sup="M" />) to Object Continuity (<M base="L" sup="OC" />), or hover any module to trace its full pipeline.
+          Interactive visual architecture matching Fig. 3 of the paper using real consecutive JAXAtari Ms. Pacman frames, unsupervised motion silhouettes (<MathSym base="α̂" />), and isolated object cards (<MathSym base="loc" italic={false} />). Slide <MathSym base="λ" sub="align" /> to see how supervision shifts from Motion (<MathSym base="L" sup="M" />) to Object Continuity (<MathSym base="L" sup="OC" />), or hover any module to trace its full pipeline.
         </>
       }
       tabs={[
@@ -697,7 +697,7 @@ export function MocArchDiagram() {
           id: 'space',
           label: (
             <>
-              Base: SPACE (Bounding-Box <M base="loc" italic={false} /> · <M base="z" sub="what" />)
+              Base: SPACE (Bounding-Box <MathSym base="loc" italic={false} /> · <MathSym base="z" sub="what" />)
             </>
           ),
         },
@@ -705,7 +705,7 @@ export function MocArchDiagram() {
           id: 'slat',
           label: (
             <>
-              Base: Slot Attention (Soft Masks <M base="α" sub={<i>l</i>} /> · Slots)
+              Base: Slot Attention (Soft Masks <MathSym base="α" sub={<i>l</i>} /> · Slots)
             </>
           ),
         },
@@ -718,18 +718,18 @@ export function MocArchDiagram() {
         ) : (
           <>
             <strong>Scheduled Objective (Eq. 4):</strong>{' '}
-            <M base="L" sup="MOC" /> = <M base="L" sup="B" /> + ({motionW.toFixed(2)}) · <M base="L" sup="M" /> + ({ocW.toFixed(2)}) · <M base="λ" sub="OC" /> · <M base="L" sup="OC" />.{' '}
+            <MathSym base="L" sup="MOC" /> = <MathSym base="L" sup="B" /> + ({motionW.toFixed(2)}) · <MathSym base="L" sup="M" /> + ({ocW.toFixed(2)}) · <MathSym base="λ" sub="OC" /> · <MathSym base="L" sup="OC" />.{' '}
             {lambdaAlign < 0.35 ? (
               <>
-                Early training: Motion Supervision (<M base="L" sup="M" />) dominates so <M base="loc" italic={false} /> locks onto every moving sprite (fixing Type I misses).
+                Early training: Motion Supervision (<MathSym base="L" sup="M" />) dominates so <MathSym base="loc" italic={false} /> locks onto every moving sprite (fixing Type I misses).
               </>
             ) : lambdaAlign > 0.65 ? (
               <>
-                Late training: Object Continuity (<M base="L" sup="OC" />) dominates, pulling same-object encodings across <M base="t" />−1 → <M base="t" /> → <M base="t" />+1 into tight semantic clusters (fixing Type II clutter).
+                Late training: Object Continuity (<MathSym base="L" sup="OC" />) dominates, pulling same-object encodings across <MathSym base="t" />−1 → <MathSym base="t" /> → <MathSym base="t" />+1 into tight semantic clusters (fixing Type II clutter).
               </>
             ) : (
               <>
-                Mid training: balanced co-adaptation of spatial discovery (<M base="L" sup="M" />) and temporal latent alignment (<M base="L" sup="OC" />).
+                Mid training: balanced co-adaptation of spatial discovery (<MathSym base="L" sup="M" />) and temporal latent alignment (<MathSym base="L" sup="OC" />).
               </>
             )}
           </>
@@ -739,7 +739,7 @@ export function MocArchDiagram() {
       <div className="blend-arch-wrap">
         <div className="blend-arch-dial-bar">
           <span className="blend-arch-dial-lbl" style={{ color: COLORS.cobalt }}>
-            Motion Weight (1 − <M base="λ" sub="align" />) = {Math.round(motionW * 100)}%
+            Motion Weight (1 − <MathSym base="λ" sub="align" />) = {Math.round(motionW * 100)}%
           </span>
           <input
             type="range"
@@ -752,7 +752,7 @@ export function MocArchDiagram() {
             className="blend-arch-slider"
           />
           <span className="blend-arch-dial-lbl" style={{ color: COLORS.teal }}>
-            Continuity Weight <M base="λ" sub="align" /> = {Math.round(ocW * 100)}%
+            Continuity Weight <MathSym base="λ" sub="align" /> = {Math.round(ocW * 100)}%
           </span>
         </div>
 
@@ -1616,7 +1616,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
       subtitle={
         isJax ? (
           <>
-            Across {bundle.meta.short} ({games.length} games), adding contrastive Object Continuity (<M base="L" sup="OC" />) lifts K-Means AMI from {summary['space+m'].ami.toFixed(1)}% → {summary['space+moc'].ami.toFixed(1)}% (+{(summary['space+moc'].ami - summary['space+m'].ami).toFixed(1)} pts over motion-only; Kangaroo 31.3% → 89.4%, Tennis 56.7% → 80.3%, Ms. Pacman 12.0% → 29.8%, Seaquest 51.9% → 62.4%). Switch to 2D PCA to inspect real <M base="z" sub="what" /> clusters.
+            Across {bundle.meta.short} ({games.length} games), adding contrastive Object Continuity (<MathSym base="L" sup="OC" />) lifts K-Means AMI from {summary['space+m'].ami.toFixed(1)}% → {summary['space+moc'].ami.toFixed(1)}% (+{(summary['space+moc'].ami - summary['space+m'].ami).toFixed(1)} pts over motion-only; Kangaroo 31.3% → 89.4%, Tennis 56.7% → 80.3%, Ms. Pacman 12.0% → 29.8%, Seaquest 51.9% → 62.4%). Switch to 2D PCA to inspect real <MathSym base="z" sub="what" /> clusters.
           </>
         ) : (
           'Original Atari-OCTA K-Means clustering AMI (%): MOC lifts SPACE AMI from 25.8% → 70.0% and Slot Attention AMI from 16.6% → 37.1%.'
@@ -1634,12 +1634,12 @@ export function MocQ2AmiChart({ source = 'jax' }) {
         tab === 'pca' && pcaStat ? (
           <>
             <strong>
-              {pcaStat.name} Real <M base="z" sub="what" /> Embeddings (Seed 0):
+              {pcaStat.name} Real <MathSym base="z" sub="what" /> Embeddings (Seed 0):
             </strong>{' '}
             Motion-only <code>SPACE+MOC (w/o OC)</code> achieves{' '}
             <code>{pcaStat.woAmi.toFixed(1)}%</code> AMI and <code>{pcaStat.fsa1[1].toFixed(1)}%</code> 1-shot accuracy; adding{' '}
             <strong style={{ color: COLORS.cobalt }}>
-              Object Continuity (<M base="L" sup="OC" />)
+              Object Continuity (<MathSym base="L" sup="OC" />)
             </strong>{' '}
             yields{' '}
             <strong style={{ color: COLORS.cobalt }}>{pcaStat.mocAmi.toFixed(1)}%</strong> AMI (<code>{pcaStat.mocAmi - pcaStat.woAmi >= 0 ? '+' : ''}{(pcaStat.mocAmi - pcaStat.woAmi).toFixed(1)} pts</code>) and{' '}
@@ -1650,7 +1650,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
             <>
               <strong>{hov.name} (AMI %):</strong> SPACE <code>{hov.spAmi.toFixed(1)}%</code> → SPACE+MOC w/o OC{' '}
               <code>{hov.woAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAmi.toFixed(1)}%</strong>{' '}
-              (<code>{hov.mocAmi - hov.woAmi >= 0 ? '+' : ''}{(hov.mocAmi - hov.woAmi).toFixed(1)} pts</code> from <M base="L" sup="OC" />) | SLAT{' '}
+              (<code>{hov.mocAmi - hov.woAmi >= 0 ? '+' : ''}{(hov.mocAmi - hov.woAmi).toFixed(1)} pts</code> from <MathSym base="L" sup="OC" />) | SLAT{' '}
               <code>{hov.slatAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.teal }}>SLAT+MOC {hov.slatMocAmi.toFixed(1)}%</strong>.
             </>
           ) : (
@@ -1662,7 +1662,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
           )
         ) : isJax ? (
           <>
-            <strong>Consistent OC Gains ({bundle.meta.short} · {games.length} games):</strong> Contrastive <M base="L" sup="OC" /> lifts mean K-Means AMI from{' '}
+            <strong>Consistent OC Gains ({bundle.meta.short} · {games.length} games):</strong> Contrastive <MathSym base="L" sup="OC" /> lifts mean K-Means AMI from{' '}
             <code>{summary.space.ami.toFixed(1)}%</code> (SPACE) → <code>{summary['space+m'].ami.toFixed(1)}%</code> (w/o OC) →{' '}
             <strong>{summary['space+moc'].ami.toFixed(1)}%</strong> (Full), led by <strong>Kangaroo</strong> (<code>+58.1</code>),{' '}
             <strong>Tennis</strong> (<code>+23.6</code>), <strong>Ms. Pacman</strong> (<code>+17.8</code>), and <strong>Seaquest</strong> (<code>+10.5</code>).{' '}
@@ -1712,7 +1712,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
             <PcaScatterPanel
               title={
                 <>
-                  SPACE + MOC (Full · Motion + <M base="L" sup="OC" />)
+                  SPACE + MOC (Full · Motion + <MathSym base="L" sup="OC" />)
                 </>
               }
               ariaTitle="SPACE + MOC (Full · Motion + Object Continuity)"
@@ -1926,7 +1926,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
               <strong>Strong 1-Shot Jump &amp; Consistent OC Gain ({bundle.meta.short} · {games.length} games):</strong>{' '}
               <strong>SPACE + MOC</strong> reaches <strong>{fsaAvg.spaceMoc[0].toFixed(1)}%</strong> 1-shot accuracy (vs.{' '}
               <code>{fsaAvg.space[0].toFixed(1)}%</code> SPACE and <code>{fsaAvg.spaceWoOc[0].toFixed(1)}%</code> w/o OC,{' '}
-              <code>+{(fsaAvg.spaceMoc[0] - fsaAvg.spaceWoOc[0]).toFixed(1)} pts</code> from <M base="L" sup="OC" />), climbing to{' '}
+              <code>+{(fsaAvg.spaceMoc[0] - fsaAvg.spaceWoOc[0]).toFixed(1)} pts</code> from <MathSym base="L" sup="OC" />), climbing to{' '}
               <strong>{fsaAvg.spaceMoc[3].toFixed(1)}%</strong> at 64 shots. <strong>SLAT + MOC</strong> jumps from{' '}
               <code>{fsaAvg.slat[0].toFixed(1)}% → {fsaAvg.slatMoc[0].toFixed(1)}%</code> (1-shot) and{' '}
               <code>{fsaAvg.slat[2].toFixed(1)}% → {fsaAvg.slatMoc[2].toFixed(1)}%</code> (16-shot).
@@ -1946,11 +1946,11 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
             </>
           ) : isJax ? (
             <>
-              <strong>Isolating Object Continuity ({bundle.meta.short} · {games.length} games):</strong> Motion alone recovers detections, while <M base="L" sup="OC" /> systematically sharpens low-shot class separation — e.g., at 1-shot: <strong>Kangaroo</strong> <code>67.2% → 96.4%</code> (<code>+29.2</code>), <strong>Asteroids</strong> <code>62.5% → 77.0%</code> (<code>+14.5</code>), <strong>Seaquest</strong> <code>58.3% → 70.4%</code> (<code>+12.1</code>), <strong>Gravitar</strong> <code>52.3% → 60.6%</code> (<code>+8.3</code>), and <strong>Montezuma’s Revenge</strong> <code>92.2% → 100.0%</code>.
+              <strong>Isolating Object Continuity ({bundle.meta.short} · {games.length} games):</strong> Motion alone recovers detections, while <MathSym base="L" sup="OC" /> systematically sharpens low-shot class separation — e.g., at 1-shot: <strong>Kangaroo</strong> <code>67.2% → 96.4%</code> (<code>+29.2</code>), <strong>Asteroids</strong> <code>62.5% → 77.0%</code> (<code>+14.5</code>), <strong>Seaquest</strong> <code>58.3% → 70.4%</code> (<code>+12.1</code>), <strong>Gravitar</strong> <code>52.3% → 60.6%</code> (<code>+8.3</code>), and <strong>Montezuma’s Revenge</strong> <code>92.2% → 100.0%</code>.
             </>
           ) : (
             <>
-              <strong>Isolating Object Continuity (App. Tables 8–12):</strong> At 1-shot on Atari-OCTA, <M base="L" sup="OC" /> lifts Ms. Pacman <code>32.9% → 65.9%</code>, Space Invaders <code>29.4% → 63.2%</code>, and Riverraid <code>34.0% → 61.4%</code>.
+              <strong>Isolating Object Continuity (App. Tables 8–12):</strong> At 1-shot on Atari-OCTA, <MathSym base="L" sup="OC" /> lifts Ms. Pacman <code>32.9% → 65.9%</code>, Space Invaders <code>29.4% → 63.2%</code>, and Riverraid <code>34.0% → 61.4%</code>.
             </>
           )
         ) : isJax ? (
