@@ -1,5 +1,5 @@
 ---
-title: "Learning by Playing (SAC-X) — Riedmiller et al. (2018)"
+title: "Solving sparse-reward robotic manipulation by scheduling auxiliary play"
 date: "10/19/2019"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Reinforcement Learning", "Sparse Rewards", "Robotics"]

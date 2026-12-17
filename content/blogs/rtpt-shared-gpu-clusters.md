@@ -1,5 +1,5 @@
 ---
-title: "Process Naming on Shared GPU Clusters with rtpt"
+title: "Naming GPU training runs with live ETAs on shared lab servers"
 date: "07/13/2021"
 category: "Tutorials"
 tags: ["Tutorials", "GPU Clusters", "Python", "PyTorch", "JAX"]

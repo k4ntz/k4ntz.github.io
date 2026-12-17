@@ -1,5 +1,5 @@
 ---
-title: "Semantic & Geometric Reasoning for Robotic Grasping — Antanas et al. (2018)"
+title: "Teaching robots where to grasp by combining 3D geometry and task semantics"
 date: "10/28/2019"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Robotic Grasping", "Probabilistic Logic", "Neurosymbolic AI"]

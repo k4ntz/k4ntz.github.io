@@ -1,5 +1,5 @@
 ---
-title: "How Can We Define Intrinsic Motivation? — Oudeyer & Kaplan (2008)"
+title: "Formalizing curiosity: how agents explore without external rewards"
 date: "10/19/2019"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Intrinsic Motivation", "Reinforcement Learning", "Developmental Robotics"]

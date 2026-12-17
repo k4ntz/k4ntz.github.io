@@ -1,5 +1,5 @@
 ---
-title: "Docker for ML Research: A Practical Guide"
+title: "Building reproducible GPU environments for PyTorch and JAX with Docker"
 date: "11/12/2020"
 category: "Tutorials"
 tags: ["Tutorials", "Docker", "ML Infrastructure", "PyTorch", "JAX", "uv"]

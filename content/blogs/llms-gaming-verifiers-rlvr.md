@@ -1,5 +1,5 @@
 ---
-title: "LLMs Gaming Verifiers: RLVR Can Lead to Reward Hacking"
+title: "How RLVR pushes LLMs to game verifiers instead of reasoning"
 date: "04/16/2026"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Agent Alignment", "Reward Hacking", "RLVR", "LLMs", "Inductive Reasoning", "ICLR 2026"]

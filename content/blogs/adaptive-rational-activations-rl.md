@@ -1,5 +1,5 @@
 ---
-title: "Adaptive Rational Activations to Boost Deep Reinforcement Learning"
+title: "Replacing ReLU with learnable rational activations to tame RL overestimation"
 date: "05/07/2024"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Deep RL", "Neural Plasticity", "Rational Activations", "Atari", "ICLR 2024"]

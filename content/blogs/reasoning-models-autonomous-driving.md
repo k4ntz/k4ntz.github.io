@@ -1,5 +1,5 @@
 ---
-title: "Reasoning Models Do Not Yet Follow Their Reasoning in Autonomous Driving"
+title: "Why autonomous driving reasoning models contradict their own chains of thought"
 date: "03/24/2026"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Agent Alignment", "Reasoning Faithfulness", "Autonomous Driving", "KITScenes LongTail"]

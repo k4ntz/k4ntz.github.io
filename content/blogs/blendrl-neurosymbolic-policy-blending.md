@@ -1,5 +1,5 @@
 ---
-title: "BlendRL: Merging Symbolic and Neural Policy Learning"
+title: "Allow neural reaction when logic reasoning fails"
 date: "10/15/2024"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Neurosymbolic RL", "Differentiable Logic", "Agent Alignment", "Explainable RL", "BlendRL"]

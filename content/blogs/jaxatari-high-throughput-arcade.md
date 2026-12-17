@@ -1,5 +1,5 @@
 ---
-title: "JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment"
+title: "Running modifiable, object-centric Atari at 479M steps/sec in pure JAX"
 date: "10/16/2026"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "JAX", "Object-Centric RL", "Agent Alignment", "Benchmarks", "JAXtari"]

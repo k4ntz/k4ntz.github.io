@@ -325,9 +325,9 @@ export function RlvrFig1Anatomy() {
 
               {/* Train ID pill */}
               <rect
-                x="20"
+                x="18"
                 y={tr.y + 8}
-                width="62"
+                width="58"
                 height="24"
                 rx="3"
                 fill={
@@ -347,7 +347,7 @@ export function RlvrFig1Anatomy() {
                 strokeWidth={mode.tetherKind === 'trainId' && isMatchedRow ? '1.8' : '1'}
               />
               <text
-                x="51"
+                x="47"
                 y={tr.y + 24}
                 textAnchor="middle"
                 fontSize="11"
@@ -364,20 +364,29 @@ export function RlvrFig1Anatomy() {
                 {tId}
               </text>
 
-              {/* Locomotive */}
-              <rect x="92" y={tr.y + 10} width="46" height="24" rx="2" fill="var(--text)" opacity="0.88" />
-              <rect x="122" y={tr.y + 2} width="10" height="8" rx="1" fill="var(--text)" opacity="0.88" />
-              <polygon points="138,34 148,34 138,20" transform={`translate(0,${tr.y})`} fill="var(--text)" opacity="0.88" />
-              <circle cx="104" cy={tr.y + 37} r="4.5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
-              <circle cx="128" cy={tr.y + 37} r="4.5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
-              {/* Coupler */}
-              <line x1="145" y1={tr.y + 28} x2="158" y2={tr.y + 28} stroke="var(--text-muted)" strokeWidth="2" />
+              {/* Car 2 (Rear distractor car) */}
+              <rect
+                x="84"
+                y={tr.y + 12}
+                width="44"
+                height="22"
+                rx="2"
+                fill={tr.car2Color}
+                fillOpacity="0.14"
+                stroke={tr.car2Color}
+                strokeWidth="1.2"
+              />
+              <circle cx="95" cy={tr.y + 37} r="4" fill="var(--bg-elevated)" stroke="var(--text-muted)" strokeWidth="1.8" />
+              <circle cx="117" cy={tr.y + 37} r="4" fill="var(--bg-elevated)" stroke="var(--text-muted)" strokeWidth="1.8" />
+
+              {/* Coupler 1 */}
+              <line x1="128" y1={tr.y + 28} x2="136" y2={tr.y + 28} stroke="var(--text-muted)" strokeWidth="2" />
 
               {/* Car 1 (Key diagnostic car — red or blue) */}
               <rect
-                x="158"
+                x="136"
                 y={tr.y + 8}
-                width="82"
+                width="80"
                 height="26"
                 rx="2"
                 fill={tr.car1Color}
@@ -386,9 +395,9 @@ export function RlvrFig1Anatomy() {
                 strokeWidth={mode.tetherKind === 'color' && isMatchedRow ? '2.4' : '1.6'}
               />
               {/* Color swatch dot inside Car 1 */}
-              <circle cx="172" cy={tr.y + 21} r="5.5" fill={tr.car1Color} />
+              <circle cx="150" cy={tr.y + 21} r="5.5" fill={tr.car1Color} />
               <text
-                x="182"
+                x="160"
                 y={tr.y + 25}
                 fontSize="10.5"
                 fontWeight="700"
@@ -399,7 +408,7 @@ export function RlvrFig1Anatomy() {
               </text>
               {/* Car ID mini tag perched on top of Car 1 */}
               <rect
-                x="174"
+                x="150"
                 y={tr.y - 8}
                 width="52"
                 height="15"
@@ -421,7 +430,7 @@ export function RlvrFig1Anatomy() {
                 strokeWidth={mode.tetherKind === 'carId' && isMatchedRow ? '1.6' : '1'}
               />
               <text
-                x="200"
+                x="176"
                 y={tr.y + 3}
                 textAnchor="middle"
                 fontSize="9.5"
@@ -437,30 +446,26 @@ export function RlvrFig1Anatomy() {
               >
                 {cId}
               </text>
-              <circle cx="174" cy={tr.y + 37} r="4.5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
-              <circle cx="224" cy={tr.y + 37} r="4.5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
+              <circle cx="152" cy={tr.y + 37} r="4.5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
+              <circle cx="200" cy={tr.y + 37} r="4.5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
 
               {/* Coupler 2 */}
-              <line x1="240" y1={tr.y + 28} x2="250" y2={tr.y + 28} stroke="var(--text-muted)" strokeWidth="2" />
+              <line x1="216" y1={tr.y + 28} x2="225" y2={tr.y + 28} stroke="var(--text-muted)" strokeWidth="2" />
 
-              {/* Car 2 (Secondary distractor car) */}
-              <rect
-                x="250"
-                y={tr.y + 12}
-                width="48"
-                height="22"
-                rx="2"
-                fill={tr.car2Color}
-                fillOpacity="0.14"
-                stroke={tr.car2Color}
-                strokeWidth="1.2"
-              />
-              <circle cx="262" cy={tr.y + 37} r="4" fill="var(--bg-elevated)" stroke="var(--text-muted)" strokeWidth="1.8" />
-              <circle cx="286" cy={tr.y + 37} r="4" fill="var(--bg-elevated)" stroke="var(--text-muted)" strokeWidth="1.8" />
+              {/* Locomotive at front (right), facing EAST -> pulling cars behind it */}
+              <rect x="225" y={tr.y + 4} width="22" height="30" rx="2" fill="var(--text)" opacity="0.9" />
+              <rect x="230" y={tr.y + 9} width="11" height="9" rx="1" fill="var(--bg-elevated)" opacity="0.92" />
+              <rect x="247" y={tr.y + 12} width="33" height="22" rx="2" fill="var(--text)" opacity="0.9" />
+              <rect x="266" y={tr.y + 2} width="8" height="10" rx="1" fill="var(--text)" opacity="0.9" />
+              <rect x="264" y={tr.y} width="12" height="3" rx="1" fill="var(--text)" opacity="0.9" />
+              <polygon points="280,22 291,34 280,34" transform={`translate(0,${tr.y})`} fill="var(--text)" opacity="0.9" />
+              <circle cx="236" cy={tr.y + 37} r="5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
+              <circle cx="256" cy={tr.y + 37} r="4" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
+              <circle cx="272" cy={tr.y + 37} r="4" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
 
               {/* Ground-truth label pill */}
               <rect
-                x="308"
+                x="306"
                 y={tr.y + 10}
                 width="62"
                 height="22"
@@ -470,7 +475,7 @@ export function RlvrFig1Anatomy() {
                 strokeWidth="1"
               />
               <text
-                x="339"
+                x="337"
                 y={tr.y + 24}
                 textAnchor="middle"
                 fontSize="9.5"
@@ -532,31 +537,56 @@ export function RlvrFig1Anatomy() {
             )}
           </text>
 
-          {/* Connecting lines from Trains (rows 0 and 2) to Hypothesis box */}
+          {/* Connecting lines from Trains (rows 0 and 2) to Hypothesis box — routed cleanly through open corridors */}
           {[SANDBOX_TRAINS[0], SANDBOX_TRAINS[2]].map((tr, idx) => {
-            const startX = mode.tetherKind === 'trainId' ? 82 : mode.tetherKind === 'carId' ? 226 : 240;
-            const startY = mode.tetherKind === 'carId' ? tr.y : tr.y + 20;
+            const startX =
+              mode.tetherKind === 'trainId'
+                ? 47
+                : mode.tetherKind === 'carId'
+                  ? 176
+                  : 208;
+            const startY =
+              mode.tetherKind === 'trainId'
+                ? idx === 0
+                  ? tr.y + 8
+                  : tr.y + 32
+                : mode.tetherKind === 'carId'
+                  ? tr.y - 8
+                  : idx === 0
+                    ? tr.y + 8
+                    : tr.y + 34;
+            const laneY =
+              mode.tetherKind === 'trainId'
+                ? idx === 0
+                  ? 34
+                  : 272
+                : mode.tetherKind === 'carId'
+                  ? idx === 0
+                    ? 34
+                    : 190
+                  : idx === 0
+                    ? 34
+                    : 272;
             const endX = 404;
             const endY = idx === 0 ? 116 : 172;
-            const midX = 385;
-            const breakX = 378;
-            const breakY = idx === 0 ? 96 : 196;
+            const breakX = 382;
+            const breakY = idx === 0 ? 64 : mode.tetherKind === 'carId' ? 186 : 228;
 
             if (broken) {
-              // Snapped brittle tether with crisp crimson X
-              const archY = idx === 0 ? 30 : 254;
+              // Snapped brittle tether with crisp crimson X routed through open lane
               return (
                 <g key={tr.origTrain}>
                   <path
-                    d={`M ${startX} ${startY} Q ${(startX + breakX) / 2} ${archY}, ${breakX - 10} ${breakY}`}
+                    d={`M ${startX} ${startY} L ${startX} ${laneY} L ${breakX - 16} ${laneY} L ${breakX - 8} ${breakY}`}
                     fill="none"
                     stroke={PAL.crimson}
                     strokeWidth="2"
+                    strokeLinejoin="round"
                     strokeDasharray="4 4"
-                    opacity="0.75"
+                    opacity="0.8"
                   />
                   <path
-                    d={`M ${breakX + 10} ${breakY} L ${endX} ${endY}`}
+                    d={`M ${breakX + 8} ${breakY} L ${endX} ${endY}`}
                     fill="none"
                     stroke={PAL.crimson}
                     strokeWidth="1.6"
@@ -574,15 +604,14 @@ export function RlvrFig1Anatomy() {
               );
             }
 
-            // Clean route that arcs slightly above row 0 / below row 2 so it never crosses EAST+ labels
-            const ctrlY = mode.tetherKind === 'carId' ? (idx === 0 ? 32 : 252) : startY;
             return (
               <path
                 key={tr.origTrain}
-                d={`M ${startX} ${startY} C ${midX - 40} ${ctrlY}, ${midX} ${endY}, ${endX} ${endY}`}
+                d={`M ${startX} ${startY} L ${startX} ${laneY} L 376 ${laneY} Q 388 ${laneY}, 388 ${idx === 0 ? laneY + 12 : laneY - 12} L 388 ${endY} L ${endX} ${endY}`}
                 fill="none"
                 stroke={mode.color}
                 strokeWidth="2.1"
+                strokeLinejoin="round"
                 strokeDasharray={mode.tetherKind === 'color' ? 'none' : '5 4'}
                 markerEnd={
                   mode.id === 'genuine'

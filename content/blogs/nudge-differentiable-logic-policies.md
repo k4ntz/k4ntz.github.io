@@ -1,5 +1,5 @@
 ---
-title: "Interpretable and Explainable Logical Policies via Neurally Guided Symbolic Abstraction (NUDGE)"
+title: "Distilling misaligned agents into aligned neurosymbolic logic policies"
 date: "06/02/2023"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Neurosymbolic RL", "Differentiable Logic", "Explainable RL", "Agent Alignment", "NUDGE"]

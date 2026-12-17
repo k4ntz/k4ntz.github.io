@@ -1,5 +1,5 @@
 ---
-title: "Foundational Machine Learning Resources"
+title: "Visual intuition for neural networks: curated ML explainers and talks"
 date: "10/19/2019"
 category: "Learning Guides"
 tags: ["Learning Guides", "Machine Learning", "Deep Learning", "Neural Networks"]

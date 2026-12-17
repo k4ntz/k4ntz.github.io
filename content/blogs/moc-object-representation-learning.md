@@ -1,5 +1,5 @@
 ---
-title: "MOC: Boosting Object Representation Learning via Motion and Object Continuity"
+title: "Using motion and object continuity to fix unsupervised object discovery"
 date: "09/18/2023"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Object-Centric RL", "Unsupervised Object Discovery", "Slot Attention", "SPACE", "JAXAtari", "ECML/PKDD 2023"]

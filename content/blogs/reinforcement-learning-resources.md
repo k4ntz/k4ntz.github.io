@@ -1,5 +1,5 @@
 ---
-title: "Reinforcement Learning Resources"
+title: "Building deep intuition for reinforcement learning and the Deadly Triad"
 date: "10/19/2019"
 category: "Learning Guides"
 tags: ["Learning Guides", "Reinforcement Learning", "Deadly Triad", "Control Theory"]
