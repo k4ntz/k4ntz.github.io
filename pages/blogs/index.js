@@ -82,7 +82,7 @@ export default function BlogsPage({ posts }) {
         </div>
         <h1>Blog</h1>
         <p className="editorial-page-subtitle">
-          Practical guides for ML research clusters (Docker, GPU monitoring), curated learning resources, and structured technical summaries of foundational RL and robotics papers.
+          Interactive research summaries on AI agent alignment, counterfactual testing, neurosymbolic RL, and verifiable reasoning—alongside foundational robotics notes and practical GPU engineering guides.
         </p>
       </header>
 

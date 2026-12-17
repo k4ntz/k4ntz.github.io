@@ -5,7 +5,7 @@ category: "Paper Summaries"
 tags: ["Paper Summaries", "Neurosymbolic RL", "Differentiable Logic", "Agent Alignment", "Explainable RL", "BlendRL"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/blendrl-neurosymbolic-policy-blending.jpg"
-description: "Summary of BlendRL (ICLR 2025 Spotlight): running differentiable first-order logic policies and reactive neural policies in parallel via a learned symbolic blending module, extended across all 15 JAXAtari-15 environments."
+description: "When pure logic policies struggle with split-second reflexes and neural agents exploit brittle shortcuts, BlendRL runs both streams in parallel with a transparent symbolic blender that stays robust under counterfactual environment shifts."
 ---
 
 <div class="paper-callout">
@@ -18,6 +18,15 @@ description: "Summary of BlendRL (ICLR 2025 Spotlight): running differentiable f
     <a href="https://openreview.net/forum?id=60i0ksMAhd" target="_blank" rel="noopener noreferrer">OpenReview ↗</a>
     <a href="https://github.com/ml-research/blendrl" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">Why Blend</span><span>Pure logic policies excel at transparent, counterfactual-safe planning but lag on split-second reflexes (punching, dodging, shooting), whereas neural networks react fast yet hide shortcuts.</span></li>
+    <li><span class="paper-tldr-key">Parallel Architecture</span><span>BlendRL executes differentiable logic rules and a neural policy in parallel, coordinated by a transparent symbolic blender β(s) that shifts authority by context.</span></li>
+    <li><span class="paper-tldr-key">Audit & Robustness</span><span>Delivers dual explanations (rule gradients + pixel saliency) and retains symbolic robustness under counterfactual shifts while matching or beating neural baselines.</span></li>
+  </ul>
 </div>
 
 <div class="nudge-repro-note">

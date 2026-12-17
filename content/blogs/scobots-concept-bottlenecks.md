@@ -5,7 +5,7 @@ category: "Paper Summaries"
 tags: ["Paper Summaries", "Agent Alignment", "Concept Bottlenecks", "Explainable RL", "SCoBots"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/scobots-concept-bottlenecks.jpg"
-description: "Summary of SCoBots (NeurIPS 2024): decomposing visual RL policies into successive object and relational concept bottlenecks to detect hidden shortcuts — like Pong's enemy-tracking misalignment — and fix them via human intervention."
+description: "Enforcing an interpretable bottleneck of objects and relations exposes hidden reward hacking—like tracking an enemy paddle instead of the ball—and lets humans realign policies through direct concept guidance."
 ---
 
 <div class="paper-callout">
@@ -18,6 +18,15 @@ description: "Summary of SCoBots (NeurIPS 2024): decomposing visual RL policies 
     <a href="https://github.com/k4ntz/SCoBots" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
     <a href="https://neurips.cc/virtual/2024/poster/94653" target="_blank" rel="noopener noreferrer">NeurIPS Poster ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">Exposing Misalignment</span><span>Replacing opaque pixel-to-action maps with successive object and relational bottlenecks exposes reward hacking (e.g., tracking the enemy paddle in Pong or stalling in Kangaroo) that black-box weights hide.</span></li>
+    <li><span class="paper-tldr-key">Direct Alignment</span><span>Human feedback can prune or reweight misleading relational concepts directly inside the bottleneck—realigning agents without retraining from raw pixels.</span></li>
+    <li><span class="paper-tldr-key">Performance & Robustness</span><span>Maintains competitive Atari scores across 9 environments, stays robust under 5% detector noise, and adapts cleanly to counterfactual environment modifications.</span></li>
+  </ul>
 </div>
 
 ## Motivation & Problem

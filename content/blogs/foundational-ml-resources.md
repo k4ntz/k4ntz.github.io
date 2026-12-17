@@ -5,7 +5,7 @@ category: "Learning Guides"
 tags: ["Learning Guides", "Machine Learning", "Deep Learning", "Neural Networks"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/foundational-ml-resources.jpg"
-description: "Curated visual video explainers, interactive playgrounds, neuroscience-inspired talks, and blogs for building strong intuition in machine learning and neural networks."
+description: "Hand-picked visual explainers, interactive neural network sandboxes, and neuroscience-inspired talks for building deep intuition in modern machine learning."
 ---
 
 Building strong intuition before diving into dense equations makes machine learning and deep learning dramatically easier to retain. Below is a curated collection of the visual explainers, interactive playgrounds, neuroscience-inspired talks, and essays I regularly share with students starting out in ML. *(Looking specifically for RL? See the companion [Reinforcement Learning Resources](/blogs/reinforcement-learning-resources/) guide.)*

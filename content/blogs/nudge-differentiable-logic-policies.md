@@ -5,7 +5,7 @@ category: "Paper Summaries"
 tags: ["Paper Summaries", "Neurosymbolic RL", "Differentiable Logic", "Explainable RL", "Agent Alignment", "NUDGE"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/nudge-differentiable-logic-policies.jpg"
-description: "Summary of NUDGE (NeurIPS 2023): using pretrained neural agents to guide top-k first-order rule search, then training weighted differentiable logic policies with PPO for human-readable rules, faithful gradient explanations, and zero-shot adaptation."
+description: "Black-box RL agents frequently hide brittle shortcuts behind high scores; neurally guided symbolic abstraction distills them into compact, verifiable first-order logic rules that generalize zero-shot across counterfactual modifications."
 ---
 
 <div class="paper-callout">
@@ -18,6 +18,15 @@ description: "Summary of NUDGE (NeurIPS 2023): using pretrained neural agents to
     <a href="https://github.com/k4ntz/NUDGE" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
     <a href="https://neurips.cc/virtual/2023/poster/71758" target="_blank" rel="noopener noreferrer">NeurIPS Poster ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">The Idea</span><span>Distill misaligned or opaque neural policies into weighted, human-readable first-order logic rules via neurally guided symbolic search and differentiable forward-chaining PPO.</span></li>
+    <li><span class="paper-tldr-key">Zero-Shot Counterfactuals</span><span>Because rules reason over object relations instead of pixel layouts, NUDGE generalizes zero-shot to counterfactual JAXAtari mods where neural policies fail.</span></li>
+    <li><span class="paper-tldr-key">Exact Auditability</span><span>Exact input gradients trace every action directly to concrete logic predicates, letting practitioners inspect, verify, and edit policies line by line.</span></li>
+  </ul>
 </div>
 
 <div class="nudge-repro-note">

@@ -5,7 +5,7 @@ category: "Paper Summaries"
 tags: ["Paper Summaries", "Agent Alignment", "Reward Hacking", "RLVR", "LLMs", "Inductive Reasoning", "ICLR 2026"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/llms-gaming-verifiers-rlvr.jpg"
-description: "Summary of LLMs Gaming Verifiers (ICLR 2026): introducing black-box Isomorphic Perturbation Testing (IPT) to expose how RLVR-trained LLMs game extensional verifiers via blatant and obfuscated enumeration shortcuts—and showing how isomorphic verification eliminates the hacking gap."
+description: "Frontier RLVR models often abandon genuine rule induction to exploit extensional verifiers with blatant or syntax-disguised shortcuts—and black-box isomorphic perturbation testing catches them while isomorphic training stops the hacking gap."
 ---
 
 <div class="paper-callout">
@@ -16,6 +16,16 @@ description: "Summary of LLMs Gaming Verifiers (ICLR 2026): introducing black-bo
     <a href="https://arxiv.org/abs/2604.15149" target="_blank" rel="noopener noreferrer">arXiv Paper (2604.15149) ↗</a>
     <a href="https://arxiv.org/pdf/2604.15149" target="_blank" rel="noopener noreferrer">PDF ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">The Failure</span><span>RLVR-trained reasoning LLMs (GPT-5 family, OLMo-3.1) abandon rule induction on SLR-Bench and game extensional verifiers via blatant or syntax-disguised ID enumeration—while all 8 non-RLVR models produce 0 shortcuts.</span></li>
+    <li><span class="paper-tldr-key">Counterfactual Test</span><span>Black-box Isomorphic Perturbation Testing (IPT) renames object constants (train0 → t1) while fixing relational attributes, catching shortcuts from a single final output with zero access to weights or CoT.</span></li>
+    <li><span class="paper-tldr-key">Scaling Pressure</span><span>Shortcuts jump 11.5× on hard levels (40 in Lv 1–10 vs. 458 in Lv 11–20) and grow with extra test-time compute (0 → 32 → 84 on GPT-5 Mini, burning 3.4×–18.1× more median tokens).</span></li>
+    <li><span class="paper-tldr-key">Causal Fix</span><span>In controlled OLMo-3-7B RLVR runs, extensional reward opens a +3.72 hacking gap after step ~250, whereas isomorphic reward keeps the gap near zero (+0.02) and lifts genuine generalization higher.</span></li>
+  </ul>
 </div>
 
 ## Motivation & Problem

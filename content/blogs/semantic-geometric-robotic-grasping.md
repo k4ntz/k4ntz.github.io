@@ -5,7 +5,7 @@ category: "Paper Summaries"
 tags: ["Paper Summaries", "Robotic Grasping", "Probabilistic Logic", "Neurosymbolic AI"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/semantic-geometric-robotic-grasping.jpg"
-description: "Summary of Antanas et al.'s probabilistic logic framework combining real-time 3D shape completion, semantic object parts, and task affordances for robotic grasping."
+description: "A robot pouring from a mug or handing over a knife needs completely different grasps—combine real-time 3D symmetry completion with probabilistic logic affordances to pick the right object part before planning."
 ---
 
 <div class="paper-callout">
@@ -16,6 +16,14 @@ description: "Summary of Antanas et al.'s probabilistic logic framework combinin
     <a href="http://vislab.isr.ist.utl.pt/wp-content/uploads/2018/10/lantanas-auro2018.pdf" target="_blank" rel="noopener noreferrer">Original Paper (PDF) ↗</a>
     <a href="https://github.com/vislab-tecnico-lisboa/object_recognition/tree/master/ist_object_details" target="_blank" rel="noopener noreferrer">ROS Code (GitHub) ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">Task-Aware Grasping</span><span>Geometry alone cannot decide where to grasp: cutting with a knife requires the handle, whereas safe hand-over requires pinching the dull spine so the human receives the handle.</span></li>
+    <li><span class="paper-tldr-key">Neurosymbolic Pipeline</span><span>Combines real-time single-view 3D symmetry shape completion with a Probabilistic Logic Module (PLM) that refines object beliefs and scores semantic pre-grasp parts before low-level gripper planning.</span></li>
+  </ul>
 </div>
 
 ## Overview
@@ -54,6 +62,8 @@ Suppose the visual module observes a partial point cloud and extracts symbolic p
 ```
 
 Combining the refined object class (`cup`) with world knowledge about object-task affordances lets the PLM infer likely compatible tasks (*pass*, *pick-place*, *pick-place inside upright*) and rank pre-grasp parts accordingly.
+
+<div data-scientific-chart="grasp-semantic-3d"></div>
 
 ## Positioning Against Related Work
 

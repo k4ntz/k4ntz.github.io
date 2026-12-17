@@ -5,7 +5,7 @@ category: "Paper Summaries"
 tags: ["Paper Summaries", "Reinforcement Learning", "Sparse Rewards", "Robotics"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/learning-by-playing-sac-x.jpg"
-description: "Technical summary of DeepMind's Scheduled Auxiliary Control (SAC-X): solving sparse-reward robotic manipulation from scratch via scheduled auxiliary intentions."
+description: "When external manipulation rewards are strictly sparse, random exploration fails; scheduling simple sensor-grounded auxiliary play skills populates one shared replay buffer so robots discover complex tasks from scratch."
 ---
 
 <div class="paper-callout">
@@ -16,6 +16,14 @@ description: "Technical summary of DeepMind's Scheduled Auxiliary Control (SAC-X
     <a href="https://arxiv.org/abs/1802.10567" target="_blank" rel="noopener noreferrer">Paper (arXiv) ↗</a>
     <a href="https://deepmind.google/discover/blog/learning-by-playing/" target="_blank" rel="noopener noreferrer">DeepMind Blog ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">Sparse-Reward Wall</span><span>Multi-step robotic manipulation (pick up a book and place it in a box) yields zero reward under naive exploration.</span></li>
+    <li><span class="paper-tldr-key">Scheduled Play</span><span>SAC-X defines simple sensor-grounded auxiliary skills (touch, grasp, lift, open box) and learns a high-level scheduler that switches skills mid-episode while training every skill off-policy from one shared replay buffer.</span></li>
+  </ul>
 </div>
 
 ## Overview
@@ -54,6 +62,8 @@ Consider a standard MDP **M** with continuous state **s &isin; &Ropf;<sup>S</sup
 </div>
 
 Alongside **M**, we define **K** auxiliary MDPs **A = {A<sub>1</sub>, &hellip;, A<sub>K</sub>}** sharing the exact same state space, action space, and dynamics, differing only in their reward functions **r<sub>A<sub>1</sub></sub>, &hellip;, r<sub>A<sub>K</sub></sub>**. Let **T = A &cup; {M}** denote the full set of tasks, and **&pi;<sub>&theta;</sub>(a | s, T)** denote the intention policy conditioned on task **T**.
+
+<div data-scientific-chart="sacx-scheduler"></div>
 
 ## Hierarchical Optimization: Intentions & Scheduler
 

@@ -5,7 +5,7 @@ category: "Paper Summaries"
 tags: ["Paper Summaries", "Intrinsic Motivation", "Reinforcement Learning", "Developmental Robotics"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/defining-intrinsic-motivation.jpg"
-description: "Structured summary of Oudeyer & Kaplan's unified taxonomy of computational intrinsic motivation: knowledge-based, competence-based, and morphological models."
+description: "How can an agent stay curious without hand-crafted rewards? A structured guide to Oudeyer & Kaplan’s taxonomy of knowledge-based, competence-based, and morphological intrinsic motivation—with an interactive ILNM explorer."
 ---
 
 <div class="paper-callout">
@@ -16,6 +16,14 @@ description: "Structured summary of Oudeyer & Kaplan's unified taxonomy of compu
     <a href="http://www.pyoudeyer.com/epirob08OudeyerKaplan.pdf" target="_blank" rel="noopener noreferrer">Original Paper (PDF) ↗</a>
     <a href="http://www.pyoudeyer.com/" target="_blank" rel="noopener noreferrer">Pierre-Yves Oudeyer ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">Core Question</span><span>How do we turn psychological curiosity into formal RL objectives when external rewards are absent or sparse?</span></li>
+    <li><span class="paper-tldr-key">Unified Taxonomy</span><span>Organizes intrinsic motivation into knowledge-based (prediction error / novelty), competence-based (learning progress), and morphological models—highlighted interactively via Streufert & Driver’s optimal incongruity curve.</span></li>
+  </ul>
 </div>
 
 ## Overview

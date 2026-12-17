@@ -5,7 +5,7 @@ category: "Tutorials"
 tags: ["Tutorials", "GPU Clusters", "Python", "PyTorch", "JAX"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/rtpt-shared-gpu-clusters.jpg"
-description: "Keep shared lab GPU servers readable by renaming Python training processes with your initials, experiment name, and live remaining time via rtpt."
+description: "Stop guessing whose mystery python process is hogging GPU 3: rename training runs dynamically with your initials, experiment tag, and live remaining ETA via rtpt."
 ---
 
 When several researchers share a multi-GPU compute server, running `gpustat` or `nvidia-smi` quickly turns into a wall of anonymous `python` processes. Nobody knows whose job is occupying GPU 3, what experiment it is running, or whether it will finish in ten minutes or three days.

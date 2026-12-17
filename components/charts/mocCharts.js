@@ -124,7 +124,7 @@ const CLASS_PALETTE = [
   '#c026d3', // pink
 ];
 
-function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
+function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
     <figure className="sci-chart-card">
       <div className="sci-chart-header">
@@ -170,7 +170,15 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
           </div>
         )}
       </div>
-      <div className="sci-chart-body">{children}</div>
+      <div className="sci-chart-body">
+        {takeaway && (
+          <div className="sci-chart-takeaway">
+            <span className="sci-chart-takeaway-label">Takeaway</span>
+            <span>{takeaway}</span>
+          </div>
+        )}
+        {children}
+      </div>
       {readout && <div className="sci-chart-readout">{readout}</div>}
     </figure>
   );
@@ -383,6 +391,7 @@ export function MocFig1TypeErrors({ source = 'jax' }) {
 
   return (
     <ChartCard
+      takeaway="Vanilla reconstruction-only SPACE misses small moving Atari objects (5.7% F1 on JAXAtari-15) and fragments latent classes; MOC fixes both error types without changing single-frame inference."
       title={
         isJax
           ? 'Figure 1 · Pure-JAX Reproduction: Type I (Detection) vs. Type II (Encoding) on JAXAtari-15 & MOC‑8'
@@ -686,6 +695,7 @@ export function MocArchDiagram() {
 
   return (
     <ChartCard
+      takeaway="MOC uses consecutive training frames only: unsupervised optical-flow motion supervises object positions while local temporal continuity organizes identity embeddings."
       title="Figure 2 · Model-Agnostic Motion & Object Continuity (MOC) Architecture"
       subtitle={
         <>
@@ -1160,6 +1170,7 @@ export function MocQ1DiscoveryChart({ source = 'jax' }) {
 
   return (
     <ChartCard
+      takeaway="Motion supervision rescues object detection on every single game (19/19 wins), lifting SPACE F1 from 7.2% to 78.7% and cutting convergence steps by >4×."
       title={
         isJax
           ? 'Q1 · Pure-JAX Object Discovery (F1 / Slot FG-ARI) & Convergence on JAXAtari-15 & MOC‑8'
@@ -1608,6 +1619,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
 
   return (
     <ChartCard
+      takeaway="Adding contrastive object continuity pulls pose-varying views of the same object together, lifting mean clustering AMI by +6.7 pts over motion-only ablations."
       title={
         isJax
           ? 'Q2 · Pure-JAX Latent Encodings: K-Means AMI & 2D PCA Clusters on JAXAtari-15 & MOC‑8'
@@ -1885,6 +1897,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
 
   return (
     <ChartCard
+      takeaway="Cleaner object latents transfer directly to control: SPACE + MOC lifts 1-shot classification 3.6× (22.6% → 80.9%) and beats vanilla SPACE on 13/15 zero-shot RL games."
       title={
         isJax
           ? 'Q3 · Pure-JAX Downstream Reasoning: Few-Shot Probing & 15-Game Concept-Bottleneck RL'

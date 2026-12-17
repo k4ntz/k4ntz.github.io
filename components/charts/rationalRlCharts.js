@@ -24,7 +24,7 @@ const COLORS = {
   brown: '#78716c',
 };
 
-function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
+function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
     <figure className="sci-chart-card">
       <div className="sci-chart-header">
@@ -70,7 +70,15 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
           </div>
         )}
       </div>
-      <div className="sci-chart-body">{children}</div>
+      <div className="sci-chart-body">
+        {takeaway && (
+          <div className="sci-chart-takeaway">
+            <span className="sci-chart-takeaway-label">Takeaway</span>
+            <span>{takeaway}</span>
+          </div>
+        )}
+        {children}
+      </div>
       {readout && <div className="sci-chart-readout">{readout}</div>}
     </figure>
   );
@@ -343,6 +351,7 @@ export function RationalFig1Explorer() {
 
   return (
     <ChartCard
+      takeaway="Replacing rigid ReLU with a 10-parameter learnable Safe Padé Rational activation lets neurons adapt curvature per layer and embed smooth residual paths."
       title="Figure 1 & 2 · Adaptive Safe Padé Rationals, Residual Closure & Plasticity Ablation"
       subtitle="Explore how a 10-parameter (5,4) rational activation adapts its shape across training stages (Fig. 1), embeds residual connections (Theorem 1), and beats rigid, CReLU, PELU, and frozen tempered activations across stationary, dynamic, and progressive Atari games (Fig. 2)."
       tabs={[
@@ -714,6 +723,7 @@ export function RationalQ1AtariChart() {
 
   return (
     <ChartCard
+      takeaway="Simply swapping ReLU for adaptive rational activations boosts deep RL across Atari-15, lifting vanilla DQN past DDQN and even Rainbow."
       title="Q1 · Atari-15 Performance: Superhuman Probabilities & Full 5-Seed Benchmark (Fig. 3 & Table 1)"
       subtitle="Across 15 Atari games × 5 seeds (75 runs), Rational and Joint-Rational DQN lift superhuman probability from 16.0% (LReLU) and 21.3% (DDQN) to 69.3% and 76.0%, winning 15/15 games combined."
       tabs={[
@@ -980,6 +990,7 @@ export function RationalQ2RainbowChart() {
 
   return (
     <ChartCard
+      takeaway="Plastic rational activations narrow and surpass the gap against complex multi-component Rainbow agents without adding algorithmic complexity."
       title="Q2 · Rational DQN vs. Rigid & Plastic Rainbow (Fig. 4 & Appendix Table 4)"
       subtitle="Rainbow stacks 6 algorithmic upgrades (Double Q, PER, Dueling, Multi-step, C51, NoisyNets) at ~8× compute cost (>40 V100 days/run). Yet vanilla DQN with rational plasticity beats Rigid Rainbow on all 7/7 games — and also lifts Rainbow dramatically."
       tabs={[
@@ -1133,6 +1144,7 @@ export function RationalQ3OverestimationChart() {
 
   return (
     <ChartCard
+      takeaway="Adaptive rational units sharply curb Q-value overestimation bias during training, stabilizing value estimates across seeds."
       title="Q3 · Plasticity Crushes Q-Value Overestimation (Fig. 5) & Preserves Continual Plasticity"
       subtitle="Relative overestimation (Q − R) / R (↓ lower is better, log scale, 100 games × 5 seeds) plus Permuted-MNIST continual learning across abrupt task shifts (Appendix A.1)."
       tabs={[
@@ -1319,6 +1331,7 @@ export function RationalQ4EfficiencyChart() {
 
   return (
     <ChartCard
+      takeaway="Higher per-neuron expressivity lets a 3.5× smaller shallow Rational VGG match or exceed deeper ReLU backbones."
       title="Q4 · Parameter Efficiency: Shallow Rational VGG (3.5× Fewer Params) & ResNet-101 Lesioning"
       subtitle="Rigid networks need up to 3.5× more parameters to match rational networks (Table 1), and a single 10-parameter (5,4) rational recovers up to 120% when replacing an entire removed residual block in ResNet-101 (Table 2)."
       tabs={[

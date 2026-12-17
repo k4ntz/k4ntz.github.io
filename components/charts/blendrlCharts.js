@@ -37,7 +37,7 @@ const JAX15_ALPHA = NUDGE_JAX15_ORDER.filter((id) => NUDGE_JAX15_DATA[id]?.isJax
   (NUDGE_JAX15_DATA[a]?.name || a).localeCompare(NUDGE_JAX15_DATA[b]?.name || b)
 );
 
-function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
+function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
     <figure className="sci-chart-card">
       <div className="sci-chart-header">
@@ -65,7 +65,15 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
         </div>
         {legend && <div className="sci-chart-legend">{legend}</div>}
       </div>
-      <div className="sci-chart-stage">{children}</div>
+      <div className="sci-chart-stage">
+        {takeaway && (
+          <div className="sci-chart-takeaway">
+            <span className="sci-chart-takeaway-label">Takeaway</span>
+            <span>{takeaway}</span>
+          </div>
+        )}
+        {children}
+      </div>
       {readout && <div className="sci-chart-readout">{readout}</div>}
     </figure>
   );
@@ -172,6 +180,7 @@ export function BlendrlFig1Interactive() {
 
   return (
     <ChartCard
+      takeaway="Watch the live blender weight β(s) shift dynamically: logic rules drive structured navigation while the neural branch takes over for fast reactive punching, dodging, and shooting."
       title="Figure 1 · Live BlendRL across JAXAtari-15: Parallel Logic Rules & Reactive Neural Blending"
       subtitle="Select any JAXAtari-15 environment to watch a PPO-trained pure-JAX BlendRL agent dynamically shift its blending weight β(s) between NUDGE Prolog rules (System 2) and reactive neural control (System 1)."
       readout={
@@ -508,6 +517,7 @@ export function BlendrlArchDiagram() {
 
   return (
     <ChartCard
+      takeaway="BlendRL runs a differentiable symbolic reasoner and a neural policy in parallel, letting a transparent symbolic blender decide when each stream should act."
       title="Figure 2 · BlendRL Parallel Neuro-Symbolic Architecture & Symbolic Blender Gating"
       subtitle="Toggle scenarios or drag the blending dial to see how the Symbolic Blender B_λ(z) inspects z and actively turns the (1−β) and β valves selecting how much System 2 (logic) vs. System 1 (neural) drives the final action."
       tabs={[
@@ -1029,6 +1039,7 @@ export function BlendrlQ1PerformanceChart() {
 
   return (
     <ChartCard
+      takeaway="Combining symbolic logic with neural reaction outperforms pure logic policies on reactive games while staying far more inspectable than monolithic neural agents."
       title="Q1 · BlendRL vs. Symbolic & Neural Baselines across JAXAtari-15 & ICLR 2025 Table 1"
       subtitle="Unified 3-seed pure-JAX benchmark (~1M frames on CPU) comparing BlendRL against NUDGE, SCoBots, Classic Logic, Matched Neural OC-PPO, and 10M JAXtari references — plus the original ICLR 2025 human-normalized scores."
       tabs={[
@@ -1357,6 +1368,7 @@ export function BlendrlQ2ExplanationsChart() {
 
   return (
     <ChartCard
+      takeaway="Every action stays auditable: inspect exact rule gradients when the logic module leads, or pixel saliency when the neural reflex module intervenes."
       title="Q2 · Dual Symbolic & Neural Explanations (Rule Gradients, Pixel Saliency & LLM Glosses)"
       subtitle="Pick an environment first, then switch between Logic-Prioritized (S2 rule gradients) and Neural-Prioritized (S1 raw-pixel saliency) moments from trained pure-JAX BlendRL episodes."
       tabs={Q2_CASES.map((item) => ({ id: item.id, label: item.env }))}
@@ -1734,6 +1746,7 @@ export function BlendrlQ3RobustnessChart() {
 
   return (
     <ChartCard
+      takeaway="Under counterfactual object and environment shifts, BlendRL preserves symbolic generalization where pure neural PPO policies collapse."
       title="Q3 · Zero-Shot Robustness to Environmental Shifts & Object-Detection Noise"
       subtitle="Base-trained BlendRL policies evaluated zero-shot without retraining across JAXAtari modifications, plus original ICLR 2025 HackAtari shifts (Table 2) and OC dropout noise ablations (Fig. 9)."
       tabs={[
@@ -1932,6 +1945,7 @@ export function BlendrlQ4InteractionChart() {
 
   return (
     <ChartCard
+      takeaway="The neural and symbolic branches complement rather than cancel each other, activating selectively based on local threat and strategic context."
       title="Q4 · Symbolic–Neural Policy Interaction & Context-Dependent Blending"
       subtitle="Across all 15 JAXAtari-15 games, BlendRL routes higher neural weight β_reactive during threats/shooting/punching and higher logic weight (1 − β_calm) during strategic navigation — mirroring ICLR 2025 Fig. 5 & Table 5."
       tabs={[

@@ -5,7 +5,7 @@ category: "Tutorials"
 tags: ["Tutorials", "Docker", "ML Infrastructure", "PyTorch", "JAX", "uv"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/docker-for-ml-research.jpg"
-description: "A concise, hands-on introduction to Docker images, containers, GPU passthrough, and reproducible PyTorch/JAX Dockerfiles using uv."
+description: "Ship reproducible GPU experiments across lab servers and clusters with practical Docker patterns, NVIDIA GPU passthrough, and fast PyTorch/JAX builds powered by uv."
 ---
 
 Docker lets you package code together with its exact OS libraries, CUDA runtime, and Python packages inside an isolated **container** — without modifying the host operating system. You can think of it as a *generalized virtual environment*: whereas `venv` or `uv` isolates Python dependencies, Docker also pins system-level dependencies (`apt` packages, compilers, rendering libraries, CUDA/cuDNN).

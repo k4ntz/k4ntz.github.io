@@ -5,7 +5,7 @@ category: "Paper Summaries"
 tags: ["Paper Summaries", "Deep RL", "Neural Plasticity", "Rational Activations", "Atari", "ICLR 2024"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/adaptive-rational-activations-rl.jpg"
-description: "Summary of our ICLR 2024 Spotlight paper: augmenting deep RL agents with lightweight 10-parameter learnable rational activation functions that embed residual connections, cut Q-value overestimation, and lift vanilla DQN past DDQN and Rainbow."
+description: "Swapping rigid ReLU units for 10-parameter learnable Safe Padé rational activations embeds smooth residual paths, curbs Q-value overestimation, and lifts vanilla DQN past DDQN and Rainbow."
 ---
 
 <div class="paper-callout">
@@ -18,6 +18,14 @@ description: "Summary of our ICLR 2024 Spotlight paper: augmenting deep RL agent
     <a href="https://github.com/k4ntz/rational_rl" target="_blank" rel="noopener noreferrer">Experiments Code ↗</a>
     <a href="https://github.com/k4ntz/activation-functions" target="_blank" rel="noopener noreferrer">Rational Library ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">Core Mechanism</span><span>Replace fixed ReLU activations with 10-parameter learnable Safe Padé Rational units that adapt shape per layer and embed smooth residual-like identity paths.</span></li>
+    <li><span class="paper-tldr-key">Key Result</span><span>Curbs Q-value overestimation bias and boosts Atari-15 returns across algorithms—lifting vanilla Rational DQN past DDQN and even Rainbow while enabling 3.5× smaller backbones.</span></li>
+  </ul>
 </div>
 
 ## Motivation & Problem

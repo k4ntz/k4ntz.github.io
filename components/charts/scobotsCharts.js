@@ -20,7 +20,7 @@ const COLORS = {
   slate: '#64748b',
 };
 
-function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
+function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
     <figure className="sci-chart-card">
       <div className="sci-chart-header">
@@ -49,7 +49,15 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
         {legend && <div className="sci-chart-legend">{legend}</div>}
       </div>
 
-      <div className="sci-chart-stage">{children}</div>
+      <div className="sci-chart-stage">
+        {takeaway && (
+          <div className="sci-chart-takeaway">
+            <span className="sci-chart-takeaway-label">Takeaway</span>
+            <span>{takeaway}</span>
+          </div>
+        )}
+        {children}
+      </div>
       {readout && <div className="sci-chart-readout">{readout}</div>}
     </figure>
   );
@@ -1165,6 +1173,7 @@ export function ScobotsArchDiagram() {
 
   return (
     <ChartCard
+      takeaway="Successive Concept Bottlenecks enforce human-understandable objects, relations, and distilled policy trees between raw pixels and actions so misalignment becomes visible."
       title="Figure 2 — SCoBots Architecture: Successive Interpretable Concept Bottlenecks"
       subtitle="Adapted from Paper Fig. 2: Stepping slowly across 5 sequential Pong frames (every 4th step) — hover objects in Ωₜ or relations in Γₜ to trace cross-stage links onto the render and decision tree."
       readout={
@@ -1475,6 +1484,7 @@ export function ScobotsRQ1PerformanceChart() {
 
   return (
     <ChartCard
+      takeaway="Enforcing an interpretable object-and-relation bottleneck preserves competitive Atari returns across 9 environments without sacrificing task performance."
       title="Human-Normalized Scores Across 9 Atari Environments (PPO · 20M Frames)"
       subtitle="Paper Fig. 3 (left) & Table 1: SCoBots perform on par with or better than deep CNN agents across all 9 games (log scale; Boxing exceeds 1,400% HN)."
       legend={
@@ -1755,6 +1765,7 @@ export function ScobotsRQ2InspectionChart() {
 
   return (
     <ChartCard
+      takeaway="Inspecting concept attributions immediately reveals reward hacking (e.g., tracking the enemy paddle instead of the ball in Pong) invisible in raw neural weights."
       title="SCoBots Decision Path — Inspecting Why Agents Act"
       subtitle="Live JAXAtari rollouts (Paper Fig. 4): Switch games or toggle Unguided vs. Guided SCoBots rewards to inspect the live SCoBots decision path frame-by-frame."
       tabs={[
@@ -1972,6 +1983,7 @@ export function ScobotsRQ3GuidanceChart() {
 
   return (
     <ChartCard
+      takeaway="Once a misaligned concept shortcut is spotted, pruning or revising that concept realigns the agent without retraining from raw pixels."
       title={
         tab === 'pong'
           ? 'Realigning Pong — Pruning the Enemy Concept Prevents Collapse'
@@ -2183,6 +2195,7 @@ export function ScobotsRQ4NoiseChart() {
 
   return (
     <ChartCard
+      takeaway="Concept-bottleneck policies remain resilient even under 5% object misdetection noise, showing practical robustness beyond oracle detectors."
       title="Robustness to Noisy Object Extraction (5% Misdetection + 3 px Gaussian Noise)"
       subtitle="Paper Fig. 5: Dumbbell shift from clean NN-SCoBots to noisy object inputs (*Boxing normalized with human = 100; Skiing fails under both unguided setups)."
       legend={
@@ -2285,6 +2298,7 @@ export function ScobotsRQ5RelationsChart() {
 
   return (
     <ChartCard
+      takeaway="Tree-based SCoBots lean heavily on relational concepts (relative distances and velocities) rather than raw absolute coordinates, aiding generalization."
       title={isTree ? 'Transparent SCoBots (Trees) Rely Heavily on Explicit Relations' : 'Neural NN-SCoBots Can Implicitly Recompute Relations'}
       subtitle="Paper Fig. 5: Ablating the relation extractor degrades transparent decision-tree SCoBots on 6/9 games, whereas neural NN-SCoBots only drop noticeably on Seaquest."
       tabs={[

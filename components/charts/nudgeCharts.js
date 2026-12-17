@@ -29,7 +29,7 @@ const COLORS = {
   slate: '#64748b',
 };
 
-function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
+function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
     <figure className="sci-chart-card">
       <div className="sci-chart-header">
@@ -58,7 +58,15 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
         {legend && <div className="sci-chart-legend">{legend}</div>}
       </div>
 
-      <div className="sci-chart-stage">{children}</div>
+      <div className="sci-chart-stage">
+        {takeaway && (
+          <div className="sci-chart-takeaway">
+            <span className="sci-chart-takeaway-label">Takeaway</span>
+            <span>{takeaway}</span>
+          </div>
+        )}
+        {children}
+      </div>
       {readout && <div className="sci-chart-readout">{readout}</div>}
     </figure>
   );
@@ -280,6 +288,7 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
 
   return (
     <ChartCard
+      takeaway="Neurally guided symbolic abstraction distills black-box RL agents into compact, human-readable first-order logic rules across all 15 JAXAtari games."
       title={
         isOriginalOnly
           ? 'Original Figure 1 · NUDGE on GetOut: Weighted Rules & Input-Gradient Explanations (Paper Fig. 1 & App. B.2)'
@@ -804,6 +813,7 @@ export function NudgeArchDiagram() {
 
   return (
     <ChartCard
+      takeaway="NUDGE first prunes candidate logic rules using a trained neural guide, then optimizes rule weights directly via differentiable forward-chaining PPO."
       title="Figure 2 · NUDGE Two-Stage Framework: Policy Learning & Differentiable Reasoning (Paper Fig. 2)"
       subtitle="Click any module or step through the 4 stages to inspect how neurally-guided abstraction connects to end-to-end differentiable forward chaining."
       readout={
@@ -1411,6 +1421,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
 
   return (
     <ChartCard
+      takeaway="Weighted differentiable logic policies match or beat strong neural baselines across Atari environments using only a handful of interpretable rules."
       title={
         isOriginal
           ? 'Original Q1 · NUDGE vs. Neural & Logic Baselines (Paper Fig. 3 & Table 1)'
@@ -2203,6 +2214,7 @@ export function NudgeRQ2AdaptationChart() {
 
   return (
     <ChartCard
+      takeaway="Because logic rules bind to object relations rather than pixel coordinates, NUDGE adapts zero-shot to counterfactual object counts and layout changes."
       title="Q2 · Zero-Shot Adaptation to Environment Shifts & Loot-Hard (Table 2)"
       subtitle="Zero-shot transfer without retraining on shifted environments (3Fishes-C, GetOut+, Loot-C) plus Loot-Hard. Click or hover any row to inspect the shift."
       legend={
@@ -2357,6 +2369,7 @@ export function NudgeRQ3ExplainabilityChart() {
 
   return (
     <ChartCard
+      takeaway="Exact input gradients trace every decision back to concrete symbolic atoms, letting humans audit and edit policies directly."
       title="Q3 · Interpretability, Faithful Input-Atom Gradients & Weight Pruning (Figs. 4, 5 & 6)"
       subtitle="Inspect exact action-atom gradient explanations vs. Neural PPO’s spurious gradients, read verbatim weighted Prolog policies, or toggle before/after training weights."
       tabs={[
@@ -2755,6 +2768,7 @@ export function NudgeJaxQ2AdaptationChart() {
 
   return (
     <ChartCard
+      takeaway="Counterfactual JAXAtari modifications expose hidden shortcuts in neural policies while relational NUDGE policies stay robust zero-shot."
       title="Q2 · Zero-Shot Adaptation to JAXAtari Modifications"
       subtitle="Base-trained pure-JAX NUDGE policies (~1M frames) evaluated zero-shot across 11 JAXAtari visual and dynamics modifications — compared directly against published 10M-step JAXtari-OC & Pixel PPO."
       tabs={[
@@ -3050,6 +3064,7 @@ export function NudgeJaxQ3ExplainabilityChart() {
 
   return (
     <ChartCard
+      takeaway="Exact jax.grad attribution reveals which relational predicates fire on each frame, turning agent behavior into verifiable symbolic explanations."
       title="Q3 · Interpretability & Exact jax.grad Explainability on JAXAtari"
       subtitle="Exact action-to-atom input gradients ∂v_A / ∂v⁽⁰⁾ computed via jax.grad on trained JAXAtari rollouts, plus every PPO-learned weighted Prolog program across JAXAtari-15."
       tabs={[

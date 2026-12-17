@@ -28,7 +28,7 @@ const COLORS = {
   pink: '#c026d3',
 };
 
-function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
+function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
     <figure className="sci-chart-card">
       <div className="sci-chart-header">
@@ -57,7 +57,15 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
         {legend && <div className="sci-chart-legend">{legend}</div>}
       </div>
 
-      <div className="sci-chart-stage">{children}</div>
+      <div className="sci-chart-stage">
+        {takeaway && (
+          <div className="sci-chart-takeaway">
+            <span className="sci-chart-takeaway-label">Takeaway</span>
+            <span>{takeaway}</span>
+          </div>
+        )}
+        {children}
+      </div>
       {readout && <div className="sci-chart-readout">{readout}</div>}
     </figure>
   );
@@ -289,6 +297,7 @@ export function JaxatariFig1Showcase() {
 
   return (
     <ChartCard
+      takeaway="Every JAXAtari game runs natively in pure JAX with both RGB pixels and exact object-centric states—ready for instant counterfactual modding."
       title={`Figure 1 · Live JAXtari Playground (${manifest.length} Games): Source-Level Mods & Native OC State`}
       subtitle={`Browse all ${nJax15} JAXtari-15 environments plus ${nClassics} additional Atari classics — comparing unmodified gameplay against one-line source-level modifications with toggleable native OC bounding boxes (Ωₜ).`}
       tabs={[
@@ -624,6 +633,7 @@ export function JaxatariArchDiagram() {
 
   return (
     <ChartCard
+      takeaway="Pure-functional JAX state transitions eliminate Python/CPU bottlenecks and let researchers modify game physics or object rules in a few lines of code."
       title="Figure 2 · JAXtari Functional Architecture & Feature Coverage"
       subtitle="Switch between the stateless JIT-compiled factory/wrapper architecture (Paper Fig. 2) and the 8-axis framework comparison sunburst (Paper Fig. 6)."
       tabs={[
@@ -1398,6 +1408,7 @@ export function JaxatariRQ1ParityChart() {
 
   return (
     <ChartCard
+      takeaway="JAXAtari reproduces standard ALE learning dynamics closely across the 15-game benchmark suite, validating it as a faithful RL testbed."
       title="RQ1 · Learning Task Parity across JAXtari-15 vs. ALE & OCAtari (Paper Fig. 3)"
       subtitle="PPO learning curves over 10M environment steps (mean ± std across 3 seeds). Click any game to inspect trajectories or toggle ±1σ bands."
       tabs={[
@@ -1785,6 +1796,7 @@ export function JaxatariRQ2ThroughputChart() {
 
   return (
     <ChartCard
+      takeaway="Vectorizing thousands of environments natively on GPU reaches up to 479M steps/sec—turning week-long alignment sweeps into minutes."
       title="RQ2 · Accelerator-Native Throughput Scaling & 100M-Step Wall-Clock Time (Figs. 4, 8, 9)"
       subtitle="Single NVIDIA A100-40GB GPU (JAXtari) vs. 2× AMD EPYC 7742 128-core CPUs (ALE-VectorEnv, EnvPool, Gym-ALE). Hover to scrub parallel environments."
       tabs={[
@@ -2064,6 +2076,7 @@ export function JaxatariRQ3ModsChart() {
 
   return (
     <ChartCard
+      takeaway="Counterfactual source-level mods (hidden enemies, shifted physics, altered rewards) systematically expose hidden shortcut learning in standard RL agents."
       title="RQ3 · Zero-Shot Modification Robustness & Shortcut Probing (PC IQM, Figs. 5 & 11)"
       subtitle="Base-trained PPO agents evaluated zero-shot across 44 modifications over JAXtari-15 (3 seeds, IQM with 95% stratified bootstrap CIs)."
       tabs={[
@@ -2428,6 +2441,7 @@ export function JaxatariNeurosymbolicChart() {
 
   return (
     <ChartCard
+      takeaway="A single unified JAXAtari-15 benchmark lets you compare PPO, SCoBots, NUDGE, and BlendRL side-by-side in human-normalized or raw scores."
       title="Neurosymbolic Evaluations · SCoBots, NUDGE & BlendRL vs. Neural Baselines on JAXtari-15"
       subtitle="Unified 3-seed pure-JAX benchmark (~1M frames on CPU) comparing SCoBots (concept bottleneck PPO), NUDGE (differentiable FOL), and BlendRL (logic + neural reactive mixture) against Random, Classic Logic, Matched Neural OC-PPO, and 10M JAXtari baselines. Best score(s) per row in bold."
       tabs={[

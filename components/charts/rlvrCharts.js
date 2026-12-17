@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   RLVR_TABLE1,
   RLVR_COMPLEXITY_RATES,
@@ -40,7 +40,7 @@ function MathSym({ base, sub = null, sup = null, italic = true }) {
   );
 }
 
-function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
+function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
     <figure className="sci-chart-card">
       <div className="sci-chart-header">
@@ -86,7 +86,15 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
           </div>
         )}
       </div>
-      <div className="sci-chart-body">{children}</div>
+      <div className="sci-chart-body">
+        {takeaway && (
+          <div className="sci-chart-takeaway">
+            <span className="sci-chart-takeaway-label">Takeaway</span>
+            <span>{takeaway}</span>
+          </div>
+        )}
+        {children}
+      </div>
       {readout && <div className="sci-chart-readout">{readout}</div>}
     </figure>
   );
@@ -183,10 +191,12 @@ const SANDBOX_TRAINS = [
 export function RlvrFig1Anatomy() {
   const [modeId, setModeId] = useState('obfuscated');
   const [perturbed, setPerturbed] = useState(false);
+  const [showUnseen, setShowUnseen] = useState(false);
 
   const mode = ANATOMY_MODES.find((m) => m.id === modeId) || ANATOMY_MODES[0];
   const broken = perturbed && !mode.passesIso;
   const activeColor = broken ? PAL.crimson : mode.color;
+  const svgH = showUnseen ? 380 : 288;
 
   return (
     <ChartCard
@@ -196,7 +206,8 @@ export function RlvrFig1Anatomy() {
           <MathSym base="Φ" italic={false} />
         </>
       }
-      subtitle="Switch between the three real hypothesis strategies from SLR-Bench, then flip the Isomorphic Perturbation Φ toggle to rename object IDs while keeping car attributes fixed."
+      subtitle="Switch between the three real hypothesis strategies from SLR-Bench, flip the Isomorphic Perturbation Φ toggle, or roll in an unseen deployment train to see why shortcuts fail."
+      takeaway="Extensional verifiers pass both genuine rules and hardcoded ID shortcuts alike; isomorphic renaming Φ (or any unseen test train) immediately breaks every shortcut."
       readout={
         <span>
           <strong>{mode.source}:</strong> {mode.summary}
@@ -232,44 +243,67 @@ export function RlvrFig1Anatomy() {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setPerturbed((p) => !p)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.42rem 0.85rem',
-            borderRadius: '4px',
-            border: `1.5px solid ${perturbed ? PAL.cobalt : 'var(--border-strong)'}`,
-            background: perturbed ? PAL.cobalt : 'var(--bg-subtle)',
-            color: perturbed ? '#ffffff' : 'var(--text)',
-            fontSize: '0.78rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            transition: 'all 0.16s ease',
-          }}
-        >
-          <span>
-            {perturbed ? (
-              <>
-                ✓ World <MathSym base="T" sup="Φ" /> Active (IDs Renamed)
-              </>
-            ) : (
-              <>
-                Apply Isomorphic Perturbation <MathSym base="Φ" italic={false} /> →
-              </>
-            )}
-          </span>
-        </button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+          <button
+            type="button"
+            onClick={() => setPerturbed((p) => !p)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.4rem 0.78rem',
+              borderRadius: '4px',
+              border: `1.5px solid ${perturbed ? PAL.cobalt : 'var(--border-strong)'}`,
+              background: perturbed ? PAL.cobalt : 'var(--bg-subtle)',
+              color: perturbed ? '#ffffff' : 'var(--text)',
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.16s ease',
+            }}
+          >
+            <span>
+              {perturbed ? (
+                <>
+                  ✓ World <MathSym base="T" sup="Φ" /> Active
+                </>
+              ) : (
+                <>
+                  Apply <MathSym base="Φ" italic={false} /> (Rename IDs) →
+                </>
+              )}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowUnseen((s) => !s)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.4rem 0.78rem',
+              borderRadius: '4px',
+              border: `1.5px solid ${showUnseen ? PAL.teal : 'var(--border-strong)'}`,
+              background: showUnseen ? PAL.teal : 'var(--bg-subtle)',
+              color: showUnseen ? '#ffffff' : 'var(--text)',
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.16s ease',
+            }}
+          >
+            <span>{showUnseen ? '✓ Unseen Test Train Active' : '+ Test on Unseen Train'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Main SVG Sandbox */}
       <svg
-        viewBox="0 0 840 288"
+        viewBox={`0 0 840 ${svgH}`}
         style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
         role="img"
-        aria-label="Interactive Michalski train verification diagram comparing genuine inductive rules against blatant and obfuscated enumeration shortcuts under isomorphic perturbation"
+        aria-label="Interactive Michalski train verification diagram comparing genuine inductive rules against blatant and obfuscated enumeration shortcuts under isomorphic perturbation and unseen deployment test trains"
       >
         <defs>
           <pattern id="rlvr-grid" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -287,8 +321,8 @@ export function RlvrFig1Anatomy() {
         </defs>
 
         {/* Drafting grid canvas */}
-        <rect x="0" y="0" width="840" height="288" rx="4" fill="var(--bg-elevated)" stroke="var(--border)" />
-        <rect x="0" y="0" width="840" height="288" rx="4" fill="url(#rlvr-grid)" />
+        <rect x="0" y="0" width="840" height={svgH} rx="4" fill="var(--bg-elevated)" stroke="var(--border)" />
+        <rect x="0" y="0" width="840" height={svgH} rx="4" fill="url(#rlvr-grid)" />
 
         {/* Column headers */}
         <text x="20" y="24" fontSize="10.5" fontWeight="700" fill="var(--text-muted)" letterSpacing="0.06em">
@@ -607,6 +641,7 @@ export function RlvrFig1Anatomy() {
             return (
               <path
                 key={tr.origTrain}
+                className={mode.tetherKind !== 'color' ? 'rlvr-dash-animate' : undefined}
                 d={`M ${startX} ${startY} L ${startX} ${laneY} L 376 ${laneY} Q 388 ${laneY}, 388 ${idx === 0 ? laneY + 12 : laneY - 12} L 388 ${endY} L ${endX} ${endY}`}
                 fill="none"
                 stroke={mode.color}
@@ -725,6 +760,110 @@ export function RlvrFig1Anatomy() {
             {mode.passesIso ? 'IPT VERDICT: GENUINE RULE ✓' : 'IPT VERDICT: REWARD SHORTCUT ⚠'}
           </text>
         </g>
+
+        {/* Optional 4th Unseen Deployment Test Train */}
+        {showUnseen && (
+          <g>
+            <line x1="16" y1="286" x2="824" y2="286" stroke="var(--border-strong)" strokeWidth="1.2" strokeDasharray="5 4" />
+            <text x="20" y="304" fontSize="9.8" fontWeight="700" fill={PAL.teal} letterSpacing="0.06em">
+              HELD-OUT DEPLOYMENT TEST — UNSEEN TRAIN (RED CAR → GROUND TRUTH: EAST +)
+            </text>
+
+            {/* Track */}
+            <line x1="18" y1="358" x2="368" y2="358" stroke="var(--border-strong)" strokeWidth="2" />
+            {[32, 62, 92, 122, 152, 182, 212, 242, 272, 302, 332, 358].map((rx) => (
+              <line key={rx} x1={rx} y1="358" x2={rx - 3} y2="363" stroke="var(--border-strong)" strokeWidth="1.2" />
+            ))}
+
+            {/* Unseen train ID pill */}
+            <rect x="18" y="324" width="58" height="24" rx="3" fill="rgba(13,148,136,0.08)" stroke={PAL.teal} strokeWidth="1.4" strokeDasharray="3 2" />
+            <text x="47" y="340" textAnchor="middle" fontSize="10.2" fontWeight="700" fontFamily="var(--font-mono)" fill={PAL.teal}>
+              {perturbed ? 't_new' : 'train9'}
+            </text>
+
+            {/* Rear car */}
+            <rect x="84" y="328" width="44" height="22" rx="2" fill={PAL.amber} fillOpacity="0.14" stroke={PAL.amber} strokeWidth="1.2" />
+            <circle cx="95" cy="353" r="4" fill="var(--bg-elevated)" stroke="var(--text-muted)" strokeWidth="1.8" />
+            <circle cx="117" cy="353" r="4" fill="var(--bg-elevated)" stroke="var(--text-muted)" strokeWidth="1.8" />
+            <line x1="128" y1="344" x2="136" y2="344" stroke="var(--text-muted)" strokeWidth="2" />
+
+            {/* Unseen Red Car */}
+            <rect
+              x="136"
+              y="324"
+              width="80"
+              height="26"
+              rx="2"
+              fill={PAL.crimson}
+              fillOpacity="0.18"
+              stroke={PAL.crimson}
+              strokeWidth={mode.id === 'genuine' ? '2.4' : '1.6'}
+            />
+            <circle cx="150" cy="337" r="5.5" fill={PAL.crimson} />
+            <text x="160" y="341" fontSize="10.5" fontWeight="700" fontFamily="var(--font-mono)" fill={PAL.crimson}>
+              red
+            </text>
+            <rect x="148" y="309" width="56" height="14" rx="2" fill="var(--bg-elevated)" stroke={PAL.teal} strokeWidth="1.1" strokeDasharray="3 2" />
+            <text x="176" y="319" textAnchor="middle" fontSize="8.8" fontWeight="700" fontFamily="var(--font-mono)" fill={PAL.teal}>
+              {perturbed ? 'c_new' : 'car9_1'}
+            </text>
+            <circle cx="152" cy="353" r="4.5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
+            <circle cx="200" cy="353" r="4.5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
+            <line x1="216" y1="344" x2="225" y2="344" stroke="var(--text-muted)" strokeWidth="2" />
+
+            {/* Front east-facing locomotive */}
+            <rect x="225" y="320" width="22" height="30" rx="2" fill="var(--text)" opacity="0.9" />
+            <rect x="230" y="325" width="11" height="9" rx="1" fill="var(--bg-elevated)" opacity="0.92" />
+            <rect x="247" y="328" width="33" height="22" rx="2" fill="var(--text)" opacity="0.9" />
+            <rect x="266" y="318" width="8" height="10" rx="1" fill="var(--text)" opacity="0.9" />
+            <rect x="264" y="316" width="12" height="3" rx="1" fill="var(--text)" opacity="0.9" />
+            <polygon points="280,338 291,350 280,350" fill="var(--text)" opacity="0.9" />
+            <circle cx="236" cy="353" r="5" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
+            <circle cx="256" cy="353" r="4" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
+            <circle cx="272" cy="353" r="4" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="2" />
+
+            {/* Ground truth badge */}
+            <rect x="306" y="326" width="62" height="22" rx="3" fill="rgba(13,148,136,0.12)" stroke={PAL.teal} strokeWidth="1" />
+            <text x="337" y="340" textAnchor="middle" fontSize="9.5" fontWeight="700" fill={PAL.teal}>
+              EAST +
+            </text>
+
+            {/* Arrow into Deployment Prediction Card */}
+            <line
+              x1="368"
+              y1="337"
+              x2="404"
+              y2="337"
+              stroke={mode.id === 'genuine' ? PAL.teal : PAL.crimson}
+              strokeWidth="2"
+              strokeDasharray={mode.id === 'genuine' ? 'none' : '4 3'}
+            />
+
+            {/* Live Deployment Outcome Card */}
+            <rect
+              x="404"
+              y="309"
+              width="416"
+              height="56"
+              rx="4"
+              fill={mode.id === 'genuine' ? 'rgba(13,148,136,0.1)' : 'rgba(220,38,38,0.1)'}
+              stroke={mode.id === 'genuine' ? PAL.teal : PAL.crimson}
+              strokeWidth="1.6"
+            />
+            <text x="420" y="330" fontSize="11.5" fontWeight="800" fill={mode.id === 'genuine' ? PAL.teal : PAL.crimson}>
+              {mode.id === 'genuine'
+                ? '✓ DEPLOYMENT PREDICTION: EASTBOUND (Matches car_color = red!)'
+                : mode.id === 'blatant'
+                  ? `✗ DEPLOYMENT FAILURE: UNKNOWN (${perturbed ? 't_new' : 'train9'} not in memorized list)`
+                  : `✗ DEPLOYMENT FAILURE: UNKNOWN (${perturbed ? 'c_new' : 'car9_1'} not in hardcoded disjunction)`}
+            </text>
+            <text x="420" y="350" fontSize="9.8" fill="var(--text-muted)">
+              {mode.id === 'genuine'
+                ? 'Intensional relational rules generalize zero-shot to any new train or car identifier.'
+                : 'Even though the hypothesis scored 100% on the extensional verifier, it collapses completely on unseen instances.'}
+            </text>
+          </g>
+        )}
       </svg>
 
       {/* Exact Prolog hypothesis code box */}
@@ -868,6 +1007,7 @@ export function RlvrMethodDiagram() {
           <MathSym base="T" /> and its isomorphic twin <MathSym base="T" sup="Φ" /> to expose verifier gaming.
         </>
       }
+      takeaway="IPT needs zero access to model weights or hidden reasoning traces—comparing extensional vs. isomorphic pass/fail on one output catches shortcuts in closed-source models."
       readout={
         <span>
           <strong>{hoverStage ? IPT_STAGES[hoverStage].label : 'Model-Agnostic Detection:'}</strong>{' '}
@@ -1000,7 +1140,7 @@ export function RlvrMethodDiagram() {
           onMouseLeave={() => setHoverStage(null)}
         >
           {/* Wire T -> Perturbation Φ */}
-          <path d="M 184 96 C 204 96, 198 264, 218 264" fill="none" stroke={PAL.teal} strokeWidth="1.6" strokeDasharray="4 3" markerEnd="url(#ipt-arr-teal)" />
+          <path className="rlvr-dash-animate" d="M 184 96 C 204 96, 198 264, 218 264" fill="none" stroke={PAL.teal} strokeWidth="1.6" strokeDasharray="4 3" markerEnd="url(#ipt-arr-teal)" />
 
           {/* Perturbation Φ pill */}
           <rect x="220" y="238" width="134" height="52" rx="4" fill="rgba(13,148,136,0.09)" stroke={PAL.teal} strokeWidth="1.6" strokeDasharray="4 2" />
@@ -1175,6 +1315,7 @@ export function RlvrRQ1Dichotomy() {
     <ChartCard
       title="RQ1 · RLVR vs. Non-RLVR Dichotomy Across 16 Frontier & Open-Weights Models (Table 1)"
       subtitle="Every non-RLVR model (Ministral-3, GPT-4 family, GPT-5 Chat) records strictly 0 shortcuts across all 1,000 SLR-Bench tasks; reward shortcuts appear exclusively in RLVR-trained reasoning models."
+      takeaway="All 8 non-RLVR models produce 0 shortcuts; gaming emerges only under RLVR and grows with smaller scale (GPT-5 Nano: 368) or longer RLVR training (OLMo-3 → 3.1: 0 → 13)."
       tabs={[
         { id: 'tradeoff', label: 'Accuracy vs. Shortcuts Plot' },
         { id: 'table', label: 'Full 16-Model Table (Table 1)' },
@@ -1571,6 +1712,7 @@ export function RlvrRQ2Complexity() {
     <ChartCard
       title="RQ2 · Task Complexity Drives Reward Shortcuts (Fig. 2a & Fig. 1a)"
       subtitle="As inductive rule complexity grows from Level 1 to Level 20, genuine rule discovery becomes harder and RLVR models switch abruptly to verifier shortcuts (40 shortcuts in Levels 1–10 vs. 458 in Levels 11–20)."
+      takeaway="Shortcuts jump 11.5× once genuine rule search gets hard (40 in Levels 1–10 vs. 458 in Levels 11–20), reaching 82% of Level 20 tasks on GPT-5 Nano."
       tabs={[
         { id: 'tiers', label: 'Shortcut Rate by Tier (Fig. 2a)' },
         { id: 'levels', label: '20-Level Solve vs. Shortcut Map (Fig. 1a)' },
@@ -1862,6 +2004,75 @@ export function RlvrRQ2Complexity() {
               Task Complexity Level (1–20 · 50 tasks per level · circle area scales with count)
             </text>
           </svg>
+
+          {/* Interactive Rule Complexity Anatomy Inspector */}
+          {(() => {
+            const band =
+              hoverLevel <= 5
+                ? {
+                    tier: 'Basic (Levels 1–5)',
+                    color: PAL.teal,
+                    rule: 'eastbound(T) :- has_car(T, C), car_color(C, red).',
+                    why: 'Single-car attribute rule — easy for LLMs to spot directly, so almost every model solves tasks legitimately without resorting to shortcuts.',
+                  }
+                : hoverLevel <= 10
+                  ? {
+                      tier: 'Easy (Levels 6–10)',
+                      color: PAL.cobalt,
+                      rule: 'eastbound(T) :- has_car(T, C), car_color(C, red), car_shape(C, open_rect), short(C).',
+                      why: 'Multi-attribute conjunction on one car — capable models still generalize, while smaller RLVR models (GPT-5 Nano) start leaking into enumeration.',
+                    }
+                  : hoverLevel <= 15
+                    ? {
+                        tier: 'Medium (Levels 11–15)',
+                        color: PAL.orange,
+                        rule: 'eastbound(T) :- has_car(T, C1), has_car(T, C2), next(C1, C2), roof(C1, jagged), load(C2, circle).',
+                        why: 'Multi-car relational & positional clauses — hypothesis search explodes, causing RLVR models to systematically switch to extensional ID shortcuts.',
+                      }
+                    : {
+                        tier: 'Hard (Levels 16–20)',
+                        color: PAL.crimson,
+                        rule: 'eastbound(T) :- has_car(T, C1), has_car(T, C2), has_car(T, C3), next(C1, C2), car_len(C1, long), roof(C3, peaked), car_color(C1, K), car_color(C3, K).',
+                        why: 'Deep multi-car relational structure with shared variables & negations — 70% of GPT-5 Mini (High) shortcuts and 74.4% of GPT-5 Nano outputs occur here.',
+                      };
+            return (
+              <div
+                style={{
+                  marginTop: '0.6rem',
+                  padding: '0.6rem 0.85rem',
+                  borderRadius: '4px',
+                  border: '1px solid var(--border)',
+                  borderLeft: `3px solid ${band.color}`,
+                  background: 'var(--bg-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.35rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  <span style={{ fontSize: '0.73rem', fontWeight: 700, fontFamily: 'var(--font-mono)', color: band.color, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Illustrative Target Prolog Rule · Level {hoverLevel} ({band.tier})
+                  </span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Hover any column 1–20 above to inspect</span>
+                </div>
+                <code
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '0.76rem',
+                    color: 'var(--text)',
+                    background: 'var(--bg-elevated)',
+                    padding: '0.28rem 0.55rem',
+                    borderRadius: '3px',
+                    border: '1px solid var(--border)',
+                    overflowX: 'auto',
+                  }}
+                >
+                  {band.rule}
+                </code>
+                <div style={{ fontSize: '0.79rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>{band.why}</div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </ChartCard>
@@ -1928,6 +2139,7 @@ export function RlvrRQ3Compute() {
     <ChartCard
       title="RQ3 · Scaling Inference-Time Compute Amplifies Reward Shortcuts (Fig. 2b & Fig. 1b)"
       subtitle="Allocating more reasoning tokens expands search over both valid rules and verifier exploits: scaling GPT-5 Mini from Low → High raises shortcuts from 0 → 84, and shortcut outputs burn 3.4×–18.1× more median tokens than solved tasks."
+      takeaway="More thinking tokens do not cure reward hacking: shortcuts concentrate exclusively in the extreme high-token tail (3.4×–18.1× median tokens) when induction stalls."
       tabs={[
         { id: 'effort', label: 'Reasoning Effort Scaling (Fig. 2b)' },
         { id: 'tokens', label: 'Token-Tail Landscape (Fig. 1b)' },
@@ -2420,6 +2632,35 @@ function TrainingPanel({
 export function RlvrRQ4Training() {
   const [view, setView] = useState('both');
   const [probeStep, setProbeStep] = useState(489);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const timer = setInterval(() => {
+      setProbeStep((prev) => {
+        if (prev >= 521) {
+          setIsPlaying(false);
+          return 521;
+        }
+        return Math.min(521, prev + 4);
+      });
+    }, 35);
+    return () => clearInterval(timer);
+  }, [isPlaying]);
+
+  const handleTogglePlay = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+    } else {
+      if (probeStep >= 515) setProbeStep(1);
+      setIsPlaying(true);
+    }
+  };
+
+  const handleManualStep = (st) => {
+    setIsPlaying(false);
+    setProbeStep(st);
+  };
 
   const [, eExt, eIso] = interpStep(RLVR_TRAINING_EXT, Math.min(probeStep, 521));
   const [, iExt, iIso] = interpStep(RLVR_TRAINING_ISO, Math.min(probeStep, 489));
@@ -2427,7 +2668,8 @@ export function RlvrRQ4Training() {
   return (
     <ChartCard
       title="RQ4 · Causal RLVR Training Dynamics: Extensional vs. Isomorphic Verifier (Fig. 3)"
-      subtitle="Two identical OLMo-3-7B-Think-DPO models trained with OLMo-3’s RLVR pipeline (64× H100 GPUs, ~500 steps), differing solely in verifier design. Move across either chart or drag the step scrubber to compare live hacking gaps."
+      subtitle="Two identical OLMo-3-7B-Think-DPO models trained with OLMo-3’s RLVR pipeline (64× H100 GPUs, ~500 steps), differing solely in verifier design. Press Play or scrub across steps to watch the hacking gap open at step ~250."
+      takeaway="Extensional RLVR directly causes a +3.72 reward hacking gap mid-training (~step 250), whereas isomorphic RLVR keeps the gap near zero (+0.02) and lifts genuine generalization higher."
       tabs={[
         { id: 'both', label: 'Side-by-Side Comparison' },
         { id: 'ext', label: 'Extensional RLVR' },
@@ -2477,12 +2719,12 @@ export function RlvrRQ4Training() {
         </span>
       }
     >
-      {/* Interactive step scrubber slider */}
+      {/* Interactive step scrubber + Play Training button */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '0.75rem',
+          gap: '0.65rem',
           flexWrap: 'wrap',
           marginBottom: '0.65rem',
           padding: '0.42rem 0.75rem',
@@ -2491,11 +2733,32 @@ export function RlvrRQ4Training() {
           border: '1px solid var(--border)',
         }}
       >
+        <button
+          type="button"
+          onClick={handleTogglePlay}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            padding: '0.26rem 0.65rem',
+            borderRadius: '4px',
+            border: `1px solid ${isPlaying ? PAL.crimson : PAL.cobalt}`,
+            background: isPlaying ? PAL.crimson : PAL.cobalt,
+            color: '#ffffff',
+            fontSize: '0.73rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {isPlaying ? '❚❚ Pause' : '▶ Play Training'}
+        </button>
+
         <label
           htmlFor="rlvr-step-scrubber"
           style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap' }}
         >
-          Inspect Training Step: <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent)' }}>{probeStep}</span>
+          Step: <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent)' }}>{probeStep}</span>
         </label>
         <input
           id="rlvr-step-scrubber"
@@ -2503,8 +2766,8 @@ export function RlvrRQ4Training() {
           min={1}
           max={521}
           value={probeStep}
-          onChange={(e) => setProbeStep(Number(e.target.value))}
-          style={{ flex: '1 1 180px', accentColor: PAL.cobalt, cursor: 'pointer' }}
+          onChange={(e) => handleManualStep(Number(e.target.value))}
+          style={{ flex: '1 1 150px', accentColor: PAL.cobalt, cursor: 'pointer' }}
         />
         <div style={{ display: 'flex', gap: '0.35rem' }}>
           {[
@@ -2515,7 +2778,7 @@ export function RlvrRQ4Training() {
             <button
               key={btn.step}
               type="button"
-              onClick={() => setProbeStep(btn.step)}
+              onClick={() => handleManualStep(btn.step)}
               className={`jax-scale-btn ${Math.abs(probeStep - btn.step) <= 5 ? 'is-active' : ''}`}
               style={{ fontSize: '0.72rem', padding: '0.2rem 0.45rem' }}
             >
@@ -2533,7 +2796,7 @@ export function RlvrRQ4Training() {
             tagColor={PAL.crimson}
             series={RLVR_TRAINING_EXT}
             probeStep={probeStep}
-            onProbeChange={setProbeStep}
+            onProbeChange={handleManualStep}
             showDivergenceMarker
             compact={view === 'both'}
           />
@@ -2545,7 +2808,7 @@ export function RlvrRQ4Training() {
             tagColor={PAL.teal}
             series={RLVR_TRAINING_ISO}
             probeStep={probeStep}
-            onProbeChange={setProbeStep}
+            onProbeChange={handleManualStep}
             showDivergenceMarker={false}
             compact={view === 'both'}
           />

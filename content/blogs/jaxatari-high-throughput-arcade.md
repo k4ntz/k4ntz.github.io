@@ -1,11 +1,11 @@
 ---
-title: "Running modifiable, object-centric Atari at 479M steps/sec in pure JAX"
+title: "Testing agent misalignment with counterfactual modding at 479M steps/sec in JAX"
 date: "10/16/2026"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "JAX", "Object-Centric RL", "Agent Alignment", "Benchmarks", "JAXtari"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/jaxatari-high-throughput-arcade.jpg"
-description: "Summary of JAXtari (NeurIPS 2026): a pure-JAX reimplementation of 45+ Atari 2600 environments achieving up to 479M steps/sec on a single GPU, with native object-centric states and source-level modifications for alignment and shortcut probing."
+description: "Pure-JAX Atari environments running up to 479M steps/sec with native object states and one-line counterfactual mods—built to expose shortcut learning and reward hacking in RL agents at scale."
 ---
 
 <div class="paper-callout">
@@ -18,6 +18,15 @@ description: "Summary of JAXtari (NeurIPS 2026): a pure-JAX reimplementation of 
     <a href="https://github.com/k4ntz/JAXtari" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
     <a href="https://github.com/k4ntz/jaxatari-viz" target="_blank" rel="noopener noreferrer">Visualizer ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">Why It Exists</span><span>Standard ALE Atari runs on CPU and hides internal state, making systematic counterfactual misalignment testing slow and painful to modify.</span></li>
+    <li><span class="paper-tldr-key">Speed & Modding</span><span>Pure-JAX reimplementations of 45+ Atari games run up to 479M steps/sec on a single GPU, exposing exact object states and concise source-level mods (hidden enemies, altered physics, reward hacks).</span></li>
+    <li><span class="paper-tldr-key">Alignment Impact</span><span>Enables rapid counterfactual shortcut audits and serves as the unified 15-game testbed comparing PPO, SCoBots, NUDGE, and BlendRL head-to-head.</span></li>
+  </ul>
 </div>
 
 ## Motivation & Problem

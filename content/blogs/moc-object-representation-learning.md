@@ -1,11 +1,11 @@
 ---
-title: "Using motion and object continuity to fix unsupervised object discovery"
+title: "Fixing unsupervised object discovery with motion continuity for aligned RL"
 date: "09/18/2023"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "Object-Centric RL", "Unsupervised Object Discovery", "Slot Attention", "SPACE", "JAXAtari", "ECML/PKDD 2023"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/moc-object-representation-learning.jpg"
-description: "Summary and pure-JAX / JAXAtari reproduction of MOC (ECML/PKDD 2023): a model-agnostic self-supervised training scheme using unsupervised motion priors and contrastive object continuity to fix Type I detection failures and Type II representation clutter for object-centric RL."
+description: "Unsupervised object detectors routinely miss small moving Atari objects and tangle latent identities, crippling downstream aligned RL—adding self-supervised motion and continuity priors rescues both across 19 games."
 ---
 
 <div class="paper-callout">
@@ -18,6 +18,15 @@ description: "Summary and pure-JAX / JAXAtari reproduction of MOC (ECML/PKDD 202
     <a href="https://github.com/k4ntz/MOC" target="_blank" rel="noopener noreferrer">GitHub &amp; Atari-OCTA ↗</a>
     <a href="https://github.com/k4ntz/JAXtari/tree/feat/animation-exporter/scripts/moc_jax" target="_blank" rel="noopener noreferrer">Pure-JAX Reproduction Code ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">The Perception Bottleneck</span><span>Reconstruction-only object detectors (SPACE, Slot Attention) miss small moving Atari objects (7.2% F1 across 19 games) and tangle latent embeddings—breaking downstream aligned RL.</span></li>
+    <li><span class="paper-tldr-key">Self-Supervised Fix</span><span>MOC leverages consecutive training frames via unsupervised optical-flow motion priors and local temporal object continuity while keeping single-frame inference unchanged.</span></li>
+    <li><span class="paper-tldr-key">Pure-JAX Results</span><span>Rescues object detection on 19/19 games (7.2% → 78.7% SPACE F1), lifts 1-shot probing 3.6× (22.6% → 80.9%), and beats vanilla SPACE on 13/15 zero-shot object-centric RL games.</span></li>
+  </ul>
 </div>
 
 <div class="nudge-repro-note">

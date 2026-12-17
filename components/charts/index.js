@@ -71,6 +71,10 @@ import {
   RlvrRQ3Compute,
   RlvrRQ4Training,
 } from '@/components/charts/rlvrCharts';
+import {
+  SacxSchedulerChart,
+  GraspSemanticExplorer,
+} from '@/components/charts/roboticsPaperCharts';
 
 function SharedJax15ScobotsCard() {
   return <SharedNeurosymbolicBenchmarkCard currentPost="scobots" />;
@@ -273,6 +277,8 @@ export const SCIENTIFIC_CHARTS = {
   'rlvr-rq2-complexity': RlvrRQ2Complexity,
   'rlvr-rq3-compute': RlvrRQ3Compute,
   'rlvr-rq4-training': RlvrRQ4Training,
+  'sacx-scheduler': SacxSchedulerChart,
+  'grasp-semantic-3d': GraspSemanticExplorer,
 };
 
 export function ScientificChartByName({ name }) {
@@ -385,6 +391,10 @@ export function ScientificChartByName({ name }) {
       return <RlvrRQ3Compute />;
     case 'rlvr-rq4-training':
       return <RlvrRQ4Training />;
+    case 'sacx-scheduler':
+      return <SacxSchedulerChart />;
+    case 'grasp-semantic-3d':
+      return <GraspSemanticExplorer />;
     default:
       return null;
   }

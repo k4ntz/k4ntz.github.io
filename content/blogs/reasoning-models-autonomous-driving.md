@@ -5,7 +5,7 @@ category: "Paper Summaries"
 tags: ["Paper Summaries", "Agent Alignment", "Reasoning Faithfulness", "Autonomous Driving", "KITScenes LongTail"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/kitscenes-motivation-mismatch.jpg"
-description: "Summary of the KITScenes LongTail study (Wagner et al., 2026): quantifying reasoning-action coherence across 10 reasoning models in rare driving scenarios and enforcing coherence by construction."
+description: "Across 1,000 rare long-tail driving scenarios, reasoning models contradict their own verbalized chains of thought 50–97% of the time—exposing a hidden faithfulness gap that coherence-by-construction fixes."
 ---
 
 <div class="paper-callout">
@@ -17,6 +17,15 @@ description: "Summary of the KITScenes LongTail study (Wagner et al., 2026): qua
     <a href="https://arxiv.org/pdf/2603.23607" target="_blank" rel="noopener noreferrer">PDF ↗</a>
     <a href="https://huggingface.co/datasets/kit-mrt/kitscenes-longtail" target="_blank" rel="noopener noreferrer">KITScenes LongTail Dataset ↗</a>
   </div>
+</div>
+
+<div class="paper-tldr">
+  <div class="paper-tldr-header">At a Glance · Key Takeaways</div>
+  <ul class="paper-tldr-list">
+    <li><span class="paper-tldr-key">The Failure</span><span>Across 1,000 long-tail driving scenes (KITScenes LongTail), reasoning VLAs contradict their own verbalized chains of thought in 50–97% of scenarios—reasoning “decelerate and steer left” while driving straight ahead.</span></li>
+    <li><span class="paper-tldr-key">Better Metric</span><span>The Motion-Manoeuvre Score (MMS) evaluates semantic maneuver alignment and correlates far better with closed-loop safety than raw trajectory L2 error.</span></li>
+    <li><span class="paper-tldr-key">Intervention & Fix</span><span>Corrupting CoT traces barely alters executed trajectories unless reasoning and trajectory decoding are coupled by construction, turning CoT into a faithful audit surface.</span></li>
+  </ul>
 </div>
 
 ## Motivation & Problem

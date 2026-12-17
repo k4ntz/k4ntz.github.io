@@ -5,7 +5,7 @@ category: "Learning Guides"
 tags: ["Learning Guides", "Reinforcement Learning", "Deadly Triad", "Control Theory"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/reinforcement-learning-resources.jpg"
-description: "Curated reinforcement learning video introductions, Deadly Triad deep-dive articles, control theory references, and foundational RL study guides."
+description: "Essential visual introductions to reinforcement learning, deep dives into the Deadly Triad, optimal control references, and curated study guides."
 ---
 
 Reinforcement learning bridges sequential decision-making, control theory, and deep function approximation. Below are the visual introductions, deep-dive essays on RL stability, and reference guides I regularly recommend to students getting started in RL. *(New to neural networks first? Start with [Foundational Machine Learning Resources](/blogs/foundational-ml-resources/).)*

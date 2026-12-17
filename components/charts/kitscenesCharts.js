@@ -33,7 +33,7 @@ function buildBand(upper, lower) {
   return `${fwd} ${bwd} Z`;
 }
 
-function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout, footer }) {
+function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout, footer }) {
   return (
     <figure className="sci-chart-card">
       <div className="sci-chart-header">
@@ -62,7 +62,15 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
         {legend && <div className="sci-chart-legend">{legend}</div>}
       </div>
 
-      <div className="sci-chart-stage">{children}</div>
+      <div className="sci-chart-stage">
+        {takeaway && (
+          <div className="sci-chart-takeaway">
+            <span className="sci-chart-takeaway-label">Takeaway</span>
+            <span>{takeaway}</span>
+          </div>
+        )}
+        {children}
+      </div>
 
       {readout && <div className="sci-chart-readout">{readout}</div>}
       {footer && <div className="sci-chart-footer-note">{footer}</div>}
@@ -555,6 +563,7 @@ export function KitscenesScenarioDistChart() {
 
   return (
     <ChartCard
+      takeaway="KITScenes LongTail isolates 1,000 rare, safety-critical driving scenarios (roadworks, accidents, occlusions) where shortcut heuristics fail."
       title="KITScenes LongTail — Scenario Distribution (1,000 Scenarios)"
       subtitle="Hover or click any long-tail scenario category (500 train / 100 val / 400 test, 9 s clips across 6 synchronized 360° cameras)."
       readout={
@@ -746,6 +755,7 @@ export function KitscenesRQ1MetricsChart() {
 
   return (
     <ChartCard
+      takeaway="Standard trajectory L2 error misses safety-critical planning failures that our Motion-Manoeuvre Score (MMS) captures directly against closed-loop simulation."
       title={tab === 'mms' ? 'MMS vs. L2 Error Against Closed-Loop DrivingScore' : 'SRAC Synonym Robustness Across Languages (300M vs. 7B LLM Judge)'}
       subtitle={
         tab === 'mms'
@@ -1020,6 +1030,7 @@ export function KitscenesRQ2GeneralizationChart() {
 
   return (
     <ChartCard
+      takeaway="Reasoning VLAs outperform non-reasoning baselines on rare long-tail scenarios, yet strong benchmark scores still mask unfaithful internal reasoning."
       title="Long-Tail Generalization — Non-Reasoning vs. Reasoning Driving Models"
       subtitle="Zero-shot test split evaluation (Paper Table 2). Bars show Mean; crisp diamonds show Median to highlight L2 outlier skew vs. MMS stability."
       tabs={[
@@ -1174,6 +1185,7 @@ export function KitscenesRQ3CoherenceChart() {
 
   return (
     <ChartCard
+      takeaway="Across 10 frontier reasoning models, executed driving trajectories contradict the model’s own verbalized chain of thought in 50–97% of scenarios."
       title="Reasoning-Action Coherence vs. Motion Planning Quality"
       subtitle="Paper Tables 3 & 4: Even the best reasoning models disagree with their own stated actions in 50–97% of scenarios — across English, Spanish, and Chinese."
       tabs={[
@@ -1420,6 +1432,7 @@ export function KitscenesRQ4KinematicChart() {
 
   return (
     <ChartCard
+      takeaway="When chain-of-thought reasoning says “decelerate and steer left,” models frequently keep accelerating straight—exposing a dangerous faithfulness gap."
       title="When Reasoning & Action Disagree — Kinematic Execution of Reasoned Actions"
       subtitle="Paper Table 5: Executing reasoned actions via a kinematic bicycle model improves planning for 8/10 models (win rates up to 86%) and enforces SRAC ≥ 0.88 by design."
       tabs={[
@@ -1611,6 +1624,7 @@ export function KitscenesRQ5InterventionsChart() {
 
   return (
     <ChartCard
+      takeaway="Corrupting the reasoning trace barely changes executed trajectories unless coherence is enforced by construction, confirming post-hoc rationalization."
       title={tab === 'temp' ? 'Corrupting Reasoning via Temperature — MMS vs. SRAC' : 'Removing Verbalized Reasoning Entirely (Masked / Truncated CoT)'}
       subtitle={
         tab === 'temp'

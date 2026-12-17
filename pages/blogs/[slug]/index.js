@@ -12,6 +12,7 @@ import Seo from '@/components/seo';
 import { features } from '@/lib/content';
 import { markdownComponents } from '@/lib/markdown';
 import ArticleLightboxProvider from '@/components/photoLightbox';
+import AlignmentThreadStepper from '@/components/alignmentThreadStepper';
 
 export async function getStaticPaths() {
   if (!features.blogs) {
@@ -128,6 +129,8 @@ export default function BlogPostPage({ post, prevPost, nextPost }) {
             </ReactMarkdown>
           </div>
         </ArticleLightboxProvider>
+
+        <AlignmentThreadStepper currentSlug={post.slug} />
 
         {(prevPost || nextPost) && (
           <nav className="blog-pager mt-5 pt-4" aria-label="More blog posts">
