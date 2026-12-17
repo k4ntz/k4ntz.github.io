@@ -6249,9 +6249,11 @@ html[data-bs-theme="dark"] .nudge-arch-act-row.is-best {
 .math-sym .math-subsup {
   display: inline-flex;
   flex-direction: column;
-  vertical-align: -0.32em;
-  line-height: 0.92;
+  vertical-align: -0.22em;
+  line-height: 0.9;
   font-size: 0.68em;
-  margin-left: 0.05em;
+  margin-left: 0.04em;
   text-align: left;
+  position: relative;
+  top: -0.14em;
 }
