@@ -1459,7 +1459,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
   const sy = (v) => M.t + ((100 - Math.max(0, Math.min(100, v))) / 100) * pH;
   const hov = hoverIdx != null && hoverIdx < games.length ? games[hoverIdx] : null;
 
-  const series = useMemo(() => {
+  const series = (() => {
     if (isJax) {
       if (tab === 'space') {
         return [
@@ -1483,7 +1483,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
       { key: 'slatMocAmi', label: 'SLAT + MOC (avg 37.1%)', color: COLORS.teal, group: 'slat' },
     ];
     return tab === 'both' ? all : all.filter((s) => s.group === tab);
-  }, [isJax, tab, summary]);
+  })();
 
   const pcaVis = isJax ? JAX_MOC_VISUALS[activePcaId] || JAX_MOC_VISUALS.mspacman : null;
   const pcaStat = isJax ? games.find((x) => x.id === activePcaId) || games[0] : null;
@@ -1721,23 +1721,23 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
 
   const hovGame = hoverIdx != null && hoverIdx < games.length ? games[hoverIdx] : null;
 
-  const rlCounts = useMemo(() => {
-    if (!isJax) return null;
-    return {
-      jax15: JAX_RL_ORDER.filter((gid) => JAX_RL_SUMMARY[gid]?.inJax15).length,
-      moc8: JAX_RL_ORDER.filter((gid) => JAX_RL_SUMMARY[gid]?.inMoc8).length,
-      all: JAX_RL_ORDER.length,
-    };
-  }, [isJax]);
+  const rlCounts = isJax
+    ? {
+        jax15: JAX_RL_ORDER.filter((gid) => JAX_RL_SUMMARY[gid]?.inJax15).length,
+        moc8: JAX_RL_ORDER.filter((gid) => JAX_RL_SUMMARY[gid]?.inMoc8).length,
+        all: JAX_RL_ORDER.length,
+      }
+    : null;
 
-  const rlGames = useMemo(() => {
-    if (!isJax) return ['boxing', 'pong'];
-    if (scope === 'jax15') return JAX_RL_ORDER.filter((gid) => JAX_RL_SUMMARY[gid]?.inJax15);
-    if (scope === 'moc8') return JAX_RL_ORDER.filter((gid) => JAX_RL_SUMMARY[gid]?.inMoc8);
-    return JAX_RL_ORDER;
-  }, [isJax, scope]);
+  const rlGames = !isJax
+    ? ['boxing', 'pong']
+    : scope === 'jax15'
+      ? JAX_RL_ORDER.filter((gid) => JAX_RL_SUMMARY[gid]?.inJax15)
+      : scope === 'moc8'
+        ? JAX_RL_ORDER.filter((gid) => JAX_RL_SUMMARY[gid]?.inMoc8)
+        : JAX_RL_ORDER;
 
-  const rlWins = useMemo(() => {
+  const rlWins = (() => {
     if (!isJax) return { sp: 2, wo: 2, n: 2 };
     let sp = 0;
     let wo = 0;
@@ -1748,7 +1748,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
       if (r.moc > r.woOc) wo += 1;
     }
     return { sp, wo, n: rlGames.length };
-  }, [isJax, rlGames, rlSummary]);
+  })();
 
   const fmtRlVal = (v) => {
     if (v == null) return '—';
