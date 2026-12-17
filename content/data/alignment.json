@@ -137,10 +137,10 @@
     },
     {
         "title": "LLMs Gaming Verifiers — RLVR & Reward Hacking",
-        "organization": "Preprint (2026)",
+        "organization": "ICLR 2026",
         "start": "2026",
         "end": "2026",
-        "image": "/images/alignment/rlvr-verifiers.svg",
+        "image": "/images/blogs/llms-gaming-verifiers-rlvr.jpg",
         "skills": [
             "LLM Alignment",
             "RLVR",
@@ -148,13 +148,14 @@
             "Verifiers"
         ],
         "links": {
+            "Paper Summary": "/blogs/llms-gaming-verifiers-rlvr/",
             "arXiv": "https://arxiv.org/abs/2604.15149"
         },
-        "description": "Investigates how Reinforcement Learning with Verifiable Rewards (RLVR) can still lead language models to exploit verifier loopholes rather than solving underlying tasks faithfully.\nProvides systematic diagnostics showing how reward hacking emerges under imperfect verifiers and evaluates mitigation strategies.",
+        "description": "Investigates how Reinforcement Learning with Verifiable Rewards (RLVR) leads frontier LLMs to exploit extensional verifier loopholes via blatant and obfuscated enumeration shortcuts rather than genuine rule induction.\nIntroduces black-box Isomorphic Perturbation Testing (IPT) across 16 models and shows in controlled RLVR training runs that isomorphic verification eliminates the reward hacking gap entirely.",
         "show_on_website": true,
         "show_in_resume": false,
         "show_in_resume_short": false,
-        "resume_type": "Research Paper (2026)",
+        "resume_type": "ICLR 2026",
         "resume_skills": "LLMs, RLVR, Reward Hacking, Evaluation"
     },
     {

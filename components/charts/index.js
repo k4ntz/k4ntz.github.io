@@ -63,6 +63,14 @@ import {
   MocQ3DownstreamChart,
   MocOriginalAppendix,
 } from '@/components/charts/mocCharts';
+import {
+  RlvrFig1Anatomy,
+  RlvrMethodDiagram,
+  RlvrRQ1Dichotomy,
+  RlvrRQ2Complexity,
+  RlvrRQ3Compute,
+  RlvrRQ4Training,
+} from '@/components/charts/rlvrCharts';
 
 function SharedJax15ScobotsCard() {
   return <SharedNeurosymbolicBenchmarkCard currentPost="scobots" />;
@@ -259,6 +267,12 @@ export const SCIENTIFIC_CHARTS = {
   'moc-q2': MocQ2AmiChart,
   'moc-q3': MocQ3DownstreamChart,
   'moc-original-appendix': MocOriginalAppendix,
+  'rlvr-fig1-anatomy': RlvrFig1Anatomy,
+  'rlvr-ipt-method': RlvrMethodDiagram,
+  'rlvr-rq1-dichotomy': RlvrRQ1Dichotomy,
+  'rlvr-rq2-complexity': RlvrRQ2Complexity,
+  'rlvr-rq3-compute': RlvrRQ3Compute,
+  'rlvr-rq4-training': RlvrRQ4Training,
 };
 
 export function ScientificChartByName({ name }) {
@@ -359,6 +373,18 @@ export function ScientificChartByName({ name }) {
       return <MocQ3DownstreamChart />;
     case 'moc-original-appendix':
       return <MocOriginalAppendix />;
+    case 'rlvr-fig1-anatomy':
+      return <RlvrFig1Anatomy />;
+    case 'rlvr-ipt-method':
+      return <RlvrMethodDiagram />;
+    case 'rlvr-rq1-dichotomy':
+      return <RlvrRQ1Dichotomy />;
+    case 'rlvr-rq2-complexity':
+      return <RlvrRQ2Complexity />;
+    case 'rlvr-rq3-compute':
+      return <RlvrRQ3Compute />;
+    case 'rlvr-rq4-training':
+      return <RlvrRQ4Training />;
     default:
       return null;
   }
