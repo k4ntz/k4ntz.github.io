@@ -6,6 +6,7 @@ import {
   JAX_MOC_GAMES,
   JAX_MOC_SUMMARY,
   JAX_MOC_VISUALS,
+  JAX_RL_ORDER,
   JAX_RL_SUMMARY,
 } from '@/components/charts/mocJaxData';
 
@@ -156,7 +157,7 @@ const PAPER_RL_SUMMARY = {
    Helper: Real JAXAtari Frame + Bounding Box Overlay Panel
    ========================================================================== */
 
-function DetectionFramePanel({ title, subtitle, frameSrc, boxes, gtBoxes, showGt, boxColor, badgeText }) {
+function DetectionFramePanel({ title, subtitle, frameSrc, frameW = 160, frameH = 210, boxes, gtBoxes, showGt, boxColor, badgeText }) {
   return (
     <div
       style={{
@@ -194,7 +195,7 @@ function DetectionFramePanel({ title, subtitle, frameSrc, boxes, gtBoxes, showGt
           width: '100%',
           maxWidth: '280px',
           margin: '0 auto',
-          aspectRatio: '160 / 210',
+          aspectRatio: `${frameW} / ${frameH}`,
           borderRadius: '3px',
           overflow: 'hidden',
           border: '1px solid var(--border-strong)',
@@ -205,17 +206,24 @@ function DetectionFramePanel({ title, subtitle, frameSrc, boxes, gtBoxes, showGt
           src={frameSrc}
           alt={title}
           style={{
+            position: 'absolute',
+            inset: 0,
             width: '100%',
             height: '100%',
             objectFit: 'fill',
             display: 'block',
+            margin: 0,
+            padding: 0,
+            border: 'none',
+            borderRadius: 0,
+            maxWidth: 'none',
             imageRendering: 'pixelated',
           }}
         />
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', display: 'block' }}
         >
           {showGt &&
             gtBoxes.map((b, i) => (
@@ -396,6 +404,8 @@ export function MocFig1TypeErrors({ source = 'jax' }) {
               title="Baseline SPACE (Reconstruction Only)"
               subtitle={`Mean F1: ${gStat.spF1.toFixed(1)}% · AMI: ${gStat.spAmi.toFixed(1)}%`}
               frameSrc={`/images/moc_jax/${sample.frame}`}
+              frameW={sample.w}
+              frameH={sample.h}
               boxes={spBoxes}
               gtBoxes={sample.gt_boxes}
               showGt={showGt}
@@ -406,6 +416,8 @@ export function MocFig1TypeErrors({ source = 'jax' }) {
               title="SPACE + MOC (Pure-JAX Full)"
               subtitle={`Mean F1: ${gStat.mocF1.toFixed(1)}% · AMI: ${gStat.mocAmi.toFixed(1)}%`}
               frameSrc={`/images/moc_jax/${sample.frame}`}
+              frameW={sample.w}
+              frameH={sample.h}
               boxes={mocBoxes}
               gtBoxes={sample.gt_boxes}
               showGt={showGt}
@@ -461,42 +473,83 @@ export function MocFig1TypeErrors({ source = 'jax' }) {
 }
 
 /* ==========================================================================
-   FIG 2 — Method Architecture: Model-Agnostic MOC Training Pipeline
+   FIG 2 — Visual Architecture: Faithful Interactive Reproduction of Paper Fig. 3
    ========================================================================== */
 
 export function MocArchDiagram() {
   const [baseModel, setBaseModel] = useState('space'); // 'space' | 'slat'
   const [lambdaAlign, setLambdaAlign] = useState(0.5);
+  const [hoverZone, setHoverZone] = useState(null); // null | 'input' | 'loc' | 'enc' | 'motion' | 'oc' | 'recon'
 
   const motionW = 1 - lambdaAlign;
   const ocW = lambdaAlign;
+  const isSpace = baseModel === 'space';
+
+  const zoneNotes = {
+    input: (
+      <>
+        <strong>Input Sequence <code>{'{x_{t-1}, x_t, x_{t+1}}'}</code>:</strong> Consecutive RGB frames from JAXAtari Ms. Pacman are passed in parallel through the shared per-frame encoder during training (at test time, only a single frame is needed).
+      </>
+    ),
+    loc: (
+      <>
+        <strong>Spatial Latents <code>loc</code> ({isSpace ? 'z_pres, z_where' : 'Slot Masks α_l'}):</strong> Each detected object is isolated into its own {isSpace ? 'bounding-box glimpse card (blue = Ms. Pacman, rose = Ghost)' : 'soft pixel attention mask (blue = Ms. Pacman, rose = Ghost)'} and supervised directly against unsupervised motion contours <code>loĉ</code>.
+      </>
+    ),
+    enc: (
+      <>
+        <strong>Identity Encodings <code>enc</code> ({isSpace ? '32-d z_what vectors' : '32-d slot embeddings z_l'}):</strong> Color-coded object latent vectors extracted across all consecutive frames flow downward into the contrastive Object Continuity loss <code>L^OC</code>.
+      </>
+    ),
+    motion: (
+      <>
+        <strong>Motion Supervision <code>L^M</code> (Weight <code>1 − λ = {motionW.toFixed(2)}</code>):</strong> Unsupervised optical-flow / mode-difference silhouettes <code>α̂ → loĉ</code> supervise <code>loc</code> to eliminate Type I missed detections with zero human labels.
+      </>
+    ),
+    oc: (
+      <>
+        <strong>Object Continuity <code>L^OC</code> (Weight <code>λ = {ocW.toFixed(2)}</code>, β = 5):</strong> Tracks each object across <code>t → t+1</code> via spatial + cosine agreement (<code>enc* = loc*</code>), pulling its embeddings together across frames while separating distinct local neighbors.
+      </>
+    ),
+    recon: (
+      <>
+        <strong>Base Reconstruction Loss <code>L^B</code> ({isSpace ? 'SPACE ELBO' : 'Slot Attention MSE'}):</strong> The unchanged base decoder reconstructs each frame from <code>loc ⊕ enc</code>, preserving pixel-level visual fidelity alongside MOC’s temporal priors.
+      </>
+    ),
+  };
+
+  const op = (zone) => (hoverZone == null || hoverZone === zone ? 1 : 0.36);
 
   return (
     <ChartCard
-      title="Figure 2 · Model-Agnostic Motion & Object Continuity (MOC) Training Scheme"
-      subtitle="Slide the scheduling parameter λ_align from early to late training, or swap base models (pure-JAX SpaceMOC vs. SlotAttentionMOC): MOC injects temporal motion and continuity losses strictly during training while preserving fast single-frame inference."
+      title="Figure 2 · Model-Agnostic Motion & Object Continuity (MOC) Architecture"
+      subtitle="Interactive visual architecture matching Fig. 3 of the paper using real consecutive JAXAtari Ms. Pacman frames, unsupervised motion silhouettes (α̂), and isolated object cards (loc). Slide λ_align to see how supervision shifts from Motion (L^M) to Object Continuity (L^OC), or hover any module."
       tabs={[
-        { id: 'space', label: 'Base: SPACE (Top-K Sparse 16×16 Grid VAE)' },
-        { id: 'slat', label: 'Base: Slot Attention (8 Slots · Soft-Dice/BCE)' },
+        { id: 'space', label: 'Base: SPACE (Bounding-Box loc · z_what)' },
+        { id: 'slat', label: 'Base: Slot Attention (Soft Masks α_l · Slots)' },
       ]}
       activeTab={baseModel}
       onTabChange={setBaseModel}
       readout={
-        <>
-          <strong>MOC Loss Schedule (Eq. 4):</strong>{' '}
-          <code>L^MOC = L^B + ({motionW.toFixed(2)})·L^M + ({ocW.toFixed(2)})·λ_OC·L^OC</code>.{' '}
-          {lambdaAlign < 0.35
-            ? 'Early phase: heavy Motion Supervision (L^M) aligns unsupervised background-mode masks α̂ to eliminate Type I localization errors.'
-            : lambdaAlign > 0.65
-              ? 'Late phase: contrastive Object Continuity (L^OC, β = 5 with enc* = loc* agreement) pulls same-object encodings across t → t+1 together while separating colliding local neighbors.'
-              : 'Balanced transition: both spatial localization (L^M) and temporal latent alignment (L^OC) co-adapt jointly in pure JAX/Flax.'}
-        </>
+        hoverZone ? (
+          zoneNotes[hoverZone]
+        ) : (
+          <>
+            <strong>Scheduled Objective (Eq. 4):</strong>{' '}
+            <code>L^MOC = L^B + ({motionW.toFixed(2)})·L^M + ({ocW.toFixed(2)})·λ_OC·L^OC</code>.{' '}
+            {lambdaAlign < 0.35
+              ? 'Early training: Motion Supervision (L^M) dominates so loc locks onto every moving sprite (fixing Type I misses).'
+              : lambdaAlign > 0.65
+                ? 'Late training: Object Continuity (L^OC) dominates, pulling same-object encodings across t−1 → t → t+1 into tight semantic clusters (fixing Type II clutter).'
+                : 'Mid training: balanced co-adaptation of spatial discovery (L^M) and temporal latent alignment (L^OC).'}
+          </>
+        )
       }
     >
       <div className="blend-arch-wrap">
         <div className="blend-arch-dial-bar">
           <span className="blend-arch-dial-lbl" style={{ color: COLORS.cobalt }}>
-            Motion Weight (1−λ) = {Math.round(motionW * 100)}%
+            Motion Weight (1 − λ) = {Math.round(motionW * 100)}%
           </span>
           <input
             type="range"
@@ -513,83 +566,352 @@ export function MocArchDiagram() {
           </span>
         </div>
 
-        <svg viewBox="0 0 920 330" className="blend-arch-svg" style={{ touchAction: 'pan-y' }} role="img" aria-label="MOC training scheme integrating base object discovery with optical flow motion supervision and contrastive object continuity">
+        <svg
+          viewBox="0 0 960 412"
+          className="blend-arch-svg"
+          style={{ touchAction: 'pan-y' }}
+          onMouseLeave={() => setHoverZone(null)}
+          role="img"
+          aria-label="Visual MOC training architecture showing consecutive Atari frames, optical flow motion masks, spatial loc cards, latent enc chips, and scheduled L^B, L^M, and L^OC losses"
+        >
           <defs>
-            <marker id="moc-arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.slate} /></marker>
-            <marker id="moc-arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.cobalt} /></marker>
-            <marker id="moc-arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.teal} /></marker>
+            <marker id="moc2-arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--text-muted)" />
+            </marker>
+            <marker id="moc2-arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.cobalt} />
+            </marker>
+            <marker id="moc2-arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.sky} />
+            </marker>
+            <linearGradient id="moc2-enc-grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#10b981" stopOpacity="0.42" />
+              <stop offset="100%" stopColor="#059669" stopOpacity="0.62" />
+            </linearGradient>
+            <linearGradient id="moc2-lm-fill" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.48" />
+              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.12" />
+            </linearGradient>
+            <linearGradient id="moc2-loc-fill" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#0284c7" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.52" />
+            </linearGradient>
+            <linearGradient id="moc2-lb-fill" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#fb923c" stopOpacity="0.30" />
+              <stop offset="100%" stopColor="#ea580c" stopOpacity="0.18" />
+            </linearGradient>
           </defs>
 
-          <rect x="14" y="14" width="892" height="148" rx="6" fill="rgba(234, 88, 12, 0.04)" stroke={COLORS.orange} strokeWidth="1.5" strokeDasharray="6 3" />
-          <text x="28" y="34" className="blend-svg-kicker" fill={COLORS.orange}>
-            BASE OBJECT DISCOVERY MODEL · {baseModel === 'space' ? 'SPACE (UNMODIFIED SINGLE-FRAME INFERENCE)' : 'SLOT ATTENTION (UNMODIFIED SINGLE-FRAME INFERENCE)'}
+          {/* ================= TOP DASHED REGION: BASE DETECTION MODEL ================= */}
+          <rect
+            x="10"
+            y="10"
+            width="940"
+            height="214"
+            rx="6"
+            fill="rgba(234, 88, 12, 0.035)"
+            stroke="#ea580c"
+            strokeWidth="1.6"
+            strokeDasharray="7 3 2 3"
+          />
+
+          {/* Top Skip Connection: Input Sequence -> Reconstruction Loss */}
+          <path
+            d="M 86 48 L 86 22 L 734 22 L 734 94 L 780 94"
+            fill="none"
+            stroke="var(--text-muted)"
+            strokeWidth="1.7"
+            opacity={op('recon')}
+            markerEnd="url(#moc2-arr-s)"
+          />
+
+          {/* 1. INPUT SEQUENCE (3 Stacked Tilted Real Ms. Pacman Frames) */}
+          <g onMouseEnter={() => setHoverZone('input')} style={{ cursor: 'pointer' }} opacity={op('input')}>
+            {[0, 1, 2].map((ti) => (
+              <g key={`in-${ti}`} transform={`translate(${28 + ti * 24}, ${62 + ti * 13}) skewY(-18)`}>
+                <rect x="-1.5" y="-1.5" width="75" height="75" rx="2" fill="#0f172a" stroke="var(--border-strong)" strokeWidth="1.5" />
+                <image
+                  href={`/images/moc_jax/arch/arch_in_${ti}.png`}
+                  x="0"
+                  y="0"
+                  width="72"
+                  height="72"
+                  preserveAspectRatio="none"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              </g>
+            ))}
+            <text x="90" y="207" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text)">
+              Input Sequence
+            </text>
+          </g>
+
+          {/* Parallel Arrows: Input Sequence -> 3 Stacked Model Cards */}
+          {[0, 1, 2].map((ti) => (
+            <line
+              key={`arr-in-${ti}`}
+              x1={118 + ti * 16}
+              y1={104 + ti * 12}
+              x2={182 + ti * 10}
+              y2={104 + ti * 12}
+              stroke="var(--text-muted)"
+              strokeWidth="1.6"
+              markerEnd="url(#moc2-arr-s)"
+            />
+          ))}
+
+          {/* 2. SHARED BASE DISCOVERY MODEL (3 Stacked Translucent Green Frame Cards) */}
+          <g>
+            {/* Back two temporal frame cards (t-1 and t) */}
+            <rect x="174" y="40" width="388" height="142" rx="5" fill="rgba(16, 185, 129, 0.08)" stroke="#10b981" strokeWidth="1.2" strokeDasharray="4 3" />
+            <rect x="184" y="49" width="388" height="142" rx="5" fill="rgba(16, 185, 129, 0.11)" stroke="#10b981" strokeWidth="1.2" strokeDasharray="4 3" />
+            {/* Front active temporal frame card (t+1) */}
+            <rect x="194" y="58" width="388" height="142" rx="5" fill="rgba(16, 185, 129, 0.14)" stroke="#059669" strokeWidth="1.5" strokeDasharray="4 2" />
+
+            {/* Encoder Trapezoid */}
+            <polygon
+              points="208,74 252,92 252,166 208,184"
+              fill="url(#moc2-enc-grad)"
+              stroke="#059669"
+              strokeWidth="1.6"
+            />
+            <text x="229" y="133" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text)">Enc</text>
+
+            {/* Arrow Enc -> loc */}
+            <line x1="255" y1="129" x2="275" y2="129" stroke="var(--text-muted)" strokeWidth="1.7" markerEnd="url(#moc2-arr-s)" />
+
+            {/* loc Stacked Isolated Object Cards (Real Pacman + Ghost Cards!) */}
+            <g onMouseEnter={() => setHoverZone('loc')} style={{ cursor: 'pointer' }} opacity={op('loc')}>
+              {[1, 0].map((ci) => {
+                const imgName = isSpace ? `arch_loc_${ci}.png` : `arch_slot_${ci}.png`;
+                const ox = ci === 1 ? 286 : 308;
+                const oy = ci === 1 ? 94 : 108;
+                return (
+                  <g key={`loc-card-${ci}`} transform={`translate(${ox}, ${oy}) skewY(-18)`}>
+                    <rect x="-1.5" y="-1.5" width="75" height="75" rx="2" fill="#1e222a" stroke={ci === 0 ? '#38bdf8' : '#f43f5e'} strokeWidth="1.5" />
+                    <image
+                      href={`/images/moc_jax/arch/${imgName}`}
+                      x="0"
+                      y="0"
+                      width="72"
+                      height="72"
+                      preserveAspectRatio="none"
+                      style={{ imageRendering: 'pixelated' }}
+                    />
+                  </g>
+                );
+              })}
+              {/* Curly-style bracket & loc label below green card */}
+              <path d="M 288 202 Q 288 209 300 209 L 324 209 Q 334 209 334 215 Q 334 209 344 209 L 368 209 Q 380 209 380 202" fill="none" stroke="var(--text-muted)" strokeWidth="1.4" />
+              <text x="334" y="232" textAnchor="middle" fontSize="12.5" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
+                loc
+              </text>
+              <text x="334" y="246" textAnchor="middle" fontSize="9.5" fontFamily="var(--font-mono)" fill="var(--text-muted)">
+                {isSpace ? '(z_pres, z_where)' : '(masks α_l)'}
+              </text>
+            </g>
+
+            {/* Fusion ⊕ icon */}
+            <g transform="translate(402, 129)">
+              <circle cx="0" cy="0" r="11" fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="1.6" />
+              <line x1="-11" y1="0" x2="11" y2="0" stroke="var(--text)" strokeWidth="1.5" />
+              <line x1="0" y1="-11" x2="0" y2="11" stroke="var(--text)" strokeWidth="1.5" />
+            </g>
+
+            {/* enc Vertical Capsule with Color-Coded Latent Chips + Multi-Frame Wires */}
+            <g onMouseEnter={() => setHoverZone('enc')} style={{ cursor: 'pointer' }} opacity={op('enc')}>
+              <rect x="424" y="76" width="44" height="106" rx="8" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="1.6" />
+              {/* Chip 1: Sky-Blue (Ms. Pacman) */}
+              <rect x="431" y="84" width="30" height="26" rx="4" fill="rgba(56, 189, 248, 0.35)" stroke="#0284c7" strokeWidth="1.4" />
+              {/* Chip 2: Indigo/Violet (Other Object) */}
+              <rect x="431" y="116" width="30" height="26" rx="4" fill="rgba(124, 58, 237, 0.28)" stroke="#7c3aed" strokeWidth="1.4" />
+              {/* Chip 3: Rose (Ghost) */}
+              <rect x="431" y="148" width="30" height="26" rx="4" fill="rgba(244, 63, 94, 0.30)" stroke="#e11d48" strokeWidth="1.4" />
+
+              {/* Colored temporal wires dropping from the 3 chips across t-1, t, t+1 */}
+              <path d="M 468 97 L 502 97 L 502 252" fill="none" stroke="#0284c7" strokeWidth="1.7" />
+              <path d="M 468 129 L 491 129 L 491 252" fill="none" stroke="#7c3aed" strokeWidth="1.7" />
+              <path d="M 468 161 L 480 161 L 480 252" fill="none" stroke="#e11d48" strokeWidth="1.7" />
+
+              {/* enc label */}
+              <line x1="446" y1="184" x2="446" y2="210" stroke="var(--text-muted)" strokeWidth="1.4" />
+              <text x="446" y="226" textAnchor="middle" fontSize="12.5" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.teal}>
+                enc
+              </text>
+              <text x="446" y="240" textAnchor="middle" fontSize="9.5" fontFamily="var(--font-mono)" fill="var(--text-muted)">
+                {isSpace ? '(z_what)' : '(slots z_l)'}
+              </text>
+            </g>
+
+            {/* Arrow enc -> Decoder */}
+            <line x1="504" y1="129" x2="520" y2="129" stroke="var(--text-muted)" strokeWidth="1.7" markerEnd="url(#moc2-arr-s)" />
+
+            {/* Decoder Trapezoid */}
+            <polygon
+              points="524,92 568,74 568,184 524,166"
+              fill="url(#moc2-enc-grad)"
+              stroke="#059669"
+              strokeWidth="1.6"
+            />
+            <text x="547" y="133" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text)">Dec</text>
+          </g>
+
+          {/* Parallel Arrows: Decoder -> Reconstructions */}
+          {[0, 1, 2].map((ti) => (
+            <line
+              key={`arr-out-${ti}`}
+              x1={570}
+              y1={104 + ti * 12}
+              x2={604 + ti * 18}
+              y2={104 + ti * 12}
+              stroke="var(--text-muted)"
+              strokeWidth="1.6"
+              markerEnd="url(#moc2-arr-s)"
+            />
+          ))}
+
+          {/* 3. RECONSTRUCTIONS (3 Stacked Tilted Frames) + Reconstruction Loss L^B */}
+          <g onMouseEnter={() => setHoverZone('recon')} style={{ cursor: 'pointer' }} opacity={op('recon')}>
+            {[0, 1, 2].map((ti) => (
+              <g key={`rec-${ti}`} transform={`translate(${612 + ti * 24}, ${62 + ti * 13}) skewY(-18)`}>
+                <rect x="-1.5" y="-1.5" width="75" height="75" rx="2" fill="#0f172a" stroke="var(--border-strong)" strokeWidth="1.5" />
+                <image
+                  href={`/images/moc_jax/arch/arch_rec_${ti}.png`}
+                  x="0"
+                  y="0"
+                  width="72"
+                  height="72"
+                  preserveAspectRatio="none"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              </g>
+            ))}
+            <text x="674" y="207" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text)">
+              Reconstructions
+            </text>
+
+            {/* Reconstruction Loss Pill */}
+            <rect x="786" y="68" width="148" height="50" rx="6" fill="url(#moc2-lb-fill)" stroke="#ea580c" strokeWidth="1.6" />
+            <text x="860" y="90" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">Reconstruction Loss</text>
+            <text x="860" y="108" textAnchor="middle" fontSize="10.5" fontFamily="var(--font-mono)" fontWeight="700" fill="#ea580c">
+              {isSpace ? 'L^B (SPACE ELBO)' : 'L^B (Slot MSE)'}
+            </text>
+
+            {/* Base Detection Model Corner Badge */}
+            <rect x="786" y="148" width="148" height="62" rx="5" fill="rgba(234, 88, 12, 0.16)" stroke="#ea580c" strokeWidth="1.2" />
+            <text x="860" y="172" textAnchor="middle" fontSize="12" fontWeight="800" fill="#ea580c">Base Detection</text>
+            <text x="860" y="189" textAnchor="middle" fontSize="12" fontWeight="800" fill="#ea580c">Model</text>
+            <text x="860" y="203" textAnchor="middle" fontSize="8.8" fontFamily="var(--font-mono)" fill="var(--text-muted)">
+              Single-frame inference
+            </text>
+          </g>
+
+          {/* ================= BRIDGE: OPTICAL FLOW / MODE DIFF ================= */}
+          <g onMouseEnter={() => setHoverZone('motion')} style={{ cursor: 'pointer' }} opacity={op('motion')}>
+            <line x1="90" y1="212" x2="90" y2="230" stroke={COLORS.cobalt} strokeWidth="1.8" strokeDasharray="3 2" />
+            <rect x="22" y="229" width="136" height="24" rx="4" fill={COLORS.cobalt} />
+            <text x="90" y="245" textAnchor="middle" fontSize="11" fontWeight="700" fill="#ffffff">
+              Optical Flow / Mode
+            </text>
+            <line x1="90" y1="253" x2="90" y2="274" stroke={COLORS.cobalt} strokeWidth="1.8" strokeDasharray="3 2" markerEnd="url(#moc2-arr-b)" />
+          </g>
+
+          {/* ================= BOTTOM DASHED REGION: MOC ================= */}
+          <rect
+            x="10"
+            y="264"
+            width="940"
+            height="138"
+            rx="6"
+            fill="rgba(37, 99, 235, 0.035)"
+            stroke={COLORS.cobalt}
+            strokeWidth="1.6"
+            strokeDasharray="7 3 2 3"
+          />
+
+          {/* 4. MOTION INFORMATION (3 Stacked Tilted Real Motion Silhouette Frames) */}
+          <g onMouseEnter={() => setHoverZone('motion')} style={{ cursor: 'pointer' }} opacity={op('motion')}>
+            {[0, 1, 2].map((ti) => (
+              <g key={`mot-${ti}`} transform={`translate(${26 + ti * 22}, ${296 + ti * 10}) skewY(-18)`}>
+                <rect x="-1.5" y="-1.5" width="67" height="67" rx="2" fill="#181b20" stroke="#64748b" strokeWidth="1.4" />
+                <image
+                  href={`/images/moc_jax/arch/arch_mot_${ti}.png`}
+                  x="0"
+                  y="0"
+                  width="64"
+                  height="64"
+                  preserveAspectRatio="none"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              </g>
+            ))}
+            <text x="86" y="395" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">
+              Motion Masks (α̂)
+            </text>
+
+            {/* Right brace from Motion Masks -> loĉ -> L^M */}
+            <path d="M 142 284 Q 150 284 150 296 L 150 310 Q 150 318 158 318 Q 150 318 150 326 L 150 342 Q 150 354 142 354" fill="none" stroke="var(--text-muted)" strokeWidth="1.4" />
+            <text x="172" y="322" textAnchor="middle" fontSize="13" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>α̂</text>
+            <line x1="186" y1="318" x2="210" y2="318" stroke={COLORS.cobalt} strokeWidth={1.6 + motionW * 2} />
+            <text x="234" y="322" textAnchor="middle" fontSize="12.5" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>loĉ</text>
+
+            {/* Main Motion Supervision Wire: loĉ + loc -> Motion Supervision Loss */}
+            <line x1="258" y1="318" x2="682" y2="318" stroke={COLORS.cobalt} strokeWidth={1.6 + motionW * 2.4} markerEnd="url(#moc2-arr-b)" />
+            {/* Vertical drop from loc into Motion Supervision Wire */}
+            <line x1="334" y1="252" x2="334" y2="318" stroke={COLORS.cobalt} strokeWidth={1.6 + motionW * 2.4} />
+            <circle cx="334" cy="318" r="3.6" fill={COLORS.cobalt} />
+
+            {/* Motion Supervision Loss Box with Dynamic (1 - λ) Fill */}
+            <rect x="690" y="294" width="244" height="42" rx="6" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth={1.3 + motionW * 1.4} />
+            <rect x="691" y="295" width={Math.max(4, 242 * motionW)} height="40" rx="5" fill="url(#moc2-lm-fill)" />
+            <text x="812" y="313" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">
+              Motion Supervision Loss · L^M
+            </text>
+            <text x="812" y="328" textAnchor="middle" fontSize="9.8" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
+              Weight (1 − λ) = {motionW.toFixed(2)} · fixes Type I
+            </text>
+          </g>
+
+          {/* 5. OBJECT CONTINUITY WIRES (t-1, t, t+1 enc bundle -> L^OC) */}
+          <g onMouseEnter={() => setHoverZone('oc')} style={{ cursor: 'pointer' }} opacity={op('oc')}>
+            {/* Vertical drops from the 3 temporal enc strands */}
+            <line x1="446" y1="246" x2="446" y2="364" stroke="var(--text)" strokeWidth="1.5" />
+            <line x1="480" y1="252" x2="480" y2="364" stroke="#e11d48" strokeWidth="1.6" />
+            <line x1="491" y1="252" x2="491" y2="364" stroke="#7c3aed" strokeWidth="1.6" />
+            <line x1="502" y1="252" x2="502" y2="364" stroke="#0284c7" strokeWidth="1.6" />
+
+            {/* Horizontal bundle wire into Object Continuity Loss */}
+            <line x1="446" y1="364" x2="682" y2="364" stroke={COLORS.sky} strokeWidth={1.6 + ocW * 2.4} markerEnd="url(#moc2-arr-t)" />
+            <circle cx="480" cy="364" r="2.8" fill="#e11d48" />
+            <circle cx="491" cy="364" r="2.8" fill="#7c3aed" />
+            <circle cx="502" cy="364" r="2.8" fill="#0284c7" />
+            <text x="588" y="357" textAnchor="middle" fontSize="9.8" fontFamily="var(--font-mono)" fontWeight="600" fill={COLORS.teal}>
+              t−1 → t → t+1 (enc* = loc*, β = 5)
+            </text>
+
+            {/* Object Continuity Loss Box with Dynamic λ Fill */}
+            <rect x="690" y="344" width="244" height="42" rx="6" fill="var(--bg-elevated)" stroke={COLORS.sky} strokeWidth={1.3 + ocW * 1.4} />
+            <rect
+              x={691 + 242 * (1 - ocW)}
+              y="345"
+              width={Math.max(4, 242 * ocW)}
+              height="40"
+              rx="5"
+              fill="url(#moc2-loc-fill)"
+            />
+            <text x="812" y="363" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">
+              Object Continuity Loss · L^OC
+            </text>
+            <text x="812" y="378" textAnchor="middle" fontSize="9.8" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.teal}>
+              Weight λ = {ocW.toFixed(2)} · fixes Type II
+            </text>
+          </g>
+
+          {/* Bottom-Right MOC Corner Tag */}
+          <rect x="786" y="269" width="148" height="20" rx="3" fill={COLORS.cobalt} />
+          <text x="860" y="283" textAnchor="middle" fontSize="10.2" fontWeight="800" fill="#ffffff" letterSpacing="0.06em">
+            MOC · TRAINING ONLY
           </text>
-
-          <rect x="28" y="48" width="142" height="96" rx="4" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="1.4" />
-          <text x="99" y="70" textAnchor="middle" className="blend-svg-title" fill="var(--text)">Frame Stack</text>
-          <text x="99" y="90" textAnchor="middle" className="blend-svg-mono">{'{x_t} (T = 4)'}</text>
-          <text x="99" y="111" textAnchor="middle" className="blend-svg-desc">Consecutive RGB</text>
-          <text x="99" y="128" textAnchor="middle" className="blend-svg-desc">JAXAtari frames</text>
-
-          <rect x="206" y="48" width="132" height="96" rx="4" fill="var(--bg-elevated)" stroke={COLORS.emerald} strokeWidth="1.5" />
-          <text x="272" y="72" textAnchor="middle" className="blend-svg-title" fill={COLORS.emerald}>Encoder</text>
-          <text x="272" y="94" textAnchor="middle" className="blend-svg-desc">{baseModel === 'space' ? 'Spatial Grid CNN' : 'CNN + Iterative'}</text>
-          <text x="272" y="112" textAnchor="middle" className="blend-svg-desc">{baseModel === 'space' ? '(16×16 cells)' : 'GRU Slot Attn.'}</text>
-          <text x="272" y="131" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.emerald}>Shared per frame</text>
-
-          <rect x="374" y="48" width="114" height="96" rx="4" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth="1.7" />
-          <text x="431" y="70" textAnchor="middle" className="blend-svg-title" fill={COLORS.cobalt}>loc</text>
-          <text x="431" y="92" textAnchor="middle" className="blend-svg-mono">{baseModel === 'space' ? 'z_pres, z_where' : 'Masks α_l'}</text>
-          <text x="431" y="115" textAnchor="middle" className="blend-svg-desc">Spatial location</text>
-          <text x="431" y="131" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.cobalt}>Type I target</text>
-
-          <rect x="504" y="48" width="114" height="96" rx="4" fill="var(--bg-elevated)" stroke={COLORS.teal} strokeWidth="1.7" />
-          <text x="561" y="70" textAnchor="middle" className="blend-svg-title" fill={COLORS.teal}>enc</text>
-          <text x="561" y="92" textAnchor="middle" className="blend-svg-mono">{baseModel === 'space' ? 'z_what (32d)' : 'Slot vecs z_l'}</text>
-          <text x="561" y="115" textAnchor="middle" className="blend-svg-desc">Latent identity</text>
-          <text x="561" y="131" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.teal}>Type II target</text>
-
-          <rect x="654" y="48" width="106" height="96" rx="4" fill="var(--bg-elevated)" stroke={COLORS.emerald} strokeWidth="1.4" />
-          <text x="707" y="76" textAnchor="middle" className="blend-svg-title" fill={COLORS.emerald}>Decoder</text>
-          <text x="707" y="98" textAnchor="middle" className="blend-svg-desc">{baseModel === 'space' ? 'Top-K Glimpses' : '16×16 Broadcast'}</text>
-          <text x="707" y="116" textAnchor="middle" className="blend-svg-mono">x̂_t</text>
-
-          <rect x="786" y="64" width="106" height="64" rx="4" fill="rgba(234, 88, 12, 0.1)" stroke={COLORS.orange} strokeWidth="1.5" />
-          <text x="839" y="88" textAnchor="middle" className="blend-svg-title" fill={COLORS.orange}>Base Loss</text>
-          <text x="839" y="110" textAnchor="middle" className="blend-svg-mono" fill={COLORS.orange}>{baseModel === 'space' ? 'L^B (ELBO)' : 'L^B (MSE)'}</text>
-
-          <line x1="170" y1="96" x2="202" y2="96" stroke={COLORS.slate} strokeWidth="1.8" markerEnd="url(#moc-arr-s)" />
-          <line x1="338" y1="96" x2="370" y2="96" stroke={COLORS.slate} strokeWidth="1.8" markerEnd="url(#moc-arr-s)" />
-          <line x1="488" y1="96" x2="500" y2="96" stroke={COLORS.slate} strokeWidth="1.5" />
-          <line x1="618" y1="96" x2="650" y2="96" stroke={COLORS.slate} strokeWidth="1.8" markerEnd="url(#moc-arr-s)" />
-          <line x1="760" y1="96" x2="782" y2="96" stroke={COLORS.slate} strokeWidth="1.8" markerEnd="url(#moc-arr-s)" />
-
-          <rect x="14" y="178" width="892" height="138" rx="6" fill="rgba(37, 99, 235, 0.04)" stroke={COLORS.cobalt} strokeWidth="1.5" strokeDasharray="6 3" />
-          <text x="28" y="198" className="blend-svg-kicker" fill={COLORS.cobalt}>MOC SELF-SUPERVISED TEMPORAL LOSSES (TRAINING ONLY)</text>
-
-          <rect x="28" y="210" width="218" height="92" rx="4" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth="1.6" />
-          <text x="137" y="232" textAnchor="middle" className="blend-svg-title" fill={COLORS.cobalt}>1 · Optical Flow / Mode Diff</text>
-          <text x="137" y="253" textAnchor="middle" className="blend-svg-mono">Masks α̂_t → loĉ_t</text>
-          <text x="137" y="274" textAnchor="middle" className="blend-svg-desc">Unsupervised foreground contours</text>
-          <text x="137" y="291" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.cobalt}>90.6% mean OF teacher F1</text>
-
-          <rect x="332" y="210" width="244" height="92" rx="4" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth={1.3 + motionW * 2.2} />
-          <text x="454" y="232" textAnchor="middle" className="blend-svg-title" fill={COLORS.cobalt}>Motion Supervision · L^M</text>
-          <text x="454" y="252" textAnchor="middle" className="blend-svg-mono" fill={COLORS.cobalt}>Weight: (1 − λ_align) = {motionW.toFixed(2)}</text>
-          <text x="454" y="273" textAnchor="middle" className="blend-svg-desc">{baseModel === 'space' ? 'Supervises z_pres, z_where, α' : 'Balanced Soft-Dice + BCE masks'}</text>
-          <text x="454" y="291" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.cobalt}>Eliminates Type I misses</text>
-
-          <rect x="612" y="210" width="280" height="92" rx="4" fill="var(--bg-elevated)" stroke={COLORS.teal} strokeWidth={1.3 + ocW * 2.2} />
-          <text x="752" y="232" textAnchor="middle" className="blend-svg-title" fill={COLORS.teal}>Object Continuity · L^OC</text>
-          <text x="752" y="252" textAnchor="middle" className="blend-svg-mono" fill={COLORS.teal}>Weight: λ_align = {ocW.toFixed(2)} · β = 5</text>
-          <text x="752" y="273" textAnchor="middle" className="blend-svg-desc">Contrastive cosine sim across t → t+1</text>
-          <text x="752" y="291" textAnchor="middle" className="blend-svg-mono" fill="var(--text-muted)">Pull enc* = loc*, repel local neighbors</text>
-
-          <path d="M 99 144 L 99 206" stroke={COLORS.cobalt} strokeWidth="2" strokeDasharray="4 3" fill="none" markerEnd="url(#moc-arr-b)" />
-          <path d="M 246 256 L 328 256" stroke={COLORS.cobalt} strokeWidth={1.4 + motionW * 3} fill="none" markerEnd="url(#moc-arr-b)" />
-          <path d="M 431 144 L 431 206" stroke={COLORS.cobalt} strokeWidth={1.4 + motionW * 3} fill="none" markerEnd="url(#moc-arr-b)" />
-          <path d="M 561 144 L 561 174 L 752 174 L 752 206" stroke={COLORS.teal} strokeWidth={1.4 + ocW * 3} fill="none" markerEnd="url(#moc-arr-t)" />
-          <path d="M 456 144 L 456 168 L 728 168 L 728 206" stroke={COLORS.teal} strokeWidth="1.4" strokeDasharray="3 3" fill="none" opacity="0.7" />
         </svg>
       </div>
     </ChartCard>
@@ -1161,16 +1483,28 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
 
   const hovGame = hoverIdx != null ? games[hoverIdx] : null;
 
+  const rlGames = isJax ? JAX_RL_ORDER : ['boxing', 'pong'];
+  const fmtRlVal = (v) => {
+    if (v == null) return '—';
+    if (Math.abs(v) >= 100) return Math.round(v).toLocaleString('en-US');
+    return v.toFixed(1);
+  };
+  const fmtRlStd = (v) => {
+    if (v == null) return '';
+    if (Math.abs(v) >= 100) return Math.round(v).toLocaleString('en-US');
+    return v.toFixed(1);
+  };
+
   return (
     <ChartCard
       title={
         isJax
-          ? 'Q3 · Pure-JAX Downstream Reasoning: Few-Shot Probing & Zero-Shot Concept-Bottleneck RL'
+          ? 'Q3 · Pure-JAX Downstream Reasoning: Few-Shot Probing & 6-Game Zero-Shot Concept-Bottleneck RL'
           : 'Original Q3 · Downstream Reasoning: Few-Shot Classification (Fig. 6) & Object-Centric RL (Table 2)'
       }
       subtitle={
         isJax
-          ? '1–64 shot RidgeClassifier accuracy across all 8 JAXAtari games, plus zero-shot transfer of pure-JAX Info* PPO policies on Boxing & Pong (3 seeds × 5 unmodified episodes) when swapping RAM coordinates for pixel-based SPACE / SPACE+MOC detections.'
+          ? '1–64 shot RidgeClassifier accuracy across all 8 JAXAtari games, plus zero-shot transfer of pure-JAX Info* PPO policies across 6 Atari games (Air Raid, Boxing, Ms. Pacman, Phoenix, Pong, Riverraid; 3 seeds × 5 unmodified episodes each).'
           : 'Original ECML/PKDD 2023 Atari-OCTA few-shot probing (1–64 shots) and concept-bottleneck Dueling-DQN gameplay on Boxing & Pong (5 seeds).'
       }
       tabs={[
@@ -1233,7 +1567,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
           )
         ) : isJax ? (
           <>
-            <strong>Superhuman Zero-Shot Concept-Bottleneck RL on JAXAtari (3 seeds × 5 episodes):</strong> Replacing oracle RAM coordinates (<code>Info*</code>) zero-shot with raw-pixel <strong>SPACE + MOC</strong> detections + 16-shot labels lifts <strong>Boxing</strong> from <code>−12.7</code> (SPACE) to <strong>+95.0 ± 7.7</strong> (<strong>98.7%</strong> of the <code>+96.3</code> oracle; vs. <code>+92.0</code> w/o OC) and lifts <strong>Pong</strong> from SPACE’s dead <code>−21.0</code> to <strong>+13.0 ± 5.4</strong> average / <strong>+20.0</strong> best seed (surpassing Human <code>9.3</code>; vs. <code>+11.0</code> w/o OC).
+            <strong>6-Game Zero-Shot Concept-Bottleneck RL on JAXAtari (3 seeds × 5 unmodified episodes):</strong> Swapping oracle coordinates (<code>Info*</code>) zero-shot for raw-pixel <strong>SPACE + MOC</strong> detections + 16-shot labels beats vanilla SPACE on all <strong>6/6</strong> games and beats motion-only <code>w/o OC</code> on <strong>5/6</strong>: <strong>Boxing</strong> <code>+95.0</code> (<code>98.7%</code> of oracle), <strong>Pong</strong> <code>+13.0</code> avg / <code>+20.0</code> best, <strong>Phoenix*</strong> <code>+1,101</code> (<code>101.5%</code> of oracle), <strong>Riverraid</strong> <code>+1,807</code> (<code>111.6%</code> of oracle, <code>+513</code> over w/o OC), <strong>Air Raid</strong> <code>+2,370</code> (<code>9.8×</code> SPACE), and <strong>Ms. Pacman</strong> <code>+403</code> (<code>+63</code> over w/o OC).
           </>
         ) : (
           <>
@@ -1346,7 +1680,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
           <div className="jax-table-toolbar">
             <span className="jax-table-toolbar-meta">
               {isJax
-                ? 'Concept-Bottleneck MLP PPO · Trained on JAXAtari GT coordinates (Info*), evaluated zero-shot on pixel detectors (3 seeds × 5 episodes)'
+                ? 'Concept-Bottleneck MLP PPO · Trained on JAXAtari GT coordinates (Info*), evaluated zero-shot on pixel detectors across 6 games (3 seeds × 5 episodes; bold = best pixel detector per row)'
                 : 'Concept-Bottleneck Dueling-DQN · Trained on RAM (Info*), evaluated zero-shot on unsupervised object detectors (5 seeds)'}
             </span>
             <div className="jax-scale-toggle">
@@ -1373,18 +1707,27 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
                 </tr>
               </thead>
               <tbody>
-                {['boxing', 'pong'].map((gid) => {
+                {rlGames.map((gid) => {
                   const g = rlSummary[gid];
                   const row = g[rlMode];
+                  const bestDet = Math.max(row.space, row.woOc, row.moc);
                   return (
                     <tr key={gid}>
                       <td><strong>{g.name}</strong></td>
-                      <td className="num muted">{row.random.toFixed(1)}<span className="sci-pm">±{row.randomS.toFixed(1)}</span></td>
-                      <td className="num" style={{ color: COLORS.orange }}>{row.space.toFixed(1)}<span className="sci-pm">±{row.spaceS.toFixed(1)}</span></td>
-                      <td className="num" style={{ color: COLORS.sky }}>{row.woOc.toFixed(1)}<span className="sci-pm">±{row.woOcS.toFixed(1)}</span></td>
-                      <td className="num is-best" style={{ color: COLORS.cobalt }}>{row.moc.toFixed(1)}<span className="sci-pm">±{row.mocS.toFixed(1)}</span></td>
-                      <td className="num is-human-col">{g.human.toFixed(1)}</td>
-                      <td className="num" style={{ color: COLORS.emerald }}>{row.info.toFixed(1)}<span className="sci-pm">±{row.infoS.toFixed(1)}</span></td>
+                      <td className="num muted">{fmtRlVal(row.random)}<span className="sci-pm">±{fmtRlStd(row.randomS)}</span></td>
+                      <td className={`num ${row.space >= bestDet - 1e-6 ? 'is-best' : ''}`} style={{ color: COLORS.orange }}>
+                        {fmtRlVal(row.space)}<span className="sci-pm">±{fmtRlStd(row.spaceS)}</span>
+                      </td>
+                      <td className={`num ${row.woOc >= bestDet - 1e-6 ? 'is-best' : ''}`} style={{ color: COLORS.sky }}>
+                        {fmtRlVal(row.woOc)}<span className="sci-pm">±{fmtRlStd(row.woOcS)}</span>
+                      </td>
+                      <td className={`num ${row.moc >= bestDet - 1e-6 ? 'is-best' : ''}`} style={{ color: COLORS.cobalt }}>
+                        {fmtRlVal(row.moc)}<span className="sci-pm">±{fmtRlStd(row.mocS)}</span>
+                      </td>
+                      <td className="num is-human-col">{fmtRlVal(g.human)}</td>
+                      <td className="num" style={{ color: COLORS.emerald }}>
+                        {fmtRlVal(row.info)}<span className="sci-pm">±{fmtRlStd(row.infoS)}</span>
+                      </td>
                     </tr>
                   );
                 })}
@@ -1395,7 +1738,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
           <details className="nudge-appendix-details" style={{ marginTop: '0.25rem' }}>
             <summary className="nudge-appendix-summary" style={{ fontSize: '0.74rem', padding: '0.42rem 0.65rem' }}>
               {isJax
-                ? 'Inspect per-seed JAXAtari Boxing & Pong zero-shot returns (Seeds 0–2, 5 episodes each)'
+                ? 'Inspect per-seed JAXAtari zero-shot returns across all 6 games (Seeds 0–2, 5 episodes each)'
                 : 'Inspect per-seed Boxing & Pong scores (Seeds 0–4, Appendix Table G.3)'}
             </summary>
             <div className="jax-table-wrap" style={{ padding: '0.4rem 0 0' }}>
@@ -1411,7 +1754,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {['boxing', 'pong'].flatMap((gid) =>
+                  {rlGames.flatMap((gid) =>
                     rlSummary[gid].seeds.map((s) => (
                       <tr key={`${gid}-${s.seed}`}>
                         <td><strong>{rlSummary[gid].name}</strong> · Seed {s.seed}</td>

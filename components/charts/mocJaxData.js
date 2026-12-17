@@ -1,5 +1,5 @@
 /* Auto-generated from /Users/kantoz/Research/JAXAtari/scripts/moc_jax/results/
- * Pure-JAX / Flax MOC reproduction across 8 JAXAtari environments.
+ * Pure-JAX / Flax MOC reproduction across 8 JAXAtari environments (6-game downstream RL).
  */
 
 export const JAX_MOC_SUMMARY = {
@@ -1700,10 +1700,66 @@ export const JAX_FSA_AVG = {
   ]
 };
 
+export const JAX_RL_ORDER = ["airraid", "boxing", "mspacman", "phoenix", "pong", "riverraid"];
+
 export const JAX_RL_SUMMARY = {
+  "airraid": {
+    "name": "Air Raid",
+    "human": null,
+    "avg": {
+      "random": 563.33,
+      "randomS": 254.6,
+      "space": 241.67,
+      "spaceS": 122.36,
+      "woOc": 2485.0,
+      "woOcS": 402.47,
+      "moc": 2370.0,
+      "mocS": 395.2,
+      "info": 3711.67,
+      "infoS": 359.27
+    },
+    "best": {
+      "random": 655.0,
+      "randomS": 64.85,
+      "space": 310.0,
+      "spaceS": 49.39,
+      "woOc": 2565.0,
+      "woOcS": 60.14,
+      "moc": 2445.0,
+      "mocS": 54.92,
+      "info": 3865.0,
+      "infoS": 126.58
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "random": "515 \u00b1 159",
+        "space": "195 \u00b1 168",
+        "woOc": "2,420 \u00b1 422",
+        "moc": "2,350 \u00b1 139",
+        "info": "3,715 \u00b1 387"
+      },
+      {
+        "seed": 1,
+        "random": "520 \u00b1 319",
+        "space": "310 \u00b1 80",
+        "woOc": "2,565 \u00b1 400",
+        "moc": "2,315 \u00b1 336",
+        "info": "3,865 \u00b1 227"
+      },
+      {
+        "seed": 2,
+        "random": "655 \u00b1 234",
+        "space": "220 \u00b1 53",
+        "woOc": "2,470 \u00b1 369",
+        "moc": "2,445 \u00b1 572",
+        "info": "3,555 \u00b1 372"
+      }
+    ]
+  },
   "boxing": {
     "name": "Boxing",
-    "human": 4.3,
+    "human": 12.1,
     "avg": {
       "random": -11.47,
       "randomS": 8.24,
@@ -1755,9 +1811,117 @@ export const JAX_RL_SUMMARY = {
       }
     ]
   },
+  "mspacman": {
+    "name": "Ms. Pacman",
+    "human": 6951.6,
+    "avg": {
+      "random": 152.67,
+      "randomS": 51.31,
+      "space": 308.0,
+      "spaceS": 52.31,
+      "woOc": 340.67,
+      "woOcS": 249.97,
+      "moc": 403.33,
+      "mocS": 315.06,
+      "info": 1076.67,
+      "infoS": 445.03
+    },
+    "best": {
+      "random": 168.0,
+      "randomS": 18.93,
+      "space": 330.0,
+      "spaceS": 24.39,
+      "woOc": 592.0,
+      "woOcS": 178.04,
+      "moc": 566.0,
+      "mocS": 136.49,
+      "info": 1282.0,
+      "infoS": 222.2
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "random": "126 \u00b1 14",
+        "space": "320 \u00b1 54",
+        "woOc": "592 \u00b1 239",
+        "moc": "566 \u00b1 414",
+        "info": "1,180 \u00b1 347"
+      },
+      {
+        "seed": 1,
+        "random": "164 \u00b1 50",
+        "space": "330 \u00b1 28",
+        "woOc": "202 \u00b1 122",
+        "moc": "232 \u00b1 149",
+        "info": "768 \u00b1 130"
+      },
+      {
+        "seed": 2,
+        "random": "168 \u00b1 64",
+        "space": "274 \u00b1 52",
+        "woOc": "228 \u00b1 143",
+        "moc": "412 \u00b1 219",
+        "info": "1,282 \u00b1 556"
+      }
+    ]
+  },
+  "phoenix": {
+    "name": "Phoenix*",
+    "human": 7242.6,
+    "avg": {
+      "random": 376.0,
+      "randomS": 163.33,
+      "space": 289.33,
+      "spaceS": 122.39,
+      "woOc": 993.33,
+      "woOcS": 709.77,
+      "moc": 1101.33,
+      "mocS": 934.59,
+      "info": 1085.33,
+      "infoS": 684.1
+    },
+    "best": {
+      "random": 424.0,
+      "randomS": 34.56,
+      "space": 332.0,
+      "spaceS": 30.35,
+      "woOc": 1272.0,
+      "woOcS": 198.37,
+      "moc": 2036.0,
+      "mocS": 678.13,
+      "info": 1640.0,
+      "infoS": 457.3
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "random": "424 \u00b1 168",
+        "space": "264 \u00b1 73",
+        "woOc": "826 \u00b1 314",
+        "moc": "2,036 \u00b1 838",
+        "info": "1,640 \u00b1 618"
+      },
+      {
+        "seed": 1,
+        "random": "360 \u00b1 159",
+        "space": "272 \u00b1 68",
+        "woOc": "882 \u00b1 726",
+        "moc": "448 \u00b1 250",
+        "info": "1,096 \u00b1 502"
+      },
+      {
+        "seed": 2,
+        "random": "344 \u00b1 151",
+        "space": "332 \u00b1 180",
+        "woOc": "1,272 \u00b1 876",
+        "moc": "820 \u00b1 690",
+        "info": "520 \u00b1 378"
+      }
+    ]
+  },
   "pong": {
     "name": "Pong",
-    "human": 9.3,
+    "human": 14.6,
     "avg": {
       "random": -19.53,
       "randomS": 0.81,
@@ -1806,6 +1970,60 @@ export const JAX_RL_SUMMARY = {
         "woOc": "+20.0 \u00b1 0.0",
         "moc": "+20.0 \u00b1 0.0",
         "info": "+20.0 \u00b1 0.0"
+      }
+    ]
+  },
+  "riverraid": {
+    "name": "Riverraid",
+    "human": 17118.0,
+    "avg": {
+      "random": 1421.33,
+      "randomS": 733.93,
+      "space": 1084.67,
+      "spaceS": 250.54,
+      "woOc": 1294.0,
+      "woOcS": 345.37,
+      "moc": 1807.33,
+      "mocS": 966.99,
+      "info": 1619.33,
+      "infoS": 970.56
+    },
+    "best": {
+      "random": 1646.0,
+      "randomS": 179.75,
+      "space": 1264.0,
+      "spaceS": 179.16,
+      "woOc": 1378.0,
+      "woOcS": 61.6,
+      "moc": 2192.0,
+      "mocS": 377.73,
+      "info": 2164.0,
+      "infoS": 411.94
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "random": "1,206 \u00b1 404",
+        "space": "1,264 \u00b1 64",
+        "woOc": "1,378 \u00b1 332",
+        "moc": "2,192 \u00b1 853",
+        "info": "2,164 \u00b1 1,254"
+      },
+      {
+        "seed": 1,
+        "random": "1,646 \u00b1 665",
+        "space": "1,150 \u00b1 97",
+        "woOc": "1,272 \u00b1 304",
+        "moc": "1,294 \u00b1 522",
+        "info": "1,168 \u00b1 285"
+      },
+      {
+        "seed": 2,
+        "random": "1,412 \u00b1 956",
+        "space": "840 \u00b1 280",
+        "woOc": "1,232 \u00b1 379",
+        "moc": "1,936 \u00b1 1,173",
+        "info": "1,526 \u00b1 815"
       }
     ]
   }

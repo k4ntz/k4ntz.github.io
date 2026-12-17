@@ -1874,6 +1874,14 @@ html[data-bs-theme="dark"] .hero-portrait-wrap.has-dark-variant .hero-portrait-d
   border: 1px solid var(--border);
 }
 
+.sci-chart-card img {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  max-width: none;
+}
+
 .diagram-light {
   background: var(--frame-light-bg);
   padding: 1rem;
