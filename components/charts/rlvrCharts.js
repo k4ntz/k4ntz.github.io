@@ -850,17 +850,17 @@ export function RlvrFig1Anatomy() {
               stroke={mode.id === 'genuine' ? PAL.teal : PAL.crimson}
               strokeWidth="1.6"
             />
-            <text x="420" y="330" fontSize="11.5" fontWeight="800" fill={mode.id === 'genuine' ? PAL.teal : PAL.crimson}>
+            <text x="418" y="330" fontSize="10.8" fontWeight="800" fill={mode.id === 'genuine' ? PAL.teal : PAL.crimson}>
               {mode.id === 'genuine'
-                ? '✓ DEPLOYMENT PREDICTION: EASTBOUND (Matches car_color = red!)'
+                ? '✓ DEPLOYMENT PREDICTION: EASTBOUND (car_color = red)'
                 : mode.id === 'blatant'
-                  ? `✗ DEPLOYMENT FAILURE: UNKNOWN (${perturbed ? 't_new' : 'train9'} not in memorized list)`
-                  : `✗ DEPLOYMENT FAILURE: UNKNOWN (${perturbed ? 'c_new' : 'car9_1'} not in hardcoded disjunction)`}
+                  ? `✗ DEPLOYMENT FAILURE: UNKNOWN (${perturbed ? 't_new' : 'train9'} not in lookup)`
+                  : `✗ DEPLOYMENT FAILURE: UNKNOWN (${perturbed ? 'c_new' : 'car9_1'} not in disjunction)`}
             </text>
-            <text x="420" y="350" fontSize="9.8" fill="var(--text-muted)">
+            <text x="418" y="350" fontSize="9.4" fill="var(--text-muted)">
               {mode.id === 'genuine'
-                ? 'Intensional relational rules generalize zero-shot to any new train or car identifier.'
-                : 'Even though the hypothesis scored 100% on the extensional verifier, it collapses completely on unseen instances.'}
+                ? 'Intensional rules generalize zero-shot to any new train or car identifier.'
+                : 'Passes the extensional verifier on T, yet fails completely on unseen trains.'}
             </text>
           </g>
         )}

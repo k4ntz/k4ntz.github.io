@@ -535,10 +535,11 @@ export function GraspSemanticExplorer() {
           Planar supporting table (PCA symmetry frame)
         </text>
 
-        {/* Semantic object part bounding boxes */}
+        {/* Semantic object part bounding boxes + mini part labels */}
         {obj.parts.map((pt) => {
           const isWin = pt.id === task.winner;
           const col = isWin ? PAL.teal : PAL.slate;
+          const shortLbl = pt.label.split(' ')[0];
           return (
             <g key={pt.id}>
               <rect
@@ -553,12 +554,22 @@ export function GraspSemanticExplorer() {
                 strokeWidth={isWin ? '2.4' : '1.3'}
                 strokeDasharray={isWin ? 'none' : '4 3'}
               />
+              <text
+                x={pt.x + pt.w / 2}
+                y={pt.y + pt.h / 2 + 3.5}
+                textAnchor="middle"
+                fontSize="8.2"
+                fontWeight={isWin ? '800' : '600'}
+                fill={isWin ? PAL.teal : 'var(--text-muted)'}
+              >
+                {shortLbl}
+              </text>
               {isWin && (
                 <g>
                   {/* Gripper approach indicator above winning semantic part */}
                   <line
                     x1={pt.x + pt.w / 2}
-                    y1={pt.y - 28}
+                    y1={pt.y - 26}
                     x2={pt.x + pt.w / 2}
                     y2={pt.y - 5}
                     stroke={PAL.teal}
@@ -570,9 +581,9 @@ export function GraspSemanticExplorer() {
                   />
                   <text
                     x={pt.x + pt.w / 2}
-                    y={pt.y - 34}
+                    y={pt.y - 32}
                     textAnchor="middle"
-                    fontSize="9.5"
+                    fontSize="9.2"
                     fontWeight="800"
                     fill={PAL.teal}
                   >
