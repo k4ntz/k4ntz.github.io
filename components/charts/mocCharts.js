@@ -375,7 +375,7 @@ export function MocFig1TypeErrors({ source = 'jax' }) {
     <ChartCard
       title={
         isJax
-          ? 'Figure 1 · Pure-JAX Reproduction: Type I (Detection) vs. Type II (Encoding) Failures on JAXAtari-15 & MOC-8'
+          ? 'Figure 1 · Pure-JAX Reproduction: Type I (Detection) vs. Type II (Encoding) on JAXAtari-15 & MOC‑8'
           : 'Original Figure 1 · Type I (Detection) vs. Type II (Encoding) Errors on Atari-OCTA (ECML/PKDD 2023)'
       }
       subtitle={
@@ -1060,7 +1060,7 @@ export function MocQ1DiscoveryChart({ source = 'jax' }) {
     <ChartCard
       title={
         isJax
-          ? 'Q1 · Pure-JAX Object Discovery (F1 / Slot FG-ARI) & Convergence Speed on JAXAtari-15 & MOC-8'
+          ? 'Q1 · Pure-JAX Object Discovery (F1 / Slot FG-ARI) & Convergence on JAXAtari-15 & MOC‑8'
           : 'Original Q1 · Object Discovery Quality (F1 / ARI) & 7× Faster Convergence (Fig. 4 & Table 1)'
       }
       subtitle={
@@ -1323,15 +1323,19 @@ export function MocQ1DiscoveryChart({ source = 'jax' }) {
                   const disp = b.raw != null ? b.raw : b.v;
                   const isPrimary = bi === bars.length - 1;
                   const showVal = !isDense || isPrimary;
+                  const labelY =
+                    isDense && tab === 'f1' && Math.abs(yTop - sy(g.ofF1)) < 11
+                      ? Math.min(yTop, sy(g.ofF1)) - 5
+                      : yTop - 4;
                   return (
                     <g key={bi}>
                       <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={b.c} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
                       {showVal && (
                         <text
-                          x={isDense ? mid : bx + bw / 2}
-                          y={yTop - 4}
+                          x={bx + bw / 2}
+                          y={labelY}
                           textAnchor="middle"
-                          fontSize={isDense ? '8.2' : '8.8'}
+                          fontSize={isDense ? '8.0' : '8.8'}
                           fontFamily="var(--font-mono)"
                           fontWeight="700"
                           fill={b.c}
@@ -1504,7 +1508,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
     <ChartCard
       title={
         isJax
-          ? 'Q2 · Pure-JAX Latent Object Encodings: K-Means AMI & 2D PCA Clusters on JAXAtari-15 & MOC-8'
+          ? 'Q2 · Pure-JAX Latent Encodings: K-Means AMI & 2D PCA Clusters on JAXAtari-15 & MOC‑8'
           : 'Original Q2 · Latent Object Encoding Quality: Adjusted Mutual Information (Fig. 5)'
       }
       subtitle={
@@ -1572,7 +1576,8 @@ export function MocQ2AmiChart({ source = 'jax' }) {
         <div className="jax-rq1-wrap">
           <div className="jax-game-chip-row" style={{ margin: 0 }}>
             {games.map((g) => {
-              const delta = g.mocAmi - g.woAmi;
+              const dRound = Math.round(g.mocAmi - g.woAmi);
+              const dStr = dRound >= 0 ? `+${dRound}` : `${dRound}`;
               return (
                 <button
                   key={g.id}
@@ -1580,7 +1585,7 @@ export function MocQ2AmiChart({ source = 'jax' }) {
                   className={`jax-game-chip ${activePcaId === g.id ? 'is-active' : ''}`}
                   onClick={() => setPcaGame(g.id)}
                 >
-                  {g.short} ({delta >= 0 ? '+' : ''}{delta.toFixed(0)} AMI)
+                  {g.short} ({dStr} AMI)
                 </button>
               );
             })}
@@ -1645,10 +1650,10 @@ export function MocQ2AmiChart({ source = 'jax' }) {
                       <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={s.color} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
                       {showVal && (
                         <text
-                          x={isDense ? mid : bx + bw / 2}
+                          x={bx + bw / 2}
                           y={yTop - 4}
                           textAnchor="middle"
-                          fontSize={isDense ? '8.2' : '8.8'}
+                          fontSize={isDense ? '8.0' : '8.8'}
                           fontFamily="var(--font-mono)"
                           fontWeight="700"
                           fill={s.color}
@@ -1765,7 +1770,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
     <ChartCard
       title={
         isJax
-          ? 'Q3 · Pure-JAX Downstream Reasoning: Few-Shot Probing & 15-Game Zero-Shot Concept-Bottleneck RL'
+          ? 'Q3 · Pure-JAX Downstream Reasoning: Few-Shot Probing & 15-Game Concept-Bottleneck RL'
           : 'Original Q3 · Downstream Reasoning: Few-Shot Classification (Fig. 6) & Object-Centric RL (Table 2)'
       }
       subtitle={
@@ -1947,10 +1952,10 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
                         <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={cols[bi]} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
                         {showVal && (
                           <text
-                            x={isDense ? mid : bx + bw / 2}
+                            x={bx + bw / 2}
                             y={yTop - 4}
                             textAnchor="middle"
-                            fontSize={isDense ? '8.2' : '8.8'}
+                            fontSize={isDense ? '8.0' : '8.8'}
                             fontFamily="var(--font-mono)"
                             fontWeight="700"
                             fill={cols[bi]}
