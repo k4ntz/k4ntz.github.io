@@ -61,6 +61,7 @@ import {
   MocQ1DiscoveryChart,
   MocQ2AmiChart,
   MocQ3DownstreamChart,
+  MocOriginalAppendix,
 } from '@/components/charts/mocCharts';
 
 function SharedJax15ScobotsCard() {
@@ -257,6 +258,7 @@ export const SCIENTIFIC_CHARTS = {
   'moc-q1': MocQ1DiscoveryChart,
   'moc-q2': MocQ2AmiChart,
   'moc-q3': MocQ3DownstreamChart,
+  'moc-original-appendix': MocOriginalAppendix,
 };
 
 export function ScientificChartByName({ name }) {
@@ -355,6 +357,8 @@ export function ScientificChartByName({ name }) {
       return <MocQ2AmiChart />;
     case 'moc-q3':
       return <MocQ3DownstreamChart />;
+    case 'moc-original-appendix':
+      return <MocOriginalAppendix />;
     default:
       return null;
   }

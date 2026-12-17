@@ -1,14 +1,25 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  JAX_FSA_AVG,
+  JAX_MOC_GAMES,
+  JAX_MOC_SUMMARY,
+  JAX_MOC_VISUALS,
+  JAX_RL_SUMMARY,
+} from '@/components/charts/mocJaxData';
 
 /* ==========================================================================
    Boosting Object Representation Learning via Motion and Object Continuity
    Delfosse*, Stammer*, Rothenbächer, Vittal & Kersting (ECML/PKDD 2023)
-   arXiv:2211.09771 · Every metric extracted verbatim from LaTeX tables
-   (073ObjectDetectionResults.tex, 074ObjectConsistencyResults.tex, Table 1,
-   Table 2, App. G.3) and vector PDF figures of the camera-ready manuscript.
-   Zero external chart dependencies; Swiss Editorial Light & Dark tokens.
+   arXiv:2211.09771
+   - Main body (source="jax"): Live pure-JAX / Flax reproduction across 8
+     JAXAtari environments (7 exact MOC games + Phoenix as Carnival eq.),
+     including real JAXAtari detection frame overlays, 2D PCA z_what latent
+     clusters, 3-seed SPACE + 2-seed Slot Attention sweeps, and zero-shot
+     downstream Concept-Bottleneck RL on Boxing & Pong.
+   - Collapsed Appendix (source="paper"): Exact original ECML/PKDD 2023
+     Atari-OCTA paper metrics verbatim from camera-ready .tex tables.
    ========================================================================== */
 
 const COLORS = {
@@ -23,6 +34,18 @@ const COLORS = {
   pink: '#c026d3',
   slate: '#64748b',
 };
+
+const CLASS_PALETTE = [
+  '#2563eb', // blue
+  '#e11d48', // rose
+  '#059669', // emerald
+  '#d97706', // amber
+  '#7c3aed', // violet
+  '#0284c7', // sky
+  '#ea580c', // orange
+  '#0d9488', // teal
+  '#c026d3', // pink
+];
 
 function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
@@ -77,10 +100,10 @@ function ChartCard({ title, subtitle, tabs, activeTab, onTabChange, legend, chil
 }
 
 /* --------------------------------------------------------------------------
-   Exact Paper Data (ECML/PKDD 2023 Camera-Ready .tex Tables & Vector PDFs)
+   Original ECML/PKDD 2023 Paper Data (Preserved Verbatim for Appendix)
    -------------------------------------------------------------------------- */
 
-const GAMES8 = [
+const PAPER_GAMES8 = [
   { id: 'airraid', name: 'Air Raid', short: 'Air Raid', ofF1: 85.4, spF1: 51.3, spF1s: 3.2, woF1: 89.7, woF1s: 1.2, mocF1: 91.5, mocF1s: 1.0, spAcc: 0.1, woAcc: 63.4, mocAcc: 67.4, spAp: 22.6, woAp: 67.9, mocAp: 67.4, slatAri: 3.3, slatMocAri: 100.0, spSteps: 2600, mocSteps: 300, spAmi: 38.8, mocAmi: 55.3, slatAmi: 30.5, slatMocAmi: 3.4, fsa1: [45.8, 58.0, 59.5], fsa4: [57.7, 58.3, 66.9], fsa16: [69.7, 75.3, 83.1], fsa64: [78.0, 85.6, 84.4], cluster: [70.5, 83.6, 81.4] },
   { id: 'boxing', name: 'Boxing', short: 'Boxing', ofF1: 92.9, spF1: 58.8, spF1s: 4.6, woF1: 91.8, woF1s: 0.4, mocF1: 92.1, mocF1s: 0.7, spAcc: 21.4, woAcc: 77.2, mocAcc: 77.1, spAp: 12.5, woAp: 59.7, mocAp: 62.5, slatAri: 13.8, slatMocAri: 95.9, spSteps: 2200, mocSteps: 240, spAmi: 13.2, mocAmi: 81.7, slatAmi: 40.3, slatMocAmi: 77.9, fsa1: [51.8, 80.4, 95.4], fsa4: [46.8, 93.2, 96.7], fsa16: [60.0, 90.2, 94.9], fsa64: [57.6, 94.7, 95.2], cluster: [57.3, 92.5, 96.4] },
   { id: 'carnival', name: 'Carnival', short: 'Carnival', ofF1: 94.6, spF1: 51.6, spF1s: 7.8, woF1: 93.1, woF1s: 1.5, mocF1: 93.0, mocF1s: 1.2, spAcc: 1.9, woAcc: 40.9, mocAcc: 41.3, spAp: 20.5, woAp: 42.9, mocAp: 42.1, slatAri: 9.2, slatMocAri: 99.1, spSteps: 420, mocSteps: 350, spAmi: 57.6, mocAmi: 75.7, slatAmi: 16.2, slatMocAmi: 14.0, fsa1: [0.0, 46.1, 48.1], fsa4: [0.0, 48.7, 70.2], fsa16: [0.0, 76.7, 77.0], fsa64: [0.0, 96.5, 97.4], cluster: [0.0, 93.5, 86.7] },
@@ -91,9 +114,8 @@ const GAMES8 = [
   { id: 'tennis', name: 'Tennis', short: 'Tennis', ofF1: 80.6, spF1: 0.0, spF1s: 0.0, woF1: 62.7, woF1s: 6.3, mocF1: 62.6, mocF1s: 8.0, spAcc: 0.0, woAcc: 32.1, mocAcc: 32.6, spAp: 0.0, woAp: 14.0, mocAp: 14.7, slatAri: 0.8, slatMocAri: 99.8, spSteps: null, mocSteps: 260, spAmi: 0.0, mocAmi: 26.2, slatAmi: 14.7, slatMocAmi: 56.1, fsa1: [0.0, 34.6, 38.7], fsa4: [0.0, 35.3, 40.1], fsa16: [0.0, 34.0, 41.0], fsa64: [0.0, 42.3, 59.3], cluster: [0.0, 42.1, 50.6] },
 ];
 
-// Few-shot avg across 8 games (1, 4, 16, 64 shots; SPACE from exact .tex, SLAT from Fig. 6 vector PDF)
 const FSA_SHOTS = [1, 4, 16, 64];
-const FSA_AVG = {
+const PAPER_FSA_AVG = {
   space: [18.6, 20.9, 24.1, 25.8],
   spaceWoOc: [47.9, 54.2, 69.4, 80.7],
   spaceMoc: [64.5, 73.5, 78.3, 85.7],
@@ -101,8 +123,7 @@ const FSA_AVG = {
   slatMoc: [48.3, 61.3, 67.2, 71.7],
 };
 
-// Table 2 & Appendix G.3: Downstream Concept-Bottleneck RL (5 seeds: Boxing & Pong)
-const RL_SUMMARY = {
+const PAPER_RL_SUMMARY = {
   boxing: {
     name: 'Boxing',
     human: 4.3,
@@ -132,11 +153,116 @@ const RL_SUMMARY = {
 };
 
 /* ==========================================================================
-   FIG 1 — Motivation: Type I (Detection) vs Type II (Encoding) Failure Modes
+   Helper: Real JAXAtari Frame + Bounding Box Overlay Panel
    ========================================================================== */
 
-export function MocFig1TypeErrors() {
-  const [mode, setMode] = useState('space'); // 'space' | 'moc'
+function DetectionFramePanel({ title, subtitle, frameSrc, boxes, gtBoxes, showGt, boxColor, badgeText }) {
+  return (
+    <div
+      style={{
+        flex: '1 1 260px',
+        minWidth: 0,
+        border: '1px solid var(--border)',
+        borderRadius: '4px',
+        padding: '0.65rem',
+        background: 'var(--bg-elevated)',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem', gap: '0.4rem' }}>
+        <div>
+          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text)' }}>{title}</div>
+          <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{subtitle}</div>
+        </div>
+        <span
+          style={{
+            fontFamily: 'var(--font-mono)',
+            fontSize: '0.72rem',
+            fontWeight: 700,
+            padding: '0.18rem 0.45rem',
+            borderRadius: '3px',
+            background: 'var(--bg-subtle)',
+            color: boxColor,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {badgeText}
+        </span>
+      </div>
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          maxWidth: '280px',
+          margin: '0 auto',
+          aspectRatio: '160 / 210',
+          borderRadius: '3px',
+          overflow: 'hidden',
+          border: '1px solid var(--border-strong)',
+          background: '#000',
+        }}
+      >
+        <img
+          src={frameSrc}
+          alt={title}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'fill',
+            display: 'block',
+            imageRendering: 'pixelated',
+          }}
+        />
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+        >
+          {showGt &&
+            gtBoxes.map((b, i) => (
+              <rect
+                key={`gt-${i}`}
+                x={b[2] * 100}
+                y={b[0] * 100}
+                width={Math.max(1.2, (b[3] - b[2]) * 100)}
+                height={Math.max(1.2, (b[1] - b[0]) * 100)}
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="0.9"
+                strokeDasharray="1.8 1.2"
+                opacity="0.9"
+              />
+            ))}
+          {boxes.map((b, i) => (
+            <rect
+              key={`pr-${i}`}
+              x={b[2] * 100}
+              y={b[0] * 100}
+              width={Math.max(1.4, (b[3] - b[2]) * 100)}
+              height={Math.max(1.4, (b[1] - b[0]) * 100)}
+              fill={boxColor}
+              fillOpacity="0.14"
+              stroke={boxColor}
+              strokeWidth="1.25"
+            />
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/* ==========================================================================
+   FIG 1 — Motivation: Live JAXAtari Detections & Type I vs. Type II Errors
+   ========================================================================== */
+
+export function MocFig1TypeErrors({ source = 'jax' }) {
+  const isJax = source === 'jax';
+  const games = isJax ? JAX_MOC_GAMES : PAPER_GAMES8;
+
+  const [tab, setTab] = useState(isJax ? 'frames' : 'space'); // 'frames' | 'space' | 'moc'
+  const [gameId, setGameId] = useState('boxing');
+  const [frameIdx, setFrameIdx] = useState(0);
+  const [showGt, setShowGt] = useState(true);
   const [hoverIdx, setHoverIdx] = useState(null);
 
   const W = 860;
@@ -145,84 +271,191 @@ export function MocFig1TypeErrors() {
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
   const sy = (v) => M.t + ((100 - Math.max(0, Math.min(100, v))) / 100) * pH;
-  const isMoc = mode === 'moc';
-  const hov = hoverIdx != null ? GAMES8[hoverIdx] : null;
+  const isMoc = tab === 'moc';
+  const hov = hoverIdx != null ? games[hoverIdx] : null;
+
+  const vis = isJax ? JAX_MOC_VISUALS[gameId] || JAX_MOC_VISUALS.boxing : null;
+  const gStat = isJax ? games.find((x) => x.id === gameId) || games[0] : null;
+  const sample = vis ? vis.samples[frameIdx] || vis.samples[0] : null;
+  const spBoxes = vis ? vis.predBoxes.space?.[frameIdx] || [] : [];
+  const mocBoxes = vis ? vis.predBoxes['space+moc']?.[frameIdx] || [] : [];
+
+  const tabs = isJax
+    ? [
+        { id: 'frames', label: 'Live JAXAtari Detections' },
+        { id: 'space', label: 'Baseline SPACE (Type I & II)' },
+        { id: 'moc', label: 'SPACE + MOC (Solved)' },
+      ]
+    : [
+        { id: 'space', label: 'Baseline SPACE (Type I & II Errors)' },
+        { id: 'moc', label: 'SPACE + MOC (Both Errors Solved)' },
+      ];
 
   return (
     <ChartCard
-      title="Figure 1 · Type I (Detection) vs. Type II (Encoding) Errors of Reconstruction-Only Discovery"
-      subtitle="Compare vanilla SPACE against SPACE+MOC on both object localization (Detection F1) and downstream usability (64-shot linear classification accuracy). Even when vanilla SPACE detects objects cleanly (Space Invaders 86.5% F1), reconstruction-only embeddings collapse to 0.0% classification accuracy."
-      tabs={[
-        { id: 'space', label: 'Baseline SPACE (Type I & II Errors)' },
-        { id: 'moc', label: 'SPACE + MOC (Both Errors Solved)' },
-      ]}
-      activeTab={mode}
-      onTabChange={setMode}
-      legend={[
-        { label: 'Object Detection F1 (%) · Type I', color: COLORS.cobalt },
-        { label: '64-Shot Linear Class. Acc (%) · Type II', color: COLORS.orange },
-      ]}
+      title={
+        isJax
+          ? 'Figure 1 · Pure-JAX Reproduction: Type I (Detection) vs. Type II (Encoding) Failures on JAXAtari'
+          : 'Original Figure 1 · Type I (Detection) vs. Type II (Encoding) Errors on Atari-OCTA (ECML/PKDD 2023)'
+      }
+      subtitle={
+        isJax
+          ? 'Inspect real JAXAtari gameplay frames with live SpaceMOC bounding boxes (7 exact MOC games + Phoenix as Carnival eq.), or switch to the 8-game Type I F1 vs. Type II 64-shot comparison.'
+          : 'Exact ECML/PKDD 2023 Atari-OCTA comparison of baseline SPACE vs. SPACE+MOC on Detection F1 (Type I) and 64-shot linear classification accuracy (Type II).'
+      }
+      tabs={tabs}
+      activeTab={tab}
+      onTabChange={setTab}
+      legend={
+        tab === 'frames'
+          ? [
+              { label: 'Predicted Bounding Box (SPACE / SPACE+MOC)', color: COLORS.cobalt },
+              { label: 'JAXAtari Ground-Truth Objects (dashed)', color: COLORS.emerald, dashed: true },
+            ]
+          : [
+              { label: 'Object Detection F1 (%) · Type I', color: COLORS.cobalt },
+              { label: '64-Shot Linear Class. Acc (%) · Type II', color: COLORS.orange },
+            ]
+      }
       readout={
-        hov ? (
+        tab === 'frames' && gStat ? (
+          <>
+            <strong>{gStat.name} (Pure-JAX JAXAtari · 3 seeds):</strong> Baseline SPACE collapses to{' '}
+            <strong style={{ color: COLORS.orange }}>{gStat.spF1.toFixed(1)}%</strong> F1 ({spBoxes.length} boxes on this frame), whereas{' '}
+            <strong style={{ color: COLORS.cobalt }}>SPACE + MOC</strong> reaches{' '}
+            <strong style={{ color: COLORS.cobalt }}>{gStat.mocF1.toFixed(1)} ± {gStat.mocF1s.toFixed(1)}%</strong> F1 ({mocBoxes.length} detected vs. {sample.gt_boxes.length} GT objects) and{' '}
+            <strong style={{ color: COLORS.teal }}>{gStat.fsa64[2].toFixed(1)}%</strong> 64-shot accuracy.
+            {gStat.isEquivalent && ' (*Phoenix serves as the fixed-screen vertical gallery-shooter equivalent for Carnival, which is not in JAXAtari.)'}
+          </>
+        ) : hov ? (
           <>
             <strong>{hov.name} ({isMoc ? 'SPACE + MOC' : 'Baseline SPACE'}):</strong> Detection F1 ={' '}
-            <strong style={{ color: COLORS.cobalt }}>{(isMoc ? hov.mocF1 : hov.spF1).toFixed(1)}%</strong>, 64-shot classification accuracy ={' '}
+            <strong style={{ color: COLORS.cobalt }}>{(isMoc ? hov.mocF1 : hov.spF1).toFixed(1)}%</strong>, 64-shot linear accuracy ={' '}
             <strong style={{ color: COLORS.orange }}>{(isMoc ? hov.fsa64[2] : hov.fsa64[0]).toFixed(1)}%</strong>.
-            {!isMoc && hov.id === 'spaceinvaders' && ' Classic Type II failure: objects are localized (86.5% F1) yet embeddings are completely non-separable (0.0%)!'}
-            {!isMoc && hov.spF1 < 5 && ' Classic Type I failure: vanilla SPACE detects virtually zero moving foreground objects.'}
           </>
         ) : isMoc ? (
+          isJax ? (
+            <>
+              <strong>With Pure-JAX MOC Supervision:</strong> Across all 8 JAXAtari games, motion priors raise mean F1 from <code>6.4% → 85.3%</code> and contrastive Object Continuity raises mean 64-shot classification accuracy from <code>19.5% → 94.0%</code> (hitting <code>99.4%</code> on Pong, <code>99.1%</code> on Boxing, <code>97.8%</code> on Phoenix, and <code>95.2%</code> on Space Invaders).
+            </>
+          ) : (
+            <>
+              <strong>With MOC Supervision (Atari-OCTA):</strong> Motion priors fix Type I failures (mean F1 <code>39.2% → 85.0%</code>) and contrastive Object Continuity fixes Type II failures (mean 64-shot accuracy <code>25.8% → 85.7%</code>).
+            </>
+          )
+        ) : isJax ? (
           <>
-            <strong>With MOC Supervision:</strong> Motion priors fix Type I failures (mean F1 <code>39.2% → 85.0%</code>) and contrastive Object Continuity fixes Type II failures (mean 64-shot accuracy <code>25.8% → 85.7%</code>; Space Invaders jumps from <code>0.0% → 70.6%</code>, Pong from <code>0.0% → 98.7%</code>).
+            <strong>Reconstruction-Only Collapse on JAXAtari:</strong> Without MOC, pure-JAX vanilla SPACE suffers severe Type I collapse across sparse and complex games (<code>6.4%</code> mean F1; <code>0.0%</code> on Ms. Pacman, Phoenix, and Tennis, <code>0.8%</code> on Pong) and fails to build class-separable latent codes (<code>1.6%</code> mean AMI, <code>19.5%</code> 64-shot).
           </>
         ) : (
           <>
-            <strong>Two Interdependent Failure Modes (Fig. 2 of paper):</strong> Vanilla SPACE suffers <strong>Type I</strong> detection collapse on Ms. Pacman (<code>0.5%</code>), Pong (<code>0.2%</code>), and Tennis (<code>0.0%</code>), and <strong>Type II</strong> latent clutter on Carnival (<code>51.6%</code> F1 → <code>0.0%</code> Acc) and Space Invaders (<code>86.5%</code> F1 → <code>0.0%</code> Acc).
+            <strong>Two Interdependent Failure Modes (Fig. 2 of paper):</strong> Vanilla SPACE suffers <strong>Type I</strong> detection collapse on Ms. Pacman (<code>0.5%</code>), Pong (<code>0.2%</code>), and Tennis (<code>0.0%</code>), and <strong>Type II</strong> latent clutter on Space Invaders (<code>86.5%</code> F1 → <code>0.0%</code> Acc).
           </>
         )
       }
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="sci-svg" style={{ touchAction: 'pan-y' }} onMouseLeave={() => setHoverIdx(null)} role="img" aria-label="Detection F1 versus 64-shot classification accuracy across 8 Atari games">
-        {[0, 25, 50, 75, 100].map((v) => (
-          <g key={`m1y-${v}`}>
-            <line x1={M.l} y1={sy(v)} x2={W - M.r} y2={sy(v)} stroke="var(--border)" strokeDasharray="2 3" strokeWidth="0.9" />
-            <text x={M.l - 7} y={sy(v) + 4} textAnchor="end" className="sci-axis-tick">{v}%</text>
-          </g>
-        ))}
-
-        {GAMES8.map((g, gi) => {
-          const gw = pW / GAMES8.length;
-          const gx = M.l + gi * gw;
-          const bw = 26;
-          const mid = gx + gw / 2;
-          const f1 = isMoc ? g.mocF1 : g.spF1;
-          const fsa = isMoc ? g.fsa64[2] : g.fsa64[0];
-          const isHov = hoverIdx === gi;
-          return (
-            <g key={g.id} onMouseEnter={() => setHoverIdx(gi)} style={{ cursor: 'pointer' }}>
-              <rect x={gx} y={M.t} width={gw} height={pH} fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
-              <rect x={mid - bw - 2} y={sy(f1)} width={bw} height={Math.max(2, H - M.b - sy(f1))} rx="2" fill={COLORS.cobalt} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
-              <rect x={mid + 2} y={sy(fsa)} width={bw} height={Math.max(2, H - M.b - sy(fsa))} rx="2" fill={COLORS.orange} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
-              <text x={mid - bw / 2 - 2} y={sy(f1) - 5} textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
-                {f1.toFixed(0)}
-              </text>
-              <text x={mid + bw / 2 + 2} y={sy(fsa) - 5} textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.orange}>
-                {fsa.toFixed(0)}
-              </text>
-              {/* Callout badge for Space Invaders Type II paradox in baseline view */}
-              {!isMoc && g.id === 'spaceinvaders' && (
-                <text x={mid + bw / 2 + 4} y={sy(20)} textAnchor="middle" fontSize="8.8" fontFamily="var(--font-mono)" fontWeight="800" fill={COLORS.rose}>
-                  Type II!
-                </text>
-              )}
-              <text x={mid} y={H - M.b + 17} textAnchor="middle" className="sci-axis-tick" fontWeight={isHov ? '700' : '500'}>
+      {tab === 'frames' && isJax && sample ? (
+        <div className="jax-rq1-wrap">
+          <div className="jax-game-chip-row" style={{ margin: 0 }}>
+            {games.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className={`jax-game-chip ${gameId === g.id ? 'is-active' : ''}`}
+                onClick={() => {
+                  setGameId(g.id);
+                  setFrameIdx(0);
+                }}
+              >
                 {g.short}
-              </text>
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', margin: '0.2rem 0' }}>
+            <div className="jax-scale-toggle">
+              {[0, 1].map((fi) => (
+                <button
+                  key={fi}
+                  type="button"
+                  className={`jax-scale-btn ${frameIdx === fi ? 'is-active' : ''}`}
+                  onClick={() => setFrameIdx(fi)}
+                >
+                  Test Frame {fi + 1}
+                </button>
+              ))}
+            </div>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', color: 'var(--text-muted)', cursor: 'pointer' }}>
+              <input type="checkbox" checked={showGt} onChange={(e) => setShowGt(e.target.checked)} />
+              Show Ground-Truth JAXAtari Boxes ({sample.gt_boxes.length})
+            </label>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <DetectionFramePanel
+              title="Baseline SPACE (Reconstruction Only)"
+              subtitle={`Mean F1: ${gStat.spF1.toFixed(1)}% · AMI: ${gStat.spAmi.toFixed(1)}%`}
+              frameSrc={`/images/moc_jax/${sample.frame}`}
+              boxes={spBoxes}
+              gtBoxes={sample.gt_boxes}
+              showGt={showGt}
+              boxColor={COLORS.orange}
+              badgeText={`${spBoxes.length} / ${sample.gt_boxes.length} det`}
+            />
+            <DetectionFramePanel
+              title="SPACE + MOC (Pure-JAX Full)"
+              subtitle={`Mean F1: ${gStat.mocF1.toFixed(1)}% · AMI: ${gStat.mocAmi.toFixed(1)}%`}
+              frameSrc={`/images/moc_jax/${sample.frame}`}
+              boxes={mocBoxes}
+              gtBoxes={sample.gt_boxes}
+              showGt={showGt}
+              boxColor={COLORS.cobalt}
+              badgeText={`${mocBoxes.length} / ${sample.gt_boxes.length} det`}
+            />
+          </div>
+        </div>
+      ) : (
+        <svg viewBox={`0 0 ${W} ${H}`} className="sci-svg" style={{ touchAction: 'pan-y' }} onMouseLeave={() => setHoverIdx(null)} role="img" aria-label="Detection F1 versus 64-shot classification accuracy across 8 Atari games">
+          {[0, 25, 50, 75, 100].map((v) => (
+            <g key={`m1y-${v}`}>
+              <line x1={M.l} y1={sy(v)} x2={W - M.r} y2={sy(v)} stroke="var(--border)" strokeDasharray="2 3" strokeWidth="0.9" />
+              <text x={M.l - 7} y={sy(v) + 4} textAnchor="end" className="sci-axis-tick">{v}%</text>
             </g>
-          );
-        })}
-        <text x={15} y={M.t + pH / 2} textAnchor="middle" transform={`rotate(-90 15 ${M.t + pH / 2})`} className="sci-axis-label">Score (%)</text>
-      </svg>
+          ))}
+
+          {games.map((g, gi) => {
+            const gw = pW / games.length;
+            const gx = M.l + gi * gw;
+            const bw = 26;
+            const mid = gx + gw / 2;
+            const f1 = isMoc ? g.mocF1 : g.spF1;
+            const fsa = isMoc ? g.fsa64[2] : g.fsa64[0];
+            const isHov = hoverIdx === gi;
+            return (
+              <g key={g.id} onMouseEnter={() => setHoverIdx(gi)} style={{ cursor: 'pointer' }}>
+                <rect x={gx} y={M.t} width={gw} height={pH} fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
+                <rect x={mid - bw - 2} y={sy(f1)} width={bw} height={Math.max(2, H - M.b - sy(f1))} rx="2" fill={COLORS.cobalt} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
+                <rect x={mid + 2} y={sy(fsa)} width={bw} height={Math.max(2, H - M.b - sy(fsa))} rx="2" fill={COLORS.orange} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
+                <text x={mid - bw / 2 - 2} y={sy(f1) - 5} textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
+                  {f1.toFixed(0)}
+                </text>
+                <text x={mid + bw / 2 + 2} y={sy(fsa) - 5} textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.orange}>
+                  {fsa.toFixed(0)}
+                </text>
+                {!isJax && !isMoc && g.id === 'spaceinvaders' && (
+                  <text x={mid + bw / 2 + 4} y={sy(20)} textAnchor="middle" fontSize="8.8" fontFamily="var(--font-mono)" fontWeight="800" fill={COLORS.rose}>
+                    Type II!
+                  </text>
+                )}
+                <text x={mid} y={H - M.b + 17} textAnchor="middle" className="sci-axis-tick" fontWeight={isHov ? '700' : '500'}>
+                  {g.short}
+                </text>
+              </g>
+            );
+          })}
+          <text x={15} y={M.t + pH / 2} textAnchor="middle" transform={`rotate(-90 15 ${M.t + pH / 2})`} className="sci-axis-label">Score (%)</text>
+        </svg>
+      )}
     </ChartCard>
   );
 }
@@ -241,10 +474,10 @@ export function MocArchDiagram() {
   return (
     <ChartCard
       title="Figure 2 · Model-Agnostic Motion & Object Continuity (MOC) Training Scheme"
-      subtitle="Slide the scheduling parameter λ_align from early to late training, or swap base models (SPACE vs. Slot Attention): MOC injects temporal motion and continuity losses strictly during training while preserving fast single-frame inference."
+      subtitle="Slide the scheduling parameter λ_align from early to late training, or swap base models (pure-JAX SpaceMOC vs. SlotAttentionMOC): MOC injects temporal motion and continuity losses strictly during training while preserving fast single-frame inference."
       tabs={[
-        { id: 'space', label: 'Base: SPACE (Grid VAE · z_pres, z_where, z_what)' },
-        { id: 'slat', label: 'Base: Slot Attention (L Slots · α_l, enc_l)' },
+        { id: 'space', label: 'Base: SPACE (Top-K Sparse 16×16 Grid VAE)' },
+        { id: 'slat', label: 'Base: Slot Attention (8 Slots · Soft-Dice/BCE)' },
       ]}
       activeTab={baseModel}
       onTabChange={setBaseModel}
@@ -253,10 +486,10 @@ export function MocArchDiagram() {
           <strong>MOC Loss Schedule (Eq. 4):</strong>{' '}
           <code>L^MOC = L^B + ({motionW.toFixed(2)})·L^M + ({ocW.toFixed(2)})·λ_OC·L^OC</code>.{' '}
           {lambdaAlign < 0.35
-            ? 'Early phase: heavy Motion Supervision (L^M) aligns optical-flow masks α̂ to eliminate Type I localization errors.'
+            ? 'Early phase: heavy Motion Supervision (L^M) aligns unsupervised background-mode masks α̂ to eliminate Type I localization errors.'
             : lambdaAlign > 0.65
-              ? 'Late phase: contrastive Object Continuity (L^OC, λ_differ = −5 for matched pairs, +1 otherwise) pulls same-object encodings across t → t+1 together and pushes distinct classes apart.'
-              : 'Balanced transition: both spatial localization (L^M) and temporal latent alignment (L^OC) co-adapt jointly.'}
+              ? 'Late phase: contrastive Object Continuity (L^OC, β = 5 with enc* = loc* agreement) pulls same-object encodings across t → t+1 together while separating colliding local neighbors.'
+              : 'Balanced transition: both spatial localization (L^M) and temporal latent alignment (L^OC) co-adapt jointly in pure JAX/Flax.'}
         </>
       }
     >
@@ -280,34 +513,30 @@ export function MocArchDiagram() {
           </span>
         </div>
 
-        <svg viewBox="0 0 920 330" className="blend-arch-svg" role="img" aria-label="MOC training scheme integrating base object discovery with optical flow motion supervision and contrastive object continuity">
+        <svg viewBox="0 0 920 330" className="blend-arch-svg" style={{ touchAction: 'pan-y' }} role="img" aria-label="MOC training scheme integrating base object discovery with optical flow motion supervision and contrastive object continuity">
           <defs>
             <marker id="moc-arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.slate} /></marker>
             <marker id="moc-arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.cobalt} /></marker>
             <marker id="moc-arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill={COLORS.teal} /></marker>
           </defs>
 
-          {/* Upper Box: Base Detection Model (unchanged at inference!) */}
           <rect x="14" y="14" width="892" height="148" rx="6" fill="rgba(234, 88, 12, 0.04)" stroke={COLORS.orange} strokeWidth="1.5" strokeDasharray="6 3" />
           <text x="28" y="34" className="blend-svg-kicker" fill={COLORS.orange}>
             BASE OBJECT DISCOVERY MODEL · {baseModel === 'space' ? 'SPACE (UNMODIFIED SINGLE-FRAME INFERENCE)' : 'SLOT ATTENTION (UNMODIFIED SINGLE-FRAME INFERENCE)'}
           </text>
 
-          {/* Input sequence */}
           <rect x="28" y="48" width="142" height="96" rx="4" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="1.4" />
           <text x="99" y="70" textAnchor="middle" className="blend-svg-title" fill="var(--text)">Frame Stack</text>
           <text x="99" y="90" textAnchor="middle" className="blend-svg-mono">{'{x_t} (T = 4)'}</text>
           <text x="99" y="111" textAnchor="middle" className="blend-svg-desc">Consecutive RGB</text>
-          <text x="99" y="128" textAnchor="middle" className="blend-svg-desc">Atari-OCTA frames</text>
+          <text x="99" y="128" textAnchor="middle" className="blend-svg-desc">JAXAtari frames</text>
 
-          {/* Encoder */}
           <rect x="206" y="48" width="132" height="96" rx="4" fill="var(--bg-elevated)" stroke={COLORS.emerald} strokeWidth="1.5" />
           <text x="272" y="72" textAnchor="middle" className="blend-svg-title" fill={COLORS.emerald}>Encoder</text>
           <text x="272" y="94" textAnchor="middle" className="blend-svg-desc">{baseModel === 'space' ? 'Spatial Grid CNN' : 'CNN + Iterative'}</text>
-          <text x="272" y="112" textAnchor="middle" className="blend-svg-desc">{baseModel === 'space' ? '(16×16 cells)' : 'Slot Attention'}</text>
+          <text x="272" y="112" textAnchor="middle" className="blend-svg-desc">{baseModel === 'space' ? '(16×16 cells)' : 'GRU Slot Attn.'}</text>
           <text x="272" y="131" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.emerald}>Shared per frame</text>
 
-          {/* Latents: loc + enc */}
           <rect x="374" y="48" width="114" height="96" rx="4" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth="1.7" />
           <text x="431" y="70" textAnchor="middle" className="blend-svg-title" fill={COLORS.cobalt}>loc</text>
           <text x="431" y="92" textAnchor="middle" className="blend-svg-mono">{baseModel === 'space' ? 'z_pres, z_where' : 'Masks α_l'}</text>
@@ -316,78 +545,49 @@ export function MocArchDiagram() {
 
           <rect x="504" y="48" width="114" height="96" rx="4" fill="var(--bg-elevated)" stroke={COLORS.teal} strokeWidth="1.7" />
           <text x="561" y="70" textAnchor="middle" className="blend-svg-title" fill={COLORS.teal}>enc</text>
-          <text x="561" y="92" textAnchor="middle" className="blend-svg-mono">{baseModel === 'space' ? 'z_what' : 'Slot vecs z_l'}</text>
+          <text x="561" y="92" textAnchor="middle" className="blend-svg-mono">{baseModel === 'space' ? 'z_what (32d)' : 'Slot vecs z_l'}</text>
           <text x="561" y="115" textAnchor="middle" className="blend-svg-desc">Latent identity</text>
           <text x="561" y="131" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.teal}>Type II target</text>
 
-          {/* Decoder & Base Loss */}
           <rect x="654" y="48" width="106" height="96" rx="4" fill="var(--bg-elevated)" stroke={COLORS.emerald} strokeWidth="1.4" />
           <text x="707" y="76" textAnchor="middle" className="blend-svg-title" fill={COLORS.emerald}>Decoder</text>
-          <text x="707" y="98" textAnchor="middle" className="blend-svg-desc">Reconstruct</text>
+          <text x="707" y="98" textAnchor="middle" className="blend-svg-desc">{baseModel === 'space' ? 'Top-K Glimpses' : '16×16 Broadcast'}</text>
           <text x="707" y="116" textAnchor="middle" className="blend-svg-mono">x̂_t</text>
 
           <rect x="786" y="64" width="106" height="64" rx="4" fill="rgba(234, 88, 12, 0.1)" stroke={COLORS.orange} strokeWidth="1.5" />
           <text x="839" y="88" textAnchor="middle" className="blend-svg-title" fill={COLORS.orange}>Base Loss</text>
-          <text x="839" y="110" textAnchor="middle" className="blend-svg-mono" fill={COLORS.orange}>L^B (ELBO/MSE)</text>
+          <text x="839" y="110" textAnchor="middle" className="blend-svg-mono" fill={COLORS.orange}>{baseModel === 'space' ? 'L^B (ELBO)' : 'L^B (MSE)'}</text>
 
-          {/* Top row arrows */}
           <line x1="170" y1="96" x2="202" y2="96" stroke={COLORS.slate} strokeWidth="1.8" markerEnd="url(#moc-arr-s)" />
           <line x1="338" y1="96" x2="370" y2="96" stroke={COLORS.slate} strokeWidth="1.8" markerEnd="url(#moc-arr-s)" />
           <line x1="488" y1="96" x2="500" y2="96" stroke={COLORS.slate} strokeWidth="1.5" />
           <line x1="618" y1="96" x2="650" y2="96" stroke={COLORS.slate} strokeWidth="1.8" markerEnd="url(#moc-arr-s)" />
           <line x1="760" y1="96" x2="782" y2="96" stroke={COLORS.slate} strokeWidth="1.8" markerEnd="url(#moc-arr-s)" />
 
-          {/* Lower Box: MOC Self-Supervised Temporal Losses */}
           <rect x="14" y="178" width="892" height="138" rx="6" fill="rgba(37, 99, 235, 0.04)" stroke={COLORS.cobalt} strokeWidth="1.5" strokeDasharray="6 3" />
           <text x="28" y="198" className="blend-svg-kicker" fill={COLORS.cobalt}>MOC SELF-SUPERVISED TEMPORAL LOSSES (TRAINING ONLY)</text>
 
-          {/* Optical Flow Box */}
           <rect x="28" y="210" width="218" height="92" rx="4" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth="1.6" />
           <text x="137" y="232" textAnchor="middle" className="blend-svg-title" fill={COLORS.cobalt}>1 · Optical Flow / Mode Diff</text>
           <text x="137" y="253" textAnchor="middle" className="blend-svg-mono">Masks α̂_t → loĉ_t</text>
-          <text x="137" y="274" textAnchor="middle" className="blend-svg-desc">Extracts moving foreground masks</text>
-          <text x="137" y="291" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.cobalt}>Zero human labels needed</text>
+          <text x="137" y="274" textAnchor="middle" className="blend-svg-desc">Unsupervised foreground contours</text>
+          <text x="137" y="291" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.cobalt}>90.6% mean OF teacher F1</text>
 
-          {/* Motion Loss Box */}
-          <rect
-            x="332"
-            y="210"
-            width="244"
-            height="92"
-            rx="4"
-            fill="var(--bg-elevated)"
-            stroke={COLORS.cobalt}
-            strokeWidth={1.3 + motionW * 2.2}
-          />
+          <rect x="332" y="210" width="244" height="92" rx="4" fill="var(--bg-elevated)" stroke={COLORS.cobalt} strokeWidth={1.3 + motionW * 2.2} />
           <text x="454" y="232" textAnchor="middle" className="blend-svg-title" fill={COLORS.cobalt}>Motion Supervision · L^M</text>
           <text x="454" y="252" textAnchor="middle" className="blend-svg-mono" fill={COLORS.cobalt}>Weight: (1 − λ_align) = {motionW.toFixed(2)}</text>
-          <text x="454" y="273" textAnchor="middle" className="blend-svg-desc">Supervises {baseModel === 'space' ? 'z_pres & z_where via loĉ' : 'attention masks α_l via α̂'}</text>
-          <text x="454" y="291" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.cobalt}>Eliminates Type I misses (7× faster)</text>
+          <text x="454" y="273" textAnchor="middle" className="blend-svg-desc">{baseModel === 'space' ? 'Supervises z_pres, z_where, α' : 'Balanced Soft-Dice + BCE masks'}</text>
+          <text x="454" y="291" textAnchor="middle" className="blend-svg-tiny" fill={COLORS.cobalt}>Eliminates Type I misses</text>
 
-          {/* Object Continuity Loss Box */}
-          <rect
-            x="612"
-            y="210"
-            width="280"
-            height="92"
-            rx="4"
-            fill="var(--bg-elevated)"
-            stroke={COLORS.teal}
-            strokeWidth={1.3 + ocW * 2.2}
-          />
+          <rect x="612" y="210" width="280" height="92" rx="4" fill="var(--bg-elevated)" stroke={COLORS.teal} strokeWidth={1.3 + ocW * 2.2} />
           <text x="752" y="232" textAnchor="middle" className="blend-svg-title" fill={COLORS.teal}>Object Continuity · L^OC</text>
           <text x="752" y="252" textAnchor="middle" className="blend-svg-mono" fill={COLORS.teal}>Weight: λ_align = {ocW.toFixed(2)} · β = 5</text>
           <text x="752" y="273" textAnchor="middle" className="blend-svg-desc">Contrastive cosine sim across t → t+1</text>
-          <text x="752" y="291" textAnchor="middle" className="blend-svg-mono" fill="var(--text-muted)">λ = −5 if enc* = loc*, else +1</text>
+          <text x="752" y="291" textAnchor="middle" className="blend-svg-mono" fill="var(--text-muted)">Pull enc* = loc*, repel local neighbors</text>
 
-          {/* Connecting Vertical/Horizontal Temporal Wires */}
-          {/* Input -> Optical Flow */}
           <path d="M 99 144 L 99 206" stroke={COLORS.cobalt} strokeWidth="2" strokeDasharray="4 3" fill="none" markerEnd="url(#moc-arr-b)" />
-          {/* Optical Flow -> Motion Loss */}
           <path d="M 246 256 L 328 256" stroke={COLORS.cobalt} strokeWidth={1.4 + motionW * 3} fill="none" markerEnd="url(#moc-arr-b)" />
-          {/* loc -> Motion Loss */}
           <path d="M 431 144 L 431 206" stroke={COLORS.cobalt} strokeWidth={1.4 + motionW * 3} fill="none" markerEnd="url(#moc-arr-b)" />
-          {/* loc + enc -> Object Continuity Loss */}
           <path d="M 561 144 L 561 174 L 752 174 L 752 206" stroke={COLORS.teal} strokeWidth={1.4 + ocW * 3} fill="none" markerEnd="url(#moc-arr-t)" />
           <path d="M 456 144 L 456 168 L 728 168 L 728 206" stroke={COLORS.teal} strokeWidth="1.4" strokeDasharray="3 3" fill="none" opacity="0.7" />
         </svg>
@@ -397,11 +597,15 @@ export function MocArchDiagram() {
 }
 
 /* ==========================================================================
-   Q1 — Object Discovery (F1, Slot Attention ARI, Optical Flow Ceiling & Speed)
+   Q1 — Object Discovery (F1, Slot Attention ARI, Convergence & AP)
    ========================================================================== */
 
-export function MocQ1DiscoveryChart() {
+export function MocQ1DiscoveryChart({ source = 'jax' }) {
+  const isJax = source === 'jax';
+  const games = isJax ? JAX_MOC_GAMES : PAPER_GAMES8;
+
   const [tab, setTab] = useState('f1'); // 'f1' | 'slat' | 'speed' | 'ap'
+  const [curveGame, setCurveGame] = useState('boxing');
   const [hoverIdx, setHoverIdx] = useState(null);
 
   const W = 860;
@@ -410,17 +614,26 @@ export function MocQ1DiscoveryChart() {
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
   const sy = (v) => M.t + ((100 - Math.max(0, Math.min(100, v))) / 100) * pH;
-  const hov = hoverIdx != null ? GAMES8[hoverIdx] : null;
+  const hov = hoverIdx != null ? games[hoverIdx] : null;
+  const cg = isJax ? games.find((x) => x.id === curveGame) || games[0] : null;
 
   return (
     <ChartCard
-      title="Q1 · Object Discovery Quality (F1 / ARI) & 7× Faster Convergence (Fig. 4 & Table 1)"
-      subtitle="Across 8 Atari-OCTA games, MOC lifts SPACE mean F1 from 39.2% → 85.0% (surpassing even raw optical flow on Air Raid & Riverraid), lifts Slot Attention ARI from 5.0% → 95.1%, and cuts training steps to F1 > 0.5 by over 7×."
+      title={
+        isJax
+          ? 'Q1 · Pure-JAX Object Discovery (F1 / Slot FG-ARI) & Convergence Speed on JAXAtari'
+          : 'Original Q1 · Object Discovery Quality (F1 / ARI) & 7× Faster Convergence (Fig. 4 & Table 1)'
+      }
+      subtitle={
+        isJax
+          ? 'Across 8 JAXAtari games (7 exact MOC titles + Phoenix as Carnival eq.), pure-JAX MOC lifts SPACE mean F1 from 6.4% → 85.3% (surpassing the optical-flow teacher on Boxing & Space Invaders), lifts Slot Attention FG-ARI from −0.7% → 49.7%, and reaches F1 > 50% in just 105 avg steps.'
+          : 'Original ECML/PKDD 2023 Atari-OCTA metrics: MOC lifts SPACE F1 from 39.2% → 85.0%, Slot Attention ARI from 5.0% → 95.1%, and cuts training steps to F1 > 0.5 by over 7×.'
+      }
       tabs={[
         { id: 'f1', label: 'SPACE F1 + Optical Flow' },
-        { id: 'slat', label: 'Slot Attention ARI' },
-        { id: 'speed', label: 'Convergence Speed (Table 1)' },
-        { id: 'ap', label: 'Average AP (App. Table 2)' },
+        { id: 'slat', label: 'Slot Attention FG-ARI' },
+        { id: 'speed', label: isJax ? 'Learning Curves (Steps → F1)' : 'Convergence Speed (Table 1)' },
+        { id: 'ap', label: 'Average AP (%)' },
       ]}
       activeTab={tab}
       onTabChange={setTab}
@@ -430,7 +643,7 @@ export function MocQ1DiscoveryChart() {
               { label: 'SPACE (baseline)', color: COLORS.orange },
               { label: 'SPACE + MOC (w/o OC)', color: COLORS.sky },
               { label: 'SPACE + MOC (full)', color: COLORS.cobalt },
-              { label: 'Optical Flow Ceiling', color: COLORS.rose, dashed: true },
+              { label: 'Optical Flow Teacher', color: COLORS.rose, dashed: true },
             ]
           : tab === 'slat'
             ? [
@@ -438,10 +651,17 @@ export function MocQ1DiscoveryChart() {
                 { label: 'SLAT + MOC', color: COLORS.cobalt },
               ]
             : tab === 'speed'
-              ? [
-                  { label: 'SPACE steps to F1 > 0.5 (∞ = never reached)', color: COLORS.orange },
-                  { label: 'SPACE + MOC steps (avg 280)', color: COLORS.cobalt },
-                ]
+              ? isJax
+                ? [
+                    { label: 'SPACE (0/8 reach 50%)', color: COLORS.orange },
+                    { label: 'SPACE + MOC (w/o OC)', color: COLORS.sky },
+                    { label: 'SPACE + MOC (8/8 · avg 105 st)', color: COLORS.cobalt },
+                    { label: 'F1 = 50% threshold', color: COLORS.rose, dashed: true },
+                  ]
+                : [
+                    { label: 'SPACE steps to F1 > 0.5 (∞ = never reached)', color: COLORS.orange },
+                    { label: 'SPACE + MOC steps (avg 280)', color: COLORS.cobalt },
+                  ]
               : [
                   { label: 'SPACE Average AP (%)', color: COLORS.orange },
                   { label: 'SPACE + MOC (w/o OC)', color: COLORS.sky },
@@ -449,14 +669,21 @@ export function MocQ1DiscoveryChart() {
                 ]
       }
       readout={
-        hov ? (
+        tab === 'speed' && isJax && cg ? (
+          <>
+            <strong>{cg.name} Convergence (3-seed mean):</strong> Vanilla SPACE never crosses <code>F1 = 50%</code> (final{' '}
+            <code>{cg.spF1.toFixed(1)}%</code>), whereas <strong style={{ color: COLORS.cobalt }}>SPACE + MOC</strong> crosses{' '}
+            <code>50%</code> in <strong>{cg.mocSteps} steps</strong> and finishes at <strong>{cg.mocF1.toFixed(1)}%</strong> (optical flow ceiling{' '}
+            <code>{cg.ofF1.toFixed(1)}%</code>). Across all 8 games, SPACE+MOC averages <strong>105.2 steps</strong> to F1 &gt; 50% (<code>8/8</code> solved vs. <code>0/8</code> for SPACE).
+          </>
+        ) : hov ? (
           tab === 'f1' ? (
             <>
-              <strong>{hov.name} (Relevant F1 % · 5 seeds):</strong> SPACE <code>{hov.spF1} ± {hov.spF1s}%</code> ·{' '}
+              <strong>{hov.name} (Relevant F1 % · {isJax ? '3' : '5'} seeds):</strong> SPACE <code>{hov.spF1} ± {hov.spF1s}%</code> ·{' '}
               SPACE+MOC w/o OC <code>{hov.woF1} ± {hov.woF1s}%</code> ·{' '}
               <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocF1} ± {hov.mocF1s}%</strong> · Optical Flow{' '}
               <strong style={{ color: COLORS.rose }}>{hov.ofF1}%</strong>
-              {hov.mocF1 > hov.ofF1 && ' (SPACE+MOC generalizes beyond noisy optical flow!)'}
+              {hov.mocF1 > hov.ofF1 && ' (SPACE+MOC surpasses its noisy optical-flow teacher!)'}
             </>
           ) : tab === 'slat' ? (
             <>
@@ -471,23 +698,85 @@ export function MocQ1DiscoveryChart() {
             </>
           ) : (
             <>
-              <strong>{hov.name} (Relevant Average AP %):</strong> SPACE <code>{hov.spAp}%</code> → SPACE+MOC w/o OC{' '}
+              <strong>{hov.name} (11-pt Average AP %):</strong> SPACE <code>{hov.spAp}%</code> → SPACE+MOC w/o OC{' '}
               <code>{hov.woAp}%</code> → <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAp}%</strong>.
             </>
           )
-        ) : tab === 'speed' ? (
+        ) : isJax ? (
           <>
-            <strong>&gt;7× Faster Convergence (Table 1):</strong> Vanilla SPACE only reaches <code>F1 &gt; 0.5</code> on{' '}
-            <strong>5/8</strong> games (averaging <code>1,820</code> steps and failing completely on Ms. Pacman, Pong, and Tennis). <strong>SPACE + MOC</strong> reaches <code>F1 &gt; 0.5</code> on all <strong>8/8</strong> games in just <strong>280</strong> steps on average.
+            <strong>Pure-JAX Discovery Gains (8-game mean):</strong> SPACE+MOC climbs from <strong>{JAX_MOC_SUMMARY.space.f1.toFixed(1)}% → {JAX_MOC_SUMMARY['space+moc'].f1.toFixed(1)}%</strong> F1 (surpassing the optical-flow teacher on <strong>Boxing</strong> <code>94.6 vs. 90.2%</code> and <strong>Space Invaders</strong> <code>92.8 vs. 92.0%</code>), while <strong>SLAT + MOC</strong> jumps from <code>{JAX_MOC_SUMMARY.slat.fg_ari.toFixed(1)}%</code> → <strong>{JAX_MOC_SUMMARY['slat+moc'].fg_ari.toFixed(1)}%</strong> FG-ARI (<code>90.0%</code> Pong, <code>78.3%</code> Air Raid, <code>72.4%</code> Tennis).
           </>
         ) : (
           <>
-            <strong>Strong Motion-Driven Discovery Across Architectures:</strong> SPACE+MOC jumps from <strong>39.2% → 85.0%</strong> mean F1 (matching w/o OC <code>85.2%</code>, confirming <code>L^M</code> targets Type I) and even exceeds raw optical flow on <strong>Air Raid</strong> (<code>91.5 vs 85.4%</code>) and <strong>Riverraid</strong> (<code>69.1 vs 63.9%</code>); Slot Attention leaps from <strong>5.0% → 95.1%</strong> mean ARI.
+            <strong>Original Atari-OCTA Discovery:</strong> SPACE+MOC jumps from <strong>39.2% → 85.0%</strong> mean F1 and Slot Attention leaps from <strong>5.0% → 95.1%</strong> mean ARI; convergence to <code>F1 &gt; 0.5</code> is &gt;7× faster (280 vs. 1,820 avg steps).
           </>
         )
       }
     >
-      {tab === 'speed' ? (
+      {tab === 'speed' && isJax && cg ? (
+        <div className="jax-rq1-wrap">
+          <div className="jax-game-chip-row" style={{ margin: 0 }}>
+            {games.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className={`jax-game-chip ${curveGame === g.id ? 'is-active' : ''}`}
+                onClick={() => setCurveGame(g.id)}
+              >
+                {g.short} ({g.mocSteps} st)
+              </button>
+            ))}
+          </div>
+          <svg viewBox={`0 0 ${W} ${H}`} className="sci-svg" style={{ touchAction: 'pan-y' }} role="img" aria-label={`F1 convergence curve on JAXAtari ${cg.name}`}>
+            {[0, 25, 50, 75, 100].map((v) => (
+              <g key={`cv-y-${v}`}>
+                <line
+                  x1={M.l}
+                  y1={sy(v)}
+                  x2={W - M.r}
+                  y2={sy(v)}
+                  stroke={v === 50 ? COLORS.rose : 'var(--border)'}
+                  strokeDasharray={v === 50 ? '5 4' : '2 3'}
+                  strokeWidth={v === 50 ? '1.3' : '0.9'}
+                />
+                <text x={M.l - 7} y={sy(v) + 4} textAnchor="end" className="sci-axis-tick" fill={v === 50 ? COLORS.rose : undefined}>
+                  {v}%
+                </text>
+              </g>
+            ))}
+            {[0, 100, 200, 300, 450].map((st) => {
+              const x = M.l + (st / 450) * pW;
+              return (
+                <g key={`cv-x-${st}`}>
+                  <line x1={x} y1={M.t} x2={x} y2={H - M.b} stroke="var(--border)" strokeDasharray="2 3" strokeWidth="0.7" opacity="0.6" />
+                  <text x={x} y={H - M.b + 17} textAnchor="middle" className="sci-axis-tick">{st}</text>
+                </g>
+              );
+            })}
+            {[
+              { pts: cg.spCurve, c: COLORS.orange, w: 2.2 },
+              { pts: cg.woCurve, c: COLORS.sky, w: 2.3 },
+              { pts: cg.mocCurve, c: COLORS.cobalt, w: 2.8 },
+            ].map((s, si) => {
+              const sx = (st) => M.l + (st / 450) * pW;
+              const pathD = s.pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${sx(pt.step).toFixed(1)},${sy(pt.f1).toFixed(1)}`).join(' ');
+              const upper = s.pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${sx(pt.step).toFixed(1)},${sy(Math.min(100, pt.f1 + pt.std)).toFixed(1)}`);
+              const lower = s.pts.map((pt) => `L ${sx(pt.step).toFixed(1)},${sy(Math.max(0, pt.f1 - pt.std)).toFixed(1)}`).reverse();
+              return (
+                <g key={si}>
+                  <path d={`${upper.join(' ')} ${lower.join(' ')} Z`} fill={s.c} fillOpacity="0.12" />
+                  <path d={pathD} fill="none" stroke={s.c} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" />
+                  {s.pts.map((pt) => (
+                    <circle key={pt.step} cx={sx(pt.step)} cy={sy(pt.f1)} r="3.4" fill={s.c} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                  ))}
+                </g>
+              );
+            })}
+            <text x={M.l + pW / 2} y={H - 8} textAnchor="middle" className="sci-axis-label">Training Gradient Steps (B=4 × T=4 frames/step · 3 seeds ±1σ)</text>
+            <text x={15} y={M.t + pH / 2} textAnchor="middle" transform={`rotate(-90 15 ${M.t + pH / 2})`} className="sci-axis-label">Test Detection F1 (%)</text>
+          </svg>
+        </div>
+      ) : tab === 'speed' ? (
         <svg viewBox={`0 0 ${W} ${H}`} className="sci-svg" style={{ touchAction: 'pan-y' }} onMouseLeave={() => setHoverIdx(null)} role="img" aria-label="Training steps needed to reach F1 above 0.5">
           {[0, 1000, 2000, 3000, 3800].map((v) => {
             const x = 110 + (v / 4000) * (W - 160);
@@ -498,32 +787,20 @@ export function MocQ1DiscoveryChart() {
               </g>
             );
           })}
-          {GAMES8.map((g, gi) => {
-            const rh = (H - 64) / GAMES8.length;
+          {games.map((g, gi) => {
+            const rh = (H - 64) / games.length;
             const y = M.t + gi * rh;
             const isHov = hoverIdx === gi;
             const xSp = 110 + ((g.spSteps == null ? 3800 : g.spSteps) / 4000) * (W - 160);
-            const xMoc = 110 + (g.mocSteps / 4000) * (W - 160);
+            const xMoc = 110 + ((g.mocSteps || 0) / 4000) * (W - 160);
             return (
               <g key={g.id} onMouseEnter={() => setHoverIdx(gi)} style={{ cursor: 'pointer' }}>
                 <rect x={12} y={y} width={W - 24} height={rh} fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
                 <text x={102} y={y + rh * 0.62} textAnchor="end" className="sci-axis-tick" fontWeight={isHov ? '700' : '500'}>{g.name}</text>
-                {/* SPACE bar */}
-                <rect
-                  x={110}
-                  y={y + 4}
-                  width={Math.max(4, xSp - 110)}
-                  height={rh * 0.36}
-                  rx="2"
-                  fill={g.spSteps == null ? COLORS.rose : COLORS.orange}
-                  fillOpacity={g.spSteps == null ? 0.25 : 0.85}
-                  stroke={g.spSteps == null ? COLORS.rose : 'none'}
-                  strokeDasharray={g.spSteps == null ? '4 3' : undefined}
-                />
+                <rect x={110} y={y + 4} width={Math.max(4, xSp - 110)} height={rh * 0.36} rx="2" fill={g.spSteps == null ? COLORS.rose : COLORS.orange} fillOpacity={g.spSteps == null ? 0.25 : 0.85} stroke={g.spSteps == null ? COLORS.rose : 'none'} strokeDasharray={g.spSteps == null ? '4 3' : undefined} />
                 <text x={xSp + 6} y={y + 4 + rh * 0.3} fontSize="9.5" fontFamily="var(--font-mono)" fontWeight="700" fill={g.spSteps == null ? COLORS.rose : COLORS.orange}>
                   {g.spSteps == null ? '∞' : g.spSteps}
                 </text>
-                {/* SPACE+MOC bar */}
                 <rect x={110} y={y + rh * 0.48} width={Math.max(6, xMoc - 110)} height={rh * 0.36} rx="2" fill={COLORS.cobalt} />
                 <text x={xMoc + 6} y={y + rh * 0.78} fontSize="9.5" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
                   {g.mocSteps}
@@ -541,8 +818,8 @@ export function MocQ1DiscoveryChart() {
             </g>
           ))}
 
-          {GAMES8.map((g, gi) => {
-            const gw = pW / GAMES8.length;
+          {games.map((g, gi) => {
+            const gw = pW / games.length;
             const gx = M.l + gi * gw;
             const mid = gx + gw / 2;
             const isHov = hoverIdx === gi;
@@ -555,8 +832,8 @@ export function MocQ1DiscoveryChart() {
                   ]
                 : tab === 'slat'
                   ? [
-                      { v: g.slatAri, c: COLORS.orange },
-                      { v: g.slatMocAri, c: COLORS.cobalt },
+                      { v: Math.max(0, g.slatAri), raw: g.slatAri, c: COLORS.orange },
+                      { v: Math.max(0, g.slatMocAri), raw: g.slatMocAri, c: COLORS.cobalt },
                     ]
                   : [
                       { v: g.spAp, c: COLORS.orange },
@@ -572,26 +849,18 @@ export function MocQ1DiscoveryChart() {
                 {bars.map((b, bi) => {
                   const bx = startX + bi * (bw + 3);
                   const yTop = sy(b.v);
+                  const disp = b.raw != null ? b.raw : b.v;
                   return (
                     <g key={bi}>
                       <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={b.c} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
                       <text x={bx + bw / 2} y={yTop - 4} textAnchor="middle" fontSize="8.8" fontFamily="var(--font-mono)" fontWeight="700" fill={b.c}>
-                        {b.v.toFixed(0)}
+                        {disp.toFixed(0)}
                       </text>
                     </g>
                   );
                 })}
-                {/* Red Optical Flow Ceiling Line on F1 tab */}
                 {tab === 'f1' && (
-                  <line
-                    x1={startX - 3}
-                    y1={sy(g.ofF1)}
-                    x2={startX + totalW + 3}
-                    y2={sy(g.ofF1)}
-                    stroke={COLORS.rose}
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  />
+                  <line x1={startX - 3} y1={sy(g.ofF1)} x2={startX + totalW + 3} y2={sy(g.ofF1)} stroke={COLORS.rose} strokeWidth="2.4" strokeLinecap="round" />
                 )}
                 <text x={mid} y={H - M.b + 17} textAnchor="middle" className="sci-axis-tick" fontWeight={isHov ? '700' : '500'}>
                   {g.short}
@@ -609,11 +878,74 @@ export function MocQ1DiscoveryChart() {
 }
 
 /* ==========================================================================
-   Q2 — Latent Object Encodings: Adjusted Mutual Information (AMI, Fig. 5)
+   Helper: 2D PCA Latent Cluster Scatter (w/o OC vs. Full MOC)
    ========================================================================== */
 
-export function MocQ2AmiChart() {
-  const [filter, setFilter] = useState('both'); // 'both' | 'space' | 'slat'
+function PcaScatterPanel({ title, subtitle, points, classes }) {
+  const W = 380;
+  const H = 240;
+  const pad = 22;
+
+  const { sx, sy } = useMemo(() => {
+    if (!points || points.length === 0) {
+      return { sx: () => W / 2, sy: () => H / 2 };
+    }
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const p of points) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    const dx = Math.max(0.2, maxX - minX);
+    const dy = Math.max(0.2, maxY - minY);
+    return {
+      sx: (x) => pad + ((x - minX) / dx) * (W - 2 * pad),
+      sy: (y) => H - pad - ((y - minY) / dy) * (H - 2 * pad),
+    };
+  }, [points]);
+
+  return (
+    <div style={{ flex: '1 1 280px', minWidth: 0, border: '1px solid var(--border)', borderRadius: '4px', padding: '0.6rem', background: 'var(--bg-elevated)' }}>
+      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text)' }}>{title}</div>
+      <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>{subtitle}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="sci-svg" style={{ touchAction: 'pan-y', background: 'var(--bg-subtle)', borderRadius: '3px' }} role="img" aria-label={title}>
+        <line x1={pad} y1={H / 2} x2={W - pad} y2={H / 2} stroke="var(--border)" strokeDasharray="3 3" strokeWidth="0.8" />
+        <line x1={W / 2} y1={pad} x2={W / 2} y2={H - pad} stroke="var(--border)" strokeDasharray="3 3" strokeWidth="0.8" />
+        {points && points.map((p, idx) => (
+          <circle
+            key={idx}
+            cx={sx(p.x)}
+            cy={sy(p.y)}
+            r="3.8"
+            fill={CLASS_PALETTE[p.cls % CLASS_PALETTE.length]}
+            fillOpacity="0.82"
+            stroke="var(--bg-elevated)"
+            strokeWidth="0.6"
+          >
+            <title>{classes[p.cls] || `Class ${p.cls}`}</title>
+          </circle>
+        ))}
+        <text x={W - 8} y={H - 6} textAnchor="end" fontSize="9" fontFamily="var(--font-mono)" fill="var(--text-subtle)">PC 1</text>
+        <text x={10} y={14} fontSize="9" fontFamily="var(--font-mono)" fill="var(--text-subtle)">PC 2</text>
+      </svg>
+    </div>
+  );
+}
+
+/* ==========================================================================
+   Q2 — Latent Object Encodings: AMI Bars + Live 2D PCA Latent Clusters
+   ========================================================================== */
+
+export function MocQ2AmiChart({ source = 'jax' }) {
+  const isJax = source === 'jax';
+  const games = isJax ? JAX_MOC_GAMES : PAPER_GAMES8;
+
+  const [tab, setTab] = useState(isJax ? 'space' : 'both'); // 'space' | 'slat' | 'both' | 'pca'
+  const [pcaGame, setPcaGame] = useState('mspacman');
   const [hoverIdx, setHoverIdx] = useState(null);
 
   const W = 860;
@@ -622,86 +954,177 @@ export function MocQ2AmiChart() {
   const pW = W - M.l - M.r;
   const pH = H - M.t - M.b;
   const sy = (v) => M.t + ((100 - Math.max(0, Math.min(100, v))) / 100) * pH;
-  const hov = hoverIdx != null ? GAMES8[hoverIdx] : null;
+  const hov = hoverIdx != null ? games[hoverIdx] : null;
 
   const series = useMemo(() => {
+    if (isJax) {
+      if (tab === 'space') {
+        return [
+          { key: 'spAmi', label: `SPACE (${JAX_MOC_SUMMARY.space.ami.toFixed(1)}%)`, color: COLORS.orange },
+          { key: 'woAmi', label: `SPACE+MOC w/o OC (${JAX_MOC_SUMMARY['space+m'].ami.toFixed(1)}%)`, color: COLORS.sky },
+          { key: 'mocAmi', label: `SPACE+MOC Full (${JAX_MOC_SUMMARY['space+moc'].ami.toFixed(1)}%)`, color: COLORS.cobalt },
+        ];
+      }
+      if (tab === 'slat') {
+        return [
+          { key: 'slatAmi', label: `SLAT (${JAX_MOC_SUMMARY.slat.ami.toFixed(1)}%)`, color: COLORS.amber },
+          { key: 'slatMocAmi', label: `SLAT+MOC (${JAX_MOC_SUMMARY['slat+moc'].ami.toFixed(1)}%)`, color: COLORS.teal },
+        ];
+      }
+      return [];
+    }
     const all = [
       { key: 'spAmi', label: 'SPACE (avg 25.8%)', color: COLORS.orange, group: 'space' },
       { key: 'mocAmi', label: 'SPACE + MOC (avg 70.0%)', color: COLORS.cobalt, group: 'space' },
       { key: 'slatAmi', label: 'SLAT (avg 16.6%)', color: COLORS.amber, group: 'slat' },
       { key: 'slatMocAmi', label: 'SLAT + MOC (avg 37.1%)', color: COLORS.teal, group: 'slat' },
     ];
-    return filter === 'both' ? all : all.filter((s) => s.group === filter);
-  }, [filter]);
+    return tab === 'both' ? all : all.filter((s) => s.group === tab);
+  }, [isJax, tab]);
 
-  return (
-    <ChartCard
-      title="Q2 · Latent Object Encoding Quality: Adjusted Mutual Information (Fig. 5)"
-      subtitle="K-Means clustering AMI (%) comparing unsupervised latent embeddings against ground-truth Atari-OCTA object classes. MOC lifts SPACE AMI from 25.8% → 70.0% and Slot Attention AMI from 16.6% → 37.1%."
-      tabs={[
+  const pcaVis = isJax ? JAX_MOC_VISUALS[pcaGame] || JAX_MOC_VISUALS.mspacman : null;
+  const pcaStat = isJax ? games.find((x) => x.id === pcaGame) || games[0] : null;
+
+  const tabs = isJax
+    ? [
+        { id: 'space', label: 'SPACE OC Ablation (AMI)' },
+        { id: 'pca', label: '2D PCA Latent Clusters' },
+        { id: 'slat', label: 'Slot Attention AMI' },
+      ]
+    : [
         { id: 'both', label: 'SPACE & Slot Attention' },
         { id: 'space', label: 'SPACE Only' },
         { id: 'slat', label: 'Slot Attention Only' },
-      ]}
-      activeTab={filter}
-      onTabChange={setFilter}
-      legend={series.map((s) => ({ label: s.label, color: s.color }))}
+      ];
+
+  return (
+    <ChartCard
+      title={
+        isJax
+          ? 'Q2 · Pure-JAX Latent Object Encodings: K-Means AMI & 2D PCA Clusters'
+          : 'Original Q2 · Latent Object Encoding Quality: Adjusted Mutual Information (Fig. 5)'
+      }
+      subtitle={
+        isJax
+          ? 'Adding contrastive Object Continuity (L^OC) beats motion-only SPACE+MOC (w/o OC) on K-Means AMI in 8/8 JAXAtari games (60.8% → 68.9% mean; Ms. Pacman 12.0% → 29.8%, Tennis 56.7% → 80.3%). Switch to 2D PCA to inspect real z_what clusters.'
+          : 'Original Atari-OCTA K-Means clustering AMI (%): MOC lifts SPACE AMI from 25.8% → 70.0% and Slot Attention AMI from 16.6% → 37.1%.'
+      }
+      tabs={tabs}
+      activeTab={tab}
+      onTabChange={setTab}
+      legend={
+        tab === 'pca' && pcaVis
+          ? pcaVis.classes.map((cls, ci) => ({ label: cls, color: CLASS_PALETTE[ci % CLASS_PALETTE.length] }))
+          : series.map((s) => ({ label: s.label, color: s.color }))
+      }
       readout={
-        hov ? (
+        tab === 'pca' && pcaStat ? (
           <>
-            <strong>{hov.name} (AMI %):</strong> SPACE <code>{hov.spAmi.toFixed(1)}%</code> →{' '}
-            <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAmi.toFixed(1)}%</strong> | SLAT{' '}
-            <code>{hov.slatAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.teal }}>SLAT+MOC {hov.slatMocAmi.toFixed(1)}%</strong>.
+            <strong>{pcaStat.name} Real <code>z_what</code> Embeddings (Seed 0):</strong> Motion-only <code>SPACE+MOC (w/o OC)</code> achieves{' '}
+            <code>{pcaStat.woAmi.toFixed(1)}%</code> AMI and <code>{pcaStat.fsa1[1].toFixed(1)}%</code> 1-shot accuracy; adding{' '}
+            <strong style={{ color: COLORS.cobalt }}>Object Continuity (<code>L^OC</code>)</strong> tightens per-class clusters to{' '}
+            <strong style={{ color: COLORS.cobalt }}>{pcaStat.mocAmi.toFixed(1)}%</strong> AMI (<code>+{(pcaStat.mocAmi - pcaStat.woAmi).toFixed(1)} pts</code>) and{' '}
+            <strong style={{ color: COLORS.teal }}>{pcaStat.fsa1[2].toFixed(1)}%</strong> 1-shot accuracy.
+          </>
+        ) : hov ? (
+          isJax ? (
+            <>
+              <strong>{hov.name} (AMI %):</strong> SPACE <code>{hov.spAmi.toFixed(1)}%</code> → SPACE+MOC w/o OC{' '}
+              <code>{hov.woAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAmi.toFixed(1)}%</strong>{' '}
+              (<code>+{(hov.mocAmi - hov.woAmi).toFixed(1)} pts</code> from <code>L^OC</code>) | SLAT{' '}
+              <code>{hov.slatAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.teal }}>SLAT+MOC {hov.slatMocAmi.toFixed(1)}%</strong>.
+            </>
+          ) : (
+            <>
+              <strong>{hov.name} (AMI %):</strong> SPACE <code>{hov.spAmi.toFixed(1)}%</code> →{' '}
+              <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAmi.toFixed(1)}%</strong> | SLAT{' '}
+              <code>{hov.slatAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.teal }}>SLAT+MOC {hov.slatMocAmi.toFixed(1)}%</strong>.
+            </>
+          )
+        ) : isJax ? (
+          <>
+            <strong>8/8 Consistent OC Gains on JAXAtari:</strong> Contrastive <code>L^OC</code> improves K-Means AMI on every single game over motion-only supervision (<code>60.8% → 68.9%</code>), with the largest gains on visually rich multi-class games: <strong>Tennis</strong> (<code>+23.6</code>), <strong>Ms. Pacman</strong> (<code>+17.8</code> / <code>2.5×</code>), <strong>Phoenix</strong> (<code>+8.3</code>), and <strong>Space Invaders</strong> (<code>+6.7</code>). <strong>SLAT+MOC</strong> rises from <code>0.9% → 39.5%</code> AMI.
           </>
         ) : (
           <>
-            <strong>Contrastive Continuity Untangles the Latent Space:</strong> Without <code>L^OC</code>, reconstruction-only embeddings mix distinct classes in overlapping clusters. Adding MOC lifts SPACE AMI to <strong>93.0%</strong> on Pong, <strong>81.7%</strong> on Boxing, <strong>78.7%</strong> on Ms. Pacman, and <strong>77.2%</strong> on Space Invaders (vs. <code>0%, 13.2%, 0%, 30.6%</code> baseline).
+            <strong>Contrastive Continuity Untangles the Latent Space (Atari-OCTA):</strong> Adding MOC lifts SPACE AMI to <strong>93.0%</strong> on Pong, <strong>81.7%</strong> on Boxing, <strong>78.7%</strong> on Ms. Pacman, and <strong>77.2%</strong> on Space Invaders.
           </>
         )
       }
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="sci-svg" style={{ touchAction: 'pan-y' }} onMouseLeave={() => setHoverIdx(null)} role="img" aria-label="Adjusted Mutual Information across 8 Atari games">
-        {[0, 25, 50, 75, 100].map((v) => (
-          <g key={`ami-y-${v}`}>
-            <line x1={M.l} y1={sy(v)} x2={W - M.r} y2={sy(v)} stroke="var(--border)" strokeDasharray="2 3" strokeWidth="0.9" />
-            <text x={M.l - 7} y={sy(v) + 4} textAnchor="end" className="sci-axis-tick">{v}%</text>
-          </g>
-        ))}
-
-        {GAMES8.map((g, gi) => {
-          const gw = pW / GAMES8.length;
-          const gx = M.l + gi * gw;
-          const mid = gx + gw / 2;
-          const isHov = hoverIdx === gi;
-          const bw = series.length === 4 ? 16 : 28;
-          const totalW = series.length * (bw + 3) - 3;
-          const startX = mid - totalW / 2;
-          return (
-            <g key={g.id} onMouseEnter={() => setHoverIdx(gi)} style={{ cursor: 'pointer' }}>
-              <rect x={gx} y={M.t} width={gw} height={pH} fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
-              {series.map((s, si) => {
-                const val = g[s.key];
-                const bx = startX + si * (bw + 3);
-                const yTop = sy(val);
-                return (
-                  <g key={s.key}>
-                    <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={s.color} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
-                    {series.length <= 2 && (
-                      <text x={bx + bw / 2} y={yTop - 4} textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fontWeight="700" fill={s.color}>
-                        {val.toFixed(0)}
-                      </text>
-                    )}
-                  </g>
-                );
-              })}
-              <text x={mid} y={H - M.b + 17} textAnchor="middle" className="sci-axis-tick" fontWeight={isHov ? '700' : '500'}>
-                {g.short}
-              </text>
+      {tab === 'pca' && isJax && pcaVis && pcaStat ? (
+        <div className="jax-rq1-wrap">
+          <div className="jax-game-chip-row" style={{ margin: 0 }}>
+            {games.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className={`jax-game-chip ${pcaGame === g.id ? 'is-active' : ''}`}
+                onClick={() => setPcaGame(g.id)}
+              >
+                {g.short} (+{(g.mocAmi - g.woAmi).toFixed(0)} AMI)
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <PcaScatterPanel
+              title="SPACE + MOC (w/o OC · Motion Only)"
+              subtitle={`AMI = ${pcaStat.woAmi.toFixed(1)}% · 1-shot = ${pcaStat.fsa1[1].toFixed(1)}% · Cluster-NN = ${pcaStat.cluster[1].toFixed(1)}%`}
+              points={pcaVis.pca['space+m']}
+              classes={pcaVis.classes}
+            />
+            <PcaScatterPanel
+              title="SPACE + MOC (Full · Motion + L^OC)"
+              subtitle={`AMI = ${pcaStat.mocAmi.toFixed(1)}% · 1-shot = ${pcaStat.fsa1[2].toFixed(1)}% · Cluster-NN = ${pcaStat.cluster[2].toFixed(1)}%`}
+              points={pcaVis.pca['space+moc']}
+              classes={pcaVis.classes}
+            />
+          </div>
+        </div>
+      ) : (
+        <svg viewBox={`0 0 ${W} ${H}`} className="sci-svg" style={{ touchAction: 'pan-y' }} onMouseLeave={() => setHoverIdx(null)} role="img" aria-label="Adjusted Mutual Information across 8 Atari games">
+          {[0, 25, 50, 75, 100].map((v) => (
+            <g key={`ami-y-${v}`}>
+              <line x1={M.l} y1={sy(v)} x2={W - M.r} y2={sy(v)} stroke="var(--border)" strokeDasharray="2 3" strokeWidth="0.9" />
+              <text x={M.l - 7} y={sy(v) + 4} textAnchor="end" className="sci-axis-tick">{v}%</text>
             </g>
-          );
-        })}
-        <text x={15} y={M.t + pH / 2} textAnchor="middle" transform={`rotate(-90 15 ${M.t + pH / 2})`} className="sci-axis-label">Adjusted Mutual Information (%)</text>
-      </svg>
+          ))}
+
+          {games.map((g, gi) => {
+            const gw = pW / games.length;
+            const gx = M.l + gi * gw;
+            const mid = gx + gw / 2;
+            const isHov = hoverIdx === gi;
+            const bw = series.length >= 4 ? 16 : series.length === 3 ? 20 : 28;
+            const totalW = series.length * (bw + 3) - 3;
+            const startX = mid - totalW / 2;
+            return (
+              <g key={g.id} onMouseEnter={() => setHoverIdx(gi)} style={{ cursor: 'pointer' }}>
+                <rect x={gx} y={M.t} width={gw} height={pH} fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
+                {series.map((s, si) => {
+                  const val = Math.max(0, g[s.key] || 0);
+                  const bx = startX + si * (bw + 3);
+                  const yTop = sy(val);
+                  return (
+                    <g key={s.key}>
+                      <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={s.color} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
+                      {series.length <= 3 && (
+                        <text x={bx + bw / 2} y={yTop - 4} textAnchor="middle" fontSize="8.8" fontFamily="var(--font-mono)" fontWeight="700" fill={s.color}>
+                          {val.toFixed(0)}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+                <text x={mid} y={H - M.b + 17} textAnchor="middle" className="sci-axis-tick" fontWeight={isHov ? '700' : '500'}>
+                  {g.short}
+                </text>
+              </g>
+            );
+          })}
+          <text x={15} y={M.t + pH / 2} textAnchor="middle" transform={`rotate(-90 15 ${M.t + pH / 2})`} className="sci-axis-label">Adjusted Mutual Information (%)</text>
+        </svg>
+      )}
     </ChartCard>
   );
 }
@@ -710,7 +1133,12 @@ export function MocQ2AmiChart() {
    Q3 — Downstream Tasks: Few-Shot Classification (1/4/16/64) & Object-Centric RL
    ========================================================================== */
 
-export function MocQ3DownstreamChart() {
+export function MocQ3DownstreamChart({ source = 'jax' }) {
+  const isJax = source === 'jax';
+  const games = isJax ? JAX_MOC_GAMES : PAPER_GAMES8;
+  const fsaAvg = isJax ? JAX_FSA_AVG : PAPER_FSA_AVG;
+  const rlSummary = isJax ? JAX_RL_SUMMARY : PAPER_RL_SUMMARY;
+
   const [tab, setTab] = useState('fewshot'); // 'fewshot' | 'pergame' | 'rl'
   const [shotKey, setShotKey] = useState('fsa1'); // 'fsa1' | 'fsa4' | 'fsa16' | 'fsa64' | 'cluster'
   const [rlMode, setRlMode] = useState('avg'); // 'avg' | 'best'
@@ -731,16 +1159,24 @@ export function MocQ3DownstreamChart() {
     cluster: 'Nearest-Cluster Classifier',
   };
 
-  const hovGame = hoverIdx != null ? GAMES8[hoverIdx] : null;
+  const hovGame = hoverIdx != null ? games[hoverIdx] : null;
 
   return (
     <ChartCard
-      title="Q3 · Downstream Reasoning: Few-Shot Classification (Fig. 6) & Object-Centric RL (Table 2)"
-      subtitle="Evaluate whether MOC object representations actually power downstream reasoning: linear probing from 1 to 64 samples/class (plus w/o OC ablation) and concept-bottleneck Dueling-DQN gameplay on Boxing & Pong."
+      title={
+        isJax
+          ? 'Q3 · Pure-JAX Downstream Reasoning: Few-Shot Probing & Zero-Shot Concept-Bottleneck RL'
+          : 'Original Q3 · Downstream Reasoning: Few-Shot Classification (Fig. 6) & Object-Centric RL (Table 2)'
+      }
+      subtitle={
+        isJax
+          ? '1–64 shot RidgeClassifier accuracy across all 8 JAXAtari games, plus zero-shot transfer of pure-JAX Info* PPO policies on Boxing & Pong (3 seeds × 5 unmodified episodes) when swapping RAM coordinates for pixel-based SPACE / SPACE+MOC detections.'
+          : 'Original ECML/PKDD 2023 Atari-OCTA few-shot probing (1–64 shots) and concept-bottleneck Dueling-DQN gameplay on Boxing & Pong (5 seeds).'
+      }
       tabs={[
         { id: 'fewshot', label: 'Few-Shot Curves (1–64 Shots)' },
         { id: 'pergame', label: 'Per-Game OC Ablation (8 Games)' },
-        { id: 'rl', label: 'Downstream Object-Centric RL (Table 2)' },
+        { id: 'rl', label: 'Downstream Object-Centric RL' },
       ]}
       activeTab={tab}
       onTabChange={setTab}
@@ -763,11 +1199,22 @@ export function MocQ3DownstreamChart() {
       }
       readout={
         tab === 'fewshot' ? (
-          <>
-            <strong>3.5× 1-Shot Jump &amp; Clear OC Ablation Gain:</strong> With just <strong>1 labeled sample/class</strong>,{' '}
-            <strong>SPACE + MOC</strong> reaches <strong>64.5%</strong> linear accuracy — <code>3.5×</code> baseline SPACE (<code>18.6%</code>) and{' '}
-            <code>+16.6 pts</code> above motion-only SPACE+MOC w/o OC (<code>47.9%</code>), climbing to <strong>85.7%</strong> at 64 shots.
-          </>
+          isJax ? (
+            <>
+              <strong>6.0× 1-Shot Jump &amp; Consistent OC Gain Across Every Shot Count:</strong> On JAXAtari,{' '}
+              <strong>SPACE + MOC</strong> reaches <strong>{fsaAvg.spaceMoc[0].toFixed(1)}%</strong> 1-shot accuracy (vs.{' '}
+              <code>{fsaAvg.space[0].toFixed(1)}%</code> SPACE and <code>{fsaAvg.spaceWoOc[0].toFixed(1)}%</code> w/o OC,{' '}
+              <code>+{(fsaAvg.spaceMoc[0] - fsaAvg.spaceWoOc[0]).toFixed(1)} pts</code> from <code>L^OC</code>), climbing to{' '}
+              <strong>{fsaAvg.spaceMoc[3].toFixed(1)}%</strong> at 64 shots. <strong>SLAT + MOC</strong> jumps from{' '}
+              <code>{fsaAvg.slat[0].toFixed(1)}% → {fsaAvg.slatMoc[0].toFixed(1)}%</code> (1-shot) and{' '}
+              <code>{fsaAvg.slat[2].toFixed(1)}% → {fsaAvg.slatMoc[2].toFixed(1)}%</code> (16-shot).
+            </>
+          ) : (
+            <>
+              <strong>3.5× 1-Shot Jump (Atari-OCTA):</strong> SPACE + MOC reaches <strong>64.5%</strong> 1-shot accuracy vs.{' '}
+              <code>18.6%</code> SPACE and <code>47.9%</code> w/o OC, climbing to <strong>85.7%</strong> at 64 shots.
+            </>
+          )
         ) : tab === 'pergame' ? (
           hovGame ? (
             <>
@@ -775,14 +1222,22 @@ export function MocQ3DownstreamChart() {
               <code>{hovGame[shotKey][1].toFixed(1)}%</code> →{' '}
               <strong style={{ color: COLORS.cobalt }}>Full SPACE + MOC {hovGame[shotKey][2].toFixed(1)}%</strong>.
             </>
+          ) : isJax ? (
+            <>
+              <strong>Isolating Object Continuity on JAXAtari:</strong> Motion alone recovers detections, while <code>L^OC</code> systematically sharpens low-shot class separation — e.g. at 1-shot: <strong>Riverraid</strong> <code>56.2% → 64.2%</code>, <strong>Phoenix</strong> <code>83.8% → 90.7%</code>, <strong>Boxing</strong> <code>92.3% → 98.7%</code>, <strong>Pong</strong> <code>90.5% → 96.4%</code>; at 4-shot: <strong>Ms. Pacman</strong> <code>52.7% → 64.0%</code> (<code>+11.3 pts</code>).
+            </>
           ) : (
             <>
-              <strong>Isolating Object Continuity (App. Tables 8–12):</strong> Motion supervision alone detects objects, but adding contrastive <code>L^OC</code> delivers massive few-shot gains on visually complex games — e.g., at 1-shot: Ms. Pacman <code>32.9% → 65.9%</code>, Space Invaders <code>29.4% → 63.2%</code>, Riverraid <code>34.0% → 61.4%</code>.
+              <strong>Isolating Object Continuity (App. Tables 8–12):</strong> At 1-shot on Atari-OCTA, <code>L^OC</code> lifts Ms. Pacman <code>32.9% → 65.9%</code>, Space Invaders <code>29.4% → 63.2%</code>, and Riverraid <code>34.0% → 61.4%</code>.
             </>
           )
+        ) : isJax ? (
+          <>
+            <strong>Superhuman Zero-Shot Concept-Bottleneck RL on JAXAtari (3 seeds × 5 episodes):</strong> Replacing oracle RAM coordinates (<code>Info*</code>) zero-shot with raw-pixel <strong>SPACE + MOC</strong> detections + 16-shot labels lifts <strong>Boxing</strong> from <code>−12.7</code> (SPACE) to <strong>+95.0 ± 7.7</strong> (<strong>98.7%</strong> of the <code>+96.3</code> oracle; vs. <code>+92.0</code> w/o OC) and lifts <strong>Pong</strong> from SPACE’s dead <code>−21.0</code> to <strong>+13.0 ± 5.4</strong> average / <strong>+20.0</strong> best seed (surpassing Human <code>9.3</code>; vs. <code>+11.0</code> w/o OC).
+          </>
         ) : (
           <>
-            <strong>Concept-Bottleneck RL (Table 2, 5 seeds):</strong> Swapping RAM coordinates for SPACE+MOC detections + 16-shot labels lifts Boxing from <code>−3.5</code> (SPACE) to <strong>+8.4 ± 9.9</strong> average (<strong>exceeding Human 4.3</strong>; best seed <strong>+21.9</strong>), and lifts Pong from a dead <code>−21.0</code> to <strong>−11.0</strong> avg / <strong>+4.8</strong> best seed (vs. <code>−16.0</code> w/o OC).
+            <strong>Original Concept-Bottleneck RL (Table 2, 5 seeds):</strong> SPACE+MOC lifts Boxing from <code>−3.5</code> (SPACE) to <strong>+8.4 ± 9.9</strong> average (best <strong>+21.9</strong>), and lifts Pong from <code>−21.0</code> to <strong>−11.0</strong> avg / <strong>+4.8</strong> best seed.
           </>
         )
       }
@@ -802,11 +1257,11 @@ export function MocQ3DownstreamChart() {
             const mid = gx + gw / 2;
             const bw = 26;
             const bars = [
-              { v: FSA_AVG.space[si], c: COLORS.orange },
-              { v: FSA_AVG.spaceWoOc[si], c: COLORS.sky },
-              { v: FSA_AVG.spaceMoc[si], c: COLORS.cobalt },
-              { v: FSA_AVG.slat[si], c: COLORS.amber },
-              { v: FSA_AVG.slatMoc[si], c: COLORS.teal },
+              { v: fsaAvg.space[si], c: COLORS.orange },
+              { v: fsaAvg.spaceWoOc[si], c: COLORS.sky },
+              { v: fsaAvg.spaceMoc[si], c: COLORS.cobalt },
+              { v: fsaAvg.slat[si], c: COLORS.amber },
+              { v: fsaAvg.slatMoc[si], c: COLORS.teal },
             ];
             const totalW = bars.length * (bw + 4) - 4;
             const startX = mid - totalW / 2;
@@ -850,8 +1305,8 @@ export function MocQ3DownstreamChart() {
                 <text x={M.l - 7} y={sy(v) + 4} textAnchor="end" className="sci-axis-tick">{v}%</text>
               </g>
             ))}
-            {GAMES8.map((g, gi) => {
-              const gw = pW / GAMES8.length;
+            {games.map((g, gi) => {
+              const gw = pW / games.length;
               const gx = M.l + gi * gw;
               const mid = gx + gw / 2;
               const isHov = hoverIdx === gi;
@@ -890,11 +1345,13 @@ export function MocQ3DownstreamChart() {
         <div className="jax-rq1-wrap">
           <div className="jax-table-toolbar">
             <span className="jax-table-toolbar-meta">
-              Concept-Bottleneck Dueling-DQN · Trained on RAM (Info*), evaluated zero-shot on unsupervised object detectors (5 seeds)
+              {isJax
+                ? 'Concept-Bottleneck MLP PPO · Trained on JAXAtari GT coordinates (Info*), evaluated zero-shot on pixel detectors (3 seeds × 5 episodes)'
+                : 'Concept-Bottleneck Dueling-DQN · Trained on RAM (Info*), evaluated zero-shot on unsupervised object detectors (5 seeds)'}
             </span>
             <div className="jax-scale-toggle">
               <button type="button" className={`jax-scale-btn ${rlMode === 'avg' ? 'is-active' : ''}`} onClick={() => setRlMode('avg')}>
-                5-Seed Average
+                {isJax ? '3-Seed Average' : '5-Seed Average'}
               </button>
               <button type="button" className={`jax-scale-btn ${rlMode === 'best' ? 'is-active' : ''}`} onClick={() => setRlMode('best')}>
                 Best Seed Agent
@@ -906,18 +1363,18 @@ export function MocQ3DownstreamChart() {
             <table className="jax-parity-table is-dense">
               <thead>
                 <tr>
-                  <th>Game ({rlMode === 'avg' ? '5-Seed Avg' : 'Best Seed'})</th>
+                  <th>Game ({rlMode === 'avg' ? (isJax ? '3-Seed Avg' : '5-Seed Avg') : 'Best Seed'})</th>
                   <th className="num">Random</th>
                   <th className="num" style={{ color: COLORS.orange }}>SPACE</th>
                   <th className="num" style={{ color: COLORS.sky }}>SPACE+MOC (w/o OC)</th>
                   <th className="num" style={{ color: COLORS.cobalt }}>SPACE+MOC (Full)</th>
                   <th className="num is-human-col">Human</th>
-                  <th className="num" style={{ color: COLORS.emerald }}>Info* (RAM Oracle)</th>
+                  <th className="num" style={{ color: COLORS.emerald }}>Info* (Oracle)</th>
                 </tr>
               </thead>
               <tbody>
                 {['boxing', 'pong'].map((gid) => {
-                  const g = RL_SUMMARY[gid];
+                  const g = rlSummary[gid];
                   const row = g[rlMode];
                   return (
                     <tr key={gid}>
@@ -935,10 +1392,11 @@ export function MocQ3DownstreamChart() {
             </table>
           </div>
 
-          {/* Per-seed collapsible exact breakdown (App. G.3) */}
           <details className="nudge-appendix-details" style={{ marginTop: '0.25rem' }}>
             <summary className="nudge-appendix-summary" style={{ fontSize: '0.74rem', padding: '0.42rem 0.65rem' }}>
-              Inspect per-seed Boxing &amp; Pong scores (Seeds 0–4, Appendix Table G.3)
+              {isJax
+                ? 'Inspect per-seed JAXAtari Boxing & Pong zero-shot returns (Seeds 0–2, 5 episodes each)'
+                : 'Inspect per-seed Boxing & Pong scores (Seeds 0–4, Appendix Table G.3)'}
             </summary>
             <div className="jax-table-wrap" style={{ padding: '0.4rem 0 0' }}>
               <table className="jax-parity-table is-dense">
@@ -949,14 +1407,14 @@ export function MocQ3DownstreamChart() {
                     <th className="num">SPACE</th>
                     <th className="num">SP.+MOC w/o OC</th>
                     <th className="num" style={{ color: COLORS.cobalt }}>SP.+MOC</th>
-                    <th className="num" style={{ color: COLORS.emerald }}>Info* (RAM)</th>
+                    <th className="num" style={{ color: COLORS.emerald }}>Info* (Oracle)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {['boxing', 'pong'].flatMap((gid) =>
-                    RL_SUMMARY[gid].seeds.map((s) => (
+                    rlSummary[gid].seeds.map((s) => (
                       <tr key={`${gid}-${s.seed}`}>
-                        <td><strong>{RL_SUMMARY[gid].name}</strong> · Seed {s.seed}</td>
+                        <td><strong>{rlSummary[gid].name}</strong> · Seed {s.seed}</td>
                         <td className="num muted">{s.random}</td>
                         <td className="num">{s.space}</td>
                         <td className="num">{s.woOc}</td>
@@ -972,5 +1430,77 @@ export function MocQ3DownstreamChart() {
         </div>
       )}
     </ChartCard>
+  );
+}
+
+/* ==========================================================================
+   APPENDIX — Collapsed Original ECML/PKDD 2023 Atari-OCTA Paper Results
+   ========================================================================== */
+
+export function MocOriginalAppendix() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const checkHash = () => {
+      if (window.location.hash === '#original-results') {
+        setOpen(true);
+      }
+    };
+    const onDocClick = (e) => {
+      const anchor = e.target?.closest?.('a[href="#original-results"]');
+      if (anchor) {
+        setOpen(true);
+      }
+    };
+    const rafId = requestAnimationFrame(checkHash);
+    window.addEventListener('hashchange', checkHash);
+    document.addEventListener('click', onDocClick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('hashchange', checkHash);
+      document.removeEventListener('click', onDocClick);
+    };
+  }, []);
+
+  return (
+    <section id="original-results" className="nudge-appendix" aria-label="Original ECML/PKDD 2023 Paper Results Appendix">
+      <button
+        type="button"
+        className="nudge-appendix-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <div>
+          <div className="nudge-appendix-kicker">Appendix · ECML/PKDD 2023 Original Paper Results</div>
+          <div className="nudge-appendix-title">
+            Original Atari-OCTA Benchmarks: SPACE &amp; Slot Attention (Figs. 2, 4–6 &amp; Tables 1–2)
+          </div>
+          <div className="nudge-appendix-sub">
+            Collapsed by default — click to inspect the exact original PyTorch / Atari-OCTA tables and figures reported in Delfosse*, Stammer* et al. (ECML/PKDD 2023), including Carnival and 5-seed Dueling-DQN RL scores.
+          </div>
+        </div>
+        <span className="nudge-appendix-pill">{open ? 'Hide Original Results ▴' : 'Show Original Results ▾'}</span>
+      </button>
+
+      {open && (
+        <div className="nudge-appendix-body">
+          <p className="nudge-appendix-intro">
+            All figures and tables below preserve the exact numbers published in the camera-ready ECML/PKDD 2023 manuscript (<em>arXiv:2211.09771</em>) across the 8 original <strong>Atari-OCTA</strong> games (Air Raid, Boxing, Carnival, Ms. Pacman, Pong, Riverraid, Space Invaders, Tennis).
+          </p>
+
+          <div className="nudge-appendix-subhead">Original Figure 1 · Type I vs. Type II Failure Modes on Atari-OCTA</div>
+          <MocFig1TypeErrors source="paper" />
+
+          <div className="nudge-appendix-subhead">Original Q1 · Object Discovery F1, Slot Attention ARI &amp; Convergence Speed (Fig. 4 &amp; Table 1)</div>
+          <MocQ1DiscoveryChart source="paper" />
+
+          <div className="nudge-appendix-subhead">Original Q2 · Latent Object Encoding AMI (Fig. 5)</div>
+          <MocQ2AmiChart source="paper" />
+
+          <div className="nudge-appendix-subhead">Original Q3 · Few-Shot Linear Probing &amp; Dueling-DQN Concept-Bottleneck RL (Fig. 6 &amp; Table 2)</div>
+          <MocQ3DownstreamChart source="paper" />
+        </div>
+      )}
+    </section>
   );
 }
