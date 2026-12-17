@@ -607,7 +607,7 @@ export function MocArchDiagram() {
             x="10"
             y="10"
             width="940"
-            height="214"
+            height="208"
             rx="6"
             fill="rgba(234, 88, 12, 0.035)"
             stroke="#ea580c"
@@ -684,8 +684,8 @@ export function MocArchDiagram() {
             <g onMouseEnter={() => setHoverZone('loc')} style={{ cursor: 'pointer' }} opacity={op('loc')}>
               {[1, 0].map((ci) => {
                 const imgName = isSpace ? `arch_loc_${ci}.png` : `arch_slot_${ci}.png`;
-                const ox = ci === 1 ? 286 : 308;
-                const oy = ci === 1 ? 94 : 108;
+                const ox = ci === 1 ? 284 : 306;
+                const oy = ci === 1 ? 88 : 108;
                 return (
                   <g key={`loc-card-${ci}`} transform={`translate(${ox}, ${oy}) skewY(-18)`}>
                     <rect x="-1.5" y="-1.5" width="75" height="75" rx="2" fill="#1e222a" stroke={ci === 0 ? '#38bdf8' : '#f43f5e'} strokeWidth="1.5" />
@@ -701,12 +701,13 @@ export function MocArchDiagram() {
                   </g>
                 );
               })}
-              {/* Curly-style bracket & loc label below green card */}
+              {/* Curly-style bracket & clean loc badge in whitespace band between boxes */}
               <path d="M 288 202 Q 288 209 300 209 L 324 209 Q 334 209 334 215 Q 334 209 344 209 L 368 209 Q 380 209 380 202" fill="none" stroke="var(--text-muted)" strokeWidth="1.4" />
-              <text x="334" y="232" textAnchor="middle" fontSize="12.5" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
+              <rect x="282" y="222" width="104" height="32" rx="4" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="0.9" />
+              <text x="334" y="236" textAnchor="middle" fontSize="12" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
                 loc
               </text>
-              <text x="334" y="246" textAnchor="middle" fontSize="9.5" fontFamily="var(--font-mono)" fill="var(--text-muted)">
+              <text x="334" y="249" textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fill="var(--text-muted)">
                 {isSpace ? '(z_pres, z_where)' : '(masks α_l)'}
               </text>
             </g>
@@ -733,12 +734,13 @@ export function MocArchDiagram() {
               <path d="M 468 129 L 491 129 L 491 252" fill="none" stroke="#7c3aed" strokeWidth="1.7" />
               <path d="M 468 161 L 480 161 L 480 252" fill="none" stroke="#e11d48" strokeWidth="1.7" />
 
-              {/* enc label */}
-              <line x1="446" y1="184" x2="446" y2="210" stroke="var(--text-muted)" strokeWidth="1.4" />
-              <text x="446" y="226" textAnchor="middle" fontSize="12.5" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.teal}>
+              {/* enc label pill cleanly placed in whitespace band */}
+              <line x1="446" y1="184" x2="446" y2="222" stroke="var(--text-muted)" strokeWidth="1.4" />
+              <rect x="410" y="222" width="66" height="32" rx="4" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="0.9" />
+              <text x="443" y="236" textAnchor="middle" fontSize="12" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.teal}>
                 enc
               </text>
-              <text x="446" y="240" textAnchor="middle" fontSize="9.5" fontFamily="var(--font-mono)" fill="var(--text-muted)">
+              <text x="443" y="249" textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fill="var(--text-muted)">
                 {isSpace ? '(z_what)' : '(slots z_l)'}
               </text>
             </g>
@@ -858,7 +860,7 @@ export function MocArchDiagram() {
             {/* Main Motion Supervision Wire: loĉ + loc -> Motion Supervision Loss */}
             <line x1="258" y1="318" x2="682" y2="318" stroke={COLORS.cobalt} strokeWidth={1.6 + motionW * 2.4} markerEnd="url(#moc2-arr-b)" />
             {/* Vertical drop from loc into Motion Supervision Wire */}
-            <line x1="334" y1="252" x2="334" y2="318" stroke={COLORS.cobalt} strokeWidth={1.6 + motionW * 2.4} />
+            <line x1="334" y1="254" x2="334" y2="318" stroke={COLORS.cobalt} strokeWidth={1.6 + motionW * 2.4} />
             <circle cx="334" cy="318" r="3.6" fill={COLORS.cobalt} />
 
             {/* Motion Supervision Loss Box with Dynamic (1 - λ) Fill */}
@@ -875,7 +877,7 @@ export function MocArchDiagram() {
           {/* 5. OBJECT CONTINUITY WIRES (t-1, t, t+1 enc bundle -> L^OC) */}
           <g onMouseEnter={() => setHoverZone('oc')} style={{ cursor: 'pointer' }} opacity={op('oc')}>
             {/* Vertical drops from the 3 temporal enc strands */}
-            <line x1="446" y1="246" x2="446" y2="364" stroke="var(--text)" strokeWidth="1.5" />
+            <line x1="446" y1="254" x2="446" y2="364" stroke="var(--text)" strokeWidth="1.5" />
             <line x1="480" y1="252" x2="480" y2="364" stroke="#e11d48" strokeWidth="1.6" />
             <line x1="491" y1="252" x2="491" y2="364" stroke="#7c3aed" strokeWidth="1.6" />
             <line x1="502" y1="252" x2="502" y2="364" stroke="#0284c7" strokeWidth="1.6" />
@@ -885,8 +887,8 @@ export function MocArchDiagram() {
             <circle cx="480" cy="364" r="2.8" fill="#e11d48" />
             <circle cx="491" cy="364" r="2.8" fill="#7c3aed" />
             <circle cx="502" cy="364" r="2.8" fill="#0284c7" />
-            <text x="588" y="357" textAnchor="middle" fontSize="9.8" fontFamily="var(--font-mono)" fontWeight="600" fill={COLORS.teal}>
-              t−1 → t → t+1 (enc* = loc*, β = 5)
+            <text x="596" y="356" textAnchor="middle" fontSize="9.3" fontFamily="var(--font-mono)" fontWeight="600" fill={COLORS.teal}>
+              t−1→t→t+1 · enc*=loc*, β=5
             </text>
 
             {/* Object Continuity Loss Box with Dynamic λ Fill */}
