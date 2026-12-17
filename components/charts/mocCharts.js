@@ -260,7 +260,7 @@ export function MocFig1TypeErrors({ source = 'jax' }) {
   const games = isJax ? JAX_MOC_GAMES : PAPER_GAMES8;
 
   const [tab, setTab] = useState(isJax ? 'frames' : 'space'); // 'frames' | 'space' | 'moc'
-  const [gameId, setGameId] = useState('boxing');
+  const [gameId, setGameId] = useState('spaceinvaders');
   const [frameIdx, setFrameIdx] = useState(0);
   const [showGt, setShowGt] = useState(true);
   const [hoverIdx, setHoverIdx] = useState(null);
