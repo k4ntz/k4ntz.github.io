@@ -75,6 +75,17 @@ import {
   SacxSchedulerChart,
   GraspSemanticExplorer,
 } from '@/components/charts/roboticsPaperCharts';
+import {
+  OcatariDualPipelineChart,
+  OcatariEvalChart,
+} from '@/components/charts/ocatariCharts';
+import {
+  HackatariParadoxChart,
+  HackatariHumanStudyChart,
+  HackatariGapChart,
+  HackatariMatrixChart,
+  HackatariDiagnosticsChart,
+} from '@/components/charts/hackatariCharts';
 
 function SharedJax15ScobotsCard() {
   return <SharedNeurosymbolicBenchmarkCard currentPost="scobots" />;
@@ -279,6 +290,13 @@ export const SCIENTIFIC_CHARTS = {
   'rlvr-rq4-training': RlvrRQ4Training,
   'sacx-scheduler': SacxSchedulerChart,
   'grasp-semantic-3d': GraspSemanticExplorer,
+  'ocatari-pipeline': OcatariDualPipelineChart,
+  'ocatari-eval': OcatariEvalChart,
+  'hackatari-paradox': HackatariParadoxChart,
+  'hackatari-human-study': HackatariHumanStudyChart,
+  'hackatari-gap': HackatariGapChart,
+  'hackatari-matrix': HackatariMatrixChart,
+  'hackatari-diagnostics': HackatariDiagnosticsChart,
 };
 
 export function ScientificChartByName({ name }) {
@@ -395,6 +413,20 @@ export function ScientificChartByName({ name }) {
       return <SacxSchedulerChart />;
     case 'grasp-semantic-3d':
       return <GraspSemanticExplorer />;
+    case 'ocatari-pipeline':
+      return <OcatariDualPipelineChart />;
+    case 'ocatari-eval':
+      return <OcatariEvalChart />;
+    case 'hackatari-paradox':
+      return <HackatariParadoxChart />;
+    case 'hackatari-human-study':
+      return <HackatariHumanStudyChart />;
+    case 'hackatari-gap':
+      return <HackatariGapChart />;
+    case 'hackatari-matrix':
+      return <HackatariMatrixChart />;
+    case 'hackatari-diagnostics':
+      return <HackatariDiagnosticsChart />;
     default:
       return null;
   }

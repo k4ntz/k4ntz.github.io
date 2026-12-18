@@ -389,7 +389,7 @@
         ],
         "type": "preprint",
         "conference": "arXiv Preprint (2025)",
-        "description": "Comprehensive study comparing deep RL agents and human players under controlled HackAtari environment variations, exposing pervasive Clever Hans shortcuts and fragile generalization.",
+        "description": "Extended HackAtari study (Simplifications Reveal Misalignments in RL Agents) comparing 128 human players against model-free, model-based (DreamerV3), and object-centric RL agents under task-preserving simplifications, exposing the Simplification Paradox and reward grinding.",
         "tags": [
             "Agent Alignment",
             "Object-Centric RL",
@@ -397,7 +397,9 @@
             "Benchmarks"
         ],
         "links": {
-            "arXiv": "https://arxiv.org/abs/2505.21731"
+            "Paper Summary": "/blogs/hackatari-simplifications-reveal-misalignments/",
+            "arXiv": "https://arxiv.org/abs/2505.21731",
+            "GitHub": "https://github.com/k4ntz/HackAtari"
         },
         "bibtex": "@article{delfosse2025deep,\n  title={Deep Reinforcement Learning Agents Are Not Even Close to Human Intelligence},\n  author={Delfosse, Quentin and Bl{\\\"u}ml, Jannis and Tatai, Fabian and Vincent, Th{\\'e}o and Gregori, Bjarne and Dillies, Elisabeth and Peters, Jan and Rothkopf, Constantin and Kersting, Kristian},\n  journal={arXiv preprint arXiv:2505.21731},\n  year={2025}\n}",
         "show_on_homepage": false,
@@ -536,6 +538,7 @@
             "Explainable RL"
         ],
         "links": {
+            "Paper Summary": "/blogs/ocatari-object-centric-atari/",
             "arXiv": "https://arxiv.org/abs/2306.08649",
             "GitHub": "https://github.com/k4ntz/OC_Atari"
         },
@@ -590,6 +593,7 @@
             "Robustness"
         ],
         "links": {
+            "Paper Summary": "/blogs/hackatari-simplifications-reveal-misalignments/",
             "arXiv": "https://arxiv.org/abs/2406.03997",
             "GitHub": "https://github.com/k4ntz/HackAtari"
         },

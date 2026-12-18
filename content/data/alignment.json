@@ -159,26 +159,24 @@
         "resume_skills": "LLMs, RLVR, Reward Hacking, Evaluation"
     },
     {
-        "title": "OCAtari & HackAtari — Object-Centric RL & Alignment Benchmarks",
-        "organization": "RLC 2024 · Open Source",
-        "start": "2023",
+        "title": "HackAtari — Task-Preserving Simplifications Reveal RL Misalignments",
+        "organization": "Extended Study · RLC 2024 Workshop & Preprint",
+        "start": "2024",
         "end": "Present",
-        "image": "/images/alignment/ocatari.png",
-        "imageFit": "contain",
-        "imageBg": "#ffffff",
+        "image": "/images/blogs/hackatari-simplifications-reveal-misalignments.jpg",
         "skills": [
-            "Object-Centric RL",
-            "Reward Hacking",
-            "Benchmarks",
-            "Atari 2600"
+            "Agent Alignment",
+            "Simplification Paradox",
+            "Reward Grinding",
+            "Causal Interventions"
         ],
         "links": {
-            "OCAtari Paper": "https://arxiv.org/abs/2306.08649",
+            "Paper Summary": "/blogs/hackatari-simplifications-reveal-misalignments/",
+            "Extended Preprint": "https://arxiv.org/abs/2505.21731",
             "HackAtari Paper": "https://arxiv.org/abs/2406.03997",
-            "GitHub (OCAtari)": "https://github.com/k4ntz/OC_Atari",
-            "GitHub (HackAtari)": "https://github.com/k4ntz/HackAtari"
+            "GitHub": "https://github.com/k4ntz/HackAtari"
         },
-        "description": "OCAtari exposes structured object-centric representations across Atari 2600 games via RAM reverse-engineering and vision extraction for interpretable RL research.\nHackAtari introduces targeted environment modifications (reward shifts, dynamics changes, visual confounders) to expose shortcut learning, Clever Hans behavior, and misalignment in deep RL agents.",
+        "description": "Introduces task-preserving simplifications via RAM-level interventions across Atari 2600 games, validated with 128 human players (2,923 episodes) to expose the Simplification Paradox and reward grinding across model-free, DreamerV3, and object-centric RL agents.\nSucceeded at GPU scale by JAXAtari for full source-level counterfactual modding.",
         "show_on_website": true,
         "show_in_resume": true,
         "show_in_resume_short": false,
@@ -187,6 +185,28 @@
         "resume_description": [
             "Open-source Atari object-centric extraction (OCAtari) and customizable dynamics/reward shift benchmarks (HackAtari) for diagnosing RL misalignment."
         ]
+    },
+    {
+        "title": "OCAtari — Object-Centric Atari 2600 Environments",
+        "organization": "RLC / RLJ 2024 · Open Source",
+        "start": "2023",
+        "end": "2024",
+        "image": "/images/blogs/ocatari-object-centric-atari.jpg",
+        "skills": [
+            "Object-Centric RL",
+            "Benchmarks",
+            "RAM Extraction",
+            "Atari 2600"
+        ],
+        "links": {
+            "Paper Summary": "/blogs/ocatari-object-centric-atari/",
+            "Paper": "https://arxiv.org/abs/2306.08649",
+            "GitHub": "https://github.com/k4ntz/OC_Atari"
+        },
+        "description": "Exposes structured object-centric (x, y, w, h, rgb) states across 44 Atari 2600 games via 51× faster RAM decoding (REM) and vision extraction (VEM), alongside the ODA object-discovery dataset.\nEnabled SCoBots, NUDGE, BlendRL, and HackAtari — now succeeded on GPU by JAXAtari.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
     },
     {
         "title": "Adaptive Rational Activations for Deep RL (rational_rl)",
