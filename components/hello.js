@@ -43,13 +43,11 @@ const introMarkdownComponents = {
 
 export default function Hello() {
   const name = config.name || '';
-  const statusText = [
+  const statusParts = [
     'Research Scientist',
     config.institution,
     config.location ? config.location.split(',')[0] : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  ].filter(Boolean);
 
   const socialEntries = Object.entries(config.footerLinks || {});
 
@@ -58,7 +56,16 @@ export default function Hello() {
       <div className="hero-identity">
         <div className="status-pill">
           <span className="status-dot" aria-hidden="true" />
-          <span>{statusText}</span>
+          <span className="status-parts">
+            {statusParts.map((part, idx) => (
+              <span key={part} className="status-part">
+                {part}
+                {idx < statusParts.length - 1 && (
+                  <span className="status-sep" aria-hidden="true"> · </span>
+                )}
+              </span>
+            ))}
+          </span>
         </div>
         <h1 className="name">{name}</h1>
       </div>
@@ -72,7 +79,7 @@ export default function Hello() {
       <div className="hero-actions">
         {config.resume && (
           <a
-            className="btn btn-swiss-primary d-inline-flex align-items-center gap-2"
+            className="btn btn-swiss-primary hero-cv-btn d-inline-flex align-items-center justify-content-center gap-2"
             href={config.resume}
             target="_blank"
             rel="noopener noreferrer"
@@ -84,7 +91,7 @@ export default function Hello() {
         )}
         {config.resume_short && (
           <a
-            className="btn btn-swiss-secondary d-inline-flex align-items-center gap-2"
+            className="btn btn-swiss-secondary hero-cv-btn d-inline-flex align-items-center justify-content-center gap-2"
             href={config.resume_short}
             target="_blank"
             rel="noopener noreferrer"
@@ -125,7 +132,7 @@ export default function Hello() {
           src={config.image || '/images/placeholder.png'}
           alt={name}
           fill
-          sizes="(max-width: 820px) 116px, 232px"
+          sizes="(max-width: 820px) 144px, 232px"
           className="hero-portrait-img hero-portrait-light"
           style={{ objectFit: 'cover' }}
           priority
@@ -135,7 +142,7 @@ export default function Hello() {
             src={config.imageDark}
             alt={name}
             fill
-            sizes="(max-width: 820px) 116px, 232px"
+            sizes="(max-width: 820px) 144px, 232px"
             className="hero-portrait-img hero-portrait-dark"
             style={{ objectFit: 'cover' }}
             priority
