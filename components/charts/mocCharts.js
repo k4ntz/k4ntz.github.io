@@ -1915,17 +1915,15 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
     cluster: 'Nearest-Cluster Classifier',
   };
 
-  const fsaSe = useMemo(() => {
-    if (!isJax) return PAPER_FSA_SE;
-    const keys = ['fsa1', 'fsa4', 'fsa16', 'fsa64'];
-    return {
-      space: keys.map((k) => calcCrossGameSE(games.map((g) => g[k][0]))),
-      spaceWoOc: keys.map((k) => calcCrossGameSE(games.map((g) => g[k][1]))),
-      spaceMoc: keys.map((k) => calcCrossGameSE(games.map((g) => g[k][2]))),
-      slat: [0, 1, 2, 3].map((i) => calcCrossGameSE(games.map((g) => g.slatFsa?.[i] ?? 0))),
-      slatMoc: [0, 1, 2, 3].map((i) => calcCrossGameSE(games.map((g) => g.slatMocFsa?.[i] ?? 0))),
-    };
-  }, [isJax, games]);
+  const fsaSe = !isJax
+    ? PAPER_FSA_SE
+    : {
+        space: ['fsa1', 'fsa4', 'fsa16', 'fsa64'].map((k) => calcCrossGameSE(games.map((g) => g[k][0]))),
+        spaceWoOc: ['fsa1', 'fsa4', 'fsa16', 'fsa64'].map((k) => calcCrossGameSE(games.map((g) => g[k][1]))),
+        spaceMoc: ['fsa1', 'fsa4', 'fsa16', 'fsa64'].map((k) => calcCrossGameSE(games.map((g) => g[k][2]))),
+        slat: [0, 1, 2, 3].map((i) => calcCrossGameSE(games.map((g) => g.slatFsa?.[i] ?? 0))),
+        slatMoc: [0, 1, 2, 3].map((i) => calcCrossGameSE(games.map((g) => g.slatMocFsa?.[i] ?? 0))),
+      };
 
   const hovGame = hoverIdx != null && hoverIdx < games.length ? games[hoverIdx] : null;
 
