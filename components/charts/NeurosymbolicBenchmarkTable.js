@@ -99,6 +99,25 @@ export function BenchMeanStdCell({ mean, std, suffix = '', isHns = false }) {
   );
 }
 
+function computeQuartiles(vals) {
+  if (!vals || !vals.length) return { q1: null, q3: null };
+  const s = [...vals].sort((a, b) => a - b);
+  const quantile = (p) => {
+    const idx = (s.length - 1) * p;
+    const lo = Math.floor(idx);
+    const hi = Math.ceil(idx);
+    return lo === hi ? s[lo] : s[lo] + (idx - lo) * (s[hi] - s[lo]);
+  };
+  return { q1: quantile(0.25), q3: quantile(0.75) };
+}
+
+function computeSE(vals) {
+  if (!vals || vals.length < 2) return null;
+  const mu = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const v = vals.reduce((a, b) => a + (b - mu) ** 2, 0) / (vals.length - 1);
+  return Math.sqrt(v / vals.length);
+}
+
 export function computeBenchmarkSummary(scope = 'jax15', currentPost = 'jaxatari') {
   const ids = filterIdsByScope(scope, currentPost);
   const methodKeys = ['random', 'classic', 'neuralMean', 'scobotsMean', 'nudgeMean', 'blendrlMean', 'refOc', 'refPixel'];
@@ -130,13 +149,17 @@ export function computeBenchmarkSummary(scope = 'jax15', currentPost = 'jaxatari
   const n = rows.length;
   const meanNorm = {};
   const meanHns = {};
+  const seHns = {};
   const medianHns = {};
+  const iqrHns = {};
   methodKeys.forEach((k) => {
     const normVals = rows.map((r) => r.norm[k]).filter((v) => v != null);
     meanNorm[k] = normVals.length ? normVals.reduce((acc, v) => acc + v, 0) / normVals.length : 0;
     const hnsVals = rows.map((r) => r.hns[k]).filter((v) => v != null);
     meanHns[k] = hnsVals.length ? hnsVals.reduce((acc, v) => acc + v, 0) / hnsVals.length : null;
+    seHns[k] = hnsVals.length >= 2 ? computeSE(hnsVals) : null;
     medianHns[k] = hnsVals.length ? computeMedian(hnsVals) : null;
+    iqrHns[k] = hnsVals.length >= 2 ? computeQuartiles(hnsVals) : { q1: null, q3: null };
   });
 
   return {
@@ -144,7 +167,9 @@ export function computeBenchmarkSummary(scope = 'jax15', currentPost = 'jaxatari
     n,
     meanNorm,
     meanHns,
+    seHns,
     medianHns,
+    iqrHns,
     nudgeVsNeural: rows.filter((r) => r.nudgeMean > r.neuralMean).length,
     nudgeGeScobots: rows.filter((r) => r.scobotsMean != null && r.nudgeMean >= r.scobotsMean).length,
     nudgeGeOc: rows.filter((r) => r.refOc != null && r.nudgeMean >= r.refOc).length,
@@ -303,10 +328,11 @@ export function NeurosymbolicBenchmarkTable({
             ({g.nClauses})
           </span>
         </td>
-        <td className={`num muted ${isBest(vRandom) ? 'is-best' : ''}`}>{fmtSingle(vRandom)}</td>
+        <td className={`num muted ${isBest(vRandom) ? 'is-best' : ''}`}>
+          <BenchMeanStdCell mean={vRandom} std={stdVal(g.randomStd)} isHns={isHns} />
+        </td>
         <td className={`num ${isBest(vClassic) ? 'is-best' : ''}`} style={{ color: COLORS.violet }}>
-          {fmtSingle(vClassic)}
-          {isSkiing ? '†' : ''}
+          <BenchMeanStdCell mean={vClassic} std={stdVal(g.classicStd)} suffix={isSkiing ? '†' : ''} isHns={isHns} />
         </td>
         <td className={`num ${isBest(vNeural) ? 'is-best' : ''}`} style={{ color: COLORS.orange }}>
           <BenchMeanStdCell mean={vNeural} std={stdVal(g.neuralStd)} isHns={isHns} />
@@ -323,13 +349,13 @@ export function NeurosymbolicBenchmarkTable({
           </td>
         )}
         <td className={`num ${isBest(vRefOc) ? 'is-best' : ''}`} style={{ color: COLORS.teal }}>
-          {fmtSingle(vRefOc)}
+          <BenchMeanStdCell mean={vRefOc} std={stdVal(g.refOcStd)} isHns={isHns} />
         </td>
         <td
           className={`num ${isBest(vRefPix) ? 'is-best' : ''}`}
           style={{ color: isBest(vRefPix) ? 'var(--text)' : 'var(--text-subtle)' }}
         >
-          {fmtSingle(vRefPix)}
+          <BenchMeanStdCell mean={vRefPix} std={stdVal(g.refPixelStd)} isHns={isHns} />
         </td>
         {!isHns && (
           <td className="num is-human-col" title="Canonical professional human baseline (Atari-57 dqn_zoo / BlendRL App. C for Donkey Kong)">
@@ -405,67 +431,66 @@ export function NeurosymbolicBenchmarkTable({
                 <tr style={{ borderTop: '2px solid var(--border-strong)', background: 'var(--bg-subtle)' }}>
                   <td>
                     <strong>Median HNS ({aggN})</strong>
+                    <div style={{ fontSize: '0.58rem', color: 'var(--text-subtle)', fontWeight: 500 }}>[IQR Q1–Q3]</div>
                   </td>
-                  <td className="num muted">{fmtHnsVal(summary.medianHns.random)}</td>
-                  <td className={`num ${summary.medianHns.classic != null && summary.medianHns.classic >= bestMedHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.violet }}>
-                    {fmtHnsVal(summary.medianHns.classic)}
-                  </td>
-                  <td className={`num ${summary.medianHns.neuralMean != null && summary.medianHns.neuralMean >= bestMedHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.orange }}>
-                    {fmtHnsVal(summary.medianHns.neuralMean)}
-                  </td>
-                  <td className={`num ${summary.medianHns.scobotsMean != null && summary.medianHns.scobotsMean >= bestMedHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.emerald }}>
-                    {fmtHnsVal(summary.medianHns.scobotsMean)}
-                  </td>
-                  <td className={`num ${summary.medianHns.nudgeMean != null && summary.medianHns.nudgeMean >= bestMedHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.cobalt }}>
-                    {fmtHnsVal(summary.medianHns.nudgeMean)}
-                  </td>
-                  {hasBlend && (
-                    <td
-                      className={`num ${summary.medianHns.blendrlMean != null && summary.medianHns.blendrlMean >= bestMedHns - 0.05 ? 'is-best' : ''}`}
-                      style={{ color: COLORS.pink, fontWeight: 700 }}
-                    >
-                      {fmtHnsVal(summary.medianHns.blendrlMean)}
-                    </td>
-                  )}
-                  <td className={`num ${summary.medianHns.refOc != null && summary.medianHns.refOc >= bestMedHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.teal }}>
-                    {fmtHnsVal(summary.medianHns.refOc)}
-                  </td>
-                  <td className={`num ${summary.medianHns.refPixel != null && summary.medianHns.refPixel >= bestMedHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.rose }}>
-                    {fmtHnsVal(summary.medianHns.refPixel)}
-                  </td>
+                  {[
+                    { k: 'random', cls: 'muted', col: undefined },
+                    { k: 'classic', col: COLORS.violet },
+                    { k: 'neuralMean', col: COLORS.orange },
+                    { k: 'scobotsMean', col: COLORS.emerald },
+                    { k: 'nudgeMean', col: COLORS.cobalt },
+                    ...(hasBlend ? [{ k: 'blendrlMean', col: COLORS.pink, bold: true }] : []),
+                    { k: 'refOc', col: COLORS.teal },
+                    { k: 'refPixel', col: COLORS.rose },
+                  ].map((c) => {
+                    const medV = summary.medianHns[c.k];
+                    const iq = summary.iqrHns[c.k];
+                    const best = medV != null && medV >= bestMedHns - 0.05;
+                    return (
+                      <td
+                        key={c.k}
+                        className={`num ${c.cls || ''} ${best ? 'is-best' : ''}`}
+                        style={{ color: c.col, fontWeight: c.bold ? 700 : undefined }}
+                      >
+                        <div>{fmtHnsVal(medV)}</div>
+                        {iq && iq.q1 != null && (
+                          <div style={{ fontSize: '0.57rem', fontWeight: 500, color: 'var(--text-subtle)', whiteSpace: 'nowrap' }}>
+                            [{fmtBenchVal(iq.q1)}–{fmtBenchVal(iq.q3)}]
+                          </div>
+                        )}
+                      </td>
+                    );
+                  })}
                   {!isHns && <td className="num is-human-col">100%</td>}
                 </tr>
                 <tr style={{ background: 'var(--bg-subtle)' }}>
                   <td>
                     <strong>Mean HNS ({aggN})</strong>
+                    <div style={{ fontSize: '0.58rem', color: 'var(--text-subtle)', fontWeight: 500 }}>± cross-game SE</div>
                   </td>
-                  <td className="num muted">{fmtHnsVal(summary.meanHns.random)}</td>
-                  <td className={`num ${summary.meanHns.classic != null && summary.meanHns.classic >= bestMeanHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.violet }}>
-                    {fmtHnsVal(summary.meanHns.classic)}
-                  </td>
-                  <td className={`num ${summary.meanHns.neuralMean != null && summary.meanHns.neuralMean >= bestMeanHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.orange }}>
-                    {fmtHnsVal(summary.meanHns.neuralMean)}
-                  </td>
-                  <td className={`num ${summary.meanHns.scobotsMean != null && summary.meanHns.scobotsMean >= bestMeanHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.emerald }}>
-                    {fmtHnsVal(summary.meanHns.scobotsMean)}
-                  </td>
-                  <td className={`num ${summary.meanHns.nudgeMean != null && summary.meanHns.nudgeMean >= bestMeanHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.cobalt }}>
-                    {fmtHnsVal(summary.meanHns.nudgeMean)}
-                  </td>
-                  {hasBlend && (
-                    <td
-                      className={`num ${summary.meanHns.blendrlMean != null && summary.meanHns.blendrlMean >= bestMeanHns - 0.05 ? 'is-best' : ''}`}
-                      style={{ color: COLORS.pink, fontWeight: 700 }}
-                    >
-                      {fmtHnsVal(summary.meanHns.blendrlMean)}
-                    </td>
-                  )}
-                  <td className={`num ${summary.meanHns.refOc != null && summary.meanHns.refOc >= bestMeanHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.teal }}>
-                    {fmtHnsVal(summary.meanHns.refOc)}
-                  </td>
-                  <td className={`num ${summary.meanHns.refPixel != null && summary.meanHns.refPixel >= bestMeanHns - 0.05 ? 'is-best' : ''}`} style={{ color: COLORS.rose }}>
-                    {fmtHnsVal(summary.meanHns.refPixel)}
-                  </td>
+                  {[
+                    { k: 'random', cls: 'muted', col: undefined },
+                    { k: 'classic', col: COLORS.violet },
+                    { k: 'neuralMean', col: COLORS.orange },
+                    { k: 'scobotsMean', col: COLORS.emerald },
+                    { k: 'nudgeMean', col: COLORS.cobalt },
+                    ...(hasBlend ? [{ k: 'blendrlMean', col: COLORS.pink, bold: true }] : []),
+                    { k: 'refOc', col: COLORS.teal },
+                    { k: 'refPixel', col: COLORS.rose },
+                  ].map((c) => {
+                    const avgV = summary.meanHns[c.k];
+                    const seV = summary.seHns[c.k];
+                    const best = avgV != null && avgV >= bestMeanHns - 0.05;
+                    return (
+                      <td
+                        key={c.k}
+                        className={`num ${c.cls || ''} ${best ? 'is-best' : ''}`}
+                        style={{ color: c.col, fontWeight: c.bold ? 700 : undefined }}
+                      >
+                        <BenchMeanStdCell mean={avgV} std={seV} isHns />
+                      </td>
+                    );
+                  })}
                   {!isHns && <td className="num is-human-col">100%</td>}
                 </tr>
               </>

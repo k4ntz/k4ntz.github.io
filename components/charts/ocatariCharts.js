@@ -82,32 +82,32 @@ function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, le
 
 /* ---------- Exact Data Extracted from OCAtari RLC/RLJ 2024 LaTeX & Vector PDFs ---------- */
 
-// Exact execution time (seconds per 10,000 steps) decoded from Appendix K (time_graph.pdf)
+// Exact execution time (seconds per 10,000 steps, mean ± std) decoded from Appendix K (time_graph.pdf)
 const OCATARI_SPEED = [
-  { game: 'Atlantis', rem: 1.37, vem: 193.01 },
-  { game: 'Carnival', rem: 1.15, vem: 145.24 },
-  { game: 'MsPacman', rem: 0.61, vem: 56.06 },
-  { game: 'Montezuma', rem: 1.20, vem: 102.47 },
-  { game: 'Centipede', rem: 2.25, vem: 181.42 },
-  { game: 'Assault', rem: 0.94, vem: 70.06 },
-  { game: 'Qbert', rem: 0.92, vem: 61.96 },
-  { game: 'Seaquest', rem: 1.15, vem: 68.81 },
-  { game: 'ChopperCmd', rem: 0.90, vem: 47.02 },
-  { game: 'Asterix', rem: 0.65, vem: 32.83 },
-  { game: 'Kangaroo', rem: 1.00, vem: 44.71 },
-  { game: 'Berzerk', rem: 1.04, vem: 43.01 },
-  { game: 'SpaceInv.', rem: 1.98, vem: 76.17 },
-  { game: 'FishingDerby', rem: 1.58, vem: 56.86 },
-  { game: 'Riverraid', rem: 1.70, vem: 51.78 },
-  { game: 'Frostbite', rem: 1.51, vem: 44.35 },
-  { game: 'Freeway', rem: 1.63, vem: 47.69 },
-  { game: 'Skiing', rem: 1.49, vem: 39.63 },
-  { game: 'RoadRunner', rem: 1.02, vem: 26.75 },
-  { game: 'Tennis', rem: 1.12, vem: 27.53 },
-  { game: 'Breakout', rem: 1.82, vem: 44.59 },
-  { game: 'Pong', rem: 0.64, vem: 14.16 },
-  { game: 'Bowling', rem: 1.64, vem: 25.03 },
-  { game: 'Boxing', rem: 1.18, vem: 12.67 },
+  { game: 'Atlantis', rem: 1.37, remStd: 0.15, vem: 193.02, vemStd: 0.89 },
+  { game: 'Carnival', rem: 1.15, remStd: 0.02, vem: 145.25, vemStd: 0.86 },
+  { game: 'MsPacman', rem: 0.61, remStd: 0.04, vem: 56.06, vemStd: 6.88 },
+  { game: 'Montezuma', rem: 1.20, remStd: 0.07, vem: 102.48, vemStd: 1.26 },
+  { game: 'Centipede', rem: 2.25, remStd: 0.14, vem: 181.43, vemStd: 64.38 },
+  { game: 'Assault', rem: 0.94, remStd: 0.07, vem: 70.06, vemStd: 1.11 },
+  { game: 'Qbert', rem: 0.92, remStd: 0.03, vem: 61.96, vemStd: 1.05 },
+  { game: 'Seaquest', rem: 1.15, remStd: 0.11, vem: 68.81, vemStd: 0.40 },
+  { game: 'ChopperCmd', rem: 0.90, remStd: 0.15, vem: 47.02, vemStd: 1.32 },
+  { game: 'Asterix', rem: 0.65, remStd: 0.07, vem: 32.84, vemStd: 3.25 },
+  { game: 'Kangaroo', rem: 1.00, remStd: 0.07, vem: 44.72, vemStd: 0.34 },
+  { game: 'Berzerk', rem: 1.04, remStd: 0.11, vem: 43.01, vemStd: 0.45 },
+  { game: 'SpaceInv.', rem: 1.98, remStd: 0.07, vem: 76.17, vemStd: 0.52 },
+  { game: 'FishingDerby', rem: 1.58, remStd: 0.10, vem: 56.86, vemStd: 0.28 },
+  { game: 'Riverraid', rem: 1.70, remStd: 0.03, vem: 51.78, vemStd: 2.50 },
+  { game: 'Frostbite', rem: 1.51, remStd: 0.17, vem: 44.35, vemStd: 0.74 },
+  { game: 'Freeway', rem: 1.63, remStd: 0.01, vem: 47.69, vemStd: 0.46 },
+  { game: 'Skiing', rem: 1.49, remStd: 0.04, vem: 39.63, vemStd: 0.50 },
+  { game: 'RoadRunner', rem: 1.02, remStd: 0.11, vem: 26.75, vemStd: 0.30 },
+  { game: 'Tennis', rem: 1.12, remStd: 0.03, vem: 27.53, vemStd: 2.30 },
+  { game: 'Breakout', rem: 1.82, remStd: 0.02, vem: 44.59, vemStd: 0.51 },
+  { game: 'Pong', rem: 0.64, remStd: 0.02, vem: 14.16, vemStd: 0.09 },
+  { game: 'Bowling', rem: 1.64, remStd: 0.01, vem: 25.03, vemStd: 1.43 },
+  { game: 'Boxing', rem: 1.18, remStd: 0.01, vem: 12.67, vemStd: 1.10 },
 ];
 
 // Table 2: F1-score comparison vs. unsupervised object discovery (SPACE, SPOC)
@@ -375,14 +375,19 @@ export function OcatariDualPipelineChart() {
           );
         })}
         <text x={padL + plotW / 2} y={14} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
-          Wall-Clock Execution Time per 10,000 Steps (seconds · log scale · lower is faster)
+          Wall-Clock Execution Time per 10,000 Steps (seconds ± 1σ · log scale · lower is faster)
         </text>
         {OCATARI_SPEED.map((d, idx) => {
           const y = padT + idx * rowH;
+          const cy = y + 9.5;
           const isHov = hoverSpeed === d.game;
           const ratio = (d.vem / d.rem).toFixed(0);
           const xR = xPos(d.rem);
           const xV = xPos(d.vem);
+          const xRLo = xPos(Math.max(0.3, d.rem - d.remStd));
+          const xRHi = xPos(Math.min(300, d.rem + d.remStd));
+          const xVLo = xPos(Math.max(0.3, d.vem - d.vemStd));
+          const xVHi = xPos(Math.min(300, d.vem + d.vemStd));
           return (
             <g
               key={d.game}
@@ -395,9 +400,25 @@ export function OcatariDualPipelineChart() {
                 {d.game}
               </text>
               {/* Dumbbell span */}
-              <line x1={xR} y1={y + 9.5} x2={xV} y2={y + 9.5} stroke={PAL.slate} strokeWidth={isHov ? 2.5 : 1.5} opacity="0.45" />
-              <circle cx={xR} cy={y + 9.5} r={isHov ? 5.2 : 4} fill={PAL.cobalt} />
-              <circle cx={xV} cy={y + 9.5} r={isHov ? 5.2 : 4} fill={PAL.rose} />
+              <line x1={xR} y1={cy} x2={xV} y2={cy} stroke={PAL.slate} strokeWidth={isHov ? 2.5 : 1.5} opacity="0.45" />
+              {/* REM ±1σ whisker */}
+              {xRHi - xRLo >= 2 && (
+                <g stroke={PAL.cobalt} strokeWidth="1.4" opacity="0.88">
+                  <line x1={xRLo} y1={cy} x2={xRHi} y2={cy} />
+                  <line x1={xRLo} y1={cy - 3} x2={xRLo} y2={cy + 3} />
+                  <line x1={xRHi} y1={cy - 3} x2={xRHi} y2={cy + 3} />
+                </g>
+              )}
+              {/* VEM ±1σ whisker */}
+              {xVHi - xVLo >= 2 && (
+                <g stroke={PAL.rose} strokeWidth="1.4" opacity="0.88">
+                  <line x1={xVLo} y1={cy} x2={xVHi} y2={cy} />
+                  <line x1={xVLo} y1={cy - 3} x2={xVLo} y2={cy + 3} />
+                  <line x1={xVHi} y1={cy - 3} x2={xVHi} y2={cy + 3} />
+                </g>
+              )}
+              <circle cx={xR} cy={cy} r={isHov ? 5.2 : 4} fill={PAL.cobalt} />
+              <circle cx={xV} cy={cy} r={isHov ? 5.2 : 4} fill={PAL.rose} />
               <text x={W - 8} y={y + 13} textAnchor="end" fill={PAL.teal} fontSize="10" fontWeight="700" fontFamily="monospace">
                 {ratio}×
               </text>
@@ -490,11 +511,11 @@ export function OcatariDualPipelineChart() {
         : 'VEM extracts visible sprites directly from RGB frames using color filtering and spatial priors across 44 games — slower than REM, but serves as an independent visual oracle for validating REM and generating the ODA dataset.'
       : tab === 'speed'
         ? activeSpeedRow
-          ? `${activeSpeedRow.game}: REM = ${activeSpeedRow.rem.toFixed(2)} s vs. VEM = ${activeSpeedRow.vem.toFixed(2)} s per 10,000 steps (${(activeSpeedRow.vem / activeSpeedRow.rem).toFixed(1)}× speedup).`
-          : 'Hover any game to inspect exact wall-clock runtime per 10,000 steps. Mean across 24 games: REM = 1.27 s vs. VEM = 63.07 s (51.3× faster; up to 141× on Atlantis).'
+          ? `${activeSpeedRow.game}: REM = ${activeSpeedRow.rem.toFixed(2)} ± ${activeSpeedRow.remStd.toFixed(2)} s vs. VEM = ${activeSpeedRow.vem.toFixed(2)} ± ${activeSpeedRow.vemStd.toFixed(2)} s per 10,000 steps (${(activeSpeedRow.vem / activeSpeedRow.rem).toFixed(1)}× speedup; Appendix K).`
+          : 'Hover any game to inspect exact wall-clock runtime (±1σ, Appendix K) per 10,000 steps. Across 24 games: REM = 1.27 ± 0.42 s vs. VEM = 63.08 ± 46.56 s (51.3× mean speedup; up to 141× on Atlantis; Centipede VEM shows high 181.4 ± 64.4 s variance).'
         : activeUnsupRow
-          ? `${activeUnsupRow.game} F1-Score: SPACE = ${activeUnsupRow.space.toFixed(1)}% · SPOC = ${activeUnsupRow.spoc.toFixed(1)}% · OCAtari REM = ${activeUnsupRow.rem.toFixed(1)}%.`
-          : 'Hover any game to compare detection F1-scores. REM averages 93.9% F1 vs. 77.3% for SPOC (MOC) and 31.5% for SPACE, while covering 28+ more games than AtariARI (42/44 vs. 16 full / 22 partial).';
+          ? `${activeUnsupRow.game} F1-Score (Table 2 · deterministic 500-frame sweep for REM): SPACE = ${activeUnsupRow.space.toFixed(1)}% · SPOC = ${activeUnsupRow.spoc.toFixed(1)}% · OCAtari REM = ${activeUnsupRow.rem.toFixed(1)}%.`
+          : 'Hover any game to compare detection F1-scores (Table 2 reports single-sweep means; see MOC post for 5-seed SPACE/SPOC stds). REM averages 93.9% F1 vs. 77.3% for SPOC (MOC) and 31.5% for SPACE, while covering 28+ more games than AtariARI.';
 
   const legend =
     tab === 'speed'
@@ -554,6 +575,15 @@ export function OcatariEvalChart() {
 
   const sortedDet = useMemo(() => {
     return [...OCATARI_DETECTION].sort((a, b) => b[agentKey][metricIdx] - a[agentKey][metricIdx]);
+  }, [agentKey, metricIdx]);
+
+  const covSpread = useMemo(() => {
+    const vals = OCATARI_DETECTION.map((d) => d[agentKey][metricIdx]).sort((a, b) => a - b);
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const sd = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length);
+    const q1 = vals[Math.floor(vals.length * 0.25)];
+    const q3 = vals[Math.floor(vals.length * 0.75)];
+    return { mean, sd, q1, q3 };
   }, [agentKey, metricIdx]);
 
   const renderOcRl = () => {
@@ -622,28 +652,22 @@ export function OcatariEvalChart() {
             >
               <rect x={cx - groupW / 2 + 2} y={padT} width={groupW - 4} height={plotH} fill={isHov ? 'var(--bg-subtle)' : 'transparent'} opacity="0.55" />
               {/* Pixel PPO */}
-              <rect x={cx - barW - 2} y={yDeep} width={barW} height={Math.max(2, baseY - yDeep)} rx="3" fill={PAL.amber} opacity={isHov ? 1 : 0.88} />
+              <rect x={cx - barW - 2} y={yDeep} width={barW} height={Math.max(2, baseY - yDeep)} rx="3" fill={PAL.amber} opacity={isHov ? 1 : 0.86} />
               {d.deepStd > 0 && (
-                <line
-                  x1={cx - barW / 2 - 2}
-                  y1={yPos(d.deep + d.deepStd)}
-                  x2={cx - barW / 2 - 2}
-                  y2={yPos(Math.max(2, d.deep - d.deepStd))}
-                  stroke="var(--text)"
-                  strokeWidth="1.8"
-                />
+                <g stroke="var(--text)" strokeWidth="1.6" opacity="0.88">
+                  <line x1={cx - barW / 2 - 2} y1={yPos(d.deep + d.deepStd)} x2={cx - barW / 2 - 2} y2={yPos(Math.max(2, d.deep - d.deepStd))} />
+                  <line x1={cx - barW / 2 - 6} y1={yPos(d.deep + d.deepStd)} x2={cx - barW / 2 + 2} y2={yPos(d.deep + d.deepStd)} />
+                  {d.deep - d.deepStd > 2 && <line x1={cx - barW / 2 - 6} y1={yPos(d.deep - d.deepStd)} x2={cx - barW / 2 + 2} y2={yPos(d.deep - d.deepStd)} />}
+                </g>
               )}
               {/* OC PPO */}
-              <rect x={cx + 2} y={yOc} width={barW} height={Math.max(2, baseY - yOc)} rx="3" fill={PAL.cobalt} opacity={isHov ? 1 : 0.92} />
+              <rect x={cx + 2} y={yOc} width={barW} height={Math.max(2, baseY - yOc)} rx="3" fill={PAL.cobalt} opacity={isHov ? 1 : 0.9} />
               {d.ocStd > 0 && (
-                <line
-                  x1={cx + barW / 2 + 2}
-                  y1={yPos(d.oc + d.ocStd)}
-                  x2={cx + barW / 2 + 2}
-                  y2={yPos(Math.max(2, d.oc - d.ocStd))}
-                  stroke="var(--text)"
-                  strokeWidth="1.8"
-                />
+                <g stroke="var(--text)" strokeWidth="1.6" opacity="0.88">
+                  <line x1={cx + barW / 2 + 2} y1={yPos(d.oc + d.ocStd)} x2={cx + barW / 2 + 2} y2={yPos(Math.max(2, d.oc - d.ocStd))} />
+                  <line x1={cx + barW / 2 - 2} y1={yPos(d.oc + d.ocStd)} x2={cx + barW / 2 + 6} y2={yPos(d.oc + d.ocStd)} />
+                  {d.oc - d.ocStd > 2 && <line x1={cx + barW / 2 - 2} y1={yPos(d.oc - d.ocStd)} x2={cx + barW / 2 + 6} y2={yPos(d.oc - d.ocStd)} />}
+                </g>
               )}
               {isHov && (
                 <>
@@ -715,10 +739,18 @@ export function OcatariEvalChart() {
               </text>
             </g>
           ))}
-          {/* Mean reference line */}
+          {/* Cross-game IQR [Q1-Q3] shaded band & mean reference line */}
+          <rect
+            x={padL}
+            y={yPos(covSpread.q3)}
+            width={plotW}
+            height={Math.max(2, yPos(covSpread.q1) - yPos(covSpread.q3))}
+            fill={PAL.teal}
+            fillOpacity="0.1"
+          />
           <line x1={padL} y1={yPos(meanVal)} x2={W - padR} y2={yPos(meanVal)} stroke={PAL.teal} strokeWidth="1.5" strokeDasharray="5 3" />
-          <text x={W - padR - 4} y={yPos(meanVal) - 5} textAnchor="end" fill={PAL.teal} fontSize="9.5" fontWeight="700">
-            43-Game Mean: {meanVal.toFixed(1)}%
+          <text x={W - padR - 4} y={yPos(meanVal) - 5} textAnchor="end" fill={PAL.teal} fontSize="9.3" fontWeight="700">
+            43-Game Mean: {meanVal.toFixed(1)} ± {covSpread.sd.toFixed(1)}% · IQR [{covSpread.q1.toFixed(1)}–{covSpread.q3.toFixed(1)}%]
           </text>
 
           {sortedDet.map((d, i) => {
@@ -761,11 +793,11 @@ export function OcatariEvalChart() {
   const readout =
     tab === 'ocrl'
       ? hovRl
-        ? `${hovRl.game} (20M frames, 3 seeds): Deep Pixel PPO = ${hovRl.deep.toFixed(1)}% HNS · OCAtari REM PPO (2×64 MLP) = ${hovRl.oc.toFixed(1)}% HNS${hovRl.note ? ` (${hovRl.note})` : ''}.`
-        : 'Hover any game to inspect Human-Normalized Scores (%). A compact 2×64 MLP trained on OCAtari REM object coordinates matches or beats a full CNN on 4-frame pixel stacks across all 8 benchmarked games (notably Asterix 58.7% vs. 23.1% and Kangaroo 91.3% vs. 24.7%).'
+        ? `${hovRl.game} (20M frames, 3 seeds, ±1σ): Deep Pixel PPO = ${hovRl.deep.toFixed(1)}${hovRl.deepStd > 0 ? ` ± ${hovRl.deepStd.toFixed(1)}` : ''}% HNS · OCAtari REM PPO (2×64 MLP) = ${hovRl.oc.toFixed(1)}${hovRl.ocStd > 0 ? ` ± ${hovRl.ocStd.toFixed(1)}` : ''}% HNS${hovRl.note ? ` (${hovRl.note}; error bars clipped above Fig. 4 axis)` : ''}.`
+        : 'Hover any game to inspect Human-Normalized Scores (% ± 1σ across 3 seeds). A compact 2×64 MLP trained on OCAtari REM object coordinates matches or beats a full CNN across all 8 benchmarked games (notably Asterix 58.7 ± 7.4% vs. 23.1 ± 1.8% and Kangaroo 91.3 ± 44.7% vs. 24.7 ± 9.4%).'
       : hovDet
-        ? `${hovDet.game} (${agentKey === 'dqn' ? 'DQN' : 'Random'} frames): Precision ${hovDet[agentKey][0].toFixed(1)}% · Recall ${hovDet[agentKey][1].toFixed(1)}% · F1 ${hovDet[agentKey][2].toFixed(1)}% · IoU ${hovDet[agentKey][3].toFixed(1)}%.`
-        : `Hover any of the 43 games to inspect REM extraction accuracy against VEM (${agentKey === 'dqn' ? 'DQN' : 'Random'} trajectories). Lower precision on games like Alien or Venture occurs because REM intentionally continues tracking blinking or temporarily unrendered objects in RAM.`;
+        ? `${hovDet.game} (${agentKey === 'dqn' ? 'DQN' : 'Random'} 500-frame deterministic sweep): Precision ${hovDet[agentKey][0].toFixed(1)}% · Recall ${hovDet[agentKey][1].toFixed(1)}% · F1 ${hovDet[agentKey][2].toFixed(1)}% · IoU ${hovDet[agentKey][3].toFixed(1)}%.`
+        : `Hover any of the 43 games to inspect REM accuracy against VEM (${agentKey === 'dqn' ? 'DQN' : 'Random'} single 500-frame sweeps; shaded band shows cross-game IQR [${covSpread.q1.toFixed(1)}–${covSpread.q3.toFixed(1)}%], SD ±${covSpread.sd.toFixed(1)}%). Lower precision on Alien or Venture occurs because REM intentionally tracks blinking/occluded sprites in RAM.`;
 
   const legend =
     tab === 'ocrl'

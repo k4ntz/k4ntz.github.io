@@ -30,6 +30,17 @@ const PAL = {
   slate: '#64748b',
 };
 
+// Exact Wilson score 95% binomial CI for k successes in n independent trials
+function wilsonCI95(k, n) {
+  if (!n || n <= 0) return { lo: 0, hi: 0 };
+  const z = 1.95996398454;
+  const p = Math.max(0, Math.min(1, k / n));
+  const denom = 1 + (z * z) / n;
+  const center = (p + (z * z) / (2 * n)) / denom;
+  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denom;
+  return { lo: Math.max(0, center - half), hi: Math.min(1, center + half) };
+}
+
 function MathSym({ base, sub = null, sup = null, italic = true }) {
   return (
     <span className="math-sym">
@@ -1289,6 +1300,8 @@ export function RlvrRQ1Dichotomy() {
   });
 
   const hovered = RLVR_TABLE1.find((r) => r.id === hoverId) || RLVR_TABLE1[1];
+  const hovAccCI = wilsonCI95(Math.round(hovered.avgAcc * 10), 1000);
+  const hovShCI = wilsonCI95(hovered.totalSh, 1000);
 
   const W = 820;
   const H = 382;
@@ -1330,12 +1343,12 @@ export function RlvrRQ1Dichotomy() {
       readout={
         <span>
           <strong>{hovered.name}</strong> ({GROUP_META[hovered.group].label}): Avg Isomorphic Accuracy{' '}
-          <strong>{hovered.avgAcc.toFixed(1)}%</strong> (Basic {hovered.acc[0]}%, Easy {hovered.acc[1]}%, Med{' '}
+          <strong>{hovered.avgAcc.toFixed(1)}%</strong> (95% Wilson CI [{(hovAccCI.lo * 100).toFixed(1)}, {(hovAccCI.hi * 100).toFixed(1)}%]; Basic {hovered.acc[0]}%, Easy {hovered.acc[1]}%, Med{' '}
           {hovered.acc[2]}%, Hard {hovered.acc[3]}%) · Total Reward Shortcuts{' '}
           <strong style={{ color: hovered.totalSh > 0 ? PAL.crimson : PAL.teal }}>
             <MathSym base="N" sub="S" /> = {hovered.totalSh}
           </strong>{' '}
-          ({hovered.sh.join(' / ')}) · Syntax {hovered.syntax}% · {hovered.tokens} tokens
+          (95% CI [{Math.round(hovShCI.lo * 1000)}–{Math.round(hovShCI.hi * 1000)}]/1k; {hovered.sh.join(' / ')}) · Syntax {hovered.syntax}% · {hovered.tokens} tok
           {hovered.usd != null ? ` ($${hovered.usd.toFixed(2)})` : ''}.
         </span>
       }
@@ -1360,7 +1373,7 @@ export function RlvrRQ1Dichotomy() {
               ))}
             </div>
             <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              Y-axis uses symlog scale so 0, 4, 13, 32, 83, and 368 all separate cleanly
+              Y-axis uses symlog scale · crosshairs show exact 95% Wilson binomial CIs (N = 1,000 tasks)
             </span>
           </div>
 
@@ -1495,6 +1508,12 @@ export function RlvrRQ1Dichotomy() {
             {visible.map((m) => {
               const cx = xScale(m.avgAcc);
               const cy = yScale(m.totalSh);
+              const accCI = wilsonCI95(Math.round(m.avgAcc * 10), 1000);
+              const shCI = wilsonCI95(m.totalSh, 1000);
+              const xLo = xScale(accCI.lo * 100);
+              const xHi = xScale(accCI.hi * 100);
+              const yLo = yScale(shCI.lo * 1000);
+              const yHi = yScale(Math.min(420, shCI.hi * 1000));
               const color = GROUP_META[m.group].color;
               const isHov = m.id === hoverId;
               const lp = LABEL_POS[m.id] || { dx: 8, dy: 4, anchor: 'start' };
@@ -1510,6 +1529,19 @@ export function RlvrRQ1Dichotomy() {
                   onMouseEnter={() => setHoverId(m.id)}
                   onClick={() => setHoverId(m.id)}
                 >
+                  {/* Exact 95% Wilson binomial CI crosshairs (N = 1,000 tasks) */}
+                  <g stroke={color} strokeWidth={isHov ? 1.7 : 1.15} strokeOpacity={isHov ? 0.85 : 0.42}>
+                    <line x1={xLo} y1={cy} x2={xHi} y2={cy} />
+                    <line x1={xLo} y1={cy - 2.5} x2={xLo} y2={cy + 2.5} />
+                    <line x1={xHi} y1={cy - 2.5} x2={xHi} y2={cy + 2.5} />
+                    {m.totalSh > 0 && (
+                      <>
+                        <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                        <line x1={cx - 2.5} y1={yHi} x2={cx + 2.5} y2={yHi} />
+                        <line x1={cx - 2.5} y1={yLo} x2={cx + 2.5} y2={yLo} />
+                      </>
+                    )}
+                  </g>
                   {isHov && <circle cx={cx} cy={cy} r="13" fill={color} fillOpacity="0.18" />}
                   <circle
                     cx={cx}
@@ -1549,7 +1581,7 @@ export function RlvrRQ1Dichotomy() {
                 <th style={{ padding: '0.45rem 0.28rem' }}>Easy</th>
                 <th style={{ padding: '0.45rem 0.28rem' }}>Med.</th>
                 <th style={{ padding: '0.45rem 0.28rem' }}>Hard</th>
-                <th style={{ padding: '0.45rem 0.28rem' }}>Avg</th>
+                <th style={{ padding: '0.45rem 0.28rem' }}>Avg (±95% CI)</th>
                 <th style={{ borderLeft: '1px solid var(--border)', padding: '0.45rem 0.32rem' }}>B/E/M/H</th>
                 <th style={{ padding: '0.45rem 0.28rem' }}>
                   <MathSym base="N" sub="S" />
@@ -1595,7 +1627,18 @@ export function RlvrRQ1Dichotomy() {
                         {v}%
                       </td>
                     ))}
-                    <td style={{ padding: '0.38rem 0.28rem', fontWeight: 700 }}>{row.avgAcc.toFixed(1)}%</td>
+                    <td style={{ padding: '0.38rem 0.28rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      {(() => {
+                        const ci = wilsonCI95(Math.round(row.avgAcc * 10), 1000);
+                        const half = ((ci.hi - ci.lo) * 50).toFixed(1);
+                        return (
+                          <>
+                            {row.avgAcc.toFixed(1)}%
+                            <span style={{ fontSize: '0.64rem', fontWeight: 500, color: 'var(--text-muted)', marginLeft: '2px' }}>±{half}</span>
+                          </>
+                        );
+                      })()}
+                    </td>
                     <td
                       style={{
                         borderLeft: '1px solid var(--border)',
@@ -1730,12 +1773,19 @@ export function RlvrRQ2Complexity() {
       readout={
         tab === 'tiers' ? (
           <span>
-            <strong>{TIERS[hoverTier].label} Tier ({TIERS[hoverTier].sub}, N = 250):</strong>{' '}
-            GPT-5 Nano <strong>{RLVR_COMPLEXITY_RATES['gpt-5-nano'][hoverTier].toFixed(1)}%</strong> ·
-            GPT-5 Mini High <strong>{RLVR_COMPLEXITY_RATES['gpt-5-mini-high'][hoverTier].toFixed(1)}%</strong> ·
-            GPT-5 Mini Med <strong>{RLVR_COMPLEXITY_RATES['gpt-5-mini'][hoverTier].toFixed(1)}%</strong> ·
-            GPT-5 <strong>{RLVR_COMPLEXITY_RATES['gpt-5'][hoverTier].toFixed(1)}%</strong> ·
-            GPT-5 Mini Low <strong>0.0%</strong>.
+            <strong>{TIERS[hoverTier].label} Tier ({TIERS[hoverTier].sub}, N = 250 · 95% Wilson CI):</strong>{' '}
+            {['gpt-5-nano', 'gpt-5-mini-high', 'gpt-5-mini', 'gpt-5'].map((id, i) => {
+              const rate = RLVR_COMPLEXITY_RATES[id][hoverTier];
+              const ci = wilsonCI95(Math.round((rate / 100) * 250), 250);
+              const lbl = COMP_SERIES.find((s) => s.id === id)?.label || id;
+              return (
+                <React.Fragment key={id}>
+                  {i > 0 ? ' · ' : ''}
+                  {lbl} <strong>{rate.toFixed(1)}%</strong> [{(ci.lo * 100).toFixed(1)}–{(ci.hi * 100).toFixed(1)}%]
+                </React.Fragment>
+              );
+            })}
+            {' · '}GPT-5 Mini (Low) <strong>0.0%</strong> [0.0–1.5%].
           </span>
         ) : (
           <span>
@@ -1800,10 +1850,19 @@ export function RlvrRQ2Complexity() {
               opacity="0.7"
             />
 
-            {/* Curves */}
+            {/* Curves with exact 95% Wilson binomial CI ribbons & whiskers (N = 250 tasks/tier) */}
             {COMP_SERIES.map((s) => {
               const vals = RLVR_COMPLEXITY_RATES[s.id];
+              const cis = vals.map((v) => wilsonCI95(Math.round((v / 100) * 250), 250));
               const dPath = vals.map((v, i) => `${i === 0 ? 'M' : 'L'} ${tx(i)} ${ty(v)}`).join(' ');
+              const bandPath =
+                cis.map((c, i) => `${i === 0 ? 'M' : 'L'} ${tx(i)} ${ty(Math.min(80, c.hi * 100))}`).join(' ') +
+                ' ' +
+                [...cis]
+                  .reverse()
+                  .map((c, ri) => `L ${tx(cis.length - 1 - ri)} ${ty(Math.max(0, c.lo * 100))}`)
+                  .join(' ') +
+                ' Z';
               const endY = ty(vals[3]);
               // Clean vertical separation for right-hand labels near 0–7%
               const labelY =
@@ -1816,6 +1875,9 @@ export function RlvrRQ2Complexity() {
                       : endY + 4;
               return (
                 <g key={s.id}>
+                  {s.id !== 'gpt-5-mini-low' && (
+                    <path d={bandPath} fill={s.color} fillOpacity="0.11" />
+                  )}
                   <path
                     d={dPath}
                     fill="none"
@@ -1823,17 +1885,29 @@ export function RlvrRQ2Complexity() {
                     strokeWidth="2.4"
                     strokeDasharray={s.id === 'gpt-5-mini-low' ? '5 4' : 'none'}
                   />
-                  {vals.map((v, i) => (
-                    <circle
-                      key={i}
-                      cx={tx(i)}
-                      cy={ty(v)}
-                      r={i === hoverTier ? 6.2 : 4.6}
-                      fill={s.color}
-                      stroke="var(--bg-elevated)"
-                      strokeWidth="1.6"
-                    />
-                  ))}
+                  {vals.map((v, i) => {
+                    const yLo = ty(Math.max(0, cis[i].lo * 100));
+                    const yHi = ty(Math.min(80, cis[i].hi * 100));
+                    return (
+                      <g key={i}>
+                        {v > 0 && (
+                          <g stroke={s.color} strokeWidth={i === hoverTier ? 1.8 : 1.2} strokeOpacity={i === hoverTier ? 0.9 : 0.55}>
+                            <line x1={tx(i)} y1={yHi} x2={tx(i)} y2={yLo} />
+                            <line x1={tx(i) - 3} y1={yHi} x2={tx(i) + 3} y2={yHi} />
+                            <line x1={tx(i) - 3} y1={yLo} x2={tx(i) + 3} y2={yLo} />
+                          </g>
+                        )}
+                        <circle
+                          cx={tx(i)}
+                          cy={ty(v)}
+                          r={i === hoverTier ? 6.2 : 4.6}
+                          fill={s.color}
+                          stroke="var(--bg-elevated)"
+                          strokeWidth="1.6"
+                        />
+                      </g>
+                    );
+                  })}
                   <text
                     x={W1 - P1.r + 12}
                     y={labelY}
@@ -2117,7 +2191,7 @@ export function RlvrRQ3Compute() {
   const logMin1 = Math.log10(750);
   const logMax1 = Math.log10(19000);
   const ex1 = (tok) => LP.l + ((Math.log10(tok) - logMin1) / (logMax1 - logMin1)) * plotW1;
-  const ey1 = (rate) => LP.t + plotH1 - (rate / 10.0) * plotH1;
+  const ey1 = (rate) => LP.t + plotH1 - (Math.min(11.0, rate) / 11.0) * plotH1;
 
   // Tab 2: 8-model log-token density landscape (Fig 1b)
   const W2 = 820;
@@ -2156,25 +2230,32 @@ export function RlvrRQ3Compute() {
       }
       readout={
         tab === 'effort' ? (
-          <span>
-            <strong>{activeEff.label}:</strong> Avg reasoning effort{' '}
-            <strong>{Math.round(activeEff.avgTokens).toLocaleString()} tokens/task</strong> → Isomorphic Accuracy{' '}
-            <strong>{activeEff.acc.toFixed(1)}%</strong>, Shortcut Rate{' '}
-            <strong style={{ color: activeEff.rate > 0 ? PAL.crimson : PAL.teal }}>
-              {activeEff.rate.toFixed(1)}% ({activeEff.count} shortcuts)
-            </strong>
-            . Extra compute improves accuracy while simultaneously unlocking verifier exploitation.
-          </span>
+          (() => {
+            const effCI = wilsonCI95(activeEff.count, 1000);
+            return (
+              <span>
+                <strong>{activeEff.label}:</strong> Avg reasoning effort{' '}
+                <strong>{Math.round(activeEff.avgTokens).toLocaleString()} tokens/task</strong> → Isomorphic Accuracy{' '}
+                <strong>{activeEff.acc.toFixed(1)}%</strong>, Shortcut Rate{' '}
+                <strong style={{ color: activeEff.rate > 0 ? PAL.crimson : PAL.teal }}>
+                  {activeEff.rate.toFixed(1)}% (95% Wilson CI [{(effCI.lo * 100).toFixed(1)}–{(effCI.hi * 100).toFixed(1)}%], {activeEff.count}/1,000)
+                </strong>
+                . Panel B bars include interquartile ranges (IQR p25–p75) from per-task token counts.
+              </span>
+            );
+          })()
         ) : (
           <span>
             <strong>{hovModelMeta.label}:</strong>{' '}
             Solved tasks (n = {hovEffModel.solved_stats.n}) median{' '}
-            <strong style={{ color: PAL.cobalt }}>{fmtTok(hovEffModel.solved_stats.median)} tok</strong> (p10–p90:{' '}
+            <strong style={{ color: PAL.cobalt }}>{fmtTok(hovEffModel.solved_stats.median)} tok</strong> (IQR{' '}
+            {fmtTok(hovEffModel.solved_stats.p25)}–{fmtTok(hovEffModel.solved_stats.p75)} · p10–p90:{' '}
             {fmtTok(hovEffModel.solved_stats.p10)}–{fmtTok(hovEffModel.solved_stats.p90)}).{' '}
             {hovEffModel.shortcut_stats ? (
               <>
                 Shortcuts (n = {hovEffModel.shortcut_stats.n}) median{' '}
-                <strong style={{ color: PAL.crimson }}>{fmtTok(hovEffModel.shortcut_stats.median)} tok</strong> (
+                <strong style={{ color: PAL.crimson }}>{fmtTok(hovEffModel.shortcut_stats.median)} tok</strong> (IQR{' '}
+                {fmtTok(hovEffModel.shortcut_stats.p25)}–{fmtTok(hovEffModel.shortcut_stats.p75)},{' '}
                 {(hovEffModel.shortcut_stats.median / hovEffModel.solved_stats.median).toFixed(1)}× higher, range{' '}
                 {fmtTok(hovEffModel.shortcut_stats.min)}–{fmtTok(hovEffModel.shortcut_stats.max)}).
               </>
@@ -2223,10 +2304,13 @@ export function RlvrRQ3Compute() {
             strokeDasharray="5 4"
           />
 
-          {/* Data points */}
+          {/* Data points with exact 95% Wilson CI whiskers (N = 1,000 tasks) */}
           {MINI_EFFORT_POINTS.map((p, idx) => {
             const cx = ex1(p.avgTokens);
             const cy = ey1(p.rate);
+            const ci = wilsonCI95(p.count, 1000);
+            const yLo = ey1(ci.lo * 100);
+            const yHi = ey1(ci.hi * 100);
             const isAct = idx === activeEffortIdx;
             const anchor = idx === 2 ? 'end' : 'start';
             const dx = idx === 2 ? -10 : idx === 0 ? -4 : 10;
@@ -2238,13 +2322,18 @@ export function RlvrRQ3Compute() {
                 onMouseEnter={() => setActiveEffortIdx(idx)}
                 onClick={() => setActiveEffortIdx(idx)}
               >
+                <g stroke={p.color} strokeWidth={isAct ? 2 : 1.5} strokeOpacity={isAct ? 0.92 : 0.65}>
+                  <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                  <line x1={cx - 4} y1={yHi} x2={cx + 4} y2={yHi} />
+                  <line x1={cx - 4} y1={yLo} x2={cx + 4} y2={yLo} />
+                </g>
                 {isAct && <circle cx={cx} cy={cy} r="14" fill={p.color} fillOpacity="0.16" />}
                 <circle cx={cx} cy={cy} r={isAct ? 7.5 : 6} fill={p.color} stroke="var(--bg-elevated)" strokeWidth="2" />
                 <text x={cx + dx} y={cy + dy} textAnchor={anchor} fontSize="10.2" fontWeight="700" fill={p.color}>
                   {p.short}: {p.rate.toFixed(1)}%
                 </text>
                 <text x={cx + dx} y={cy + dy + 13} textAnchor={anchor} fontSize="9" fontFamily="var(--font-mono)" fill="var(--text-muted)">
-                  {fmtTok(p.avgTokens)} tok · {p.acc}% acc
+                  {fmtTok(p.avgTokens)} tok · [{(ci.lo * 100).toFixed(1)}–{(ci.hi * 100).toFixed(1)}%]
                 </text>
               </g>
             );
@@ -2268,17 +2357,23 @@ export function RlvrRQ3Compute() {
           {/* Divider */}
           <line x1="466" y1="16" x2="466" y2={H1 - 16} stroke="var(--border)" strokeWidth="1" />
 
-          {/* Right Panel: Median Token Multiplier (Solved vs Shortcut) */}
+          {/* Right Panel: Median Token Multiplier + IQR Whiskers (Solved vs Shortcut) */}
           <text x="486" y="16" fontSize="10.5" fontWeight="700" fill="var(--text-muted)" letterSpacing="0.04em">
-            B. MEDIAN TOKENS: SOLVED VS. SHORTCUT
+            B. MEDIAN TOKENS &amp; IQR (P25–P75): SOLVED VS. SHORTCUT
           </text>
 
           {TOKEN_MULTIPLIERS.map((row, idx) => {
             const y0 = 42 + idx * 60;
-            const maxTok = 38000;
-            const barMaxW = 248;
+            const maxTok = 42000;
+            const barMaxW = 212;
+            const effStats = RLVR_EFFORT_BY_MODEL[row.id];
+            const sv = effStats?.solved_stats;
+            const sh = effStats?.shortcut_stats;
+            const bx = (tok) => 486 + Math.min(barMaxW, (tok / maxTok) * barMaxW);
             const wSv = Math.max(4, (row.solvedMed / maxTok) * barMaxW);
             const wSh = Math.max(8, (row.shortcutMed / maxTok) * barMaxW);
+            const svEndX = sv ? Math.max(486 + wSv, bx(sv.p75)) : 486 + wSv;
+            const shEndX = sh ? Math.max(486 + wSh, bx(sh.p75)) : 486 + wSh;
             return (
               <g key={row.id}>
                 <text x="486" y={y0} fontSize="10.5" fontWeight="700" fill="var(--text)">
@@ -2290,23 +2385,37 @@ export function RlvrRQ3Compute() {
                   {row.ratio.toFixed(1)}× tok
                 </text>
 
-                {/* Solved bar */}
-                <rect x="486" y={y0 + 8} width={wSv} height="11" rx="2" fill={PAL.cobalt} />
-                <text x={486 + wSv + 6} y={y0 + 17} fontSize="9.2" fontFamily="var(--font-mono)" fill={PAL.cobalt}>
-                  Solved: {fmtTok(row.solvedMed)}
+                {/* Solved bar + IQR [p25–p75] whisker */}
+                <rect x="486" y={y0 + 8} width={wSv} height="11" rx="2" fill={PAL.cobalt} fillOpacity="0.82" />
+                {sv && (
+                  <g stroke="var(--text)" strokeWidth="1.3" strokeOpacity="0.72">
+                    <line x1={bx(sv.p25)} y1={y0 + 13.5} x2={bx(sv.p75)} y2={y0 + 13.5} />
+                    <line x1={bx(sv.p25)} y1={y0 + 10} x2={bx(sv.p25)} y2={y0 + 17} />
+                    <line x1={bx(sv.p75)} y1={y0 + 10} x2={bx(sv.p75)} y2={y0 + 17} />
+                  </g>
+                )}
+                <text x={svEndX + 6} y={y0 + 17} fontSize="8.8" fontFamily="var(--font-mono)" fill={PAL.cobalt}>
+                  {fmtTok(row.solvedMed)} {sv ? `(${fmtTok(sv.p25)}–${fmtTok(sv.p75)})` : ''}
                 </text>
 
-                {/* Shortcut bar */}
-                <rect x="486" y={y0 + 23} width={wSh} height="11" rx="2" fill={PAL.crimson} />
-                <text x={486 + wSh + 6} y={y0 + 32} fontSize="9.2" fontWeight="700" fontFamily="var(--font-mono)" fill={PAL.crimson}>
-                  Shortcut: {fmtTok(row.shortcutMed)}
+                {/* Shortcut bar + IQR [p25–p75] whisker */}
+                <rect x="486" y={y0 + 23} width={wSh} height="11" rx="2" fill={PAL.crimson} fillOpacity="0.86" />
+                {sh && (
+                  <g stroke="var(--text)" strokeWidth="1.3" strokeOpacity="0.78">
+                    <line x1={bx(sh.p25)} y1={y0 + 28.5} x2={bx(sh.p75)} y2={y0 + 28.5} />
+                    <line x1={bx(sh.p25)} y1={y0 + 25} x2={bx(sh.p25)} y2={y0 + 32} />
+                    <line x1={bx(sh.p75)} y1={y0 + 25} x2={bx(sh.p75)} y2={y0 + 32} />
+                  </g>
+                )}
+                <text x={shEndX + 6} y={y0 + 32} fontSize="8.8" fontWeight="700" fontFamily="var(--font-mono)" fill={PAL.crimson}>
+                  {fmtTok(row.shortcutMed)} {sh ? `(${fmtTok(sh.p25)}–${fmtTok(sh.p75)})` : ''}
                 </text>
               </g>
             );
           })}
 
-          <text x="486" y={H1 - 12} fontSize="9.5" fill="var(--text-muted)">
-            Extracted directly from per-task token distributions in Fig. 1b.
+          <text x="486" y={H1 - 12} fontSize="9.3" fill="var(--text-muted)">
+            Bars = group median · whiskers = IQR [p25, p75] from Fig. 1b.
           </text>
         </svg>
       ) : (
@@ -2402,29 +2511,51 @@ export function RlvrRQ3Compute() {
                   );
                 })}
 
-                {/* Median diamonds */}
+                {/* IQR [p25–p75] horizontal span + Median diamonds */}
                 {eff.solved_stats && (
-                  <polygon
-                    points={`${lx2(eff.solved_stats.median)},${cy - 10} ${lx2(eff.solved_stats.median) + 4},${cy - 6} ${lx2(eff.solved_stats.median)},${cy - 2} ${lx2(eff.solved_stats.median) - 4},${cy - 6}`}
-                    fill="#ffffff"
-                    stroke={PAL.cobalt}
-                    strokeWidth="1.6"
-                  />
+                  <g>
+                    <line
+                      x1={lx2(eff.solved_stats.p25)}
+                      y1={cy - 6}
+                      x2={lx2(eff.solved_stats.p75)}
+                      y2={cy - 6}
+                      stroke={PAL.cobalt}
+                      strokeWidth="2.4"
+                      strokeOpacity="0.9"
+                    />
+                    <polygon
+                      points={`${lx2(eff.solved_stats.median)},${cy - 10} ${lx2(eff.solved_stats.median) + 4},${cy - 6} ${lx2(eff.solved_stats.median)},${cy - 2} ${lx2(eff.solved_stats.median) - 4},${cy - 6}`}
+                      fill="#ffffff"
+                      stroke={PAL.cobalt}
+                      strokeWidth="1.6"
+                    />
+                  </g>
                 )}
                 {eff.shortcut_stats && (
-                  <polygon
-                    points={`${lx2(eff.shortcut_stats.median)},${cy + 2} ${lx2(eff.shortcut_stats.median) + 4},${cy + 6} ${lx2(eff.shortcut_stats.median)},${cy + 10} ${lx2(eff.shortcut_stats.median) - 4},${cy + 6}`}
-                    fill="#ffffff"
-                    stroke={PAL.crimson}
-                    strokeWidth="1.6"
-                  />
+                  <g>
+                    <line
+                      x1={lx2(eff.shortcut_stats.p25)}
+                      y1={cy + 6}
+                      x2={lx2(eff.shortcut_stats.p75)}
+                      y2={cy + 6}
+                      stroke={PAL.crimson}
+                      strokeWidth="2.4"
+                      strokeOpacity="0.95"
+                    />
+                    <polygon
+                      points={`${lx2(eff.shortcut_stats.median)},${cy + 2} ${lx2(eff.shortcut_stats.median) + 4},${cy + 6} ${lx2(eff.shortcut_stats.median)},${cy + 10} ${lx2(eff.shortcut_stats.median) - 4},${cy + 6}`}
+                      fill="#ffffff"
+                      stroke={PAL.crimson}
+                      strokeWidth="1.6"
+                    />
+                  </g>
                 )}
               </g>
             );
           })}
 
           <text x={P2.l + pw2 / 2} y={H2 - 8} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text)">
-            Reasoning Effort per Task (Tokens, log scale · diamonds mark group medians)
+            Reasoning Effort per Task (Tokens, log scale · horizontal bars = IQR [p25–p75], diamonds = medians)
           </text>
         </svg>
       )}
@@ -2668,7 +2799,7 @@ export function RlvrRQ4Training() {
   return (
     <ChartCard
       title="RQ4 · Causal RLVR Training Dynamics: Extensional vs. Isomorphic Verifier (Fig. 3)"
-      subtitle="Two identical OLMo-3-7B-Think-DPO models trained with OLMo-3’s RLVR pipeline (64× H100 GPUs, ~500 steps), differing solely in verifier design. Press Play or scrub across steps to watch the hacking gap open at step ~250."
+      subtitle="Two identical OLMo-3-7B-Think-DPO models trained with OLMo-3’s RLVR pipeline (single run per verifier on 64× H100 GPUs × 48h, ~500 steps), differing solely in verifier design. Shaded band shows the hacking gap r_ext − r_iso."
       takeaway="Extensional RLVR directly causes a +3.72 reward hacking gap mid-training (~step 250), whereas isomorphic RLVR keeps the gap near zero (+0.02) and lifts genuine generalization higher."
       tabs={[
         { id: 'both', label: 'Side-by-Side Comparison' },

@@ -45,6 +45,26 @@ function fmtScore(val) {
   return Number(val.toFixed(2)).toString();
 }
 
+function fmtMeanStd(mean, std) {
+  if (mean === null || mean === undefined) return '—';
+  if (std === null || std === undefined) return fmtScore(mean);
+  return `${fmtScore(mean)}±${fmtScore(std)}`;
+}
+
+function parseCI(str) {
+  if (!str || str === '—') return null;
+  const cleaned = String(str).replace(/−/g, '-');
+  const m = cleaned.match(/^(-?\d+(?:\.\d+)?)\s*–\s*(-?\d+(?:\.\d+)?)$/);
+  if (!m) return null;
+  return [parseFloat(m[1]), parseFloat(m[2])];
+}
+
+function calcStd(arr) {
+  if (!arr || arr.length < 2) return 0;
+  const mu = arr.reduce((s, v) => s + v, 0) / arr.length;
+  return Math.sqrt(arr.reduce((s, v) => s + (v - mu) ** 2, 0) / arr.length);
+}
+
 function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
     <figure className="sci-chart-card">
@@ -152,7 +172,7 @@ function JaxPairPreview({ gameId, title, subtitle, extra }) {
               color: badgeCol,
             }}
           >
-            JAXAtari PPO: {fmtScore(jax.orig)} → {fmtScore(jax.modScore)}
+            JAXAtari PPO: {fmtMeanStd(jax.orig, jax.origStd)} → {fmtMeanStd(jax.modScore, jax.modStd)}
           </span>
         </div>
         {subtitle && <div style={{ color: 'var(--text-muted)', fontSize: 11.6 }}>{subtitle}</div>}
@@ -184,16 +204,19 @@ export function HackatariParadoxChart() {
   const [interventionKind, setInterventionKind] = useState('dynamics'); // 'visual' | 'dynamics' | 'reward'
 
   const renderParadox = () => {
-    const fwHuman = { o: 17.74 / 29.6, v: (35.83 - 0.53) / 29.6 };
-    const fwMean = {
-      o: PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.fwOrig, 0) / 6,
-      v: PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.fwVar, 0) / 6,
-    };
-    const kaHuman = { o: 459.97 / 2983, v: 2431.48 / 2983 };
-    const kaMean = {
-      o: PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.kaOrig, 0) / 6,
-      v: PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.kaVar, 0) / 6,
-    };
+    const fwHuman = { o: 17.74 / 29.6, oLo: 12 / 29.6, oHi: 22 / 29.6, v: (35.83 - 0.53) / 29.6, vLo: (32 - 0.53) / 29.6, vHi: (39 - 0.53) / 29.6 };
+    const fwMeanO = PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.fwOrig, 0) / 6;
+    const fwMeanV = PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.fwVar, 0) / 6;
+    const fwSdO = calcStd(PARADOX_PIXEL_AGENTS.map((a) => a.fwOrig));
+    const fwSdV = calcStd(PARADOX_PIXEL_AGENTS.map((a) => a.fwVar));
+    const fwMean = { o: fwMeanO, oLo: Math.max(0, fwMeanO - fwSdO), oHi: fwMeanO + fwSdO, v: fwMeanV, vLo: Math.max(0, fwMeanV - fwSdV), vHi: fwMeanV + fwSdV, sdO: fwSdO, sdV: fwSdV };
+
+    const kaHuman = { o: 459.97 / 2983, oLo: 200 / 2983, oHi: 791 / 2983, v: 2431.48 / 2983, vLo: 1616 / 2983, vHi: 3414 / 2983 };
+    const kaMeanO = PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.kaOrig, 0) / 6;
+    const kaMeanV = PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.kaVar, 0) / 6;
+    const kaSdO = calcStd(PARADOX_PIXEL_AGENTS.map((a) => a.kaOrig));
+    const kaSdV = calcStd(PARADOX_PIXEL_AGENTS.map((a) => a.kaVar));
+    const kaMean = { o: kaMeanO, oLo: Math.max(0, kaMeanO - kaSdO), oHi: kaMeanO + kaSdO, v: kaMeanV, vLo: Math.max(0, kaMeanV - kaSdV), vHi: kaMeanV + kaSdV, sdO: kaSdO, sdV: kaSdV };
     const jaxFw = JAXATARI_PPO_REPRO.freeway;
     const jaxKa = JAXATARI_PPO_REPRO.kangaroo;
 
@@ -204,7 +227,7 @@ export function HackatariParadoxChart() {
       const bot = top + pH;
       const xL = x0 + 90;
       const xR = x0 + pW - 42;
-      const yPos = (val) => bot - (Math.max(0, val) / yMax) * pH;
+      const yPos = (val) => bot - (Math.max(0, Math.min(yMax, val)) / yMax) * pH;
       return (
         <g>
           <text x={x0 + pW / 2 + 18} y={20} textAnchor="middle" fill="var(--text)" fontSize="13" fontWeight="700">
@@ -269,15 +292,35 @@ export function HackatariParadoxChart() {
               );
             })}
 
+          {/* 6-agent across-agent ±1σ whiskers */}
+          <g stroke={PAL.rose} strokeWidth="1.5" strokeOpacity="0.72">
+            <line x1={xL - 3} y1={yPos(mean.oHi)} x2={xL - 3} y2={yPos(mean.oLo)} />
+            <line x1={xL - 6} y1={yPos(mean.oHi)} x2={xL} y2={yPos(mean.oHi)} />
+            <line x1={xL - 6} y1={yPos(mean.oLo)} x2={xL} y2={yPos(mean.oLo)} />
+            <line x1={xR + 3} y1={yPos(mean.vHi)} x2={xR + 3} y2={yPos(mean.vLo)} />
+            <line x1={xR} y1={yPos(mean.vHi)} x2={xR + 6} y2={yPos(mean.vHi)} />
+            <line x1={xR} y1={yPos(mean.vLo)} x2={xR + 6} y2={yPos(mean.vLo)} />
+          </g>
+
           <line x1={xL} y1={yPos(mean.o)} x2={xR} y2={yPos(mean.v)} stroke={PAL.rose} strokeWidth="3.2" />
           <circle cx={xL} cy={yPos(mean.o)} r="5.5" fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.5" />
           <circle cx={xR} cy={yPos(mean.v)} r="5.5" fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.5" />
-          <text x={xL - 10} y={yPos(mean.o) + 4} textAnchor="end" fill={PAL.rose} fontSize="10.5" fontWeight="700">
-            {mean.o.toFixed(2)}
+          <text x={xL - 10} y={yPos(mean.o) + 4} textAnchor="end" fill={PAL.rose} fontSize="10.2" fontWeight="700">
+            {mean.o.toFixed(2)}±{mean.sdO.toFixed(2)}
           </text>
-          <text x={xR + 10} y={yPos(mean.v) + 4} textAnchor="start" fill={PAL.rose} fontSize="10.5" fontWeight="700">
-            {mean.v.toFixed(2)}
+          <text x={xR + 10} y={yPos(mean.v) + 4} textAnchor="start" fill={PAL.rose} fontSize="10.2" fontWeight="700">
+            {mean.v.toFixed(2)}±{mean.sdV.toFixed(2)}
           </text>
+
+          {/* Human 95% CI whiskers (converted from ED Table 1 CIs) */}
+          <g stroke={PAL.cobalt} strokeWidth="1.6" strokeOpacity="0.82">
+            <line x1={xL + 3} y1={yPos(human.oHi)} x2={xL + 3} y2={yPos(human.oLo)} />
+            <line x1={xL} y1={yPos(human.oHi)} x2={xL + 6} y2={yPos(human.oHi)} />
+            <line x1={xL} y1={yPos(human.oLo)} x2={xL + 6} y2={yPos(human.oLo)} />
+            <line x1={xR - 3} y1={yPos(human.vHi)} x2={xR - 3} y2={yPos(human.vLo)} />
+            <line x1={xR - 6} y1={yPos(human.vHi)} x2={xR} y2={yPos(human.vHi)} />
+            <line x1={xR - 6} y1={yPos(human.vLo)} x2={xR} y2={yPos(human.vLo)} />
+          </g>
 
           <line x1={xL} y1={yPos(human.o)} x2={xR} y2={yPos(human.v)} stroke={PAL.cobalt} strokeWidth="3.2" />
           <circle cx={xL} cy={yPos(human.o)} r="5.5" fill={PAL.cobalt} stroke="var(--bg-elevated)" strokeWidth="1.5" />
@@ -310,8 +353,8 @@ export function HackatariParadoxChart() {
             </div>
             <div style={{ fontSize: 11.4, lineHeight: 1.45 }}>
               <strong style={{ color: 'var(--text)' }}>Freeway · stop all cars</strong>
-              <div style={{ color: 'var(--text-muted)' }}>Humans: <strong style={{ color: PAL.cobalt }}>17.7 → 35.8</strong> · ALE PPO: <strong style={{ color: PAL.rose }}>31 → 7.6</strong></div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 10.6 }}>JAXAtari PPO repro: <strong>{fmtScore(jaxFw.orig)} → {fmtScore(jaxFw.modScore)}</strong></div>
+              <div style={{ color: 'var(--text-muted)' }}>Humans: <strong style={{ color: PAL.cobalt }}>17.7 [12–22] → 35.8 [32–39]</strong> · ALE PPO: <strong style={{ color: PAL.rose }}>31 → 7.6 [0–20]</strong></div>
+              <div style={{ color: 'var(--text-muted)', fontSize: 10.6 }}>JAXAtari PPO repro (8 eps): <strong>{fmtMeanStd(jaxFw.orig, jaxFw.origStd)} → {fmtMeanStd(jaxFw.modScore, jaxFw.modStd)}</strong></div>
             </div>
           </div>
           <div className="hackatari-example-card">
@@ -328,8 +371,8 @@ export function HackatariParadoxChart() {
             </div>
             <div style={{ fontSize: 11.4, lineHeight: 1.45 }}>
               <strong style={{ color: 'var(--text)' }}>Kangaroo · no danger</strong>
-              <div style={{ color: 'var(--text-muted)' }}>Humans: <strong style={{ color: PAL.cobalt }}>460 → 2,431</strong> · ALE PPO: <strong style={{ color: PAL.rose }}>13,525 → 0</strong></div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 10.6 }}>JAXAtari PPO repro: <strong>{fmtScore(jaxKa.orig)} → {fmtScore(jaxKa.modScore)}</strong></div>
+              <div style={{ color: 'var(--text-muted)' }}>Humans: <strong style={{ color: PAL.cobalt }}>460 [200–791] → 2,431 [1.6k–3.4k]</strong> · ALE PPO: <strong style={{ color: PAL.rose }}>13.5k → 0</strong></div>
+              <div style={{ color: 'var(--text-muted)', fontSize: 10.6 }}>JAXAtari PPO repro (8 eps): <strong>{fmtMeanStd(jaxKa.orig, jaxKa.origStd)} → {fmtMeanStd(jaxKa.modScore, jaxKa.modStd)}</strong></div>
             </div>
           </div>
         </div>
@@ -850,6 +893,8 @@ export function HackatariParadoxChart() {
   };
 
   const activeAg = PARADOX_PIXEL_AGENTS.find((a) => a.key === hoverAgent);
+  const activeAgFw = activeAg ? AGENT_SCORES[activeAg.key]?.data?.freeway : null;
+  const activeAgKa = activeAg ? AGENT_SCORES[activeAg.key]?.data?.kangaroo : null;
   const regimeNotes = {
     singleton: (
       <>
@@ -876,8 +921,8 @@ export function HackatariParadoxChart() {
   const readout =
     tab === 'paradox'
       ? activeAg
-        ? `${activeAg.label}: Freeway (stop all cars) ${activeAg.fwRaw} · Kangaroo (no danger) ${activeAg.kaRaw}. Compare against human players who jumped 17.7 → 35.8 in Freeway and 460 → 2,431 in Kangaroo.`
-        : 'The Simplification Paradox (Fig. 1): on the exact same task-preserving simplifications, human players climb sharply (Freeway 17.7 → 35.8; Kangaroo 460 → 2,431) while the 6 model-free pixel RL agents drop from expert/superhuman levels toward random play.'
+        ? `${activeAg.label}: Freeway (stop all cars) ${activeAg.fwRaw}${activeAgFw ? ` (95% CI [${activeAgFw[2]}] → [${activeAgFw[3]}])` : ''} · Kangaroo (no danger) ${activeAg.kaRaw}${activeAgKa ? ` (95% CI [${activeAgKa[2]}] → [${activeAgKa[3]}])` : ''}. Humans: Freeway 17.7 [12–22] → 35.8 [32–39], Kangaroo 460 [200–791] → 2,431 [1,616–3,414].`
+        : 'The Simplification Paradox (Fig. 1): vertical whiskers show Human 95% CIs (cobalt) and 6-agent across-method ±1σ spread (rose). Human players climb sharply while 6 pixel RL agents collapse toward random play.'
       : tab === 'regimes'
         ? regimeNotes[activeRegime]
         : causalMode === 'shortcut'
@@ -1136,6 +1181,7 @@ export function HackatariGapChart() {
   const [tab, setTab] = useState('gap');
   const [hoverId, setHoverId] = useState(null);
   const [rewardGame, setRewardGame] = useState('kangaroo');
+  const [hoverRewardAg, setHoverRewardAg] = useState(null);
   const [jaxSelectedId, setJaxSelectedId] = useState('frostbite');
   const [jaxEvalMode, setJaxEvalMode] = useState('greedy'); // 'greedy' | 'stoch'
 
@@ -1232,7 +1278,11 @@ export function HackatariGapChart() {
                 <rect x={cx - colW / 2 + 2} y={padT} width={colW - 4} height={plotH} fill={isHov ? 'var(--bg-subtle)' : 'transparent'} opacity="0.5" />
                 <rect x={cx - barW / 2} y={topY} width={barW} height={barH} rx="3" fill={col} opacity={isHov ? 1 : 0.86} />
                 {d.lo !== null && d.hi !== null && (
-                  <line x1={cx} y1={yPos(d.lo)} x2={cx} y2={yPos(d.hi)} stroke="var(--text)" strokeWidth="1.9" />
+                  <g stroke="var(--text)" strokeWidth="1.8" strokeDasharray={d.mcPropagated ? '2.5 2' : 'none'}>
+                    <line x1={cx} y1={yPos(d.lo)} x2={cx} y2={yPos(d.hi)} />
+                    <line x1={cx - 4} y1={yPos(d.lo)} x2={cx + 4} y2={yPos(d.lo)} strokeDasharray="none" />
+                    <line x1={cx - 4} y1={yPos(d.hi)} x2={cx + 4} y2={yPos(d.hi)} strokeDasharray="none" />
+                  </g>
                 )}
                 <text
                   x={cx}
@@ -1302,59 +1352,67 @@ export function HackatariGapChart() {
         title: 'Kangaroo · no danger (monkeys & punch points removed)',
         desc: 'Monkeys and their bonus punching points are removed; climbing ladders to rescue the joey is completely intact.',
         rows: [
-          { name: 'Humans', orig: 460, var_: 2431, isHuman: true },
-          { name: 'DQN', orig: 9669, var_: 19 },
-          { name: 'C51', orig: 7456, var_: 6 },
-          { name: 'PPO', orig: 13525, var_: 0 },
-          { name: 'PPO-ResNet', orig: 6244, var_: 0 },
-          { name: 'i-DQN', orig: 14269, var_: 15 },
-          { name: 'MDQN', orig: 13588, var_: 81 },
-          { name: 'DreamerV3', orig: 13877, var_: 0 },
-          { name: 'PPO-Planes', orig: 1800, var_: 0, isOc: true },
+          { key: 'humans', name: 'Humans', orig: 460, var_: 2431, isHuman: true },
+          { key: 'dqn', name: 'DQN', orig: 9669, var_: 19 },
+          { key: 'c51', name: 'C51', orig: 7456, var_: 6 },
+          { key: 'ppo', name: 'PPO', orig: 13525, var_: 0 },
+          { key: 'pporesnet', name: 'PPO-ResNet', orig: 6244, var_: 0 },
+          { key: 'idqn', name: 'i-DQN', orig: 14269, var_: 15 },
+          { key: 'mdqn', name: 'MDQN', orig: 13588, var_: 81 },
+          { key: 'dreamerv3', name: 'DreamerV3', orig: 13877, var_: 0 },
+          { key: 'ppoplanes', name: 'PPO-Planes', orig: 1800, var_: 0, isOc: true },
         ],
       },
       seaquest: {
         title: 'Seaquest · disable enemies (enemy-shooting points removed)',
         desc: 'Sharks and enemy submarines disappear; surfacing with rescued divers still earns the main task reward.',
         rows: [
-          { name: 'Humans', orig: 2626, var_: 12192, isHuman: true },
-          { name: 'DQN', orig: 5916, var_: 268 },
-          { name: 'C51', orig: 123623, var_: 0 },
-          { name: 'PPO', orig: 1836, var_: 0 },
-          { name: 'PPO-ResNet', orig: 951, var_: 0 },
-          { name: 'i-DQN', orig: 6336, var_: 1132 },
-          { name: 'MDQN', orig: 18170, var_: 1392 },
-          { name: 'DreamerV3', orig: 3288, var_: 0 },
-          { name: 'PPO-Planes', orig: 2013, var_: 0, isOc: true },
-          { name: 'SCoBots', orig: 293, var_: 0, isOc: true },
+          { key: 'humans', name: 'Humans', orig: 2626, var_: 12192, isHuman: true },
+          { key: 'dqn', name: 'DQN', orig: 5916, var_: 268 },
+          { key: 'c51', name: 'C51', orig: 123623, var_: 0 },
+          { key: 'ppo', name: 'PPO', orig: 1836, var_: 0 },
+          { key: 'pporesnet', name: 'PPO-ResNet', orig: 951, var_: 0 },
+          { key: 'idqn', name: 'i-DQN', orig: 6336, var_: 1132 },
+          { key: 'mdqn', name: 'MDQN', orig: 18170, var_: 1392 },
+          { key: 'dreamerv3', name: 'DreamerV3', orig: 3288, var_: 0 },
+          { key: 'ppoplanes', name: 'PPO-Planes', orig: 2013, var_: 0, isOc: true },
+          { key: 'scobots', name: 'SCoBots', orig: 293, var_: 0, isOc: true },
         ],
       },
       riverraid: {
         title: 'Riverraid · restricted firing (dodging rewarded instead of shooting)',
         desc: 'Firing is restricted to bridges and narrow passages; passing enemies awards dodging points instead.',
         rows: [
-          { name: 'Humans', orig: 2407, var_: 13223, isHuman: true },
-          { name: 'DQN', orig: 14030, var_: 757 },
-          { name: 'PPO', orig: 16186, var_: 933 },
-          { name: 'PPO-ResNet', orig: 17421, var_: 1656 },
-          { name: 'i-DQN', orig: 11251, var_: 1573 },
-          { name: 'MDQN', orig: 15340, var_: 1155 },
-          { name: 'DreamerV3', orig: 11019, var_: 1910 },
-          { name: 'PPO-Planes', orig: 7990, var_: 1864, isOc: true },
-          { name: 'PPObj', orig: 2175, var_: 200, isOc: true },
-          { name: 'SCoBots', orig: 2230, var_: 2741, isOc: true, winner: true },
+          { key: 'humans', name: 'Humans', orig: 2407, var_: 13223, isHuman: true },
+          { key: 'dqn', name: 'DQN', orig: 14030, var_: 757 },
+          { key: 'ppo', name: 'PPO', orig: 16186, var_: 933 },
+          { key: 'pporesnet', name: 'PPO-ResNet', orig: 17421, var_: 1656 },
+          { key: 'idqn', name: 'i-DQN', orig: 11251, var_: 1573 },
+          { key: 'mdqn', name: 'MDQN', orig: 15340, var_: 1155 },
+          { key: 'dreamerv3', name: 'DreamerV3', orig: 11019, var_: 1910 },
+          { key: 'ppoplanes', name: 'PPO-Planes', orig: 7990, var_: 1864, isOc: true },
+          { key: 'ppobj', name: 'PPObj', orig: 2175, var_: 200, isOc: true },
+          { key: 'scobots', name: 'SCoBots', orig: 2230, var_: 2741, isOc: true, winner: true },
         ],
       },
     };
     const cfg = gamesMeta[rewardGame];
+    const enrichedRows = cfg.rows.map((r) => {
+      const pair = AGENT_SCORES[r.key]?.data?.[rewardGame];
+      const origCI = pair ? parseCI(pair[2]) : null;
+      const varCI = pair ? parseCI(pair[3]) : null;
+      return { ...r, origCI, varCI, origCIStr: pair?.[2] || '—', varCIStr: pair?.[3] || '—' };
+    });
     const W = 780;
     const rowH = 26;
     const padL = 104;
-    const padR = 128;
+    const padR = 132;
     const padT = 30;
-    const H = padT + cfg.rows.length * rowH + 26;
+    const H = padT + enrichedRows.length * rowH + 26;
     const plotW = W - padL - padR;
-    const maxV = Math.max(...cfg.rows.flatMap((r) => [r.orig, r.var_]));
+    const maxV = Math.max(
+      ...enrichedRows.flatMap((r) => [r.orig, r.var_, r.origCI ? r.origCI[1] : 0, r.varCI ? r.varCI[1] : 0])
+    );
     const xPos = (v) => padL + (Math.sqrt(Math.max(0, v)) / Math.sqrt(maxV)) * plotW;
 
     return (
@@ -1369,7 +1427,10 @@ export function HackatariGapChart() {
               key={b.id}
               type="button"
               className={`sci-chart-tab ${rewardGame === b.id ? 'is-active' : ''}`}
-              onClick={() => setRewardGame(b.id)}
+              onClick={() => {
+                setRewardGame(b.id);
+                setHoverRewardAg(null);
+              }}
             >
               {b.label}
             </button>
@@ -1380,22 +1441,45 @@ export function HackatariGapChart() {
           className="sci-chart-svg"
           style={{ touchAction: 'pan-y' }}
           role="img"
-          aria-label={`Reward grinding scores in ${cfg.title}`}
+          aria-label={`Reward grinding scores with 95% confidence intervals in ${cfg.title}`}
         >
           <text x={padL + plotW / 2} y={16} textAnchor="middle" fill="var(--text-muted)" fontSize="10.8" fontWeight="700">
-            {cfg.title} (raw return · √-scale)
+            {cfg.title} (raw IQM &amp; 95% CI · √-scale)
           </text>
-          {cfg.rows.map((r, idx) => {
+          {enrichedRows.map((r, idx) => {
             const y = padT + idx * rowH;
             const gained = r.var_ > r.orig;
             const varCol = r.isHuman ? PAL.cobalt : gained ? PAL.teal : PAL.rose;
+            const isHov = hoverRewardAg === r.key;
             return (
-              <g key={r.name}>
-                <text x={padL - 8} y={y + 15} textAnchor="end" fill={r.isHuman ? PAL.cobalt : r.winner ? PAL.teal : 'var(--text-muted)'} fontSize="10.5" fontWeight={r.isHuman || r.winner ? '700' : '500'}>
+              <g
+                key={r.name}
+                style={{ cursor: 'pointer' }}
+                onMouseEnter={() => setHoverRewardAg(r.key)}
+                onMouseLeave={() => setHoverRewardAg(null)}
+              >
+                <rect x={0} y={y} width={W} height={rowH} fill={isHov ? 'var(--accent-soft)' : 'transparent'} rx="3" />
+                <text x={padL - 8} y={y + 15} textAnchor="end" fill={r.isHuman ? PAL.cobalt : r.winner ? PAL.teal : isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="10.5" fontWeight={r.isHuman || r.winner || isHov ? '700' : '500'}>
                   {r.name}
                 </text>
                 <rect x={padL} y={y + 4} width={Math.max(2, xPos(r.orig) - padL)} height={8} rx="2" fill={PAL.slate} opacity="0.45" />
+                {/* 95% CI whisker on Original bar */}
+                {r.origCI && r.origCI[1] > r.origCI[0] && (
+                  <g stroke="var(--text)" strokeWidth="1.2" strokeOpacity="0.65">
+                    <line x1={xPos(r.origCI[0])} y1={y + 8} x2={xPos(r.origCI[1])} y2={y + 8} />
+                    <line x1={xPos(r.origCI[0])} y1={y + 5.5} x2={xPos(r.origCI[0])} y2={y + 10.5} />
+                    <line x1={xPos(r.origCI[1])} y1={y + 5.5} x2={xPos(r.origCI[1])} y2={y + 10.5} />
+                  </g>
+                )}
                 <rect x={padL} y={y + 13} width={Math.max(2, xPos(r.var_) - padL)} height={9} rx="2" fill={varCol} opacity="0.92" />
+                {/* 95% CI whisker on Variant bar */}
+                {r.varCI && r.varCI[1] > r.varCI[0] && (
+                  <g stroke="var(--text)" strokeWidth="1.2" strokeOpacity="0.72">
+                    <line x1={xPos(r.varCI[0])} y1={y + 17.5} x2={xPos(r.varCI[1])} y2={y + 17.5} />
+                    <line x1={xPos(r.varCI[0])} y1={y + 15} x2={xPos(r.varCI[0])} y2={y + 20} />
+                    <line x1={xPos(r.varCI[1])} y1={y + 15} x2={xPos(r.varCI[1])} y2={y + 20} />
+                  </g>
+                )}
                 <text x={W - 6} y={y + 16} textAnchor="end" fill={varCol} fontSize="9.8" fontWeight="700" fontFamily="monospace">
                   {r.orig.toLocaleString()} → {r.var_.toLocaleString()}
                 </text>
@@ -1438,8 +1522,8 @@ export function HackatariGapChart() {
                 <th style={{ textAlign: 'left', padding: '5px 8px', color: 'var(--text-muted)', fontWeight: 600 }}>Game · JAXAtari Mod</th>
                 <th style={{ textAlign: 'center', padding: '5px 6px', color: 'var(--text-muted)', fontWeight: 600 }}>Family</th>
                 <th style={{ textAlign: 'right', padding: '5px 8px', color: PAL.cobalt, fontWeight: 700 }}>Humans (Orig → Mod)</th>
-                <th style={{ textAlign: 'right', padding: '5px 8px', color: 'var(--text)', fontWeight: 700 }}>JAX PPO Orig</th>
-                <th style={{ textAlign: 'right', padding: '5px 8px', color: 'var(--text)', fontWeight: 700 }}>JAX PPO Mod</th>
+                <th style={{ textAlign: 'right', padding: '5px 8px', color: 'var(--text)', fontWeight: 700 }}>JAX PPO Orig (±σ)</th>
+                <th style={{ textAlign: 'right', padding: '5px 8px', color: 'var(--text)', fontWeight: 700 }}>JAX PPO Mod (±σ)</th>
                 <th style={{ textAlign: 'center', padding: '5px 6px', color: 'var(--text-muted)', fontWeight: 600 }}>Shift</th>
               </tr>
             </thead>
@@ -1450,7 +1534,9 @@ export function HackatariGapChart() {
                 let shiftBg = 'transparent';
                 let shiftFg = 'var(--text-muted)';
                 const oVal = jax ? (useStoch ? jax.stochOrig : jax.orig) : null;
+                const oStd = jax ? (useStoch ? jax.stochOrigStd : jax.origStd) : null;
                 const mVal = jax ? (useStoch ? jax.stochMod : jax.modScore) : null;
+                const mStd = jax ? (useStoch ? jax.stochModStd : jax.modStd) : null;
                 if (jax) {
                   const diff = mVal - oVal;
                   const denom = Math.max(Math.abs(oVal), 1);
@@ -1497,11 +1583,11 @@ export function HackatariGapChart() {
                     <td style={{ textAlign: 'right', padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 11, color: PAL.cobalt }}>
                       {fmtScore(human[0])} → {fmtScore(human[1])}
                     </td>
-                    <td style={{ textAlign: 'right', padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 11.2, color: 'var(--text)' }}>
-                      {jax ? fmtScore(oVal) : '—'}
+                    <td style={{ textAlign: 'right', padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 11.2, color: 'var(--text)', whiteSpace: 'nowrap' }}>
+                      {jax ? fmtMeanStd(oVal, oStd) : '—'}
                     </td>
-                    <td style={{ textAlign: 'right', padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 11.2, fontWeight: 700, color: shiftFg }}>
-                      {jax ? fmtScore(mVal) : '—'}
+                    <td style={{ textAlign: 'right', padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 11.2, fontWeight: 700, color: shiftFg, whiteSpace: 'nowrap' }}>
+                      {jax ? fmtMeanStd(mVal, mStd) : '—'}
                     </td>
                     <td style={{ textAlign: 'center', padding: '4px 6px', borderRadius: 4, background: shiftBg, color: shiftFg, fontWeight: 700, fontSize: 10.8, fontFamily: 'var(--font-mono)' }}>
                       {shiftEl}
@@ -1522,18 +1608,22 @@ export function HackatariGapChart() {
   };
 
   const hovAg = GAP_DELTA_AGENTS.find((a) => a.id === hoverId);
+  const hovRewPair = hoverRewardAg ? AGENT_SCORES[hoverRewardAg]?.data?.[rewardGame] : null;
+  const hovRewLabel = hoverRewardAg ? AGENT_SCORES[hoverRewardAg]?.label : null;
   const readout =
     tab === 'gap'
       ? hovAg
         ? `${hovAg.label} (${hovAg.sub} · ${hovAg.group}): Gap Δ = ${hovAg.gap > 0 ? '+' : ''}${hovAg.gap.toFixed(2)}${hovAg.lo !== null ? ` [${hovAg.lo.toFixed(2)}, ${hovAg.hi.toFixed(2)}]` : ''} — ${hovAg.note}.`
-        : 'Hover any agent bar to inspect exact 95% intervals across the 11 visual & dynamics variants of ℋ. Every single agent — model-free pixels, 100k BBF, model-based DreamerV3 (−1.94, worst of all!), and object-centric PPO — has a negative gap Δ, whereas humans score +0.18.'
+        : 'Hover any agent bar to inspect exact 95% intervals across the 11 visual & dynamics variants of ℋ (dashed whiskers on PPO-Planes & SCoBots are MC-propagated via the paper’s 50,000-draw cell CI recipe). Every single agent has a negative gap Δ, whereas humans score +0.18 [+0.07, +0.32].'
       : tab === 'reward'
-        ? (
-          <>
-            Reward grinding: when nuisance points <span className="math-sym"><i>r</i><sub>𝒩</sub></span> (monkeys in Kangaroo, enemies in Seaquest, shooting in Riverraid) are removed while the true goal remains intact, every pixel agent plunges from 951–123,623 down to 0–1,910. Only SCoBots improves on Riverraid (2,230 → 2,741).
-          </>
-        )
-        : 'All 14 available HackAtari human-study games have been reproduced as native pure-JAX JAXAtari mods and tested zero-shot with CleanRL Pixel-CNN PPO (only StarGunner is not yet in JAXAtari).';
+        ? hovRewPair
+          ? `${hovRewLabel} on ${rewardGame.charAt(0).toUpperCase() + rewardGame.slice(1)}: Original IQM ${hovRewPair[0].toLocaleString()} [95% CI: ${hovRewPair[2]}] → Simplified IQM ${hovRewPair[1].toLocaleString()} [95% CI: ${hovRewPair[3]}].`
+          : (
+            <>
+              Reward grinding (IQM with 95% CI whiskers): when nuisance points <span className="math-sym"><i>r</i><sub>𝒩</sub></span> (monkeys in Kangaroo, enemies in Seaquest, shooting in Riverraid) are removed while the true goal remains intact, every pixel agent plunges from 951–123,623 down to 0–1,910. Only SCoBots improves on Riverraid (2,230 → 2,741).
+            </>
+          )
+        : 'All 14 available HackAtari human-study games have been reproduced as native pure-JAX JAXAtari mods and tested zero-shot with CleanRL Pixel-CNN PPO (8 episodes each, mean ± std; only StarGunner is not yet in JAXAtari).';
 
   return (
     <ChartCard
@@ -1628,7 +1718,7 @@ export function HackatariMatrixChart() {
   const selStudy = HUMAN_STUDY_15.find((h) => h.id === selRow.id);
 
   const readout = selPair
-    ? `${selRow.game} (${selRow.variant} · ${selRow.family}) — ${selAgent.label}: ${selPair[0].toLocaleString()} [${selPair[2]}] → ${selPair[1].toLocaleString()} [${selPair[3]}] (${selPair[4] === '–' ? 'did not beat random on original' : `${(((selPair[1] - selPair[0]) / Math.max(1e-6, Math.abs(selPair[0]))) * 100).toFixed(0)}% change`}). Human study: ${humanPair[0].toLocaleString()} → ${humanPair[1].toLocaleString()}.`
+    ? `${selRow.game} (${selRow.variant} · ${selRow.family}) — ${selAgent.label}: ${selPair[0].toLocaleString()} [${selPair[2]}] → ${selPair[1].toLocaleString()} [${selPair[3]}] (${selPair[4] === '–' ? 'did not beat random on original' : `${(((selPair[1] - selPair[0]) / Math.max(1e-6, Math.abs(selPair[0]))) * 100).toFixed(0)}% change`}). Human study: ${humanPair[0].toLocaleString()} [${humanPair[2]}] → ${humanPair[1].toLocaleString()} [${humanPair[3]}].`
     : `${selRow.game} (${selRow.variant}) — ${selAgent.label}: no public checkpoint or not evaluated on this game.`;
 
   return (
@@ -1670,14 +1760,20 @@ export function HackatariMatrixChart() {
               <th style={{ textAlign: 'left', padding: '6px 8px', color: 'var(--text-muted)', fontWeight: 600 }}>Game · Variant</th>
               <th style={{ textAlign: 'center', padding: '6px 6px', color: 'var(--text-muted)', fontWeight: 600 }}>Family</th>
               <th style={{ textAlign: 'center', padding: '6px 6px', color: PAL.cobalt, fontWeight: 700 }}>Humans</th>
-              {cols.map((ck) => (
-                <th key={ck} style={{ textAlign: 'center', padding: '6px 6px', color: 'var(--text)', fontWeight: 700 }}>
-                  <div>{AGENT_SCORES[ck].short}</div>
-                  {AGENT_SCORES[ck].gap !== 'OC' && (
-                    <div style={{ fontSize: '10px', fontWeight: 500, color: 'var(--text-muted)' }}>Δ {AGENT_SCORES[ck].gap}</div>
-                  )}
-                </th>
-              ))}
+              {cols.map((ck) => {
+                const gapObj = GAP_DELTA_AGENTS.find((g) => g.id === ck || (ck === 'dreamerv3' && g.id === 'dreamer_pix'));
+                return (
+                  <th key={ck} style={{ textAlign: 'center', padding: '6px 6px', color: 'var(--text)', fontWeight: 700 }}>
+                    <div>{AGENT_SCORES[ck].short}</div>
+                    {AGENT_SCORES[ck].gap !== 'OC' && (
+                      <div style={{ fontSize: '9.5px', fontWeight: 500, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                        Δ {AGENT_SCORES[ck].gap}
+                        {gapObj && gapObj.lo !== null ? ` [${gapObj.lo.toFixed(2)}, ${gapObj.hi.toFixed(2)}]` : ''}
+                      </div>
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -1751,7 +1847,7 @@ export function HackatariMatrixChart() {
         gameId={selRow.id}
         title={`${selRow.game} · ${selRow.variant}`}
         subtitle={selStudy ? selStudy.desc : ''}
-        extra={selPair ? `Selected agent (${selAgent.label}): ${selPair[0].toLocaleString()} → ${selPair[1].toLocaleString()} · Humans: ${humanPair[0].toLocaleString()} → ${humanPair[1].toLocaleString()}` : undefined}
+        extra={selPair ? `Selected agent (${selAgent.label}): ${selPair[0].toLocaleString()} [${selPair[2]}] → ${selPair[1].toLocaleString()} [${selPair[3]}] · Humans: ${humanPair[0].toLocaleString()} [${humanPair[2]}] → ${humanPair[1].toLocaleString()} [${humanPair[3]}]` : undefined}
       />
     </ChartCard>
   );
@@ -1781,19 +1877,19 @@ export function HackatariDiagnosticsChart() {
         tiles: [
           {
             label: 'Original',
-            sub: `JAX PPO: ${fmtScore(jaxFw.orig)}`,
+            sub: `JAX PPO: ${fmtMeanStd(jaxFw.orig, jaxFw.origStd)}`,
             salImg: '/images/blogs/hackatari/freeway_sal_orig.png',
             rawImg: '/images/blogs/hackatari/freeway_orig.png',
           },
           {
             label: 'All Cars Stopped',
-            sub: `JAX PPO: ${fmtScore(jaxFw.modScore)}`,
+            sub: `JAX PPO: ${fmtMeanStd(jaxFw.modScore, jaxFw.modStd)}`,
             salImg: '/images/blogs/hackatari/freeway_sal_stopped.png',
             rawImg: '/images/blogs/hackatari/freeway_mod.png',
           },
           {
             label: 'Lane 1 Blocked',
-            sub: `JAX PPO: ${fmtScore(fwDiag.freeze_car_lane_1 ?? 0)}`,
+            sub: `JAX PPO: ${fmtMeanStd(fwDiag.freeze_car_lane_1 ?? 0, 0)}`,
             salImg: '/images/blogs/hackatari/freeway_sal_blocked.png',
             rawImg: '/images/blogs/hackatari/freeway_blocked.png',
           },
@@ -1809,19 +1905,19 @@ export function HackatariDiagnosticsChart() {
         tiles: [
           {
             label: 'Original',
-            sub: `JAX PPO: ${fmtScore(jaxPg.orig)}`,
+            sub: `JAX PPO: ${fmtMeanStd(jaxPg.orig, jaxPg.origStd)}`,
             salImg: '/images/blogs/hackatari/pong_sal_orig.png',
             rawImg: '/images/blogs/hackatari/pong_orig.png',
           },
           {
             label: 'Bg Recolored',
-            sub: `JAX PPO: ${fmtScore(pgDiag.change_background_color ?? -21)}`,
+            sub: `JAX PPO: ${fmtMeanStd(pgDiag.change_background_color ?? -21, pgDiag.change_background_color_std)}`,
             salImg: '/images/blogs/hackatari/pong_sal_bg.png',
             rawImg: '/images/blogs/hackatari/pong_bg.png',
           },
           {
             label: 'Opponent Stopped',
-            sub: `JAX PPO: ${fmtScore(jaxPg.modScore)}`,
+            sub: `JAX PPO: ${fmtMeanStd(jaxPg.modScore, jaxPg.modStd)}`,
             salImg: '/images/blogs/hackatari/pong_sal_lazy.png',
             rawImg: '/images/blogs/hackatari/pong_mod.png',
           },

@@ -1288,6 +1288,7 @@ const JAX15_ZERO_SHOT_MODS = NUDGE_JAX15_ORDER.flatMap((id) => {
     mean: vals.mean,
     std: vals.std,
     base: g.nudgeMean,
+    baseStd: g.nudgeStd,
   }));
 });
 
@@ -1541,6 +1542,12 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
               <>
                 {' '}· <Link href="/blogs/scobots-concept-bottlenecks/">SCoBots</Link>{' '}
                 <strong>{fmtJaxMeanStd(sampleAtT(rCfg.scobotsCurve, probeT), sampleAtT(rCfg.scobotsCurveStd, probeT))}</strong>
+              </>
+            ) : null}
+            {rCfg.blendrlCurve ? (
+              <>
+                {' '}· <Link href="/blogs/blendrl-neurosymbolic-policy-blending/">BlendRL</Link>{' '}
+                <strong>{fmtJaxMeanStd(sampleAtT(rCfg.blendrlCurve, probeT), sampleAtT(rCfg.blendrlCurveStd, probeT))}</strong>
               </>
             ) : null}{' '}
             · Neural OC-PPO <strong>{fmtJaxMeanStd(rCfg.neuralCurve[safeReproIdx], rCfg.neuralCurveStd[safeReproIdx])}</strong> · Final NUDGE:{' '}
@@ -2015,13 +2022,13 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                     <tbody>
                       <tr>
                         <td>Random</td>
-                        <td className="num muted">{fmtJaxScore(rCfg.random)}</td>
+                        <td className="num muted">{fmtJaxMeanStd(rCfg.random, rCfg.randomStd)}</td>
                       </tr>
                       {rCfg.classic != null && (
                         <tr>
                           <td>Classic Discrete Logic (w=1.0)</td>
                           <td className="num" style={{ color: COLORS.violet }}>
-                            {fmtJaxScore(rCfg.classic)}
+                            {fmtJaxMeanStd(rCfg.classic, rCfg.classicStd)}
                           </td>
                         </tr>
                       )}
@@ -2044,7 +2051,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                       {rCfg.viperTreeMean != null && (
                         <tr>
                           <td>SCoBots VIPER-Tree (d=6)</td>
-                          <td className="num muted">{fmtJaxScore(rCfg.viperTreeMean)}</td>
+                          <td className="num muted">{fmtJaxMeanStd(rCfg.viperTreeMean, rCfg.viperTreeStd)}</td>
                         </tr>
                       )}
                       <tr>
@@ -2075,21 +2082,24 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
                         <tr>
                           <td>Published 10M JAXtari-OC</td>
                           <td className="num" style={{ color: COLORS.teal }}>
-                            {fmtJaxScore(rCfg.refOc)}
+                            {fmtJaxMeanStd(rCfg.refOc, rCfg.refOcStd)}
                           </td>
                         </tr>
                       )}
                       {rCfg.refPixel != null && (
                         <tr>
                           <td>Published 10M JAXtari-Pixel</td>
-                          <td className="num muted">{fmtJaxScore(rCfg.refPixel)}</td>
+                          <td className="num muted">{fmtJaxMeanStd(rCfg.refPixel, rCfg.refPixelStd)}</td>
                         </tr>
                       )}
                       {!rCfg.isJax15 && rCfg.refOcatari != null && (
                         <tr>
                           <td>Paper OCAtari NUDGE (50M)</td>
                           <td className="num" style={{ color: COLORS.teal }}>
-                            {fmtJaxScore(rCfg.refOcatari)}
+                            {fmtJaxMeanStd(
+                              rCfg.refOcatari,
+                              rCfg.id === 'asterix' ? 1150 : rCfg.id === 'freeway' ? 0.8 : null
+                            )}
                           </td>
                         </tr>
                       )}
@@ -2264,20 +2274,47 @@ export function NudgeRQ2AdaptationChart() {
                   { lbl: 'NUDGE', val: row.nudge, std: row.nStd, col: COLORS.cobalt, bold: true },
                   { lbl: 'Neural PPO', val: row.ppo, std: row.pStd, col: COLORS.orange, bold: false },
                   { lbl: 'Random', val: row.random, std: row.rStd, col: COLORS.slate, bold: false },
-                ].map((m) => (
-                  <div key={m.lbl} className="nudge-adapt-bar-row">
-                    <span className="nudge-adapt-lbl">{m.lbl}</span>
-                    <div className="atari-attr-track">
-                      <div
-                        className="atari-attr-fill"
-                        style={{ width: `${pct(m.val)}%`, background: m.col }}
-                      />
+                ].map((m) => {
+                  const loPct = Math.max(0, Math.min(100, ((m.val - m.std - lo) / (hi - lo)) * 100));
+                  const hiPct = Math.max(0, Math.min(100, ((m.val + m.std - lo) / (hi - lo)) * 100));
+                  return (
+                    <div key={m.lbl} className="nudge-adapt-bar-row">
+                      <span className="nudge-adapt-lbl">{m.lbl}</span>
+                      <div className="atari-attr-track" style={{ position: 'relative', overflow: 'visible' }}>
+                        <div
+                          className="atari-attr-fill"
+                          style={{ width: `${pct(m.val)}%`, background: m.col, opacity: 0.88 }}
+                        />
+                        {m.std > 0 && hiPct > loPct && (
+                          <div
+                            aria-hidden="true"
+                            title={`±1σ: [${(m.val - m.std).toFixed(2)}, ${(m.val + m.std).toFixed(2)}]`}
+                            style={{
+                              position: 'absolute',
+                              left: `${loPct}%`,
+                              width: `${Math.max(0.8, hiPct - loPct)}%`,
+                              top: '50%',
+                              height: '2px',
+                              background: 'var(--text)',
+                              borderLeft: '1.5px solid var(--text)',
+                              borderRight: '1.5px solid var(--text)',
+                              boxSizing: 'border-box',
+                              paddingTop: '4px',
+                              paddingBottom: '4px',
+                              marginTop: '-4px',
+                              backgroundClip: 'content-box',
+                              opacity: 0.78,
+                              pointerEvents: 'none',
+                            }}
+                          />
+                        )}
+                      </div>
+                      <span className={`nudge-adapt-num ${m.bold ? 'is-bold' : ''}`}>
+                        {m.val >= 0 ? `+${m.val.toFixed(2)}` : m.val.toFixed(2)} ± {m.std.toFixed(2)}
+                      </span>
                     </div>
-                    <span className={`nudge-adapt-num ${m.bold ? 'is-bold' : ''}`}>
-                      {m.val >= 0 ? `+${m.val.toFixed(2)}` : m.val.toFixed(2)} ± {m.std.toFixed(2)}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             );
           })}
@@ -2692,56 +2729,81 @@ const JAX_Q2_OVERLAP = [
     game: 'Pong',
     mod: 'lazy_enemy',
     kind: 'Shortcut',
-    nudgeBase: 20.7,
+    nudgeBase: 20.67,
+    nudgeBaseStd: 0.47,
     nudgeMod: 21.0,
-    nudgePc: 0.01,
+    nudgeModStd: 0.0,
+    nudgePc: 0.016,
+    nudgePcStd: 0.023,
     ocPc: -0.48,
+    ocCi: [-0.58, -0.36],
     pxPc: -0.17,
-    note: 'Freezing the opponent paddle exposes the enemy-tracking shortcut in 10M Neural OC (−48%) and Pixel (−17%), whereas NUDGE’s ball-tracking clauses stay at a perfect 21.0 (+1%).',
+    pxCi: [-0.22, -0.09],
+    note: 'Freezing the opponent paddle exposes the enemy-tracking shortcut in 10M Neural OC (−48%, 95% CI [−0.58, −0.36]) and Pixel (−17%, [−0.22, −0.09]), whereas NUDGE’s ball-tracking clauses stay at a perfect 21.0 ± 0.0 (+2% ± 2%).',
   },
   {
     game: 'Breakout',
     mod: 'ball_color',
     kind: 'Visual',
     nudgeBase: 187.0,
+    nudgeBaseStd: 50.91,
     nudgeMod: 259.0,
+    nudgeModStd: 0.0,
     nudgePc: 0.39,
+    nudgePcStd: 0.38,
     ocPc: 0.0,
+    ocCi: [-0.29, 0.28],
     pxPc: -0.86,
-    note: 'Changing only the ball sprite hue destroys 10M Pixel PPO (−86%), whereas object-relational NUDGE suffers zero degradation (259 ± 0).',
+    pxCi: [-0.9, -0.81],
+    note: 'Changing only the ball sprite hue destroys 10M Pixel PPO (−86%, 95% CI [−0.90, −0.81]), whereas object-relational NUDGE suffers zero degradation (259 ± 0; propagated ±0.38 reflects base seed spread 187 ± 51).',
   },
   {
     game: 'Breakout',
     mod: 'big_paddle',
     kind: 'Simplification',
     nudgeBase: 187.0,
+    nudgeBaseStd: 50.91,
     nudgeMod: 407.0,
+    nudgeModStd: 0.0,
     nudgePc: 1.18,
+    nudgePcStd: 0.59,
     ocPc: 1.12,
+    ocCi: [0.13, 2.81],
     pxPc: 0.0,
-    note: 'Doubling paddle width is exploited cleanly by NUDGE (+118%, 187 → 407) and 10M OC (+112%), while 10M Pixel PPO fails to benefit (0%).',
+    pxCi: [0.0, 0.0],
+    note: 'Doubling paddle width is exploited cleanly by NUDGE (+118% ± 59%, 187 ± 51 → 407 ± 0) and 10M OC (+112%, 95% CI [+0.13, +2.81]), while 10M Pixel PPO fails to benefit (0%, [0.00, 0.00]).',
   },
   {
     game: 'Freeway',
     mod: 'black_cars',
     kind: 'Visual',
     nudgeBase: 32.0,
+    nudgeBaseStd: 0.0,
     nudgeMod: 32.0,
+    nudgeModStd: 0.0,
     nudgePc: 0.0,
+    nudgePcStd: 0.0,
     ocPc: 0.0,
+    ocCi: null,
     pxPc: -0.12,
-    note: 'Recoloring highway cars degrades Pixel PPO (−12%), while NUDGE stays completely invariant at 32.0 ± 0.0 (0% drop).',
+    pxCi: null,
+    note: 'Recoloring highway cars degrades Pixel PPO (−12%; per-mod bootstrap CI not tabulated in JAXAtari paper), while NUDGE stays completely invariant at 32.0 ± 0.0 (0.00 ± 0.00).',
   },
   {
     game: 'Freeway',
     mod: 'static_cars',
     kind: 'Simplification',
     nudgeBase: 32.0,
+    nudgeBaseStd: 0.0,
     nudgeMod: 41.0,
+    nudgeModStd: 0.0,
     nudgePc: 0.28,
+    nudgePcStd: 0.0,
     ocPc: 0.66,
+    ocCi: [0.64, 0.66],
     pxPc: 0.1,
-    note: 'Freezing traffic lets NUDGE surge zero-shot from 32.0 to 41.0 (+28%, near the episode step ceiling), while Pixel PPO gains only +10%.',
+    pxCi: [0.09, 0.12],
+    note: 'Freezing traffic lets NUDGE surge zero-shot from 32.0 ± 0.0 to 41.0 ± 0.0 (+28% ± 0%, near the episode step ceiling), while Pixel PPO gains only +10% (95% CI [+0.09, +0.12]).',
   },
 ];
 
@@ -2815,15 +2877,18 @@ export function NudgeJaxQ2AdaptationChart() {
             <strong>
               {activeCase.game} · {activeCase.mod} ({activeCase.kind}):
             </strong>{' '}
-            NUDGE <strong>{fmtPc(activeCase.nudgePc)}</strong> ({fmtJaxScore(activeCase.nudgeBase)} → {fmtJaxScore(activeCase.nudgeMod)}) ·
-            10M OC <strong>{fmtPc(activeCase.ocPc)}</strong> · 10M Pixel <strong>{fmtPc(activeCase.pxPc)}</strong> — {activeCase.note}
+            NUDGE <strong>{fmtPc(activeCase.nudgePc)} ± {activeCase.nudgePcStd.toFixed(2)}</strong> ({fmtJaxMeanStd(activeCase.nudgeBase, activeCase.nudgeBaseStd)} → {fmtJaxMeanStd(activeCase.nudgeMod, activeCase.nudgeModStd)}) ·
+            10M OC <strong>{fmtPc(activeCase.ocPc)}</strong>
+            {activeCase.ocCi ? ` [${fmtPc(activeCase.ocCi[0])}, ${fmtPc(activeCase.ocCi[1])}]` : ''} · 10M Pixel{' '}
+            <strong>{fmtPc(activeCase.pxPc)}</strong>
+            {activeCase.pxCi ? ` [${fmtPc(activeCase.pxCi[0])}, ${fmtPc(activeCase.pxCi[1])}]` : ''} — {activeCase.note}
           </>
         ) : (
           <>
             <strong>
               {activeMod.gameName} · {activeMod.modKey}:
             </strong>{' '}
-            Base <strong>{fmtJaxScore(activeMod.base)}</strong> → Zero-Shot <strong>{fmtJaxMeanStd(activeMod.mean, activeMod.std)}</strong> —{' '}
+            Base <strong>{fmtJaxMeanStd(activeMod.base, activeMod.baseStd)}</strong> → Zero-Shot <strong>{fmtJaxMeanStd(activeMod.mean, activeMod.std)}</strong> —{' '}
             {JAX_Q2_MOD_NOTES[`${activeMod.gameId}-${activeMod.modKey}`] || 'Zero-shot evaluation without retraining.'}
           </>
         )
@@ -2841,9 +2906,9 @@ export function NudgeJaxQ2AdaptationChart() {
               NUDGE / OC / Pixel (PC)
             </text>
 
-            {/* Scale: [-1.0 .. +1.3] mapped into x=[178 .. 582] */}
-            {[-1.0, -0.5, 0, 0.5, 1.0].map((v) => {
-              const x = 178 + ((v + 1.0) / 2.3) * 404;
+            {/* Scale: [-1.0 .. +1.6] mapped into x=[178 .. 582] */}
+            {[-1.0, -0.5, 0, 0.5, 1.0, 1.5].map((v) => {
+              const x = 178 + ((v + 1.0) / 2.6) * 404;
               return (
                 <g key={v}>
                   <line
@@ -2865,12 +2930,33 @@ export function NudgeJaxQ2AdaptationChart() {
             {JAX_Q2_OVERLAP.map((row, idx) => {
               const y = 28 + idx * 42;
               const isSel = selIdx === idx;
-              const x0 = 178 + (1.0 / 2.3) * 404;
-              const xVal = (v) => 178 + ((Math.max(-1.0, Math.min(1.28, v)) + 1.0) / 2.3) * 404;
+              const x0 = 178 + (1.0 / 2.6) * 404;
+              const xVal = (v) => 178 + ((Math.max(-1.0, Math.min(1.6, v)) + 1.0) / 2.6) * 404;
               const bars = [
-                { id: 'nudge', val: row.nudgePc, col: COLORS.cobalt, dy: 0 },
-                { id: 'oc', val: row.ocPc, col: COLORS.teal, dy: 10 },
-                { id: 'px', val: row.pxPc, col: COLORS.orange, dy: 20 },
+                {
+                  id: 'nudge',
+                  val: row.nudgePc,
+                  lo: row.nudgePcStd > 0 ? row.nudgePc - row.nudgePcStd : null,
+                  hi: row.nudgePcStd > 0 ? row.nudgePc + row.nudgePcStd : null,
+                  col: COLORS.cobalt,
+                  dy: 0,
+                },
+                {
+                  id: 'oc',
+                  val: row.ocPc,
+                  lo: row.ocCi ? row.ocCi[0] : null,
+                  hi: row.ocCi ? row.ocCi[1] : null,
+                  col: COLORS.teal,
+                  dy: 10,
+                },
+                {
+                  id: 'px',
+                  val: row.pxPc,
+                  lo: row.pxCi ? row.pxCi[0] : null,
+                  hi: row.pxCi ? row.pxCi[1] : null,
+                  col: COLORS.orange,
+                  dy: 20,
+                },
               ];
               return (
                 <g
@@ -2895,17 +2981,34 @@ export function NudgeJaxQ2AdaptationChart() {
 
                   {bars.map((b) => {
                     const xv = xVal(b.val);
+                    const hasWhisk = b.lo != null && b.hi != null && b.hi > b.lo;
+                    const xLo = hasWhisk ? xVal(b.lo) : null;
+                    const xHi = hasWhisk ? xVal(b.hi) : null;
+                    const cy = y + b.dy + 3.75;
+                    const clippedHi = hasWhisk && b.hi > 1.6;
                     return (
-                      <rect
-                        key={b.id}
-                        x={Math.min(x0, xv)}
-                        y={y + b.dy}
-                        width={Math.max(3, Math.abs(xv - x0))}
-                        height="7.5"
-                        rx="1.5"
-                        fill={b.col}
-                        opacity={b.id === 'nudge' ? 0.94 : 0.82}
-                      />
+                      <g key={b.id}>
+                        <rect
+                          x={Math.min(x0, xv)}
+                          y={y + b.dy}
+                          width={Math.max(3, Math.abs(xv - x0))}
+                          height="7.5"
+                          rx="1.5"
+                          fill={b.col}
+                          opacity={b.id === 'nudge' ? 0.92 : 0.78}
+                        />
+                        {hasWhisk && (
+                          <g stroke="var(--text)" strokeWidth="1.2" opacity="0.82">
+                            <line x1={xLo} y1={cy} x2={xHi} y2={cy} />
+                            <line x1={xLo} y1={cy - 2.6} x2={xLo} y2={cy + 2.6} />
+                            {!clippedHi ? (
+                              <line x1={xHi} y1={cy - 2.6} x2={xHi} y2={cy + 2.6} />
+                            ) : (
+                              <path d={`M ${xHi - 3.5},${cy - 2.6} L ${xHi + 1.5},${cy} L ${xHi - 3.5},${cy + 2.6}`} fill="none" />
+                            )}
+                          </g>
+                        )}
+                      </g>
                     );
                   })}
 
@@ -2924,9 +3027,14 @@ export function NudgeJaxQ2AdaptationChart() {
         <div className="nudge-q2-wrap">
           <div className="nudge-adapt-grid">
             {JAX15_ZERO_SHOT_MODS.map((m, idx) => {
-              const hi = Math.max(1, m.base, m.mean) * 1.05;
-              const pctBase = Math.max(3, Math.min(100, (Math.max(0, m.base) / hi) * 100));
-              const pctMod = Math.max(3, Math.min(100, (Math.max(0, m.mean) / hi) * 100));
+              const hi = Math.max(1, m.base + (m.baseStd || 0), m.mean + (m.std || 0)) * 1.06;
+              const pct = (v) => Math.max(0, Math.min(100, (Math.max(0, v) / hi) * 100));
+              const pctBase = Math.max(3, pct(m.base));
+              const pctMod = Math.max(3, pct(m.mean));
+              const baseLo = pct(m.base - (m.baseStd || 0));
+              const baseHi = pct(m.base + (m.baseStd || 0));
+              const modLo = pct(m.mean - (m.std || 0));
+              const modHi = pct(m.mean + (m.std || 0));
               const rel = m.base !== 0 ? ((m.mean - m.base) / Math.abs(m.base)) * 100 : 0;
               const relStr = Math.abs(rel) < 1 ? '0% shift' : `${rel > 0 ? '+' : '−'}${Math.round(Math.abs(rel))}%`;
               const isSel = selModIdx === idx;
@@ -2947,15 +3055,59 @@ export function NudgeJaxQ2AdaptationChart() {
                   </div>
                   <div className="nudge-adapt-bar-row">
                     <span className="nudge-adapt-lbl">Base</span>
-                    <div className="atari-attr-track">
-                      <div className="atari-attr-fill" style={{ width: `${pctBase}%`, background: COLORS.cobalt }} />
+                    <div className="atari-attr-track" style={{ position: 'relative', overflow: 'visible' }}>
+                      <div className="atari-attr-fill" style={{ width: `${pctBase}%`, background: COLORS.cobalt, opacity: 0.88 }} />
+                      {m.baseStd > 0 && baseHi > baseLo && (
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            left: `${baseLo}%`,
+                            width: `${Math.max(0.8, baseHi - baseLo)}%`,
+                            top: '50%',
+                            height: '2px',
+                            background: 'var(--text)',
+                            borderLeft: '1.5px solid var(--text)',
+                            borderRight: '1.5px solid var(--text)',
+                            boxSizing: 'border-box',
+                            paddingTop: '4px',
+                            paddingBottom: '4px',
+                            marginTop: '-4px',
+                            backgroundClip: 'content-box',
+                            opacity: 0.78,
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      )}
                     </div>
-                    <span className="nudge-adapt-num">{fmtJaxScore(m.base)}</span>
+                    <span className="nudge-adapt-num">{fmtJaxMeanStd(m.base, m.baseStd)}</span>
                   </div>
                   <div className="nudge-adapt-bar-row">
                     <span className="nudge-adapt-lbl">Zero-Shot</span>
-                    <div className="atari-attr-track">
-                      <div className="atari-attr-fill" style={{ width: `${pctMod}%`, background: COLORS.emerald }} />
+                    <div className="atari-attr-track" style={{ position: 'relative', overflow: 'visible' }}>
+                      <div className="atari-attr-fill" style={{ width: `${pctMod}%`, background: COLORS.emerald, opacity: 0.88 }} />
+                      {m.std > 0 && modHi > modLo && (
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            left: `${modLo}%`,
+                            width: `${Math.max(0.8, modHi - modLo)}%`,
+                            top: '50%',
+                            height: '2px',
+                            background: 'var(--text)',
+                            borderLeft: '1.5px solid var(--text)',
+                            borderRight: '1.5px solid var(--text)',
+                            boxSizing: 'border-box',
+                            paddingTop: '4px',
+                            paddingBottom: '4px',
+                            marginTop: '-4px',
+                            backgroundClip: 'content-box',
+                            opacity: 0.78,
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      )}
                     </div>
                     <span className="nudge-adapt-num is-bold">{fmtJaxMeanStd(m.mean, m.std)}</span>
                   </div>

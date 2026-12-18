@@ -356,6 +356,41 @@ export const JAX_MOC_GAMES = [
       96.92,
       100.0,
       100.0
+    ],
+    "spApS": 4.61,
+    "woApS": 1.07,
+    "mocApS": 0.41,
+    "slatAriS": 2.74,
+    "slatMocAriS": 2.51,
+    "spAmiS": 0.0,
+    "woAmiS": 3.91,
+    "mocAmiS": 2.09,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 4.08,
+    "fsa1S": [
+      0.0,
+      3.95,
+      0.35
+    ],
+    "fsa4S": [
+      0.0,
+      2.41,
+      3.43
+    ],
+    "fsa16S": [
+      0.0,
+      0.56,
+      1.66
+    ],
+    "fsa64S": [
+      0.0,
+      0.18,
+      0.29
+    ],
+    "clusterS": [
+      0.0,
+      5.03,
+      1.94
     ]
   },
   {
@@ -556,6 +591,41 @@ export const JAX_MOC_GAMES = [
       44.81,
       49.84,
       49.96
+    ],
+    "spApS": 7.53,
+    "woApS": 0.23,
+    "mocApS": 0.42,
+    "slatAriS": 0.65,
+    "slatMocAriS": 0.36,
+    "spAmiS": 1.49,
+    "woAmiS": 0.35,
+    "mocAmiS": 0.66,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 7.98,
+    "fsa1S": [
+      6.37,
+      8.0,
+      4.43
+    ],
+    "fsa4S": [
+      4.49,
+      3.16,
+      2.35
+    ],
+    "fsa16S": [
+      1.87,
+      2.38,
+      1.7
+    ],
+    "fsa64S": [
+      2.17,
+      0.73,
+      1.32
+    ],
+    "clusterS": [
+      0.08,
+      9.52,
+      8.38
     ]
   },
   {
@@ -758,6 +828,41 @@ export const JAX_MOC_GAMES = [
       96.12,
       95.04,
       94.22
+    ],
+    "spApS": 1.82,
+    "woApS": 0.78,
+    "mocApS": 1.67,
+    "slatAriS": 0.01,
+    "slatMocAriS": 1.72,
+    "spAmiS": 42.36,
+    "woAmiS": 5.17,
+    "mocAmiS": 4.77,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 10.34,
+    "fsa1S": [
+      20.55,
+      0.87,
+      0.4
+    ],
+    "fsa4S": [
+      15.43,
+      2.63,
+      5.72
+    ],
+    "fsa16S": [
+      17.13,
+      0.77,
+      0.52
+    ],
+    "fsa64S": [
+      17.79,
+      0.35,
+      0.6
+    ],
+    "clusterS": [
+      1.94,
+      0.29,
+      0.57
     ]
   },
   {
@@ -957,6 +1062,41 @@ export const JAX_MOC_GAMES = [
       89.62,
       89.62,
       89.62
+    ],
+    "spApS": 8.49,
+    "woApS": 1.55,
+    "mocApS": 1.36,
+    "slatAriS": 0.03,
+    "slatMocAriS": 3.37,
+    "spAmiS": 2.46,
+    "woAmiS": 1.58,
+    "mocAmiS": 1.28,
+    "slatAmiS": 0.38,
+    "slatMocAmiS": 1.78,
+    "fsa1S": [
+      25.46,
+      5.88,
+      0.19
+    ],
+    "fsa4S": [
+      43.71,
+      0.2,
+      0.22
+    ],
+    "fsa16S": [
+      42.65,
+      0.11,
+      0.54
+    ],
+    "fsa64S": [
+      43.87,
+      0.08,
+      0.08
+    ],
+    "clusterS": [
+      45.07,
+      0.36,
+      0.35
     ]
   },
   {
@@ -1155,6 +1295,41 @@ export const JAX_MOC_GAMES = [
       0.0,
       0.0,
       0.0,
+      0.0
+    ],
+    "spApS": 0.0,
+    "woApS": 0.77,
+    "mocApS": 0.82,
+    "slatAriS": 5.13,
+    "slatMocAriS": 3.54,
+    "spAmiS": 0.0,
+    "woAmiS": 1.0,
+    "mocAmiS": 0.0,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 0.0,
+    "fsa1S": [
+      0.0,
+      0.06,
+      0.0
+    ],
+    "fsa4S": [
+      0.0,
+      0.11,
+      0.0
+    ],
+    "fsa16S": [
+      0.0,
+      0.13,
+      0.0
+    ],
+    "fsa64S": [
+      0.0,
+      0.17,
+      0.0
+    ],
+    "clusterS": [
+      0.0,
+      0.11,
       0.0
     ]
   },
@@ -1355,6 +1530,41 @@ export const JAX_MOC_GAMES = [
       35.36,
       35.36,
       35.36
+    ],
+    "spApS": 0.0,
+    "woApS": 1.53,
+    "mocApS": 1.53,
+    "slatAriS": 0.0,
+    "slatMocAriS": 1.93,
+    "spAmiS": 5.73,
+    "woAmiS": 1.1,
+    "mocAmiS": 0.0,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 2.83,
+    "fsa1S": [
+      26.49,
+      1.49,
+      0.02
+    ],
+    "fsa4S": [
+      38.5,
+      0.23,
+      0.0
+    ],
+    "fsa16S": [
+      41.26,
+      0.06,
+      0.0
+    ],
+    "fsa64S": [
+      43.77,
+      0.08,
+      0.0
+    ],
+    "clusterS": [
+      37.82,
+      0.0,
+      0.0
     ]
   },
   {
@@ -1554,6 +1764,41 @@ export const JAX_MOC_GAMES = [
       41.89,
       41.89,
       41.89
+    ],
+    "spApS": 0.0,
+    "woApS": 4.76,
+    "mocApS": 5.58,
+    "slatAriS": 0.72,
+    "slatMocAriS": 11.77,
+    "spAmiS": 0.0,
+    "woAmiS": 5.36,
+    "mocAmiS": 5.31,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 11.25,
+    "fsa1S": [
+      0.0,
+      5.68,
+      2.02
+    ],
+    "fsa4S": [
+      0.0,
+      1.16,
+      1.47
+    ],
+    "fsa16S": [
+      0.0,
+      0.6,
+      0.23
+    ],
+    "fsa64S": [
+      0.0,
+      0.27,
+      0.08
+    ],
+    "clusterS": [
+      0.0,
+      0.9,
+      1.04
     ]
   },
   {
@@ -1755,6 +2000,41 @@ export const JAX_MOC_GAMES = [
       34.32,
       35.92,
       47.66
+    ],
+    "spApS": 0.54,
+    "woApS": 0.56,
+    "mocApS": 0.23,
+    "slatAriS": 0.06,
+    "slatMocAriS": 10.32,
+    "spAmiS": 3.86,
+    "woAmiS": 0.93,
+    "mocAmiS": 5.95,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 0.61,
+    "fsa1S": [
+      36.07,
+      4.35,
+      7.99
+    ],
+    "fsa4S": [
+      38.1,
+      4.01,
+      2.78
+    ],
+    "fsa16S": [
+      41.8,
+      1.52,
+      1.05
+    ],
+    "fsa64S": [
+      43.28,
+      1.32,
+      1.15
+    ],
+    "clusterS": [
+      42.74,
+      0.47,
+      0.8
     ]
   },
   {
@@ -1956,6 +2236,41 @@ export const JAX_MOC_GAMES = [
       29.72,
       38.88,
       40.84
+    ],
+    "spApS": 0.0,
+    "woApS": 1.74,
+    "mocApS": 2.03,
+    "slatAriS": 2.91,
+    "slatMocAriS": 0.43,
+    "spAmiS": 32.12,
+    "woAmiS": 2.48,
+    "mocAmiS": 6.75,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 0.62,
+    "fsa1S": [
+      20.02,
+      4.44,
+      5.27
+    ],
+    "fsa4S": [
+      22.65,
+      10.76,
+      8.64
+    ],
+    "fsa16S": [
+      23.72,
+      9.99,
+      3.97
+    ],
+    "fsa64S": [
+      41.79,
+      5.75,
+      1.58
+    ],
+    "clusterS": [
+      8.26,
+      3.59,
+      3.41
     ]
   },
   {
@@ -2156,6 +2471,41 @@ export const JAX_MOC_GAMES = [
       100.0,
       100.0,
       100.0
+    ],
+    "spApS": 0.49,
+    "woApS": 2.57,
+    "mocApS": 2.76,
+    "slatAriS": 1.69,
+    "slatMocAriS": 6.0,
+    "spAmiS": 0.25,
+    "woAmiS": 9.01,
+    "mocAmiS": 14.95,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 0.0,
+    "fsa1S": [
+      26.8,
+      2.12,
+      3.57
+    ],
+    "fsa4S": [
+      23.98,
+      6.18,
+      0.2
+    ],
+    "fsa16S": [
+      34.35,
+      0.13,
+      1.02
+    ],
+    "fsa64S": [
+      42.7,
+      0.35,
+      0.41
+    ],
+    "clusterS": [
+      45.79,
+      9.07,
+      2.47
     ]
   },
   {
@@ -2355,6 +2705,41 @@ export const JAX_MOC_GAMES = [
       100.0,
       100.0,
       100.0
+    ],
+    "spApS": 0.0,
+    "woApS": 2.61,
+    "mocApS": 0.38,
+    "slatAriS": 0.01,
+    "slatMocAriS": 4.41,
+    "spAmiS": 35.03,
+    "woAmiS": 0.0,
+    "mocAmiS": 0.0,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 0.0,
+    "fsa1S": [
+      43.63,
+      4.94,
+      0.04
+    ],
+    "fsa4S": [
+      44.31,
+      1.02,
+      0.0
+    ],
+    "fsa16S": [
+      44.62,
+      0.0,
+      0.0
+    ],
+    "fsa64S": [
+      45.0,
+      0.0,
+      0.0
+    ],
+    "clusterS": [
+      43.83,
+      0.0,
+      0.0
     ]
   },
   {
@@ -2558,6 +2943,41 @@ export const JAX_MOC_GAMES = [
       75.72,
       77.97,
       86.41
+    ],
+    "spApS": 0.0,
+    "woApS": 0.97,
+    "mocApS": 0.34,
+    "slatAriS": 0.56,
+    "slatMocAriS": 23.45,
+    "spAmiS": 3.54,
+    "woAmiS": 1.6,
+    "mocAmiS": 2.95,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 18.54,
+    "fsa1S": [
+      11.31,
+      2.17,
+      5.89
+    ],
+    "fsa4S": [
+      18.38,
+      2.64,
+      4.71
+    ],
+    "fsa16S": [
+      19.62,
+      0.32,
+      1.27
+    ],
+    "fsa64S": [
+      32.12,
+      2.97,
+      0.67
+    ],
+    "clusterS": [
+      43.3,
+      0.58,
+      3.18
     ]
   },
   {
@@ -2759,6 +3179,41 @@ export const JAX_MOC_GAMES = [
       45.98,
       48.28,
       48.97
+    ],
+    "spApS": 0.0,
+    "woApS": 0.9,
+    "mocApS": 1.37,
+    "slatAriS": 1.44,
+    "slatMocAriS": 7.48,
+    "spAmiS": 0.15,
+    "woAmiS": 2.18,
+    "mocAmiS": 2.61,
+    "slatAmiS": 7.25,
+    "slatMocAmiS": 5.33,
+    "fsa1S": [
+      27.9,
+      3.55,
+      2.92
+    ],
+    "fsa4S": [
+      27.05,
+      1.61,
+      2.6
+    ],
+    "fsa16S": [
+      26.11,
+      0.71,
+      0.79
+    ],
+    "fsa64S": [
+      26.2,
+      0.31,
+      0.55
+    ],
+    "clusterS": [
+      44.35,
+      4.24,
+      0.42
     ]
   },
   {
@@ -2959,6 +3414,41 @@ export const JAX_MOC_GAMES = [
       0.0,
       0.0,
       0.0
+    ],
+    "spApS": 0.33,
+    "woApS": 0.95,
+    "mocApS": 2.65,
+    "slatAriS": 1.45,
+    "slatMocAriS": 0.43,
+    "spAmiS": 4.53,
+    "woAmiS": 2.53,
+    "mocAmiS": 5.89,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 0.0,
+    "fsa1S": [
+      17.16,
+      4.87,
+      1.63
+    ],
+    "fsa4S": [
+      21.43,
+      2.02,
+      2.02
+    ],
+    "fsa16S": [
+      27.94,
+      0.17,
+      0.48
+    ],
+    "fsa64S": [
+      32.89,
+      0.06,
+      0.4
+    ],
+    "clusterS": [
+      13.23,
+      1.77,
+      2.73
     ]
   },
   {
@@ -3161,6 +3651,41 @@ export const JAX_MOC_GAMES = [
       77.82,
       88.9,
       92.41
+    ],
+    "spApS": 0.44,
+    "woApS": 3.01,
+    "mocApS": 3.1,
+    "slatAriS": 0.11,
+    "slatMocAriS": 10.08,
+    "spAmiS": 3.91,
+    "woAmiS": 0.55,
+    "mocAmiS": 0.96,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 8.5,
+    "fsa1S": [
+      15.24,
+      4.01,
+      3.04
+    ],
+    "fsa4S": [
+      14.45,
+      2.56,
+      1.39
+    ],
+    "fsa16S": [
+      18.91,
+      0.93,
+      0.7
+    ],
+    "fsa64S": [
+      11.84,
+      0.14,
+      0.69
+    ],
+    "clusterS": [
+      8.0,
+      0.3,
+      0.99
     ]
   },
   {
@@ -3362,6 +3887,41 @@ export const JAX_MOC_GAMES = [
       91.96,
       93.19,
       96.42
+    ],
+    "spApS": 0.12,
+    "woApS": 0.69,
+    "mocApS": 0.05,
+    "slatAriS": 22.59,
+    "slatMocAriS": 4.69,
+    "spAmiS": 21.6,
+    "woAmiS": 8.1,
+    "mocAmiS": 2.32,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 38.73,
+    "fsa1S": [
+      35.18,
+      2.88,
+      2.5
+    ],
+    "fsa4S": [
+      35.94,
+      3.79,
+      4.35
+    ],
+    "fsa16S": [
+      39.05,
+      0.78,
+      1.33
+    ],
+    "fsa64S": [
+      40.0,
+      1.98,
+      0.59
+    ],
+    "clusterS": [
+      41.09,
+      1.37,
+      2.7
     ]
   },
   {
@@ -3563,6 +4123,41 @@ export const JAX_MOC_GAMES = [
       45.95,
       48.16,
       51.09
+    ],
+    "spApS": 0.87,
+    "woApS": 2.29,
+    "mocApS": 1.16,
+    "slatAriS": 0.62,
+    "slatMocAriS": 2.88,
+    "spAmiS": 0.0,
+    "woAmiS": 0.63,
+    "mocAmiS": 1.09,
+    "slatAmiS": 32.05,
+    "slatMocAmiS": 7.59,
+    "fsa1S": [
+      0.0,
+      1.33,
+      0.88
+    ],
+    "fsa4S": [
+      0.0,
+      2.07,
+      4.13
+    ],
+    "fsa16S": [
+      0.0,
+      0.24,
+      0.41
+    ],
+    "fsa64S": [
+      0.0,
+      0.18,
+      0.29
+    ],
+    "clusterS": [
+      0.0,
+      3.41,
+      1.09
     ]
   },
   {
@@ -3769,6 +4364,41 @@ export const JAX_MOC_GAMES = [
       81.4,
       86.28,
       89.76
+    ],
+    "spApS": 0.0,
+    "woApS": 0.5,
+    "mocApS": 0.11,
+    "slatAriS": 0.25,
+    "slatMocAriS": 0.6,
+    "spAmiS": 0.0,
+    "woAmiS": 1.08,
+    "mocAmiS": 0.35,
+    "slatAmiS": 0.03,
+    "slatMocAmiS": 24.11,
+    "fsa1S": [
+      0.0,
+      1.62,
+      4.72
+    ],
+    "fsa4S": [
+      0.0,
+      2.27,
+      0.22
+    ],
+    "fsa16S": [
+      0.0,
+      1.2,
+      1.38
+    ],
+    "fsa64S": [
+      0.0,
+      0.53,
+      0.55
+    ],
+    "clusterS": [
+      0.0,
+      3.45,
+      1.48
     ]
   },
   {
@@ -3969,6 +4599,41 @@ export const JAX_MOC_GAMES = [
       93.71,
       98.75,
       99.16
+    ],
+    "spApS": 0.0,
+    "woApS": 0.98,
+    "mocApS": 1.09,
+    "slatAriS": 0.04,
+    "slatMocAriS": 3.09,
+    "spAmiS": 0.0,
+    "woAmiS": 10.88,
+    "mocAmiS": 6.0,
+    "slatAmiS": 0.0,
+    "slatMocAmiS": 5.59,
+    "fsa1S": [
+      0.0,
+      8.48,
+      7.34
+    ],
+    "fsa4S": [
+      0.0,
+      3.53,
+      2.7
+    ],
+    "fsa16S": [
+      0.0,
+      2.56,
+      4.01
+    ],
+    "fsa64S": [
+      0.0,
+      1.84,
+      3.83
+    ],
+    "clusterS": [
+      0.0,
+      5.47,
+      18.68
     ]
   }
 ];

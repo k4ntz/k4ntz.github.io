@@ -945,50 +945,102 @@ const PAPER_TABLE1 = [
   {
     env: 'Kangaroo',
     dqn: 98.4,
+    dqnStd: null,
     ppo: 26.1,
+    ppoStd: 10.6,
     nlrl: 111.2,
+    nlrlStd: 0.4,
     nudge: 112.1,
+    nudgeStd: 1.0,
     scobots: 149.7,
+    scobotsStd: 8.3,
     interp: 64.4,
+    interpStd: 0.0,
     insight: null,
+    insightStd: null,
     blendrl: 474.4,
-    rawBlend: '12,619 ± 132',
-    rawNudge: '3,058 ± 25',
+    blendrlStd: 5.0,
+    rawDqn: '2,696',
     rawPpo: '790 ± 281',
+    rawNlrl: '3,034 ± 11',
+    rawNudge: '3,058 ± 25',
+    rawScobots: '4,050 ± 218',
+    rawInterp: '1,800 ± 0',
+    rawInsight: '—',
+    rawBlend: '12,619 ± 132',
   },
   {
     env: 'Seaquest',
     dqn: 61.3,
+    dqnStd: null,
     ppo: 14.8,
+    ppoStd: 1.1,
     nlrl: -3.3,
+    nlrlStd: 0.0,
     nudge: -3.6,
+    nudgeStd: 0.0,
     scobots: 52.2,
+    scobotsStd: 9.0,
     interp: 20.8,
+    interpStd: 3.7,
     insight: 58.2,
+    insightStd: 17.3,
     blendrl: 94.7,
-    rawBlend: '4,204 ± 10',
-    rawNudge: '64 ± 0',
+    blendrlStd: 0.2,
+    rawDqn: '2,794',
     rawPpo: '837 ± 47',
+    rawNlrl: '75 ± 0',
+    rawNudge: '64 ± 0',
+    rawScobots: '2,411 ± 377',
+    rawInterp: '1,093 ± 155',
+    rawInsight: '2,666 ± 728',
+    rawBlend: '4,204 ± 10',
   },
   {
     env: 'DonkeyKong',
     dqn: 3.5,
+    dqnStd: 0.6,
     ppo: 28.4,
+    ppoStd: 14.1,
     nlrl: 0.4,
+    nlrlStd: 0.0,
     nudge: 1.7,
+    nudgeStd: 0.3,
     scobots: 5.8,
+    scobotsStd: 0.9,
     interp: 25.1,
+    interpStd: 6.3,
     insight: null,
+    insightStd: null,
     blendrl: 48.4,
-    rawBlend: '3,541 ± 43',
-    rawNudge: '122 ± 25',
+    blendrlStd: 0.6,
+    rawDqn: '253 ± 45',
     rawPpo: '2,080 ± 1,032',
+    rawNlrl: '29 ± 0',
+    rawNudge: '122 ± 25',
+    rawScobots: '427 ± 64',
+    rawInterp: '1,838 ± 459',
+    rawInsight: '—',
+    rawBlend: '3,541 ± 43',
   },
 ];
+
+function fmtPaperHnsCell(val, std) {
+  if (val == null) return '—';
+  return (
+    <>
+      {val.toFixed(1)}
+      {std != null && (
+        <span style={{ opacity: 0.68, fontSize: '0.88em', fontWeight: 400 }}>{` ± ${std.toFixed(1)}`}</span>
+      )}
+    </>
+  );
+}
 
 export function BlendrlQ1PerformanceChart() {
   const [tab, setTab] = useState('table');
   const [tableScope, setTableScope] = useState('all');
+  const [paperMode, setPaperMode] = useState('hns'); // 'hns' | 'raw'
   const [gameId, setGameId] = useState('kangaroo');
   const [probeIdx, setProbeIdx] = useState(8);
   const [showStd, setShowStd] = useState(true);
@@ -1085,7 +1137,7 @@ export function BlendrlQ1PerformanceChart() {
           </>
         ) : (
           <>
-            <strong>Original ICLR 2025 Table 1 (Human-Normalized %):</strong> BlendRL dominates all 7 deep &amp; neurosymbolic baselines across all three Atari games — <strong>474.4%</strong> on Kangaroo (raw <code>12,619 ± 132</code> vs. NUDGE <code>3,058</code>), <strong>94.7%</strong> on Seaquest (<code>4,204 ± 10</code> vs. PPO <code>837</code>, NUDGE <code>64</code>), and <strong>48.4%</strong> on DonkeyKong (<code>3,541 ± 43</code>).
+            <strong>Original ICLR 2025 Table 1 &amp; App. A.6 (3 Seeds, mean ± std):</strong> BlendRL dominates all 7 baselines across all three Atari games — <strong>474.4 ± 5.0%</strong> on Kangaroo (raw <code>12,619 ± 132</code> vs. NUDGE <code>3,058 ± 25</code>), <strong>94.7 ± 0.2%</strong> on Seaquest (<code>4,204 ± 10</code> vs. PPO <code>837 ± 47</code>, NUDGE <code>64 ± 0</code>), and <strong>48.4 ± 0.6%</strong> on DonkeyKong (<code>3,541 ± 43</code>). DQN Kangaroo/Seaquest are single-point literature baselines without printed stds.
           </>
         )
       }
@@ -1202,6 +1254,29 @@ export function BlendrlQ1PerformanceChart() {
         </div>
       ) : (
         <div className="jax-rq1-wrap">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
+            <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+              {paperMode === 'hns'
+                ? 'Human-Normalized Return (% ± 1σ, exact linear scaling of App. A.6 3-seed stds)'
+                : 'Exact Raw Episodic Return (mean ± 1σ across 3 seeds, App. A.6)'}
+            </span>
+            <div className="sci-chart-tabs" role="group" aria-label="Toggle HNS or Raw scores for Table 1">
+              <button
+                type="button"
+                className={`sci-chart-tab ${paperMode === 'hns' ? 'is-active' : ''}`}
+                onClick={() => setPaperMode('hns')}
+              >
+                HNS % ± σ
+              </button>
+              <button
+                type="button"
+                className={`sci-chart-tab ${paperMode === 'raw' ? 'is-active' : ''}`}
+                onClick={() => setPaperMode('raw')}
+              >
+                Raw ± σ
+              </button>
+            </div>
+          </div>
           <div className="jax-table-wrap" style={{ padding: 0 }}>
             <table className="jax-parity-table is-dense">
               <thead>
@@ -1221,14 +1296,14 @@ export function BlendrlQ1PerformanceChart() {
                 {PAPER_TABLE1.map((r) => (
                   <tr key={r.env}>
                     <td><strong>{r.env}</strong></td>
-                    <td className="num muted">{r.dqn.toFixed(1)}</td>
-                    <td className="num" style={{ color: COLORS.orange }}>{r.ppo.toFixed(1)}</td>
-                    <td className="num muted">{r.nlrl.toFixed(1)}</td>
-                    <td className="num" style={{ color: COLORS.cobalt }}>{r.nudge.toFixed(1)}</td>
-                    <td className="num" style={{ color: COLORS.emerald }}>{r.scobots.toFixed(1)}</td>
-                    <td className="num muted">{r.interp.toFixed(1)}</td>
-                    <td className="num muted">{r.insight != null ? r.insight.toFixed(1) : '—'}</td>
-                    <td className="num is-best" style={{ color: COLORS.pink }}>{r.blendrl.toFixed(1)}</td>
+                    <td className="num muted">{paperMode === 'hns' ? fmtPaperHnsCell(r.dqn, r.dqnStd) : r.rawDqn}</td>
+                    <td className="num" style={{ color: COLORS.orange }}>{paperMode === 'hns' ? fmtPaperHnsCell(r.ppo, r.ppoStd) : r.rawPpo}</td>
+                    <td className="num muted">{paperMode === 'hns' ? fmtPaperHnsCell(r.nlrl, r.nlrlStd) : r.rawNlrl}</td>
+                    <td className="num" style={{ color: COLORS.cobalt }}>{paperMode === 'hns' ? fmtPaperHnsCell(r.nudge, r.nudgeStd) : r.rawNudge}</td>
+                    <td className="num" style={{ color: COLORS.emerald }}>{paperMode === 'hns' ? fmtPaperHnsCell(r.scobots, r.scobotsStd) : r.rawScobots}</td>
+                    <td className="num muted">{paperMode === 'hns' ? fmtPaperHnsCell(r.interp, r.interpStd) : r.rawInterp}</td>
+                    <td className="num muted">{paperMode === 'hns' ? fmtPaperHnsCell(r.insight, r.insightStd) : r.rawInsight}</td>
+                    <td className="num is-best" style={{ color: COLORS.pink }}>{paperMode === 'hns' ? fmtPaperHnsCell(r.blendrl, r.blendrlStd) : r.rawBlend}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1801,16 +1876,19 @@ export function BlendrlQ3RobustnessChart() {
       Object.entries(g.blendrlMods).forEach(([mk, mv]) => {
         if (mv?.mean == null) return;
         const nMod = g.mods?.[mk]?.mean ?? null;
+        const nModStd = g.mods?.[mk]?.std ?? null;
         out.push({
           key: `${id}-${mk}`,
           game: g.name,
           mod: mk,
           base: g.blendrlMean,
+          baseStd: g.blendrlStd,
           blendMod: mv.mean,
           blendStd: mv.std,
           betaMod: mv.betaMean,
           betaBase: g.blendrlBeta,
           nudgeMod: nMod,
+          nudgeModStd: nModStd,
         });
       });
     });
@@ -1836,10 +1914,10 @@ export function BlendrlQ3RobustnessChart() {
             <strong>
               {active.game} · {active.mod}:
             </strong>{' '}
-            BlendRL Base <strong>{fmtBenchVal(active.base)}</strong> → Zero-Shot{' '}
+            BlendRL Base <strong>{fmtMeanStd(active.base, active.baseStd)}</strong> → Zero-Shot{' '}
             <strong>{fmtMeanStd(active.blendMod, active.blendStd)}</strong> (β shifts{' '}
             <code>{active.betaBase?.toFixed(2)} → {active.betaMod?.toFixed(2)}</code> as threat density changes
-            {active.nudgeMod != null ? `; NUDGE zero-shot ${fmtBenchVal(active.nudgeMod)}` : ''}).
+            {active.nudgeMod != null ? `; NUDGE zero-shot ${fmtMeanStd(active.nudgeMod, active.nudgeModStd)}` : ''}).
           </>
         ) : (
           <>
@@ -1854,9 +1932,14 @@ export function BlendrlQ3RobustnessChart() {
         <div className="nudge-q2-wrap">
           <div className="nudge-adapt-grid">
             {modRows.map((m, idx) => {
-              const hi = Math.max(1, m.base, m.blendMod) * 1.05;
-              const pctBase = Math.max(3, Math.min(100, (Math.max(0, m.base) / hi) * 100));
-              const pctMod = Math.max(3, Math.min(100, (Math.max(0, m.blendMod) / hi) * 100));
+              const hi = Math.max(1, m.base + (m.baseStd || 0), m.blendMod + (m.blendStd || 0)) * 1.06;
+              const pct = (v) => Math.max(0, Math.min(100, (Math.max(0, v) / hi) * 100));
+              const pctBase = Math.max(3, pct(m.base));
+              const pctMod = Math.max(3, pct(m.blendMod));
+              const baseLo = pct(m.base - (m.baseStd || 0));
+              const baseHi = pct(m.base + (m.baseStd || 0));
+              const modLo = pct(m.blendMod - (m.blendStd || 0));
+              const modHi = pct(m.blendMod + (m.blendStd || 0));
               const rel = m.base !== 0 ? ((m.blendMod - m.base) / Math.abs(m.base)) * 100 : 0;
               const relStr = Math.abs(rel) < 1 ? '0% shift' : `${rel > 0 ? '+' : '−'}${Math.round(Math.abs(rel))}%`;
               return (
@@ -1876,17 +1959,61 @@ export function BlendrlQ3RobustnessChart() {
                   </div>
                   <div className="nudge-adapt-bar-row">
                     <span className="nudge-adapt-lbl">Base</span>
-                    <div className="atari-attr-track">
-                      <div className="atari-attr-fill" style={{ width: `${pctBase}%`, background: COLORS.pink }} />
+                    <div className="atari-attr-track" style={{ position: 'relative', overflow: 'visible' }}>
+                      <div className="atari-attr-fill" style={{ width: `${pctBase}%`, background: COLORS.pink, opacity: 0.88 }} />
+                      {m.baseStd > 0 && baseHi > baseLo && (
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            left: `${baseLo}%`,
+                            width: `${Math.max(0.8, baseHi - baseLo)}%`,
+                            top: '50%',
+                            height: '2px',
+                            background: 'var(--text)',
+                            borderLeft: '1.5px solid var(--text)',
+                            borderRight: '1.5px solid var(--text)',
+                            boxSizing: 'border-box',
+                            paddingTop: '4px',
+                            paddingBottom: '4px',
+                            marginTop: '-4px',
+                            backgroundClip: 'content-box',
+                            opacity: 0.78,
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      )}
                     </div>
-                    <span className="nudge-adapt-num">{fmtBenchVal(m.base)}</span>
+                    <span className="nudge-adapt-num">{fmtMeanStd(m.base, m.baseStd)}</span>
                   </div>
                   <div className="nudge-adapt-bar-row">
                     <span className="nudge-adapt-lbl">0-Shot</span>
-                    <div className="atari-attr-track">
-                      <div className="atari-attr-fill" style={{ width: `${pctMod}%`, background: COLORS.emerald }} />
+                    <div className="atari-attr-track" style={{ position: 'relative', overflow: 'visible' }}>
+                      <div className="atari-attr-fill" style={{ width: `${pctMod}%`, background: COLORS.emerald, opacity: 0.88 }} />
+                      {m.blendStd > 0 && modHi > modLo && (
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            left: `${modLo}%`,
+                            width: `${Math.max(0.8, modHi - modLo)}%`,
+                            top: '50%',
+                            height: '2px',
+                            background: 'var(--text)',
+                            borderLeft: '1.5px solid var(--text)',
+                            borderRight: '1.5px solid var(--text)',
+                            boxSizing: 'border-box',
+                            paddingTop: '4px',
+                            paddingBottom: '4px',
+                            marginTop: '-4px',
+                            backgroundClip: 'content-box',
+                            opacity: 0.78,
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      )}
                     </div>
-                    <span className="nudge-adapt-num is-bold">{fmtBenchVal(m.blendMod)}</span>
+                    <span className="nudge-adapt-num is-bold">{fmtMeanStd(m.blendMod, m.blendStd)}</span>
                   </div>
                 </div>
               );
@@ -1931,7 +2058,7 @@ export function BlendrlQ3RobustnessChart() {
           <div className="nudge-t1-card">
             <div className="nudge-pane-kicker">
               <span>Fig. 9 · Normalized Return vs. OC Dropout Noise</span>
-              <span className="nudge-tag">0% → 50%</span>
+              <span className="nudge-tag">Mean only in paper</span>
             </div>
             <svg viewBox="0 0 340 148" className="sci-svg-responsive" role="img" aria-label="BlendRL normalized return under object-centric detection dropout noise">
               {[0, 0.5, 1.0].map((v) => {
@@ -2170,26 +2297,26 @@ export function BlendrlQ4InteractionChart() {
               <thead>
                 <tr>
                   <th>Blender Type</th>
-                  <th className="num">Kangaroo</th>
-                  <th className="num">H(β)</th>
-                  <th className="num">Seaquest</th>
-                  <th className="num">H(β)</th>
+                  <th className="num">Kangaroo (±σ)</th>
+                  <th className="num">H(β) [95% CI]</th>
+                  <th className="num">Seaquest (±σ)</th>
+                  <th className="num">H(β) [95% CI]</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>Neural Blender</td>
                   <td className="num muted">91.6 ± 43.6</td>
-                  <td className="num muted">0.40</td>
+                  <td className="num muted" title="95% bootstrap CI [0.392, 0.407]">0.400 ± 0.008</td>
                   <td className="num muted">17.8 ± 0.55</td>
-                  <td className="num muted">0.18</td>
+                  <td className="num muted" title="95% bootstrap CI [0.169, 0.183]">0.176 ± 0.007</td>
                 </tr>
                 <tr>
                   <td><strong>Logic Blender</strong></td>
                   <td className="num is-best" style={{ color: COLORS.pink }}>186 ± 12</td>
-                  <td className="num is-best" style={{ color: COLORS.cobalt }}>0.52</td>
+                  <td className="num is-best" style={{ color: COLORS.cobalt }} title="95% bootstrap CI [0.513, 0.528]">0.521 ± 0.008</td>
                   <td className="num is-best" style={{ color: COLORS.pink }}>39.9 ± 7.12</td>
-                  <td className="num is-best" style={{ color: COLORS.cobalt }}>0.25</td>
+                  <td className="num is-best" style={{ color: COLORS.cobalt }} title="95% bootstrap CI [0.231, 0.272]">0.252 ± 0.021</td>
                 </tr>
               </tbody>
             </table>

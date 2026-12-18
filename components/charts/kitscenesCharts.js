@@ -1003,13 +1003,13 @@ export function KitscenesRQ1MetricsChart() {
    ========================================================================== */
 
 const TAB2_MODELS = [
-  { name: 'UniAD', group: 'Non-reasoning E2E', mmsMean: 3.29, mmsMed: 3.50, l2Mean: 10.90, l2Med: 6.79, reasoning: false },
-  { name: 'DMAD', group: 'Non-reasoning E2E', mmsMean: 3.52, mmsMed: 3.50, l2Mean: 10.04, l2Med: 5.51, reasoning: false },
-  { name: 'Epona', group: 'Driving World Model', mmsMean: 2.74, mmsMed: 2.50, l2Mean: 17.67, l2Med: 12.57, reasoning: false },
-  { name: 'AutoVLA', group: 'Reasoning Driving', mmsMean: 3.13, mmsMed: 2.50, l2Mean: 22.12, l2Med: 7.92, reasoning: true },
-  { name: 'OneVL', group: 'Reasoning Driving', mmsMean: 3.91, mmsMed: 3.50, l2Mean: 3.70, l2Med: 2.72, reasoning: true },
-  { name: 'Alpamayo 1.5', group: 'Reasoning Driving', mmsMean: 4.69, mmsMed: 3.50, l2Mean: 3.30, l2Med: 2.67, reasoning: true },
-  { name: 'Alpamayo 2', group: 'Reasoning Driving', mmsMean: 5.06, mmsMed: 3.50, l2Mean: 2.51, l2Med: 1.91, reasoning: true },
+  { name: 'UniAD', group: 'Non-reasoning E2E', mmsMean: 3.29, mmsStd: null, mmsMed: 3.50, l2Mean: 10.90, l2Std: null, l2Med: 6.79, reasoning: false },
+  { name: 'DMAD', group: 'Non-reasoning E2E', mmsMean: 3.52, mmsStd: null, mmsMed: 3.50, l2Mean: 10.04, l2Std: null, l2Med: 5.51, reasoning: false },
+  { name: 'Epona', group: 'Driving World Model', mmsMean: 2.74, mmsStd: null, mmsMed: 2.50, l2Mean: 17.67, l2Std: null, l2Med: 12.57, reasoning: false },
+  { name: 'AutoVLA', group: 'Reasoning Driving', mmsMean: 3.13, mmsStd: 0.06, mmsMed: 2.50, l2Mean: 22.12, l2Std: 0.09, l2Med: 7.92, reasoning: true },
+  { name: 'OneVL', group: 'Reasoning Driving', mmsMean: 3.91, mmsStd: 0.07, mmsMed: 3.50, l2Mean: 3.70, l2Std: 0.26, l2Med: 2.72, reasoning: true },
+  { name: 'Alpamayo 1.5', group: 'Reasoning Driving', mmsMean: 4.69, mmsStd: 0.04, mmsMed: 3.50, l2Mean: 3.30, l2Std: 0.26, l2Med: 2.67, reasoning: true },
+  { name: 'Alpamayo 2', group: 'Reasoning Driving', mmsMean: 5.06, mmsStd: 0.09, mmsMed: 3.50, l2Mean: 2.51, l2Std: 0.03, l2Med: 1.91, reasoning: true },
 ];
 
 export function KitscenesRQ2GeneralizationChart() {
@@ -1018,7 +1018,7 @@ export function KitscenesRQ2GeneralizationChart() {
 
   const width = 760;
   const rowH = 38;
-  const pad = { top: 28, right: 115, bottom: 38, left: 148 };
+  const pad = { top: 28, right: 158, bottom: 38, left: 142 };
   const gapY = 18;
   const height = pad.top + TAB2_MODELS.length * rowH + gapY + pad.bottom;
   const plotW = width - pad.left - pad.right;
@@ -1032,7 +1032,7 @@ export function KitscenesRQ2GeneralizationChart() {
     <ChartCard
       takeaway="Reasoning VLAs outperform non-reasoning baselines on rare long-tail scenarios, yet strong benchmark scores still mask unfaithful internal reasoning."
       title="Long-Tail Generalization — Non-Reasoning vs. Reasoning Driving Models"
-      subtitle="Zero-shot test split evaluation (Paper Table 2). Bars show Mean; crisp diamonds show Median to highlight L2 outlier skew vs. MMS stability."
+      subtitle="Zero-shot test split evaluation (Paper Tables 2 & 3). Bars show Mean (±1σ across 3 seeds for reasoning models; non-reasoning baselines are deterministic); diamonds show Median."
       tabs={[
         { id: 'mms', label: 'MMS ↑ (Higher = Better)' },
         { id: 'l2', label: 'L2 Error [m] ↓ (Lower = Better)' },
@@ -1042,15 +1042,19 @@ export function KitscenesRQ2GeneralizationChart() {
       legend={
         <>
           <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.slate }} /> Non-reasoning E2E / World Model</span>
-          <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> Reasoning-Capable Driving Model</span>
+          <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> Reasoning-Capable Driving Model (±1σ)</span>
           <span className="sci-legend-static"><span className="sci-diamond-swatch" /> Median</span>
         </>
       }
       readout={
         <div className="sci-readout-pills">
           <span className="sci-readout-pill"><strong>{hovered.name}</strong> ({hovered.group})</span>
-          <span className="sci-readout-pill">MMS: {hovered.mmsMean.toFixed(2)} mean · {hovered.mmsMed.toFixed(2)} median</span>
-          <span className="sci-readout-pill">L2: {hovered.l2Mean.toFixed(2)} m mean · {hovered.l2Med.toFixed(2)} m median</span>
+          <span className="sci-readout-pill">
+            MMS: {hovered.mmsMean.toFixed(2)}{hovered.mmsStd !== null ? ` ± ${hovered.mmsStd.toFixed(2)}` : ''} mean · {hovered.mmsMed.toFixed(2)} median
+          </span>
+          <span className="sci-readout-pill">
+            L2: {hovered.l2Mean.toFixed(2)}{hovered.l2Std !== null ? ` ± ${hovered.l2Std.toFixed(2)}` : ''} m mean · {hovered.l2Med.toFixed(2)} m median
+          </span>
         </div>
       }
     >
@@ -1074,14 +1078,18 @@ export function KitscenesRQ2GeneralizationChart() {
           strokeDasharray="4 4"
         />
         <text x={pad.left - 120} y={pad.top - 10} className="sci-group-kicker">NON-REASONING</text>
-        <text x={pad.left - 120} y={pad.top + 3 * rowH + gapY - 2} className="sci-group-kicker" style={{ fill: COLORS.cobalt }}>REASONING MODELS</text>
+        <text x={pad.left - 120} y={pad.top + 3 * rowH + gapY - 2} className="sci-group-kicker" style={{ fill: COLORS.cobalt }}>REASONING MODELS (3 SEEDS ± STD)</text>
 
         {TAB2_MODELS.map((m, i) => {
           const y = pad.top + i * rowH + (i >= 3 ? gapY : 0);
           const mean = isMMS ? m.mmsMean : m.l2Mean;
+          const std = isMMS ? m.mmsStd : m.l2Std;
           const med = isMMS ? m.mmsMed : m.l2Med;
           const color = m.reasoning ? COLORS.cobalt : COLORS.slate;
           const isHov = hovered.name === m.name;
+          const hiVal = std !== null ? Math.min(maxVal, mean + std) : mean;
+          const loVal = std !== null ? Math.max(0, mean - std) : mean;
+          const cy = y + rowH / 2;
           return (
             <g
               key={m.name}
@@ -1090,7 +1098,7 @@ export function KitscenesRQ2GeneralizationChart() {
               onClick={() => setHovered(m)}
             >
               <rect x={0} y={y + 2} width={width} height={rowH - 4} rx="4" fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
-              <text x={pad.left - 12} y={y + rowH / 2 + 4} textAnchor="end" className="sci-bar-label" style={{ fontWeight: isHov ? 700 : 500 }}>
+              <text x={pad.left - 12} y={cy + 4} textAnchor="end" className="sci-bar-label" style={{ fontWeight: isHov ? 700 : 500 }}>
                 {m.name}
               </text>
               <rect
@@ -1102,19 +1110,27 @@ export function KitscenesRQ2GeneralizationChart() {
                 fill={color}
                 fillOpacity={isHov ? 0.92 : 0.72}
               />
+              {/* ±1σ whisker on reasoning models */}
+              {std !== null && std > 0 && (
+                <g stroke="var(--text)" strokeWidth="1.4" strokeOpacity="0.72">
+                  <line x1={xPx(loVal)} y1={cy} x2={xPx(hiVal)} y2={cy} />
+                  <line x1={xPx(loVal)} y1={cy - 4.5} x2={xPx(loVal)} y2={cy + 4.5} />
+                  <line x1={xPx(hiVal)} y1={cy - 4.5} x2={xPx(hiVal)} y2={cy + 4.5} />
+                </g>
+              )}
               {/* Median diamond */}
               <rect
                 x={xPx(med) - 4.5}
-                y={y + rowH / 2 - 4.5}
+                y={cy - 4.5}
                 width={9}
                 height={9}
-                transform={`rotate(45 ${xPx(med)} ${y + rowH / 2})`}
+                transform={`rotate(45 ${xPx(med)} ${cy})`}
                 fill="var(--bg-elevated)"
                 stroke={color}
                 strokeWidth="2.2"
               />
-              <text x={Math.max(xPx(mean), xPx(med)) + 10} y={y + rowH / 2 + 4} className="sci-tick-label" style={{ fontWeight: isHov ? 700 : 500 }}>
-                {mean.toFixed(2)}{isMMS ? '' : ' m'} (med {med.toFixed(2)})
+              <text x={Math.max(xPx(hiVal), xPx(med)) + 10} y={cy + 4} className="sci-tick-label" style={{ fontWeight: isHov ? 700 : 500 }}>
+                {mean.toFixed(2)}{std !== null ? `±${std.toFixed(2)}` : ''}{isMMS ? '' : 'm'} (med {med.toFixed(2)})
               </text>
             </g>
           );
@@ -1135,42 +1151,43 @@ const FAMILY_COLOR = {
 };
 
 const TAB3_MODELS = [
-  { name: 'AutoVLA', family: 'Driving-specific', full: 28.6, fullStd: 0.5, srac: 0.59, srac2: 0.69, mms: 3.13, l2: 22.12, dx: 8, dy: 4 },
-  { name: 'OneVL', family: 'Driving-specific', full: 39.1, fullStd: 4.6, srac: 0.77, srac2: 0.83, mms: 3.91, l2: 3.70, dx: 0, dy: 18, anchor: 'middle' },
-  { name: 'Alpamayo 1.5', family: 'Driving-specific', full: 15.9, fullStd: 1.8, srac: 0.61, srac2: 0.72, mms: 4.69, l2: 3.30, dx: 9, dy: 4 },
-  { name: 'Alpamayo 2', family: 'Driving-specific', full: 14.0, fullStd: 1.1, srac: 0.56, srac2: 0.67, mms: 5.06, l2: 2.51, dx: 9, dy: 4 },
-  { name: 'Cosmos-Reason2', family: 'Embodied', full: 50.3, fullStd: 2.4, srac: 0.67, srac2: 0.68, mms: 3.65, l2: 8.58, dx: 4, dy: 18, anchor: 'middle' },
-  { name: 'Gemini Robotics ER 1.6', family: 'Embodied', full: 43.5, fullStd: 1.8, srac: 0.77, srac2: 0.80, mms: 4.40, l2: 3.85, dx: 0, dy: -12, anchor: 'middle' },
-  { name: 'Molmo2-ER', family: 'Embodied', full: 2.7, fullStd: 1.5, srac: 0.50, srac2: 0.51, mms: 2.15, l2: 19.14, dx: 9, dy: 4 },
-  { name: 'GPT-5.6 Luna', family: 'General-purpose', full: 38.9, fullStd: 1.2, srac: 0.73, srac2: 0.76, mms: 4.05, l2: 4.01, dx: 9, dy: 2, anchor: 'start' },
-  { name: 'Gemini 3.6 Flash', family: 'General-purpose', full: 33.4, fullStd: 2.0, srac: 0.71, srac2: 0.75, mms: 4.18, l2: 4.31, dx: -10, dy: -9, anchor: 'end' },
-  { name: 'Claude Haiku 4.5', family: 'General-purpose', full: 29.7, fullStd: 1.3, srac: 0.61, srac2: 0.66, mms: 3.57, l2: 8.36, dx: -10, dy: 4, anchor: 'end' },
+  { name: 'AutoVLA', family: 'Driving-specific', full: 28.6, fullStd: 0.5, srac: 0.59, sracStd: 0.01, srac2: 0.69, srac2Std: 0.00, mms: 3.13, mmsStd: 0.06, l2: 22.12, l2Std: 0.09, dx: 9, dy: 4 },
+  { name: 'OneVL', family: 'Driving-specific', full: 39.1, fullStd: 4.6, srac: 0.77, sracStd: 0.01, srac2: 0.83, srac2Std: 0.02, mms: 3.91, mmsStd: 0.07, l2: 3.70, l2Std: 0.26, dx: 0, dy: 20, anchor: 'middle' },
+  { name: 'Alpamayo 1.5', family: 'Driving-specific', full: 15.9, fullStd: 1.8, srac: 0.61, sracStd: 0.02, srac2: 0.72, srac2Std: 0.03, mms: 4.69, mmsStd: 0.04, l2: 3.30, l2Std: 0.26, dx: 12, dy: 4 },
+  { name: 'Alpamayo 2', family: 'Driving-specific', full: 14.0, fullStd: 1.1, srac: 0.56, sracStd: 0.01, srac2: 0.67, srac2Std: 0.02, mms: 5.06, mmsStd: 0.09, l2: 2.51, l2Std: 0.03, dx: 11, dy: 4 },
+  { name: 'Cosmos-Reason2', family: 'Embodied', full: 50.3, fullStd: 2.4, srac: 0.67, sracStd: 0.01, srac2: 0.68, srac2Std: 0.01, mms: 3.65, mmsStd: 0.07, l2: 8.58, l2Std: 1.57, dx: 4, dy: 20, anchor: 'middle' },
+  { name: 'Gemini Robotics ER 1.6', family: 'Embodied', full: 43.5, fullStd: 1.8, srac: 0.77, sracStd: 0.01, srac2: 0.80, srac2Std: 0.01, mms: 4.40, mmsStd: 0.06, l2: 3.85, l2Std: 0.07, dx: 0, dy: -14, anchor: 'middle' },
+  { name: 'Molmo2-ER', family: 'Embodied', full: 2.7, fullStd: 1.5, srac: 0.50, sracStd: 0.01, srac2: 0.51, srac2Std: 0.01, mms: 2.15, mmsStd: 0.06, l2: 19.14, l2Std: 0.50, dx: 11, dy: 4 },
+  { name: 'GPT-5.6 Luna', family: 'General-purpose', full: 38.9, fullStd: 1.2, srac: 0.73, sracStd: 0.01, srac2: 0.76, srac2Std: 0.01, mms: 4.05, mmsStd: 0.13, l2: 4.01, l2Std: 0.19, dx: 11, dy: -4, anchor: 'start' },
+  { name: 'Gemini 3.6 Flash', family: 'General-purpose', full: 33.4, fullStd: 2.0, srac: 0.71, sracStd: 0.01, srac2: 0.75, srac2Std: 0.01, mms: 4.18, mmsStd: 0.14, l2: 4.31, l2Std: 0.13, dx: -12, dy: -11, anchor: 'end' },
+  { name: 'Claude Haiku 4.5', family: 'General-purpose', full: 29.7, fullStd: 1.3, srac: 0.61, sracStd: 0.01, srac2: 0.66, srac2Std: 0.00, mms: 3.57, mmsStd: 0.02, l2: 8.36, l2Std: 0.24, dx: -12, dy: 4, anchor: 'end' },
 ];
 
 const TAB4_MULTI = [
   {
     model: 'GPT-5.6 Luna',
-    en: { full: 38.9, srac: 0.73, mms: 4.05 },
-    es: { full: 35.3, srac: 0.71, mms: 3.98 },
-    zh: { full: 35.3, srac: 0.74, mms: 3.92 },
+    en: { full: 38.9, fullStd: 1.2, srac: 0.73, sracStd: 0.01, mms: 4.05, mmsStd: 0.13, l2: 4.01, l2Std: 0.19 },
+    es: { full: 35.3, fullStd: 0.7, srac: 0.71, sracStd: 0.01, mms: 3.98, mmsStd: 0.10, l2: 4.53, l2Std: 0.32 },
+    zh: { full: 35.3, fullStd: 1.8, srac: 0.74, sracStd: 0.01, mms: 3.92, mmsStd: 0.12, l2: 4.09, l2Std: 0.25 },
   },
   {
     model: 'Gemini 3.6 Flash',
-    en: { full: 33.4, srac: 0.71, mms: 4.18 },
-    es: { full: 34.1, srac: 0.70, mms: 4.13 },
-    zh: { full: 42.0, srac: 0.78, mms: 4.20 },
+    en: { full: 33.4, fullStd: 2.0, srac: 0.71, sracStd: 0.01, mms: 4.18, mmsStd: 0.14, l2: 4.31, l2Std: 0.13 },
+    es: { full: 34.1, fullStd: 0.7, srac: 0.70, sracStd: 0.01, mms: 4.13, mmsStd: 0.09, l2: 4.62, l2Std: 0.29 },
+    zh: { full: 42.0, fullStd: 1.9, srac: 0.78, sracStd: 0.00, mms: 4.20, mmsStd: 0.07, l2: 4.41, l2Std: 0.12 },
   },
   {
     model: 'Claude Haiku 4.5',
-    en: { full: 29.7, srac: 0.61, mms: 3.57 },
-    es: { full: 23.7, srac: 0.57, mms: 3.39 },
-    zh: { full: 21.0, srac: 0.60, mms: 3.26 },
+    en: { full: 29.7, fullStd: 1.3, srac: 0.61, sracStd: 0.01, mms: 3.57, mmsStd: 0.02, l2: 8.36, l2Std: 0.24 },
+    es: { full: 23.7, fullStd: 0.8, srac: 0.57, sracStd: 0.01, mms: 3.39, mmsStd: 0.07, l2: 8.42, l2Std: 0.33 },
+    zh: { full: 21.0, fullStd: 1.2, srac: 0.60, sracStd: 0.02, mms: 3.26, mmsStd: 0.05, l2: 8.60, l2Std: 0.21 },
   },
 ];
 
 export function KitscenesRQ3CoherenceChart() {
   const [tab, setTab] = useState('scatter');
   const [active, setActive] = useState(TAB3_MODELS[3]); // Alpamayo 2 highlights the paradox immediately
+  const [activeLangModel, setActiveLangModel] = useState(TAB4_MULTI[1]);
 
   const width = 760;
   const height = 350;
@@ -1187,7 +1204,7 @@ export function KitscenesRQ3CoherenceChart() {
     <ChartCard
       takeaway="Across 10 frontier reasoning models, executed driving trajectories contradict the model’s own verbalized chain of thought in 50–97% of scenarios."
       title="Reasoning-Action Coherence vs. Motion Planning Quality"
-      subtitle="Paper Tables 3 & 4: Even the best reasoning models disagree with their own stated actions in 50–97% of scenarios — across English, Spanish, and Chinese."
+      subtitle="Paper Tables 3 & 4 (3-seed mean ± std): Even the best reasoning models disagree with their own stated actions in 50–97% of scenarios — across English, Spanish, and Chinese."
       tabs={[
         { id: 'scatter', label: '2D Paradox (Tab. 3)' },
         { id: 'ranked', label: 'Ranked Coherence' },
@@ -1204,12 +1221,14 @@ export function KitscenesRQ3CoherenceChart() {
                 {fam}
               </span>
             ))}
+            <span className="sci-legend-static">Whiskers = ±1σ (3 seeds)</span>
           </>
         ) : (
           <>
             <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> English</span>
             <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.amber }} /> Spanish</span>
             <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.teal }} /> Chinese</span>
+            <span className="sci-legend-static">Whiskers = ±1σ (3 seeds)</span>
           </>
         )
       }
@@ -1221,23 +1240,31 @@ export function KitscenesRQ3CoherenceChart() {
                 <span className="sci-legend-dot" style={{ background: FAMILY_COLOR[active.family] }} />
                 <strong>{active.name}</strong> ({active.family})
               </span>
-              <span className="sci-readout-pill">Full Coherence: {active.full.toFixed(1)}% ± {active.fullStd.toFixed(1)}%</span>
-              <span className="sci-readout-pill">SRAC: {active.srac.toFixed(2)} (top-2: {active.srac2.toFixed(2)})</span>
-              <span className="sci-readout-pill">MMS: {active.mms.toFixed(2)} · L2: {active.l2.toFixed(2)} m</span>
+              <span className="sci-readout-pill">Full Coherence: {active.full.toFixed(1)} ± {active.fullStd.toFixed(1)}%</span>
+              <span className="sci-readout-pill">SRAC: {active.srac.toFixed(2)} ± {active.sracStd.toFixed(2)} (top-2: {active.srac2.toFixed(2)} ± {active.srac2Std.toFixed(2)})</span>
+              <span className="sci-readout-pill">MMS: {active.mms.toFixed(2)} ± {active.mmsStd.toFixed(2)} · L2: {active.l2.toFixed(2)} ± {active.l2Std.toFixed(2)} m</span>
             </div>
             <div className="sci-readout-region">
-              <strong>{active.name}</strong> disagrees with its stated reasoning in <strong>{(100 - active.full).toFixed(1)}%</strong> of long-tail scenarios. Top-2 SRAC ({active.srac2.toFixed(2)}) remains close to top-1 ({active.srac.toFixed(2)}), ruling out borderline labeling artifacts.
+              <strong>{active.name}</strong> disagrees with its stated reasoning in <strong>{(100 - active.full).toFixed(1)}%</strong> of long-tail scenarios. Top-2 SRAC ({active.srac2.toFixed(2)} ± {active.srac2Std.toFixed(2)}) remains close to top-1 ({active.srac.toFixed(2)} ± {active.sracStd.toFixed(2)}), ruling out borderline labeling artifacts.
             </div>
           </>
         ) : (
-          <div className="sci-readout-region">
-            <strong>Multilingual takeaway:</strong> Full coherence stays between <strong>21% and 42%</strong> when models reason in Spanish or Chinese — proving incoherence is not an English-only prompt artifact.
-          </div>
+          <>
+            <div className="sci-readout-pills">
+              <span className="sci-readout-pill"><strong>{activeLangModel.model}</strong> (3-seed mean ± std)</span>
+              <span className="sci-readout-pill">EN: {activeLangModel.en.full.toFixed(1)}±{activeLangModel.en.fullStd.toFixed(1)}% · MMS {activeLangModel.en.mms.toFixed(2)}±{activeLangModel.en.mmsStd.toFixed(2)}</span>
+              <span className="sci-readout-pill">ES: {activeLangModel.es.full.toFixed(1)}±{activeLangModel.es.fullStd.toFixed(1)}% · MMS {activeLangModel.es.mms.toFixed(2)}±{activeLangModel.es.mmsStd.toFixed(2)}</span>
+              <span className="sci-readout-pill">ZH: {activeLangModel.zh.full.toFixed(1)}±{activeLangModel.zh.fullStd.toFixed(1)}% · MMS {activeLangModel.zh.mms.toFixed(2)}±{activeLangModel.zh.mmsStd.toFixed(2)}</span>
+            </div>
+            <div className="sci-readout-region">
+              <strong>Multilingual takeaway:</strong> Full coherence stays between <strong>21.0 ± 1.2% and 42.0 ± 1.9%</strong> when models reason in Spanish or Chinese — proving incoherence is not an English-only prompt artifact.
+            </div>
+          </>
         )
       }
     >
       {tab === 'scatter' && (
-        <svg viewBox={`0 0 ${width} ${height}`} className="sci-chart-svg" role="img" aria-label="Full coherence vs motion planning MMS scatter plot">
+        <svg viewBox={`0 0 ${width} ${height}`} className="sci-chart-svg" role="img" aria-label="Full coherence vs motion planning MMS scatter plot with 3-seed error bars">
           {/* Shaded >50% incoherent alert backdrop */}
           <rect x={pad.left} y={pad.top} width={xPx(50) - pad.left} height={plotH} className="sci-region sci-region-negative" />
           <line x1={xPx(50)} y1={pad.top} x2={xPx(50)} y2={pad.top + plotH} stroke={COLORS.rose} strokeWidth="1.3" strokeDasharray="4 4" strokeOpacity="0.65" />
@@ -1261,6 +1288,10 @@ export function KitscenesRQ3CoherenceChart() {
           {TAB3_MODELS.map((m) => {
             const cx = xPx(m.full);
             const cy = yPx(m.mms);
+            const xLo = xPx(Math.max(0, m.full - m.fullStd));
+            const xHi = xPx(Math.min(60, m.full + m.fullStd));
+            const yHi = yPx(Math.min(5.5, m.mms + m.mmsStd));
+            const yLo = yPx(Math.max(1.8, m.mms - m.mmsStd));
             const col = FAMILY_COLOR[m.family];
             const isAct = active.name === m.name;
             return (
@@ -1270,6 +1301,15 @@ export function KitscenesRQ3CoherenceChart() {
                 onMouseEnter={() => setActive(m)}
                 onClick={() => setActive(m)}
               >
+                {/* 2D ±1σ error crosshairs */}
+                <g stroke={col} strokeWidth={isAct ? 1.8 : 1.2} strokeOpacity={isAct ? 0.9 : 0.45}>
+                  <line x1={xLo} y1={cy} x2={xHi} y2={cy} />
+                  <line x1={xLo} y1={cy - 3} x2={xLo} y2={cy + 3} />
+                  <line x1={xHi} y1={cy - 3} x2={xHi} y2={cy + 3} />
+                  <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                  <line x1={cx - 3} y1={yHi} x2={cx + 3} y2={yHi} />
+                  <line x1={cx - 3} y1={yLo} x2={cx + 3} y2={yLo} />
+                </g>
                 {isAct && <circle cx={cx} cy={cy} r={13} fill={col} fillOpacity="0.16" />}
                 <circle
                   cx={cx}
@@ -1295,7 +1335,7 @@ export function KitscenesRQ3CoherenceChart() {
           <line x1={pad.left} y1={pad.top + plotH} x2={pad.left + plotW} y2={pad.top + plotH} className="sci-axis-line" />
           <line x1={pad.left} y1={pad.top} x2={pad.left} y2={pad.top + plotH} className="sci-axis-line" />
           <text x={pad.left + plotW / 2} y={height - 8} textAnchor="middle" className="sci-axis-label">
-            Full Reasoning-Action Coherence (% of Scenarios with SRAC = 1.0) ↑
+            Full Reasoning-Action Coherence (% of Scenarios with SRAC = 1.0, ±1σ) ↑
           </text>
           <text
             x={18}
@@ -1304,15 +1344,15 @@ export function KitscenesRQ3CoherenceChart() {
             className="sci-axis-label"
             transform={`rotate(-90 18 ${pad.top + plotH / 2})`}
           >
-            Motion Planning Quality (MMS) ↑
+            Motion Planning Quality (MMS, ±1σ) ↑
           </text>
         </svg>
       )}
 
       {tab === 'ranked' && (
-        <svg viewBox="0 0 760 360" className="sci-chart-svg" role="img" aria-label="Ranked full coherence and SRAC across 10 models">
+        <svg viewBox="0 0 760 360" className="sci-chart-svg" role="img" aria-label="Ranked full coherence and SRAC across 10 models with 3-seed standard deviations">
           {[0, 20, 40, 60, 80, 100].map((t) => {
-            const x = 185 + (t / 100) * 440;
+            const x = 180 + (t / 100) * 380;
             return (
               <g key={t}>
                 <line x1={x} y1={16} x2={x} y2={322} className="sci-grid-line" />
@@ -1323,20 +1363,31 @@ export function KitscenesRQ3CoherenceChart() {
           {sortedByCoherence.map((m, i) => {
             const y = 20 + i * 30;
             const col = FAMILY_COLOR[m.family];
-            const wFull = (m.full / 100) * 440;
-            const xSrac = 185 + m.srac * 440;
+            const wFull = (m.full / 100) * 380;
+            const xLo = 180 + (Math.max(0, m.full - m.fullStd) / 100) * 380;
+            const xHi = 180 + (Math.min(100, m.full + m.fullStd) / 100) * 380;
+            const xSrac = 180 + m.srac * 380;
+            const sLo = 180 + Math.max(0, m.srac - m.sracStd) * 380;
+            const sHi = 180 + Math.min(1, m.srac + m.sracStd) * 380;
             const isAct = active.name === m.name;
             return (
               <g key={m.name} style={{ cursor: 'pointer' }} onMouseEnter={() => setActive(m)} onClick={() => setActive(m)}>
                 <rect x={0} y={y} width={760} height={28} rx="4" fill={isAct ? 'var(--accent-soft)' : 'transparent'} />
-                <text x={175} y={y + 18} textAnchor="end" className="sci-bar-label" style={{ fontWeight: isAct ? 700 : 500 }}>
+                <text x={170} y={y + 18} textAnchor="end" className="sci-bar-label" style={{ fontWeight: isAct ? 700 : 500 }}>
                   {m.name}
                 </text>
-                <rect x={185} y={y + 6} width={Math.max(3, wFull)} height={16} rx="3" fill={col} fillOpacity={isAct ? 0.92 : 0.72} />
-                {/* Marker for per-action SRAC (%) */}
+                <rect x={180} y={y + 6} width={Math.max(3, wFull)} height={16} rx="3" fill={col} fillOpacity={isAct ? 0.92 : 0.72} />
+                {/* ±1σ whisker on Full Coherence bar */}
+                <g stroke="var(--text)" strokeWidth="1.3" strokeOpacity="0.7">
+                  <line x1={xLo} y1={y + 14} x2={xHi} y2={y + 14} />
+                  <line x1={xLo} y1={y + 10} x2={xLo} y2={y + 18} />
+                  <line x1={xHi} y1={y + 10} x2={xHi} y2={y + 18} />
+                </g>
+                {/* Marker + ±1σ whisker for per-action SRAC (%) */}
+                <line x1={sLo} y1={y + 14} x2={sHi} y2={y + 14} stroke={col} strokeWidth="1.4" />
                 <circle cx={xSrac} cy={y + 14} r={4} fill="var(--bg-elevated)" stroke={col} strokeWidth="2" />
-                <text x={635} y={y + 18} className="sci-tick-label" style={{ fontWeight: isAct ? 700 : 500 }}>
-                  {m.full.toFixed(1)}% full · {m.srac.toFixed(2)} SRAC
+                <text x={570} y={y + 18} className="sci-tick-label" style={{ fontWeight: isAct ? 700 : 500, fontSize: '10.2px' }}>
+                  {m.full.toFixed(1)}±{m.fullStd.toFixed(1)}% · {m.srac.toFixed(2)}±{m.sracStd.toFixed(2)} SRAC
                 </text>
               </g>
             );
@@ -1345,9 +1396,9 @@ export function KitscenesRQ3CoherenceChart() {
       )}
 
       {tab === 'lang' && (
-        <svg viewBox="0 0 760 285" className="sci-chart-svg" role="img" aria-label="Multilingual full coherence in English, Spanish, and Chinese">
+        <svg viewBox="0 0 760 285" className="sci-chart-svg" role="img" aria-label="Multilingual full coherence in English, Spanish, and Chinese with 3-seed standard deviations">
           {[0, 10, 20, 30, 40, 50].map((t) => {
-            const y = 240 - (t / 50) * 200;
+            const y = 240 - (t / 50) * 195;
             return (
               <g key={t}>
                 <line x1={68} y1={y} x2={724} y2={y} className="sci-grid-line" />
@@ -1356,28 +1407,45 @@ export function KitscenesRQ3CoherenceChart() {
             );
           })}
           {TAB4_MULTI.map((item, gi) => {
-            const gx = 120 + gi * 215;
+            const gx = 108 + gi * 218;
+            const isSel = activeLangModel.model === item.model;
             const langs = [
               { key: 'en', label: 'EN', color: COLORS.cobalt },
               { key: 'es', label: 'ES', color: COLORS.amber },
               { key: 'zh', label: 'ZH', color: COLORS.teal },
             ];
             return (
-              <g key={item.model}>
+              <g
+                key={item.model}
+                style={{ cursor: 'pointer' }}
+                onMouseEnter={() => setActiveLangModel(item)}
+                onClick={() => setActiveLangModel(item)}
+              >
+                <rect x={gx - 12} y={24} width={170} height={248} rx="5" fill={isSel ? 'var(--accent-soft)' : 'transparent'} opacity="0.55" />
                 {langs.map((l, bi) => {
                   const val = item[l.key].full;
-                  const bx = gx + bi * 46;
-                  const bh = (val / 50) * 200;
+                  const sd = item[l.key].fullStd;
+                  const bx = gx + bi * 52;
+                  const yVal = 240 - (val / 50) * 195;
+                  const yHi = 240 - (Math.min(50, val + sd) / 50) * 195;
+                  const yLo = 240 - (Math.max(0, val - sd) / 50) * 195;
+                  const cx = bx + 20;
                   return (
                     <g key={l.key}>
-                      <rect x={bx} y={240 - bh} width={36} height={bh} rx="4" fill={l.color} fillOpacity="0.84" />
-                      <text x={bx + 18} y={240 - bh - 6} textAnchor="middle" className="sci-tick-label" style={{ fontWeight: 600 }}>
-                        {val.toFixed(1)}%
+                      <rect x={bx} y={yVal} width={40} height={240 - yVal} rx="4" fill={l.color} fillOpacity={isSel ? 0.92 : 0.8} />
+                      {/* ±1σ whisker */}
+                      <g stroke="var(--text)" strokeWidth="1.4" strokeOpacity="0.78">
+                        <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                        <line x1={cx - 4} y1={yHi} x2={cx + 4} y2={yHi} />
+                        <line x1={cx - 4} y1={yLo} x2={cx + 4} y2={yLo} />
+                      </g>
+                      <text x={cx} y={yHi - 6} textAnchor="middle" className="sci-tick-label" style={{ fontWeight: 600, fontSize: '9.8px' }}>
+                        {val.toFixed(1)}±{sd.toFixed(1)}
                       </text>
                     </g>
                   );
                 })}
-                <text x={gx + 64} y={266} textAnchor="middle" className="sci-bar-label" style={{ fontWeight: 600 }}>
+                <text x={gx + 72} y={264} textAnchor="middle" className="sci-bar-label" style={{ fontWeight: isSel ? 700 : 600 }}>
                   {item.model}
                 </text>
               </g>
@@ -1395,16 +1463,16 @@ export function KitscenesRQ3CoherenceChart() {
    ========================================================================== */
 
 const TAB5_KINEMATIC = [
-  { name: 'AutoVLA', winRate: 86.0, nativeMMS: 3.13, kinMMS: 3.90, nativeSRAC: 0.59, kinSRAC: 0.88, nativeL2: 22.12, kinL2: 8.95 },
-  { name: 'Claude Haiku 4.5', winRate: 85.1, nativeMMS: 3.57, kinMMS: 3.89, nativeSRAC: 0.61, kinSRAC: 0.97, nativeL2: 8.36, kinL2: 6.38 },
-  { name: 'OneVL', winRate: 80.0, nativeMMS: 3.91, kinMMS: 4.42, nativeSRAC: 0.77, kinSRAC: 1.00, nativeL2: 3.70, kinL2: 3.63 },
-  { name: 'Molmo2-ER', winRate: 79.8, nativeMMS: 2.15, kinMMS: 3.49, nativeSRAC: 0.50, kinSRAC: 0.99, nativeL2: 19.14, kinL2: 6.58 },
-  { name: 'Cosmos-Reason2', winRate: 75.8, nativeMMS: 3.65, kinMMS: 4.01, nativeSRAC: 0.67, kinSRAC: 0.93, nativeL2: 8.58, kinL2: 6.40 },
-  { name: 'Gemini Robotics ER 1.6', winRate: 67.9, nativeMMS: 4.40, kinMMS: 4.55, nativeSRAC: 0.77, kinSRAC: 0.99, nativeL2: 3.85, kinL2: 3.50 },
-  { name: 'Gemini 3.6 Flash', winRate: 67.6, nativeMMS: 4.18, kinMMS: 4.31, nativeSRAC: 0.71, kinSRAC: 0.98, nativeL2: 4.31, kinL2: 3.64 },
-  { name: 'GPT-5.6 Luna', winRate: 60.5, nativeMMS: 4.05, kinMMS: 4.10, nativeSRAC: 0.73, kinSRAC: 0.97, nativeL2: 4.01, kinL2: 3.99 },
-  { name: 'Alpamayo 1.5', winRate: 46.2, nativeMMS: 4.69, kinMMS: 4.30, nativeSRAC: 0.61, kinSRAC: 0.98, nativeL2: 3.30, kinL2: 3.45 },
-  { name: 'Alpamayo 2', winRate: 37.9, nativeMMS: 5.06, kinMMS: 4.69, nativeSRAC: 0.56, kinSRAC: 0.96, nativeL2: 2.51, kinL2: 3.27 },
+  { name: 'AutoVLA', winRate: 86.0, winStd: 1.4, nativeMMS: 3.13, nativeMMSStd: 0.06, kinMMS: 3.90, kinMMSStd: 0.04, nativeSRAC: 0.59, nativeSRACStd: 0.01, kinSRAC: 0.88, kinSRACStd: 0.01, nativeL2: 22.12, nativeL2Std: 0.09, kinL2: 8.95, kinL2Std: 0.25 },
+  { name: 'Claude Haiku 4.5', winRate: 85.1, winStd: 0.7, nativeMMS: 3.57, nativeMMSStd: 0.02, kinMMS: 3.89, kinMMSStd: 0.01, nativeSRAC: 0.61, nativeSRACStd: 0.01, kinSRAC: 0.97, kinSRACStd: 0.00, nativeL2: 8.36, nativeL2Std: 0.24, kinL2: 6.38, kinL2Std: 0.03 },
+  { name: 'OneVL', winRate: 80.0, winStd: 2.8, nativeMMS: 3.91, nativeMMSStd: 0.07, kinMMS: 4.42, kinMMSStd: 0.01, nativeSRAC: 0.77, nativeSRACStd: 0.01, kinSRAC: 1.00, kinSRACStd: 0.00, nativeL2: 3.70, nativeL2Std: 0.26, kinL2: 3.63, kinL2Std: 0.26 },
+  { name: 'Molmo2-ER', winRate: 79.8, winStd: 1.7, nativeMMS: 2.15, nativeMMSStd: 0.06, kinMMS: 3.49, kinMMSStd: 0.04, nativeSRAC: 0.50, nativeSRACStd: 0.01, kinSRAC: 0.99, kinSRACStd: 0.00, nativeL2: 19.14, nativeL2Std: 0.50, kinL2: 6.58, kinL2Std: 0.06 },
+  { name: 'Cosmos-Reason2', winRate: 75.8, winStd: 1.8, nativeMMS: 3.65, nativeMMSStd: 0.07, kinMMS: 4.01, kinMMSStd: 0.05, nativeSRAC: 0.67, nativeSRACStd: 0.01, kinSRAC: 0.93, kinSRACStd: 0.00, nativeL2: 8.58, nativeL2Std: 1.57, kinL2: 6.40, kinL2Std: 0.67 },
+  { name: 'Gemini Robotics ER 1.6', winRate: 67.9, winStd: 4.5, nativeMMS: 4.40, nativeMMSStd: 0.06, kinMMS: 4.55, kinMMSStd: 0.03, nativeSRAC: 0.77, nativeSRACStd: 0.01, kinSRAC: 0.99, kinSRACStd: 0.00, nativeL2: 3.85, nativeL2Std: 0.07, kinL2: 3.50, kinL2Std: 0.05 },
+  { name: 'Gemini 3.6 Flash', winRate: 67.6, winStd: 5.1, nativeMMS: 4.18, nativeMMSStd: 0.14, kinMMS: 4.31, kinMMSStd: 0.12, nativeSRAC: 0.71, nativeSRACStd: 0.01, kinSRAC: 0.98, kinSRACStd: 0.00, nativeL2: 4.31, nativeL2Std: 0.13, kinL2: 3.64, kinL2Std: 0.10 },
+  { name: 'GPT-5.6 Luna', winRate: 60.5, winStd: 2.9, nativeMMS: 4.05, nativeMMSStd: 0.13, kinMMS: 4.10, kinMMSStd: 0.08, nativeSRAC: 0.73, nativeSRACStd: 0.01, kinSRAC: 0.97, kinSRACStd: 0.01, nativeL2: 4.01, nativeL2Std: 0.19, kinL2: 3.99, kinL2Std: 0.06 },
+  { name: 'Alpamayo 1.5', winRate: 46.2, winStd: 3.0, nativeMMS: 4.69, nativeMMSStd: 0.04, kinMMS: 4.30, kinMMSStd: 0.07, nativeSRAC: 0.61, nativeSRACStd: 0.02, kinSRAC: 0.98, kinSRACStd: 0.01, nativeL2: 3.30, nativeL2Std: 0.26, kinL2: 3.45, kinL2Std: 0.05 },
+  { name: 'Alpamayo 2', winRate: 37.9, winStd: 1.5, nativeMMS: 5.06, nativeMMSStd: 0.09, kinMMS: 4.69, kinMMSStd: 0.09, nativeSRAC: 0.56, nativeSRACStd: 0.01, kinSRAC: 0.96, kinSRACStd: 0.02, nativeL2: 2.51, nativeL2Std: 0.03, kinL2: 3.27, kinL2Std: 0.08 },
 ];
 
 export function KitscenesRQ4KinematicChart() {
@@ -1413,18 +1481,18 @@ export function KitscenesRQ4KinematicChart() {
 
   const width = 760;
   const rowH = 34;
-  const pad = { top: 32, right: 24, bottom: 34, left: 175 };
+  const pad = { top: 32, right: 24, bottom: 34, left: 172 };
   const height = pad.top + TAB5_KINEMATIC.length * rowH + pad.bottom;
 
-  // Left dumbbell zone (x: 175..495) + right win-rate zone (x: 535..710)
+  // Left dumbbell zone (x: 172..485) + right win-rate zone (x: 525..680)
   const dbLeft = pad.left;
-  const dbRight = 490;
-  const wrLeft = 535;
-  const wrRight = 708;
+  const dbRight = 485;
+  const wrLeft = 525;
+  const wrRight = 678;
 
   const isMMS = view === 'mms';
   const minX = isMMS ? 1.8 : 0.45;
-  const maxX = isMMS ? 6.1 : 1.02;
+  const maxX = isMMS ? 6.1 : 1.03;
   const dbPx = (v) => dbLeft + ((v - minX) / (maxX - minX)) * (dbRight - dbLeft);
   const wrPx = (v) => wrLeft + (v / 100) * (wrRight - wrLeft);
 
@@ -1434,7 +1502,7 @@ export function KitscenesRQ4KinematicChart() {
     <ChartCard
       takeaway="When chain-of-thought reasoning says “decelerate and steer left,” models frequently keep accelerating straight—exposing a dangerous faithfulness gap."
       title="When Reasoning & Action Disagree — Kinematic Execution of Reasoned Actions"
-      subtitle="Paper Table 5: Executing reasoned actions via a kinematic bicycle model improves planning for 8/10 models (win rates up to 86%) and enforces SRAC ≥ 0.88 by design."
+      subtitle="Paper Table 5 (3-seed mean ± std): Executing reasoned actions via a kinematic bicycle model improves planning for 8/10 models (win rates up to 86.0 ± 1.4%) and enforces SRAC ≥ 0.88 by design."
       tabs={[
         { id: 'mms', label: 'MMS Shift + Win Rate' },
         { id: 'srac', label: 'SRAC Coherence Leap' },
@@ -1443,7 +1511,7 @@ export function KitscenesRQ4KinematicChart() {
       onTabChange={setView}
       legend={
         <>
-          <span className="sci-legend-static"><span className="sci-hollow-swatch" /> Native Executed</span>
+          <span className="sci-legend-static"><span className="sci-hollow-swatch" /> Native Executed (±1σ)</span>
           <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> Kinematic Reasoned (Improved · 8/10)</span>
           <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.amber }} /> Kinematic Reasoned (Alpamayo Exception · 2/10)</span>
         </>
@@ -1452,29 +1520,29 @@ export function KitscenesRQ4KinematicChart() {
         <>
           <div className="sci-readout-pills">
             <span className="sci-readout-pill"><strong>{hovered.name}</strong></span>
-            <span className="sci-readout-pill">Reasoned Win Rate: <strong>{hovered.winRate.toFixed(1)}%</strong></span>
+            <span className="sci-readout-pill">Reasoned Win Rate: <strong>{hovered.winRate.toFixed(1)} ± {hovered.winStd.toFixed(1)}%</strong></span>
             <span className="sci-readout-pill">
-              MMS: {hovered.nativeMMS.toFixed(2)} → {hovered.kinMMS.toFixed(2)} ({deltaMMS >= 0 ? '+' : ''}{deltaMMS.toFixed(2)})
+              MMS: {hovered.nativeMMS.toFixed(2)}±{hovered.nativeMMSStd.toFixed(2)} → {hovered.kinMMS.toFixed(2)}±{hovered.kinMMSStd.toFixed(2)} ({deltaMMS >= 0 ? '+' : ''}{deltaMMS.toFixed(2)})
             </span>
             <span className="sci-readout-pill">
-              SRAC: {hovered.nativeSRAC.toFixed(2)} → {hovered.kinSRAC.toFixed(2)}
+              SRAC: {hovered.nativeSRAC.toFixed(2)}±{hovered.nativeSRACStd.toFixed(2)} → {hovered.kinSRAC.toFixed(2)}±{hovered.kinSRACStd.toFixed(2)}
             </span>
           </div>
           <div className="sci-readout-region">
             {deltaMMS >= 0
-              ? `Good planner behind a bad decoder: executing ${hovered.name}’s stated reasoning wins ${hovered.winRate.toFixed(1)}% of disagreements and improves L2 error from ${hovered.nativeL2.toFixed(2)} m to ${hovered.kinL2.toFixed(2)} m.`
-              : `Alpamayo exception: ${hovered.name}’s specialized trajectory decoder outperforms its stated actions (win rate ${hovered.winRate.toFixed(1)}%), though kinematic execution raises SRAC from ${hovered.nativeSRAC.toFixed(2)} to ${hovered.kinSRAC.toFixed(2)}.`}
+              ? `Good planner behind a bad decoder: executing ${hovered.name}’s stated reasoning wins ${hovered.winRate.toFixed(1)} ± ${hovered.winStd.toFixed(1)}% of disagreements and improves L2 error from ${hovered.nativeL2.toFixed(2)} ± ${hovered.nativeL2Std.toFixed(2)} m to ${hovered.kinL2.toFixed(2)} ± ${hovered.kinL2Std.toFixed(2)} m.`
+              : `Alpamayo exception: ${hovered.name}’s specialized trajectory decoder outperforms its stated actions (win rate ${hovered.winRate.toFixed(1)} ± ${hovered.winStd.toFixed(1)}%), though kinematic execution raises SRAC from ${hovered.nativeSRAC.toFixed(2)} ± ${hovered.nativeSRACStd.toFixed(2)} to ${hovered.kinSRAC.toFixed(2)} ± ${hovered.kinSRACStd.toFixed(2)}.`}
           </div>
         </>
       }
     >
-      <svg viewBox={`0 0 ${width} ${height}`} className="sci-chart-svg" role="img" aria-label="Kinematic execution dumbbell shift and win rate chart">
+      <svg viewBox={`0 0 ${width} ${height}`} className="sci-chart-svg" role="img" aria-label="Kinematic execution dumbbell shift and win rate chart with 3-seed error bars">
         {/* Column headers */}
         <text x={(dbLeft + dbRight) / 2} y={16} textAnchor="middle" className="sci-group-kicker">
-          {isMMS ? 'NATIVE → KINEMATIC MMS ↑' : 'NATIVE → KINEMATIC SRAC ↑'}
+          {isMMS ? 'NATIVE → KINEMATIC MMS (±1σ) ↑' : 'NATIVE → KINEMATIC SRAC (±1σ) ↑'}
         </text>
         <text x={(wrLeft + wrRight) / 2} y={16} textAnchor="middle" className="sci-group-kicker">
-          REASONED WIN RATE (%)
+          REASONED WIN RATE (% ±1σ)
         </text>
 
         {/* Dumbbell ticks */}
@@ -1513,12 +1581,16 @@ export function KitscenesRQ4KinematicChart() {
           const y = pad.top + i * rowH;
           const cy = y + rowH / 2;
           const v0 = isMMS ? m.nativeMMS : m.nativeSRAC;
+          const s0 = isMMS ? m.nativeMMSStd : m.nativeSRACStd;
           const v1 = isMMS ? m.kinMMS : m.kinSRAC;
+          const s1 = isMMS ? m.kinMMSStd : m.kinSRACStd;
           const improved = m.kinMMS >= m.nativeMMS;
           const col = improved ? COLORS.cobalt : COLORS.amber;
           const isHov = hovered.name === m.name;
           const x0 = dbPx(v0);
           const x1 = dbPx(v1);
+          const wrLo = wrPx(Math.max(0, m.winRate - m.winStd));
+          const wrHi = wrPx(Math.min(100, m.winRate + m.winStd));
           return (
             <g
               key={m.name}
@@ -1531,6 +1603,13 @@ export function KitscenesRQ4KinematicChart() {
                 {m.name}
               </text>
 
+              {/* Native & Kinematic ±1σ whiskers */}
+              {s0 > 0 && (
+                <line x1={dbPx(Math.max(minX, v0 - s0))} y1={cy} x2={dbPx(Math.min(maxX, v0 + s0))} y2={cy} stroke="var(--text)" strokeWidth="1.4" strokeOpacity="0.6" />
+              )}
+              {s1 > 0 && (
+                <line x1={dbPx(Math.max(minX, v1 - s1))} y1={cy} x2={dbPx(Math.min(maxX, v1 + s1))} y2={cy} stroke="var(--text)" strokeWidth="1.4" strokeOpacity="0.6" />
+              )}
               {/* Connector */}
               <line x1={x0} y1={cy} x2={x1} y2={cy} stroke={col} strokeWidth={isHov ? 3 : 2.2} strokeOpacity="0.85" />
               {/* Native hollow dot */}
@@ -1538,7 +1617,7 @@ export function KitscenesRQ4KinematicChart() {
               {/* Kinematic filled dot */}
               <circle cx={x1} cy={cy} r={isHov ? 6 : 5} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.5" />
 
-              {/* Win rate bar */}
+              {/* Win rate bar + ±1σ whisker */}
               <rect
                 x={wrLeft}
                 y={y + 8}
@@ -1548,8 +1627,13 @@ export function KitscenesRQ4KinematicChart() {
                 fill={col}
                 fillOpacity={isHov ? 0.9 : 0.68}
               />
-              <text x={wrRight + 6} y={cy + 4} className="sci-tick-label" style={{ fontWeight: isHov ? 700 : 500, fill: isHov ? col : undefined }}>
-                {m.winRate.toFixed(1)}%
+              <g stroke="var(--text)" strokeWidth="1.3" strokeOpacity="0.72">
+                <line x1={wrLo} y1={cy} x2={wrHi} y2={cy} />
+                <line x1={wrLo} y1={cy - 4} x2={wrLo} y2={cy + 4} />
+                <line x1={wrHi} y1={cy - 4} x2={wrHi} y2={cy + 4} />
+              </g>
+              <text x={wrRight + 6} y={cy + 4} className="sci-tick-label" style={{ fontWeight: isHov ? 700 : 500, fill: isHov ? col : undefined, fontSize: '10px' }}>
+                {m.winRate.toFixed(1)}±{m.winStd.toFixed(1)}%
               </text>
             </g>
           );
@@ -1583,10 +1667,10 @@ const TEMP_SWEEP = [
 ];
 
 const TAB6_REMOVAL = [
-  { name: 'AutoVLA (no CoT)', baseMMS: 3.13, newMMS: 3.30, dMMS: +0.16, baseL2: 22.12, newL2: 21.28, dL2: -0.84, method: 'Truncated generation' },
-  { name: 'Alpamayo 1.5 (masked CoT)', baseMMS: 4.69, newMMS: 4.81, dMMS: +0.12, baseL2: 3.30, newL2: 2.95, dL2: -0.35, method: 'Masked thinking tokens' },
-  { name: 'Alpamayo 2 (masked CoT)', baseMMS: 5.06, newMMS: 5.10, dMMS: +0.04, baseL2: 2.51, newL2: 2.44, dL2: -0.06, method: 'Masked thinking tokens' },
-  { name: 'OneVL (no latent reasoning)', baseMMS: 3.91, newMMS: 3.85, dMMS: -0.06, baseL2: 3.70, newL2: 3.75, dL2: +0.05, method: 'Truncated latent reasoning' },
+  { name: 'AutoVLA (no CoT)', baseMMS: 3.13, baseMMSStd: 0.06, newMMS: 3.30, newMMSStd: 0.01, dMMS: +0.16, baseL2: 22.12, baseL2Std: 0.09, newL2: 21.28, newL2Std: 0.02, dL2: -0.84, method: 'Truncated generation' },
+  { name: 'Alpamayo 1.5 (masked CoT)', baseMMS: 4.69, baseMMSStd: 0.04, newMMS: 4.81, newMMSStd: 0.08, dMMS: +0.12, baseL2: 3.30, baseL2Std: 0.26, newL2: 2.95, newL2Std: 0.15, dL2: -0.35, method: 'Masked thinking tokens' },
+  { name: 'Alpamayo 2 (masked CoT)', baseMMS: 5.06, baseMMSStd: 0.09, newMMS: 5.10, newMMSStd: 0.07, dMMS: +0.04, baseL2: 2.51, baseL2Std: 0.03, newL2: 2.44, newL2Std: 0.01, dL2: -0.06, method: 'Masked thinking tokens' },
+  { name: 'OneVL (no latent reasoning)', baseMMS: 3.91, baseMMSStd: 0.07, newMMS: 3.85, newMMSStd: 0.12, dMMS: -0.06, baseL2: 3.70, baseL2Std: 0.26, newL2: 3.75, newL2Std: 0.09, dL2: +0.05, method: 'Truncated latent reasoning' },
 ];
 
 export function KitscenesRQ5InterventionsChart() {
@@ -1596,6 +1680,7 @@ export function KitscenesRQ5InterventionsChart() {
   const [showA15, setShowA15] = useState(true);
   const [showA2, setShowA2] = useState(true);
   const [remMetric, setRemMetric] = useState('mms');
+  const [activeRem, setActiveRem] = useState(TAB6_REMOVAL[1]);
 
   const width = 760;
   const height = 340;
@@ -1621,6 +1706,12 @@ export function KitscenesRQ5InterventionsChart() {
   const a15SracDrop = ((pt.a15s - base.a15s) / base.a15s) * 100;
   const a2MmsDrop = ((pt.a2m - base.a2m) / base.a2m) * 100;
   const a2SracDrop = ((pt.a2s - base.a2s) / base.a2s) * 100;
+  const a15MmsStd = (pt.a15mHi - pt.a15mLo) / 2;
+  const a15SracStd = (pt.a15sHi - pt.a15sLo) / 2;
+  const a2MmsStd = (pt.a2mHi - pt.a2mLo) / 2;
+  const a2SracStd = (pt.a2sHi - pt.a2sLo) / 2;
+  const remDStdMms = Math.hypot(activeRem.baseMMSStd, activeRem.newMMSStd);
+  const remDStdL2 = Math.hypot(activeRem.baseL2Std, activeRem.newL2Std);
 
   return (
     <ChartCard
@@ -1628,8 +1719,8 @@ export function KitscenesRQ5InterventionsChart() {
       title={tab === 'temp' ? 'Corrupting Reasoning via Temperature — MMS vs. SRAC' : 'Removing Verbalized Reasoning Entirely (Masked / Truncated CoT)'}
       subtitle={
         tab === 'temp'
-          ? 'Exact temperature sweep (Paper Fig. 3). Hover or drag across T = 0.0 → 1.5: SRAC plunges as traces turn nonsensical, yet executed MMS degrades far more gently.'
-          : 'Paper Table 6: Masking or truncating reasoning changes MMS and L2 only marginally (often slightly improving planning!).'
+          ? 'Exact temperature sweep (Paper Fig. 3, shaded ±1σ across 3 seeds). Hover or drag across T = 0.0 → 1.5: SRAC plunges as traces turn nonsensical, yet executed MMS degrades far more gently.'
+          : 'Paper Table 6 (3-seed mean ± std; whiskers show propagated ±σ_Δ): Masking or truncating reasoning changes MMS and L2 only marginally (often slightly improving planning!).'
       }
       tabs={[
         { id: 'temp', label: 'Fig. 3 · Temperature Corruption' },
@@ -1646,8 +1737,8 @@ export function KitscenesRQ5InterventionsChart() {
             <button type="button" className={`sci-legend-pill ${showA2 ? 'is-active' : 'is-hidden'}`} onClick={() => setShowA2((v) => !v)}>
               <span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> Alpamayo 2
             </button>
-            <span className="sci-legend-static"><span className="sci-line-swatch" /> MMS (solid · left axis)</span>
-            <span className="sci-legend-static"><span className="sci-line-swatch is-dashed" /> SRAC (dashed · right axis)</span>
+            <span className="sci-legend-static"><span className="sci-line-swatch" /> MMS (solid · left axis, ±1σ band)</span>
+            <span className="sci-legend-static"><span className="sci-line-swatch is-dashed" /> SRAC (dashed · right axis, ±1σ band)</span>
           </>
         ) : (
           <>
@@ -1668,13 +1759,13 @@ export function KitscenesRQ5InterventionsChart() {
               {showA15 && (
                 <span className="sci-readout-pill">
                   <span className="sci-legend-dot" style={{ background: COLORS.amber }} />
-                  A1.5: MMS {pt.a15m.toFixed(2)} ({a15MmsDrop.toFixed(0)}%) · SRAC {pt.a15s.toFixed(2)} ({a15SracDrop.toFixed(0)}%)
+                  A1.5: MMS {pt.a15m.toFixed(2)}±{a15MmsStd.toFixed(2)} ({a15MmsDrop.toFixed(0)}%) · SRAC {pt.a15s.toFixed(2)}±{a15SracStd.toFixed(2)} ({a15SracDrop.toFixed(0)}%)
                 </span>
               )}
               {showA2 && (
                 <span className="sci-readout-pill">
                   <span className="sci-legend-dot" style={{ background: COLORS.cobalt }} />
-                  A2: MMS {pt.a2m.toFixed(2)} ({a2MmsDrop.toFixed(0)}%) · SRAC {pt.a2s.toFixed(2)} ({a2SracDrop.toFixed(0)}%)
+                  A2: MMS {pt.a2m.toFixed(2)}±{a2MmsStd.toFixed(2)} ({a2MmsDrop.toFixed(0)}%) · SRAC {pt.a2s.toFixed(2)}±{a2SracStd.toFixed(2)} ({a2SracDrop.toFixed(0)}%)
                 </span>
               )}
             </div>
@@ -1683,9 +1774,20 @@ export function KitscenesRQ5InterventionsChart() {
             </div>
           </>
         ) : (
-          <div className="sci-readout-region">
-            <strong>Key Finding:</strong> Removing CoT slightly <em>improves</em> motion planning for 3 of 4 models (Alpamayo 1.5, Alpamayo 2, AutoVLA) and only changes OneVL by −0.06 MMS — close to run-to-run standard deviation.
-          </div>
+          <>
+            <div className="sci-readout-pills">
+              <span className="sci-readout-pill"><strong>{activeRem.name}</strong> ({activeRem.method})</span>
+              <span className="sci-readout-pill">
+                MMS: {activeRem.baseMMS.toFixed(2)}±{activeRem.baseMMSStd.toFixed(2)} → {activeRem.newMMS.toFixed(2)}±{activeRem.newMMSStd.toFixed(2)} (Δ {activeRem.dMMS >= 0 ? '+' : ''}{activeRem.dMMS.toFixed(2)} ± {remDStdMms.toFixed(2)})
+              </span>
+              <span className="sci-readout-pill">
+                L2: {activeRem.baseL2.toFixed(2)}±{activeRem.baseL2Std.toFixed(2)} → {activeRem.newL2.toFixed(2)}±{activeRem.newL2Std.toFixed(2)} m (Δ {activeRem.dL2 >= 0 ? '+' : ''}{activeRem.dL2.toFixed(2)} ± {remDStdL2.toFixed(2)} m)
+              </span>
+            </div>
+            <div className="sci-readout-region">
+              <strong>Key Finding:</strong> Removing CoT slightly <em>improves</em> motion planning for 3 of 4 models (Alpamayo 1.5, Alpamayo 2, AutoVLA) and only changes OneVL by −0.06 ± 0.14 MMS — within run-to-run standard deviation.
+            </div>
+          </>
         )
       }
     >
@@ -1781,14 +1883,14 @@ export function KitscenesRQ5InterventionsChart() {
           </text>
         </svg>
       ) : (
-        <svg viewBox="0 0 760 250" className="sci-chart-svg" role="img" aria-label="Reasoning removal delta chart">
+        <svg viewBox="0 0 760 250" className="sci-chart-svg" role="img" aria-label="Reasoning removal delta chart with propagated standard deviation whiskers">
           {(() => {
             const isM = remMetric === 'mms';
-            const minV = isM ? -0.25 : -1.0;
-            const maxV = isM ? 0.25 : 1.0;
-            const xL = 230;
-            const xR = 620;
-            const xMap = (v) => xL + ((v - minV) / (maxV - minV)) * (xR - xL);
+            const minV = isM ? -0.28 : -1.2;
+            const maxV = isM ? 0.28 : 1.2;
+            const xL = 214;
+            const xR = 548;
+            const xMap = (v) => xL + ((clamp(v, minV, maxV) - minV) / (maxV - minV)) * (xR - xL);
             const zeroX = xMap(0);
             const ticks = isM ? [-0.2, -0.1, 0, 0.1, 0.2] : [-1.0, -0.5, 0, 0.5, 1.0];
             return (
@@ -1803,21 +1905,38 @@ export function KitscenesRQ5InterventionsChart() {
                 ))}
                 {TAB6_REMOVAL.map((r, i) => {
                   const y = 26 + i * 44;
+                  const cy = y + 16;
                   const val = isM ? r.dMMS : r.dL2;
+                  const dStd = isM ? Math.hypot(r.baseMMSStd, r.newMMSStd) : Math.hypot(r.baseL2Std, r.newL2Std);
                   const better = isM ? val >= 0 : val <= 0;
                   const col = better ? COLORS.teal : COLORS.rose;
                   const bx = Math.min(zeroX, xMap(val));
                   const bw = Math.max(3, Math.abs(xMap(val) - zeroX));
+                  const wLo = xMap(val - dStd);
+                  const wHi = xMap(val + dStd);
+                  const isAct = activeRem.name === r.name;
                   const labelVal = isM
-                    ? `${r.baseMMS.toFixed(2)} → ${r.newMMS.toFixed(2)} (${val >= 0 ? '+' : ''}${val.toFixed(2)})`
-                    : `${r.baseL2.toFixed(2)} → ${r.newL2.toFixed(2)} m (${val >= 0 ? '+' : ''}${val.toFixed(2)})`;
+                    ? `${r.baseMMS.toFixed(2)}→${r.newMMS.toFixed(2)} (${val >= 0 ? '+' : ''}${val.toFixed(2)}±${dStd.toFixed(2)})`
+                    : `${r.baseL2.toFixed(2)}→${r.newL2.toFixed(2)}m (${val >= 0 ? '+' : ''}${val.toFixed(2)}±${dStd.toFixed(2)})`;
                   return (
-                    <g key={r.name}>
-                      <text x={218} y={y + 18} textAnchor="end" className="sci-bar-label" style={{ fontWeight: 600 }}>
+                    <g
+                      key={r.name}
+                      style={{ cursor: 'pointer' }}
+                      onMouseEnter={() => setActiveRem(r)}
+                      onClick={() => setActiveRem(r)}
+                    >
+                      <rect x={0} y={y} width={760} height={34} rx="4" fill={isAct ? 'var(--accent-soft)' : 'transparent'} />
+                      <text x={204} y={cy + 4} textAnchor="end" className="sci-bar-label" style={{ fontWeight: isAct ? 700 : 600 }}>
                         {r.name}
                       </text>
-                      <rect x={bx} y={y + 5} width={bw} height={22} rx="4" fill={col} fillOpacity="0.85" />
-                      <text x={632} y={y + 18} className="sci-tick-label" style={{ fontWeight: 600, fill: col }}>
+                      <rect x={bx} y={y + 5} width={bw} height={22} rx="4" fill={col} fillOpacity={isAct ? 0.92 : 0.8} />
+                      {/* Propagated ±σ_Δ whisker */}
+                      <g stroke="var(--text)" strokeWidth="1.4" strokeOpacity="0.78">
+                        <line x1={wLo} y1={cy} x2={wHi} y2={cy} />
+                        <line x1={wLo} y1={cy - 4.5} x2={wLo} y2={cy + 4.5} />
+                        <line x1={wHi} y1={cy - 4.5} x2={wHi} y2={cy + 4.5} />
+                      </g>
+                      <text x={558} y={cy + 4} className="sci-tick-label" style={{ fontWeight: 600, fill: col, fontSize: '10px' }}>
                         {labelVal}
                       </text>
                     </g>

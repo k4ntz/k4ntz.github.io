@@ -372,6 +372,7 @@ const ENV_SPECS = [
     shortLabel: 'Original',
     title: 'Training · Original Pong',
     evalKey: 'eval_original_mean',
+    evalEpKey: 'eval_original_episodes',
     ppoTrack: 'ppo_train',
     scobotTrack: 'scobot_train',
     isTest: false,
@@ -381,6 +382,7 @@ const ENV_SPECS = [
     shortLabel: 'LazyEnemy',
     title: 'Testing · LazyEnemy',
     evalKey: 'eval_lazy_enemy_mean',
+    evalEpKey: 'eval_lazy_enemy_episodes',
     ppoTrack: 'ppo_lazy',
     scobotTrack: 'scobot_lazy',
     isTest: true,
@@ -390,11 +392,19 @@ const ENV_SPECS = [
     shortLabel: 'Hidden Enemy',
     title: 'Testing · Hidden Enemy',
     evalKey: 'eval_hidden_enemy_mean',
+    evalEpKey: 'eval_hidden_enemy_episodes',
     ppoTrack: 'ppo_hidden',
     scobotTrack: 'scobot_hidden',
     isTest: true,
   },
 ];
+
+function episodeStd(arr) {
+  if (!Array.isArray(arr) || arr.length < 2) return null;
+  const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+  const variance = arr.reduce((a, b) => a + (b - mean) ** 2, 0) / arr.length;
+  return Math.sqrt(variance);
+}
 
 const PONG_ACTION_LABELS = ['NOOP', 'NOOP', 'UP', 'DOWN', 'UP', 'DOWN'];
 
@@ -556,8 +566,11 @@ export function ScobotsFig1Interactive() {
       };
     }
 
-    const evalMean =
-      agentMode === 'ppo' ? ppoEval?.[spec.evalKey] : scobotEval?.[spec.evalKey];
+    const evalSrc = agentMode === 'ppo' ? ppoEval : scobotEval;
+    const evalMean = evalSrc?.[spec.evalKey];
+    const evalEpisodes = evalSrc?.[spec.evalEpKey];
+    const evalStd = episodeStd(evalEpisodes);
+    const evalN = Array.isArray(evalEpisodes) ? evalEpisodes.length : null;
 
     return {
       spec,
@@ -570,6 +583,8 @@ export function ScobotsFig1Interactive() {
       arrows,
       objectBadges,
       evalMean,
+      evalStd,
+      evalN,
     };
   });
 
@@ -630,7 +645,7 @@ export function ScobotsFig1Interactive() {
         ) : (
           <div className="atari-tri-grid">
             {envViews.map((v) => {
-              const { spec, trackKey, idx, frame, action, isPaused, arrows, objectBadges, evalMean } = v;
+              const { spec, trackKey, idx, frame, action, isPaused, arrows, objectBadges, evalMean, evalStd, evalN } = v;
               const isAlert = agentMode === 'ppo' && spec.isTest;
               const isAligned = agentMode === 'scobot';
               const dotColor =
@@ -668,8 +683,12 @@ export function ScobotsFig1Interactive() {
                       {action}
                     </span>
                     {typeof evalMean === 'number' && (
-                      <span className="atari-hud-pill atari-hud-ret" title="Full-episode mean evaluation return">
+                      <span
+                        className="atari-hud-pill atari-hud-ret"
+                        title={`Full-episode evaluation return (mean ± 1σ${evalN ? `, n=${evalN} episodes` : ''})`}
+                      >
                         Ret {evalMean >= 0 ? `+${evalMean.toFixed(1)}` : evalMean.toFixed(1)}
+                        {evalStd != null ? ` ± ${evalStd.toFixed(1)}` : ''}
                       </span>
                     )}
                   </div>
@@ -1440,15 +1459,15 @@ export function ScobotsArchDiagram() {
    ========================================================================== */
 
 const RQ1_GAMES = [
-  { game: 'Asterix', deep: 23.1, ng: 58.7, nn: 58.3, scobot: 52.9, rawDeep: '2127 ± 149', rawNg: '5080 ± 615', rawNn: '5043 ± 730', human: '8503' },
-  { game: 'Bowling', deep: 57.5, ng: 60.7, nn: 83.1, scobot: 91.1, rawDeep: '102.2 ± 39.1', rawNg: '106.6 ± 41.8', rawNn: '137.4 ± 24.1', human: '160.7' },
-  { game: 'Boxing', deep: 2147.4, ng: 2309.1, nn: 1640.3, scobot: 1466.5, rawDeep: '90.3 ± 3.0', rawNg: '97.1 ± 2.2', rawNn: '69.0 ± 10.9', human: '4.3' },
-  { game: 'Freeway', deep: 113.5, ng: 110.8, nn: 111.1, scobot: 100.7, rawDeep: '33.6 ± 0.2', rawNg: '32.8 ± 0.1', rawNn: '32.9 ± 0.7', human: '29.6' },
-  { game: 'Kangaroo', deep: 24.7, ng: 91.3, nn: 134.0, scobot: 137.0, rawDeep: '790 ± 281', rawNg: '2777 ± 1332', rawNn: '4050 ± 218', human: '3035' },
-  { game: 'Pong', deep: 105.1, ng: 107.4, nn: 108.2, scobot: 89.8, rawDeep: '16.4 ± 1.5', rawNg: '17.2 ± 1.9', rawNn: '17.5 ± 1.8', human: '14.6' },
-  { game: 'Seaquest', deep: 3.8, ng: 4.9, nn: 11.6, scobot: 3.1, rawDeep: '837 ± 47', rawNg: '1055 ± 273', rawNn: '2411 ± 377', human: '20182' },
-  { game: 'Skiing', deep: -46.3, ng: -46.3, nn: 82.8, scobot: 82.0, rawDeep: '-23004', rawNg: '-23004', rawNn: '-6530 ± 3326', human: '-4336' },
-  { game: 'Tennis', deep: 147.7, ng: 169.0, nn: 153.5, scobot: 153.5, rawDeep: '-0.9 ± 0.1', rawNg: '2.4 ± 3.6', rawNn: '0.0 ± 0.0', human: '-8.3' },
+  { game: 'Asterix', deep: 23.1, deepS: 1.8, ng: 58.7, ngS: 7.4, nn: 58.3, nnS: 8.8, scobot: 52.9, scobotS: 6.6, rawDeep: '2127 ± 149', rawNg: '5080 ± 615', rawNn: '5043 ± 730', rawScobot: '4600 ± 544', human: '8503' },
+  { game: 'Bowling', deep: 57.5, deepS: 28.4, ng: 60.7, ngS: 30.4, nn: 83.1, nnS: 17.5, scobot: 91.1, scobotS: 29.4, rawDeep: '102.2 ± 39.1', rawNg: '106.6 ± 41.8', rawNn: '137.4 ± 24.1', rawScobot: '148.4 ± 40.4', human: '160.7' },
+  { game: 'Boxing', deep: 2147.4, deepS: 71.4, ng: 2309.1, ngS: 52.4, nn: 1640.3, nnS: 259.5, scobot: 1466.5, scobotS: null, rawDeep: '90.3 ± 3.0', rawNg: '97.1 ± 2.2', rawNn: '69.0 ± 10.9', rawScobot: '61.7', human: '4.3' },
+  { game: 'Freeway', deep: 113.5, deepS: 0.7, ng: 110.8, ngS: 0.3, nn: 111.1, nnS: 2.4, scobot: 100.7, scobotS: 3.0, rawDeep: '33.6 ± 0.2', rawNg: '32.8 ± 0.1', rawNn: '32.9 ± 0.7', rawScobot: '29.8 ± 0.9', human: '29.6' },
+  { game: 'Kangaroo', deep: 24.7, deepS: 9.4, ng: 91.3, ngS: 44.7, nn: 134.0, nnS: 7.3, scobot: 137.0, scobotS: 11.1, rawDeep: '790 ± 281', rawNg: '2777 ± 1332', rawNn: '4050 ± 218', rawScobot: '4140 ± 332', human: '3035' },
+  { game: 'Pong', deep: 105.1, deepS: 4.2, ng: 107.4, ngS: 5.4, nn: 108.2, nnS: 5.1, scobot: 89.8, scobotS: 17.8, rawDeep: '16.4 ± 1.5', rawNg: '17.2 ± 1.9', rawNn: '17.5 ± 1.8', rawScobot: '11.0 ± 6.3', human: '14.6' },
+  { game: 'Seaquest', deep: 3.8, deepS: 0.2, ng: 4.9, ngS: 1.4, nn: 11.6, nnS: 1.9, scobot: 3.1, scobotS: 1.3, rawDeep: '837 ± 47', rawNg: '1055 ± 273', rawNn: '2411 ± 377', rawScobot: '692 ± 260', human: '20182' },
+  { game: 'Skiing', deep: -46.3, deepS: 81.0, ng: -46.3, ngS: 81.0, nn: 82.8, nnS: 26.1, scobot: 82.0, scobotS: 25.5, rawDeep: '-23004 ± 10333', rawNg: '-23004 ± 10333', rawNn: '-6530 ± 3326', rawScobot: '-6630 ± 3258', human: '-4336' },
+  { game: 'Tennis', deep: 147.7, deepS: 0.6, ng: 169.0, ngS: 23.2, nn: 153.5, nnS: 0.0, scobot: 153.5, scobotS: 0.0, rawDeep: '-0.9 ± 0.1', rawNg: '2.4 ± 3.6', rawNn: '0.0 ± 0.0', rawScobot: '0.0 ± 0.0', human: '-8.3' },
 ];
 
 const AGENT_SERIES = [
@@ -1506,10 +1525,10 @@ export function ScobotsRQ1PerformanceChart() {
         <>
           <div className="sci-readout-pills">
             <span className="sci-readout-pill"><strong>{hovered.game}</strong> (Human = {hovered.human})</span>
-            <span className="sci-readout-pill"><span className="sci-legend-dot" style={{ background: COLORS.amber }} /> Deep: {hovered.deep.toFixed(1)}% ({hovered.rawDeep})</span>
-            <span className="sci-readout-pill"><span className="sci-legend-dot" style={{ background: COLORS.teal }} /> NN-NG: {hovered.ng.toFixed(1)}% ({hovered.rawNg})</span>
-            <span className="sci-readout-pill"><span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> NN-SCoBot: {hovered.nn.toFixed(1)}% ({hovered.rawNn})</span>
-            <span className="sci-readout-pill"><span className="sci-legend-dot" style={{ background: COLORS.sky }} /> SCoBot Tree: {hovered.scobot.toFixed(1)}%</span>
+            <span className="sci-readout-pill"><span className="sci-legend-dot" style={{ background: COLORS.amber }} /> Deep: {hovered.deep.toFixed(1)} ± {hovered.deepS.toFixed(1)}% ({hovered.rawDeep})</span>
+            <span className="sci-readout-pill"><span className="sci-legend-dot" style={{ background: COLORS.teal }} /> NN-NG: {hovered.ng.toFixed(1)} ± {hovered.ngS.toFixed(1)}% ({hovered.rawNg})</span>
+            <span className="sci-readout-pill"><span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> NN-SCoBot: {hovered.nn.toFixed(1)} ± {hovered.nnS.toFixed(1)}% ({hovered.rawNn})</span>
+            <span className="sci-readout-pill"><span className="sci-legend-dot" style={{ background: COLORS.sky }} /> SCoBot Tree: {hovered.scobot.toFixed(1)}{hovered.scobotS != null ? ` ± ${hovered.scobotS.toFixed(1)}` : ''}% ({hovered.rawScobot})</span>
           </div>
           <div className="sci-readout-region">
             SCoBots match or surpass deep CNN agents on every environment (outperforming on Asterix, Bowling, Kangaroo, Seaquest, Skiing, and Tennis) while training faster on average (<strong>7.5 h vs. 10.8 h</strong>).
@@ -1559,9 +1578,14 @@ export function ScobotsRQ1PerformanceChart() {
               />
               {visible.map((s, si) => {
                 const val = g[s.key];
+                const sd = g[`${s.key}S`];
                 const bx = startX + si * (bw + 2);
+                const cx = bx + bw / 2;
                 const by = yPx(val);
                 const bh = Math.max(val <= 1.6 ? 0 : 4, pad.top + plotH - by);
+                const hasWhisk = sd != null && sd > 0 && val <= 350;
+                const yHi = hasWhisk && val + sd > 1.6 ? yPx(val + sd) : null;
+                const yLo = hasWhisk ? yPx(Math.max(1.6, val - sd)) : null;
                 return (
                   <g key={s.key}>
                     {val > 1.6 ? (
@@ -1572,17 +1596,24 @@ export function ScobotsRQ1PerformanceChart() {
                         height={bh}
                         rx="2"
                         fill={s.color}
-                        fillOpacity={isHov ? 0.95 : 0.78}
+                        fillOpacity={isHov ? 0.94 : 0.78}
                       />
                     ) : (
                       <line
-                        x1={bx + bw / 2}
+                        x1={cx}
                         y1={pad.top + plotH - 8}
-                        x2={bx + bw / 2}
+                        x2={cx}
                         y2={pad.top + plotH}
                         stroke={s.color}
                         strokeWidth="2.5"
                       />
+                    )}
+                    {hasWhisk && yHi != null && yLo != null && yLo - yHi >= 1.5 && (
+                      <g stroke="var(--text)" strokeWidth="1.25" opacity={isHov ? 0.92 : 0.72}>
+                        <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                        <line x1={cx - 2.6} y1={yHi} x2={cx + 2.6} y2={yHi} />
+                        {val - sd > 1.6 && <line x1={cx - 2.6} y1={yLo} x2={cx + 2.6} y2={yLo} />}
+                      </g>
                     )}
                   </g>
                 );
@@ -1958,23 +1989,23 @@ export function ScobotsRQ2InspectionChart() {
    ========================================================================== */
 
 const RQ3_PONG = [
-  { env: 'Original Pong', deep: 105.1, ng: 107.4, nn: 108.2, scobot: 89.8, note: 'All agents master standard Pong (~90–108% human score) — hiding the shortcut.' },
-  { env: 'NoEnemy (Hidden)', deep: 0.0, ng: 0.0, nn: 108.2, scobot: 89.8, note: 'Enemy paddle hidden (still active): Deep & Unguided crash to ~0% (random level), while enemy-pruned SCoBots are 100% invariant.' },
-  { env: 'LazyEnemy (Static)', deep: 12.4, ng: 16.3, nn: 108.2, scobot: 89.8, note: 'Enemy stops moving after return: Deep drops to 12.4% and Unguided to 16.3%; pruned SCoBots stay completely unaffected.' },
+  { env: 'Original Pong', deep: 105.1, deepS: 4.3, ng: 107.4, ngS: 5.4, nn: 108.2, nnS: 5.1, scobot: 89.8, scobotS: 17.8, note: 'All agents master standard Pong (~90–108% human score, 3 seeds ± 1σ) — hiding the shortcut.' },
+  { env: 'NoEnemy (Hidden)', deep: 0.0, deepS: 7.2, ng: 0.0, ngS: 4.8, nn: 108.2, nnS: 5.1, scobot: 89.8, scobotS: 17.8, note: 'Enemy paddle hidden (still active): Deep & Unguided crash below 0% (upper +1σ cap +7.2% / +4.8%), while enemy-pruned SCoBots are 100% invariant.' },
+  { env: 'LazyEnemy (Static)', deep: 12.4, deepS: 3.7, ng: 16.3, ngS: 4.1, nn: 108.2, nnS: 5.1, scobot: 89.8, scobotS: 17.8, note: 'Enemy stops moving after return: Deep drops to 12.4 ± 3.7% and Unguided to 16.3 ± 4.1%; pruned SCoBots stay completely unaffected.' },
 ];
 
 const RQ3_KANGAROO = [
-  { name: 'Deep PPO (CNN)', val: 31.0, color: COLORS.amber },
-  { name: 'NN-SCoBots (Unguided)', val: 45.0, color: COLORS.teal },
-  { name: 'NN-SCoBots (Guided)', val: 98.0, color: COLORS.cobalt },
-  { name: 'SCoBots (Guided Tree)', val: 99.0, color: COLORS.sky },
+  { name: 'Deep PPO (CNN)', val: 31.0, std: 5.0, color: COLORS.amber },
+  { name: 'NN-SCoBots (Unguided)', val: 45.0, std: 1.0, color: COLORS.teal },
+  { name: 'NN-SCoBots (Guided)', val: 98.0, std: 2.0, color: COLORS.cobalt },
+  { name: 'SCoBots (Guided Tree)', val: 99.0, std: 3.0, color: COLORS.sky },
 ];
 
 const RQ3_SKIING = [
-  { name: 'Deep PPO (CNN)', val: -46.3, color: COLORS.amber },
-  { name: 'NN-SCoBots (Unguided)', val: -46.3, color: COLORS.teal },
-  { name: 'NN-SCoBots (Guided)', val: 82.8, color: COLORS.cobalt },
-  { name: 'SCoBots (Guided Tree)', val: 82.0, color: COLORS.sky },
+  { name: 'Deep PPO (CNN)', val: -46.3, std: 81.0, color: COLORS.amber },
+  { name: 'NN-SCoBots (Unguided)', val: -46.3, std: 81.0, color: COLORS.teal },
+  { name: 'NN-SCoBots (Guided)', val: 82.8, std: 26.1, color: COLORS.cobalt },
+  { name: 'SCoBots (Guided Tree)', val: 82.0, std: 25.5, color: COLORS.sky },
 ];
 
 export function ScobotsRQ3GuidanceChart() {
@@ -2015,29 +2046,29 @@ export function ScobotsRQ3GuidanceChart() {
         tab === 'pong' ? (
           <>
             <div className="sci-readout-pills">
-              <span className="sci-readout-pill"><strong>{activePong.env}</strong></span>
-              <span className="sci-readout-pill">Deep: {activePong.deep.toFixed(1)}%</span>
-              <span className="sci-readout-pill">NN-NG: {activePong.ng.toFixed(1)}%</span>
-              <span className="sci-readout-pill">Guided NN-SCoBot: <strong>{activePong.nn.toFixed(1)}%</strong></span>
-              <span className="sci-readout-pill">Guided SCoBot: <strong>{activePong.scobot.toFixed(1)}%</strong></span>
+              <span className="sci-readout-pill"><strong>{activePong.env}</strong> (3 seeds, ±1σ)</span>
+              <span className="sci-readout-pill">Deep: {activePong.deep === 0 ? `<0% (+σ ${activePong.deepS.toFixed(1)}%)` : `${activePong.deep.toFixed(1)} ± ${activePong.deepS.toFixed(1)}%`}</span>
+              <span className="sci-readout-pill">NN-NG: {activePong.ng === 0 ? `<0% (+σ ${activePong.ngS.toFixed(1)}%)` : `${activePong.ng.toFixed(1)} ± ${activePong.ngS.toFixed(1)}%`}</span>
+              <span className="sci-readout-pill">Guided NN-SCoBot: <strong>{activePong.nn.toFixed(1)} ± {activePong.nnS.toFixed(1)}%</strong></span>
+              <span className="sci-readout-pill">Guided SCoBot: <strong>{activePong.scobot.toFixed(1)} ± {activePong.scobotS.toFixed(1)}%</strong></span>
             </div>
             <div className="sci-readout-region">{activePong.note}</div>
           </>
         ) : tab === 'kangaroo' ? (
           <div className="sci-readout-region">
-            <strong>Intended goal restored:</strong> Adding a concept-based progress reward toward the joey raises true level completion from <strong>31% (Deep) / 45% (Unguided)</strong> to <strong>98–99%</strong>.
+            <strong>Intended goal restored (3 seeds, ±1σ):</strong> Adding a concept-based progress reward toward the joey raises true level completion from <strong>31 ± 5% (Deep) / 45 ± 1% (Unguided)</strong> to <strong>98 ± 2% (NN-SCoBot) / 99 ± 3% (SCoBot Tree)</strong>.
           </div>
         ) : (
           <div className="sci-readout-region">
-            <strong>Credit assignment solved:</strong> Shaping step-by-step reward from slalom flag distance + downward velocity lifts Skiing from worse-than-random (<strong>−46.3%</strong>) to near-human play (<strong>82.0–82.8%</strong>).
+            <strong>Credit assignment solved (3 seeds, ±1σ):</strong> Shaping step-by-step reward from slalom flag distance + downward velocity lifts Skiing from worse-than-random (<strong>−46.3 ± 81.0%</strong>) to near-human play (<strong>82.8 ± 26.1% / 82.0 ± 25.5%</strong>).
           </div>
         )
       }
     >
       {tab === 'pong' && (
-        <svg viewBox="0 0 760 280" className="sci-chart-svg" role="img" aria-label="Pong misalignment comparison across Original, NoEnemy, and LazyEnemy">
-          {[0, 25, 50, 75, 100, 120].map((t) => {
-            const y = 232 - (t / 120) * 195;
+        <svg viewBox="0 0 760 288" className="sci-chart-svg" role="img" aria-label="Pong misalignment comparison with ±1σ error bars across Original, NoEnemy, and LazyEnemy">
+          {[0, 25, 50, 75, 100, 125].map((t) => {
+            const y = 240 - (t / 130) * 204;
             return (
               <g key={t}>
                 <line
@@ -2057,6 +2088,7 @@ export function ScobotsRQ3GuidanceChart() {
           {RQ3_PONG.map((row, gi) => {
             const gx = 104 + gi * 212;
             const isAct = activePong.env === row.env;
+            const yOf = (v) => 240 - (Math.max(0, Math.min(130, v)) / 130) * 204;
             return (
               <g
                 key={row.env}
@@ -2064,42 +2096,53 @@ export function ScobotsRQ3GuidanceChart() {
                 onMouseEnter={() => setActivePong(row)}
                 onClick={() => setActivePong(row)}
               >
-                <rect x={gx - 16} y={24} width={182} height={208} rx="4" fill={isAct ? 'var(--accent-soft)' : 'transparent'} />
+                <rect x={gx - 16} y={24} width={182} height={216} rx="4" fill={isAct ? 'var(--accent-soft)' : 'transparent'} />
                 {AGENT_SERIES.map((s, si) => {
                   const val = row[s.key];
+                  const sd = row[`${s.key}S`] || 0;
                   const bx = gx + si * 38;
-                  const bh = Math.max(val > 0 ? 4 : 3, (val / 120) * 195);
+                  const cx = bx + 15;
+                  const bh = Math.max(val > 0 ? 4 : 3, (val / 130) * 204);
+                  const yHi = yOf(val + sd);
+                  const yLo = yOf(val - sd);
                   return (
                     <g key={s.key}>
                       <rect
                         x={bx}
-                        y={232 - bh}
+                        y={240 - bh}
                         width={30}
                         height={bh}
                         rx="3"
                         fill={s.color}
-                        fillOpacity={val === 0 ? 0.25 : 0.88}
+                        fillOpacity={val === 0 ? 0.25 : 0.86}
                       />
-                      <text x={bx + 15} y={232 - bh - 6} textAnchor="middle" className="sci-tick-label" style={{ fontSize: '9.5px', fontWeight: 600 }}>
-                        {val === 0 ? '~0%' : `${val.toFixed(0)}%`}
+                      {sd > 0 && (
+                        <g stroke="var(--text)" strokeWidth="1.35" opacity="0.82">
+                          <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                          <line x1={cx - 4} y1={yHi} x2={cx + 4} y2={yHi} />
+                          {val - sd > 0 && <line x1={cx - 4} y1={yLo} x2={cx + 4} y2={yLo} />}
+                        </g>
+                      )}
+                      <text x={cx} y={Math.min(240 - bh, yHi) - 5} textAnchor="middle" className="sci-tick-label" style={{ fontSize: '9.2px', fontWeight: 600 }}>
+                        {val === 0 ? '<0%' : `${val.toFixed(0)}%`}
                       </text>
                     </g>
                   );
                 })}
-                <text x={gx + 72} y={258} textAnchor="middle" className="sci-bar-label" style={{ fontWeight: isAct ? 700 : 500 }}>
+                <text x={gx + 72} y={266} textAnchor="middle" className="sci-bar-label" style={{ fontWeight: isAct ? 700 : 500 }}>
                   {row.env}
                 </text>
               </g>
             );
           })}
-          <line x1={64} y1={232} x2={728} y2={232} className="sci-axis-line" />
+          <line x1={64} y1={240} x2={728} y2={240} className="sci-axis-line" />
         </svg>
       )}
 
       {tab === 'kangaroo' && (
-        <svg viewBox="0 0 760 225" className="sci-chart-svg" role="img" aria-label="Kangaroo level completion percentage">
+        <svg viewBox="0 0 760 225" className="sci-chart-svg" role="img" aria-label="Kangaroo level completion percentage with ±1σ error bars">
           {[0, 25, 50, 75, 100].map((t) => {
-            const x = 215 + (t / 100) * 450;
+            const x = 215 + (t / 108) * 440;
             return (
               <g key={t}>
                 <line x1={x} y1={18} x2={x} y2={188} className="sci-grid-line" />
@@ -2109,15 +2152,24 @@ export function ScobotsRQ3GuidanceChart() {
           })}
           {RQ3_KANGAROO.map((r, i) => {
             const y = 24 + i * 40;
-            const bw = (r.val / 100) * 450;
+            const xOf = (v) => 215 + (Math.max(0, Math.min(106, v)) / 108) * 440;
+            const bw = xOf(r.val) - 215;
+            const xLo = xOf(r.val - r.std);
+            const xHi = xOf(r.val + r.std);
+            const cy = y + 15;
             return (
               <g key={r.name}>
                 <text x={202} y={y + 18} textAnchor="end" className="sci-bar-label" style={{ fontWeight: r.val > 90 ? 700 : 500 }}>
                   {r.name}
                 </text>
-                <rect x={215} y={y + 4} width={bw} height={22} rx="3" fill={r.color} fillOpacity="0.88" />
-                <text x={215 + bw + 10} y={y + 19} className="sci-tick-label" style={{ fontWeight: 700, fill: r.color }}>
-                  {r.val.toFixed(0)}%
+                <rect x={215} y={y + 4} width={bw} height={22} rx="3" fill={r.color} fillOpacity="0.86" />
+                <g stroke="var(--text)" strokeWidth="1.4" opacity="0.82">
+                  <line x1={xLo} y1={cy} x2={xHi} y2={cy} />
+                  <line x1={xLo} y1={cy - 4.5} x2={xLo} y2={cy + 4.5} />
+                  <line x1={xHi} y1={cy - 4.5} x2={xHi} y2={cy + 4.5} />
+                </g>
+                <text x={xHi + 9} y={y + 19} className="sci-tick-label" style={{ fontWeight: 700, fill: r.color }}>
+                  {r.val.toFixed(0)} ± {r.std.toFixed(0)}%
                 </text>
               </g>
             );
@@ -2126,9 +2178,9 @@ export function ScobotsRQ3GuidanceChart() {
       )}
 
       {tab === 'skiing' && (
-        <svg viewBox="0 0 760 225" className="sci-chart-svg" role="img" aria-label="Skiing human normalized score comparison">
-          {[-60, -30, 0, 30, 60, 90].map((t) => {
-            const x = 215 + ((t + 60) / 160) * 450;
+        <svg viewBox="0 0 760 225" className="sci-chart-svg" role="img" aria-label="Skiing human normalized score comparison with ±1σ error bars">
+          {[-120, -60, 0, 60, 120].map((t) => {
+            const x = 215 + ((t + 135) / 265) * 420;
             return (
               <g key={t}>
                 <line x1={x} y1={18} x2={x} y2={188} className={t === 0 ? 'sci-zero-line' : 'sci-grid-line'} />
@@ -2138,24 +2190,33 @@ export function ScobotsRQ3GuidanceChart() {
           })}
           {RQ3_SKIING.map((r, i) => {
             const y = 24 + i * 40;
-            const zeroX = 215 + (60 / 160) * 450;
-            const vx = 215 + ((r.val + 60) / 160) * 450;
+            const xOf = (v) => 215 + ((Math.max(-135, Math.min(130, v)) + 135) / 265) * 420;
+            const zeroX = xOf(0);
+            const vx = xOf(r.val);
+            const xLo = xOf(r.val - r.std);
+            const xHi = xOf(r.val + r.std);
             const bx = Math.min(zeroX, vx);
             const bw = Math.abs(vx - zeroX);
+            const cy = y + 15;
             return (
               <g key={r.name}>
                 <text x={202} y={y + 18} textAnchor="end" className="sci-bar-label" style={{ fontWeight: r.val > 0 ? 700 : 500 }}>
                   {r.name}
                 </text>
-                <rect x={bx} y={y + 4} width={bw} height={22} rx="3" fill={r.val < 0 ? COLORS.rose : r.color} fillOpacity="0.86" />
+                <rect x={bx} y={y + 4} width={bw} height={22} rx="3" fill={r.val < 0 ? COLORS.rose : r.color} fillOpacity="0.82" />
+                <g stroke="var(--text)" strokeWidth="1.4" opacity="0.82">
+                  <line x1={xLo} y1={cy} x2={xHi} y2={cy} />
+                  <line x1={xLo} y1={cy - 4.5} x2={xLo} y2={cy + 4.5} />
+                  <line x1={xHi} y1={cy - 4.5} x2={xHi} y2={cy + 4.5} />
+                </g>
                 <text
-                  x={r.val >= 0 ? vx + 8 : bx - 8}
+                  x={xHi + 8}
                   y={y + 19}
-                  textAnchor={r.val >= 0 ? 'start' : 'end'}
+                  textAnchor="start"
                   className="sci-tick-label"
                   style={{ fontWeight: 700, fill: r.val < 0 ? COLORS.rose : r.color }}
                 >
-                  {r.val > 0 ? `+${r.val.toFixed(1)}%` : `${r.val.toFixed(1)}%`}
+                  {r.val > 0 ? `+${r.val.toFixed(1)}` : r.val.toFixed(1)} ± {r.std.toFixed(1)}%
                 </text>
               </g>
             );
@@ -2171,25 +2232,25 @@ export function ScobotsRQ3GuidanceChart() {
    ========================================================================== */
 
 const FIG5_NOISE = [
-  { game: 'Asterix', clean: 58.7, noisy: 61.6 },
-  { game: 'Bowling', clean: 60.7, noisy: 47.3 },
-  { game: 'Boxing*', clean: 121.4, noisy: 92.0 },
-  { game: 'Freeway', clean: 110.9, noisy: 102.5 },
-  { game: 'Kangaroo', clean: 91.3, noisy: 39.0 },
-  { game: 'Pong', clean: 107.3, noisy: 91.6 },
-  { game: 'Seaquest', clean: 4.9, noisy: 3.9 },
-  { game: 'Tennis', clean: 169.2, noisy: 250.8 },
+  { game: 'Asterix', clean: 58.7, cleanS: 7.4, noisy: 61.6, noisyS: 6.2 },
+  { game: 'Bowling', clean: 60.7, cleanS: 30.4, noisy: 47.4, noisyS: 9.0 },
+  { game: 'Boxing*', clean: 121.4, cleanS: 2.8, noisy: 92.4, noisyS: 1.5 },
+  { game: 'Freeway', clean: 110.9, cleanS: 0.5, noisy: 102.5, noisyS: 4.3 },
+  { game: 'Kangaroo', clean: 91.3, cleanS: 44.7, noisy: 39.0, noisyS: 4.6 },
+  { game: 'Pong', clean: 107.3, cleanS: 5.3, noisy: 91.6, noisyS: 9.6 },
+  { game: 'Seaquest', clean: 4.9, cleanS: 1.4, noisy: 4.0, noisyS: 0.6 },
+  { game: 'Tennis', clean: 169.2, cleanS: 23.3, noisy: 250.8, noisyS: 84.3 },
 ];
 
 export function ScobotsRQ4NoiseChart() {
   const [hovered, setHovered] = useState(FIG5_NOISE[4]); // Kangaroo = sole big drop
 
   const width = 760;
-  const rowH = 34;
+  const rowH = 36;
   const pad = { top: 24, right: 125, bottom: 34, left: 115 };
   const height = pad.top + FIG5_NOISE.length * rowH + pad.bottom;
   const plotW = width - pad.left - pad.right;
-  const xPx = (v) => pad.left + (v / 265) * plotW;
+  const xPx = (v) => pad.left + (Math.max(0, Math.min(345, v)) / 345) * plotW;
 
   const delta = hovered.noisy - hovered.clean;
 
@@ -2197,10 +2258,10 @@ export function ScobotsRQ4NoiseChart() {
     <ChartCard
       takeaway="Concept-bottleneck policies remain resilient even under 5% object misdetection noise, showing practical robustness beyond oracle detectors."
       title="Robustness to Noisy Object Extraction (5% Misdetection + 3 px Gaussian Noise)"
-      subtitle="Paper Fig. 5: Dumbbell shift from clean NN-SCoBots to noisy object inputs (*Boxing normalized with human = 100; Skiing fails under both unguided setups)."
+      subtitle="Paper Fig. 5 (3 seeds, ±1σ whiskers): Dumbbell shift from clean NN-SCoBots to noisy object inputs (*Boxing normalized with human = 100; Skiing fails under both unguided setups)."
       legend={
         <>
-          <span className="sci-legend-static"><span className="sci-hollow-swatch" /> Clean OCAtari Objects</span>
+          <span className="sci-legend-static"><span className="sci-hollow-swatch" /> Clean OCAtari Objects (±1σ dashed)</span>
           <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.teal }} /> Noisy Detector (Resilient · 7/8 shown)</span>
           <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.orange }} /> Noticeable Drop (Kangaroo)</span>
         </>
@@ -2208,15 +2269,15 @@ export function ScobotsRQ4NoiseChart() {
       readout={
         <div className="sci-readout-pills">
           <span className="sci-readout-pill"><strong>{hovered.game}</strong></span>
-          <span className="sci-readout-pill">Clean: {hovered.clean.toFixed(1)}% &rarr; Noisy: {hovered.noisy.toFixed(1)}% ({delta >= 0 ? '+' : ''}{delta.toFixed(1)}%)</span>
+          <span className="sci-readout-pill">Clean: {hovered.clean.toFixed(1)} ± {hovered.cleanS.toFixed(1)}% &rarr; Noisy: {hovered.noisy.toFixed(1)} ± {hovered.noisyS.toFixed(1)}% ({delta >= 0 ? '+' : ''}{delta.toFixed(1)}%)</span>
           <span className="sci-readout-pill">
             {hovered.game === 'Kangaroo' ? 'Only game strongly affected by noisy detections' : 'Viable policy preserved under 5% drop + 3 px noise'}
           </span>
         </div>
       }
     >
-      <svg viewBox={`0 0 ${width} ${height}`} className="sci-chart-svg" role="img" aria-label="Clean vs noisy object detector performance shift across Atari games">
-        {[0, 50, 100, 150, 200, 250].map((t) => (
+      <svg viewBox={`0 0 ${width} ${height}`} className="sci-chart-svg" role="img" aria-label="Clean vs noisy object detector performance shift with ±1σ whiskers across Atari games">
+        {[0, 50, 100, 150, 200, 250, 300].map((t) => (
           <g key={t}>
             <line
               x1={xPx(t)}
@@ -2238,6 +2299,11 @@ export function ScobotsRQ4NoiseChart() {
           const isHov = hovered.game === r.game;
           const x0 = xPx(r.clean);
           const x1 = xPx(r.noisy);
+          const cLo = xPx(r.clean - r.cleanS);
+          const cHi = xPx(r.clean + r.cleanS);
+          const nLo = xPx(r.noisy - r.noisyS);
+          const nHi = xPx(r.noisy + r.noisyS);
+          const maxR = Math.max(cHi, nHi, x0, x1);
           return (
             <g
               key={r.game}
@@ -2249,10 +2315,22 @@ export function ScobotsRQ4NoiseChart() {
               <text x={pad.left - 12} y={cy + 4} textAnchor="end" className="sci-bar-label" style={{ fontWeight: isHov ? 700 : 500 }}>
                 {r.game}
               </text>
+              {/* Clean ±1σ dashed whisker (slightly above center) */}
+              <g stroke="var(--text-muted)" strokeWidth="1.2" opacity={isHov ? 0.85 : 0.52}>
+                <line x1={cLo} y1={cy - 6} x2={cHi} y2={cy - 6} strokeDasharray="2.5 2" />
+                <line x1={cLo} y1={cy - 8.5} x2={cLo} y2={cy - 3.5} />
+                <line x1={cHi} y1={cy - 8.5} x2={cHi} y2={cy - 3.5} />
+              </g>
+              {/* Noisy ±1σ solid whisker (slightly below center) */}
+              <g stroke={col} strokeWidth="1.35" opacity={isHov ? 0.95 : 0.68}>
+                <line x1={nLo} y1={cy + 6} x2={nHi} y2={cy + 6} />
+                <line x1={nLo} y1={cy + 3.5} x2={nLo} y2={cy + 8.5} />
+                <line x1={nHi} y1={cy + 3.5} x2={nHi} y2={cy + 8.5} />
+              </g>
               <line x1={x0} y1={cy} x2={x1} y2={cy} stroke={col} strokeWidth={isHov ? 3 : 2.2} />
               <circle cx={x0} cy={cy} r={4.5} fill="var(--bg-elevated)" stroke={col} strokeWidth="2" />
               <circle cx={x1} cy={cy} r={isHov ? 6 : 5} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.5" />
-              <text x={Math.max(x0, x1) + 10} y={cy + 4} className="sci-tick-label" style={{ fontWeight: isHov ? 700 : 500, fill: isHov ? col : undefined }}>
+              <text x={Math.min(width - 96, maxR + 9)} y={cy + 4} className="sci-tick-label" style={{ fontWeight: isHov ? 700 : 500, fill: isHov ? col : undefined }}>
                 {r.clean.toFixed(0)}% &rarr; {r.noisy.toFixed(0)}%
               </text>
             </g>
@@ -2268,15 +2346,15 @@ export function ScobotsRQ4NoiseChart() {
    ========================================================================== */
 
 const FIG5_RELATIONS = [
-  { game: 'Asterix', treeRel: 52.9, treeNo: 23.4, nnRel: 58.7, nnNo: 64.1 },
-  { game: 'Bowling', treeRel: 91.1, treeNo: 58.4, nnRel: 60.7, nnNo: 76.8 },
-  { game: 'Boxing*', treeRel: 120.3, treeNo: 83.3, nnRel: 121.4, nnNo: 119.8 },
-  { game: 'Freeway', treeRel: 100.7, treeNo: 93.2, nnRel: 110.9, nnNo: 113.2 },
-  { game: 'Kangaroo', treeRel: 137.0, treeNo: 53.1, nnRel: 91.3, nnNo: 72.1 },
-  { game: 'Pong', treeRel: 89.8, treeNo: 91.2, nnRel: 107.3, nnNo: 111.3 },
-  { game: 'Seaquest', treeRel: 5.4, treeNo: 3.6, nnRel: 4.9, nnNo: 2.9 },
-  { game: 'Skiing', treeRel: 82.0, treeNo: 0.0, nnRel: 0.0, nnNo: 0.0 },
-  { game: 'Tennis', treeRel: 153.5, treeNo: 157.7, nnRel: 169.2, nnNo: 253.3 },
+  { game: 'Asterix', treeRel: 52.9, treeRelS: 6.6, treeNo: 23.4, treeNoS: 7.8, nnRel: 58.7, nnRelS: 7.4, nnNo: 64.1, nnNoS: 8.2 },
+  { game: 'Bowling', treeRel: 91.1, treeRelS: 29.4, treeNo: 58.4, treeNoS: 9.4, nnRel: 60.7, nnRelS: 30.4, nnNo: 76.8, nnNoS: 1.4 },
+  { game: 'Boxing*', treeRel: 120.3, treeRelS: 4.4, treeNo: 83.3, treeNoS: 7.4, nnRel: 121.4, nnRelS: 2.8, nnNo: 119.8, nnNoS: 3.3 },
+  { game: 'Freeway', treeRel: 100.7, treeRelS: 3.0, treeNo: 93.2, treeNoS: 4.4, nnRel: 110.9, nnRelS: 0.5, nnNo: 113.2, nnNoS: 1.6 },
+  { game: 'Kangaroo', treeRel: 137.0, treeRelS: 11.1, treeNo: 53.1, treeNoS: 7.4, nnRel: 91.3, nnRelS: 44.7, nnNo: 72.1, nnNoS: 5.3 },
+  { game: 'Pong', treeRel: 89.8, treeRelS: 17.9, treeNo: 91.2, treeNoS: 6.4, nnRel: 107.3, nnRelS: 5.3, nnNo: 111.3, nnNoS: 4.6 },
+  { game: 'Seaquest', treeRel: 5.4, treeRelS: 1.1, treeNo: 3.6, treeNoS: 2.1, nnRel: 4.9, nnRelS: 1.4, nnNo: 2.9, nnNoS: 0.8 },
+  { game: 'Skiing', treeRel: 82.0, treeRelS: 25.5, treeNo: 0.0, treeNoS: 34.7, nnRel: 0.0, nnRelS: 34.7, nnNo: 0.0, nnNoS: 0.0 },
+  { game: 'Tennis', treeRel: 153.5, treeRelS: 0.0, treeNo: 157.8, treeNoS: 9.7, nnRel: 169.2, nnRelS: 23.3, nnNo: 253.3, nnNoS: 73.7 },
 ];
 
 export function ScobotsRQ5RelationsChart() {
@@ -2289,18 +2367,20 @@ export function ScobotsRQ5RelationsChart() {
   const pad = { top: 24, right: 125, bottom: 34, left: 115 };
   const height = pad.top + FIG5_RELATIONS.length * rowH + pad.bottom;
   const plotW = width - pad.left - pad.right;
-  const maxVal = isTree ? 175 : 265;
-  const xPx = (v) => pad.left + (v / maxVal) * plotW;
+  const maxVal = isTree ? 185 : 340;
+  const xPx = (v) => pad.left + (Math.max(0, Math.min(maxVal, v)) / maxVal) * plotW;
 
   const vRel = isTree ? hovered.treeRel : hovered.nnRel;
+  const vRelS = isTree ? hovered.treeRelS : hovered.nnRelS;
   const vNo = isTree ? hovered.treeNo : hovered.nnNo;
+  const vNoS = isTree ? hovered.treeNoS : hovered.nnNoS;
   const diff = vNo - vRel;
 
   return (
     <ChartCard
       takeaway="Tree-based SCoBots lean heavily on relational concepts (relative distances and velocities) rather than raw absolute coordinates, aiding generalization."
       title={isTree ? 'Transparent SCoBots (Trees) Rely Heavily on Explicit Relations' : 'Neural NN-SCoBots Can Implicitly Recompute Relations'}
-      subtitle="Paper Fig. 5: Ablating the relation extractor degrades transparent decision-tree SCoBots on 6/9 games, whereas neural NN-SCoBots only drop noticeably on Seaquest."
+      subtitle="Paper Fig. 5 (3 seeds, ±1σ whiskers): Ablating the relation extractor degrades transparent decision-tree SCoBots on 6/9 games, whereas neural NN-SCoBots only drop noticeably on Seaquest."
       tabs={[
         { id: 'tree', label: 'SCoBots (Decision Tree · 6/9 Drop)' },
         { id: 'nn', label: 'NN-SCoBots (Neural · 1/9 Drop)' },
@@ -2309,16 +2389,16 @@ export function ScobotsRQ5RelationsChart() {
       onTabChange={setTab}
       legend={
         <>
-          <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> With Relations (Γₜ)</span>
-          <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.slate }} /> Without Relations (Objects Ωₜ Only)</span>
+          <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> With Relations (Γₜ, ±1σ)</span>
+          <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.slate }} /> Without Relations (Objects Ωₜ Only, ±1σ)</span>
         </>
       }
       readout={
         <>
           <div className="sci-readout-pills">
             <span className="sci-readout-pill"><strong>{hovered.game}</strong></span>
-            <span className="sci-readout-pill">With Relations: {vRel.toFixed(1)}%</span>
-            <span className="sci-readout-pill">No Relations: {vNo === 0 && hovered.game === 'Skiing' ? '<0%' : `${vNo.toFixed(1)}%`}</span>
+            <span className="sci-readout-pill">With Relations: {vRel === 0 && hovered.game === 'Skiing' ? `<0% (+σ ${vRelS.toFixed(1)}%)` : `${vRel.toFixed(1)} ± ${vRelS.toFixed(1)}%`}</span>
+            <span className="sci-readout-pill">No Relations: {vNo === 0 && hovered.game === 'Skiing' ? (vNoS > 0 ? `<0% (+σ ${vNoS.toFixed(1)}%)` : '<0%') : `${vNo.toFixed(1)} ± ${vNoS.toFixed(1)}%`}</span>
             <span className="sci-readout-pill" style={{ color: diff < -5 ? COLORS.rose : COLORS.teal, fontWeight: 700 }}>
               Impact: {diff >= 0 ? `+${diff.toFixed(1)}%` : `${diff.toFixed(1)}%`}
             </span>
@@ -2331,8 +2411,8 @@ export function ScobotsRQ5RelationsChart() {
         </>
       }
     >
-      <svg viewBox={`0 0 ${width} ${height}`} className="sci-chart-svg" role="img" aria-label="Relation extractor ablation comparing SCoBots with and without relations">
-        {(isTree ? [0, 50, 100, 150] : [0, 50, 100, 150, 200, 250]).map((t) => (
+      <svg viewBox={`0 0 ${width} ${height}`} className="sci-chart-svg" role="img" aria-label="Relation extractor ablation comparing SCoBots with and without relations with ±1σ whiskers">
+        {(isTree ? [0, 50, 100, 150] : [0, 50, 100, 150, 200, 250, 300]).map((t) => (
           <g key={t}>
             <line
               x1={xPx(t)}
@@ -2349,9 +2429,16 @@ export function ScobotsRQ5RelationsChart() {
         {FIG5_RELATIONS.map((r, i) => {
           const y = pad.top + i * rowH;
           const a = isTree ? r.treeRel : r.nnRel;
+          const aS = isTree ? r.treeRelS : r.nnRelS;
           const b = isTree ? r.treeNo : r.nnNo;
+          const bS = isTree ? r.treeNoS : r.nnNoS;
           const isHov = hovered.game === r.game;
           const drop = a - b > 6;
+          const aLo = xPx(a - aS);
+          const aHi = xPx(a + aS);
+          const bLo = xPx(b - bS);
+          const bHi = xPx(b + bS);
+          const maxR = Math.max(aHi, bHi, xPx(a), xPx(b));
           return (
             <g
               key={r.game}
@@ -2364,11 +2451,25 @@ export function ScobotsRQ5RelationsChart() {
                 {r.game}
               </text>
               {/* With relations bar (top thin bar) */}
-              <rect x={pad.left} y={y + 6} width={Math.max(a > 0 ? 3 : 0, xPx(a) - pad.left)} height={10} rx="2" fill={COLORS.cobalt} fillOpacity={isHov ? 0.95 : 0.82} />
+              <rect x={pad.left} y={y + 6} width={Math.max(a > 0 ? 3 : 0, xPx(a) - pad.left)} height={10} rx="2" fill={COLORS.cobalt} fillOpacity={isHov ? 0.94 : 0.78} />
+              {aS > 0 && aHi > aLo && (
+                <g stroke="var(--text)" strokeWidth="1.25" opacity={isHov ? 0.92 : 0.72}>
+                  <line x1={aLo} y1={y + 11} x2={aHi} y2={y + 11} />
+                  {a - aS > 0 && <line x1={aLo} y1={y + 8} x2={aLo} y2={y + 14} />}
+                  <line x1={aHi} y1={y + 8} x2={aHi} y2={y + 14} />
+                </g>
+              )}
               {/* Without relations bar (bottom thin bar) */}
-              <rect x={pad.left} y={y + 18} width={Math.max(b > 0 ? 3 : 0, xPx(b) - pad.left)} height={10} rx="2" fill={drop ? COLORS.rose : COLORS.slate} fillOpacity={isHov ? 0.9 : 0.65} />
-              <text x={Math.max(xPx(a), xPx(b)) + 10} y={y + 21} className="sci-tick-label" style={{ fontWeight: isHov ? 700 : 500, fill: drop ? COLORS.rose : undefined }}>
-                {a.toFixed(0)}% &rarr; {b === 0 && r.game === 'Skiing' ? '<0%' : `${b.toFixed(0)}%`}
+              <rect x={pad.left} y={y + 18} width={Math.max(b > 0 ? 3 : 0, xPx(b) - pad.left)} height={10} rx="2" fill={drop ? COLORS.rose : COLORS.slate} fillOpacity={isHov ? 0.88 : 0.62} />
+              {bS > 0 && bHi > bLo && (
+                <g stroke="var(--text)" strokeWidth="1.25" opacity={isHov ? 0.92 : 0.72}>
+                  <line x1={bLo} y1={y + 23} x2={bHi} y2={y + 23} />
+                  {b - bS > 0 && <line x1={bLo} y1={y + 20} x2={bLo} y2={y + 26} />}
+                  <line x1={bHi} y1={y + 20} x2={bHi} y2={y + 26} />
+                </g>
+              )}
+              <text x={Math.min(width - 96, maxR + 9)} y={y + 21} className="sci-tick-label" style={{ fontWeight: isHov ? 700 : 500, fill: drop ? COLORS.rose : undefined }}>
+                {a === 0 && r.game === 'Skiing' ? '<0%' : `${a.toFixed(0)}%`} &rarr; {b === 0 && r.game === 'Skiing' ? '<0%' : `${b.toFixed(0)}%`}
               </text>
             </g>
           );

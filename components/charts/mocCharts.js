@@ -189,14 +189,14 @@ function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, le
    -------------------------------------------------------------------------- */
 
 const PAPER_GAMES8 = [
-  { id: 'airraid', name: 'Air Raid', short: 'Air Raid', ofF1: 85.4, spF1: 51.3, spF1s: 3.2, woF1: 89.7, woF1s: 1.2, mocF1: 91.5, mocF1s: 1.0, spAcc: 0.1, woAcc: 63.4, mocAcc: 67.4, spAp: 22.6, woAp: 67.9, mocAp: 67.4, slatAri: 3.3, slatMocAri: 100.0, spSteps: 2600, mocSteps: 300, spAmi: 38.8, mocAmi: 55.3, slatAmi: 30.5, slatMocAmi: 3.4, fsa1: [45.8, 58.0, 59.5], fsa4: [57.7, 58.3, 66.9], fsa16: [69.7, 75.3, 83.1], fsa64: [78.0, 85.6, 84.4], cluster: [70.5, 83.6, 81.4] },
-  { id: 'boxing', name: 'Boxing', short: 'Boxing', ofF1: 92.9, spF1: 58.8, spF1s: 4.6, woF1: 91.8, woF1s: 0.4, mocF1: 92.1, mocF1s: 0.7, spAcc: 21.4, woAcc: 77.2, mocAcc: 77.1, spAp: 12.5, woAp: 59.7, mocAp: 62.5, slatAri: 13.8, slatMocAri: 95.9, spSteps: 2200, mocSteps: 240, spAmi: 13.2, mocAmi: 81.7, slatAmi: 40.3, slatMocAmi: 77.9, fsa1: [51.8, 80.4, 95.4], fsa4: [46.8, 93.2, 96.7], fsa16: [60.0, 90.2, 94.9], fsa64: [57.6, 94.7, 95.2], cluster: [57.3, 92.5, 96.4] },
-  { id: 'carnival', name: 'Carnival', short: 'Carnival', ofF1: 94.6, spF1: 51.6, spF1s: 7.8, woF1: 93.1, woF1s: 1.5, mocF1: 93.0, mocF1s: 1.2, spAcc: 1.9, woAcc: 40.9, mocAcc: 41.3, spAp: 20.5, woAp: 42.9, mocAp: 42.1, slatAri: 9.2, slatMocAri: 99.1, spSteps: 420, mocSteps: 350, spAmi: 57.6, mocAmi: 75.7, slatAmi: 16.2, slatMocAmi: 14.0, fsa1: [0.0, 46.1, 48.1], fsa4: [0.0, 48.7, 70.2], fsa16: [0.0, 76.7, 77.0], fsa64: [0.0, 96.5, 97.4], cluster: [0.0, 93.5, 86.7] },
-  { id: 'mspacman', name: 'Ms. Pacman', short: 'Ms. Pac.', ofF1: 98.7, spF1: 0.5, spF1s: 1.0, woF1: 91.4, woF1s: 0.3, mocF1: 91.5, mocF1s: 0.4, spAcc: 0.0, woAcc: 55.7, mocAcc: 55.5, spAp: 0.1, woAp: 30.6, mocAp: 29.1, slatAri: 5.9, slatMocAri: 95.9, spSteps: null, mocSteps: 350, spAmi: 0.0, mocAmi: 78.7, slatAmi: 3.4, slatMocAmi: 16.2, fsa1: [0.0, 32.9, 65.9], fsa4: [2.5, 35.7, 77.6], fsa16: [3.3, 62.5, 84.1], fsa64: [0.8, 79.5, 92.0], cluster: [0.8, 62.6, 84.1] },
-  { id: 'pong', name: 'Pong', short: 'Pong', ofF1: 98.8, spF1: 0.2, spF1s: 0.3, woF1: 97.6, woF1s: 0.2, mocF1: 92.8, mocF1s: 1.3, spAcc: 0.0, woAcc: 89.9, mocAcc: 66.7, spAp: 0.3, woAp: 16.8, mocAp: 17.4, slatAri: 0.0, slatMocAri: 76.5, spSteps: null, mocSteps: 270, spAmi: 0.0, mocAmi: 93.0, slatAmi: 8.7, slatMocAmi: 88.4, fsa1: [0.0, 68.0, 83.7], fsa4: [0.0, 75.0, 98.3], fsa16: [0.0, 85.4, 98.6], fsa64: [0.0, 95.7, 98.7], cluster: [0.0, 94.0, 98.7] },
-  { id: 'riverraid', name: 'Riverraid', short: 'Riverraid', ofF1: 63.9, spF1: 65.0, spF1s: 1.2, woF1: 68.6, woF1s: 1.1, mocF1: 69.1, mocF1s: 1.0, spAcc: 3.5, woAcc: 30.6, mocAcc: 32.1, spAp: 16.9, woAp: 28.5, mocAp: 28.2, slatAri: 6.6, slatMocAri: 97.6, spSteps: 3400, mocSteps: 270, spAmi: 66.6, mocAmi: 71.9, slatAmi: 10.2, slatMocAmi: 29.8, fsa1: [51.5, 34.0, 61.4], fsa4: [60.1, 47.3, 78.3], fsa16: [59.9, 61.4, 80.9], fsa64: [69.7, 75.8, 87.8], cluster: [79.1, 65.8, 66.2] },
-  { id: 'spaceinvaders', name: 'Space Invaders', short: 'Sp. Inv.', ofF1: 90.8, spF1: 86.5, spF1s: 7.4, woF1: 86.3, woF1s: 2.6, mocF1: 87.2, mocF1s: 0.3, spAcc: 11.4, woAcc: 11.3, mocAcc: 11.1, spAp: 29.2, woAp: 34.5, mocAp: 35.5, slatAri: 0.0, slatMocAri: 96.4, spSteps: 430, mocSteps: 290, spAmi: 30.6, mocAmi: 77.2, slatAmi: 8.7, slatMocAmi: 11.2, fsa1: [0.0, 29.4, 63.2], fsa4: [0.0, 40.3, 60.2], fsa16: [0.0, 70.0, 66.5], fsa64: [0.0, 75.7, 70.6], cluster: [0.0, 78.2, 80.1] },
-  { id: 'tennis', name: 'Tennis', short: 'Tennis', ofF1: 80.6, spF1: 0.0, spF1s: 0.0, woF1: 62.7, woF1s: 6.3, mocF1: 62.6, mocF1s: 8.0, spAcc: 0.0, woAcc: 32.1, mocAcc: 32.6, spAp: 0.0, woAp: 14.0, mocAp: 14.7, slatAri: 0.8, slatMocAri: 99.8, spSteps: null, mocSteps: 260, spAmi: 0.0, mocAmi: 26.2, slatAmi: 14.7, slatMocAmi: 56.1, fsa1: [0.0, 34.6, 38.7], fsa4: [0.0, 35.3, 40.1], fsa16: [0.0, 34.0, 41.0], fsa64: [0.0, 42.3, 59.3], cluster: [0.0, 42.1, 50.6] },
+  { id: 'airraid', name: 'Air Raid', short: 'Air Raid', ofF1: 85.4, spF1: 51.3, spF1s: 3.2, woF1: 89.7, woF1s: 1.2, mocF1: 91.5, mocF1s: 1.0, spAcc: 0.1, woAcc: 63.4, mocAcc: 67.4, spAp: 22.6, spApS: 4.7, woAp: 67.9, woApS: 0.6, mocAp: 67.4, mocApS: 2.2, slatAri: 3.3, slatAriS: 1.9, slatMocAri: 100.0, slatMocAriS: 0.1, spSteps: 2600, mocSteps: 300, spAmi: 38.8, spAmiS: 27.6, mocAmi: 55.3, mocAmiS: 9.9, slatAmi: 30.5, slatAmiS: 2.6, slatMocAmi: 3.4, slatMocAmiS: 3.9, fsa1: [45.8, 58.0, 59.5], fsa1S: [11.0, 4.5, 0.5], fsa4: [57.7, 58.3, 66.9], fsa4S: [21.1, 5.8, 5.3], fsa16: [69.7, 75.3, 83.1], fsa16S: [22.0, 5.3, 2.6], fsa64: [78.0, 85.6, 84.4], fsa64S: [26.8, 1.4, 1.3], cluster: [70.5, 83.6, 81.4], clusterS: [23.8, 1.5, 4.9] },
+  { id: 'boxing', name: 'Boxing', short: 'Boxing', ofF1: 92.9, spF1: 58.8, spF1s: 4.6, woF1: 91.8, woF1s: 0.4, mocF1: 92.1, mocF1s: 0.7, spAcc: 21.4, woAcc: 77.2, mocAcc: 77.1, spAp: 12.5, spApS: 1.8, woAp: 59.7, woApS: 2.3, mocAp: 62.5, mocApS: 2.4, slatAri: 13.8, slatAriS: 10.2, slatMocAri: 95.9, slatMocAriS: 0.0, spSteps: 2200, mocSteps: 240, spAmi: 13.2, spAmiS: 27.3, mocAmi: 81.7, mocAmiS: 2.6, slatAmi: 40.3, slatAmiS: 32.8, slatMocAmi: 77.9, slatMocAmiS: 39.3, fsa1: [51.8, 80.4, 95.4], fsa1S: [26.1, 6.2, 0.8], fsa4: [46.8, 93.2, 96.7], fsa4S: [25.1, 2.9, 0.6], fsa16: [60.0, 90.2, 94.9], fsa16S: [17.2, 3.1, 0.9], fsa64: [57.6, 94.7, 95.2], fsa64S: [19.0, 1.4, 1.3], cluster: [57.3, 92.5, 96.4], clusterS: [31.2, 1.8, 0.5] },
+  { id: 'carnival', name: 'Carnival', short: 'Carnival', ofF1: 94.6, spF1: 51.6, spF1s: 7.8, woF1: 93.1, woF1s: 1.5, mocF1: 93.0, mocF1s: 1.2, spAcc: 1.9, woAcc: 40.9, mocAcc: 41.3, spAp: 20.5, spApS: 5.4, woAp: 42.9, woApS: 1.3, mocAp: 42.1, mocApS: 2.8, slatAri: 9.2, slatAriS: 0.7, slatMocAri: 99.1, slatMocAriS: 0.2, spSteps: 420, mocSteps: 350, spAmi: 57.6, spAmiS: 32.0, mocAmi: 75.7, mocAmiS: 3.1, slatAmi: 16.2, slatAmiS: 2.6, slatMocAmi: 14.0, slatMocAmiS: 4.2, fsa1: [0.0, 46.1, 48.1], fsa1S: [0.0, 4.0, 4.8], fsa4: [0.0, 48.7, 70.2], fsa4S: [0.0, 5.5, 5.0], fsa16: [0.0, 76.7, 77.0], fsa16S: [0.0, 1.9, 2.2], fsa64: [0.0, 96.5, 97.4], fsa64S: [0.0, 0.8, 1.6], cluster: [0.0, 93.5, 86.7], clusterS: [0.0, 1.1, 3.3] },
+  { id: 'mspacman', name: 'Ms. Pacman', short: 'Ms. Pac.', ofF1: 98.7, spF1: 0.5, spF1s: 1.0, woF1: 91.4, woF1s: 0.3, mocF1: 91.5, mocF1s: 0.4, spAcc: 0.0, woAcc: 55.7, mocAcc: 55.5, spAp: 0.1, spApS: 0.1, woAp: 30.6, woApS: 0.8, mocAp: 29.1, mocApS: 0.9, slatAri: 5.9, slatAriS: 2.9, slatMocAri: 95.9, slatMocAriS: 0.7, spSteps: null, mocSteps: 350, spAmi: 0.0, spAmiS: 0.1, mocAmi: 78.7, mocAmiS: 2.9, slatAmi: 3.4, slatAmiS: 1.5, slatMocAmi: 16.2, slatMocAmiS: 7.7, fsa1: [0.0, 32.9, 65.9], fsa1S: [0.0, 4.2, 6.4], fsa4: [2.5, 35.7, 77.6], fsa4S: [5.6, 4.4, 1.8], fsa16: [3.3, 62.5, 84.1], fsa16S: [7.5, 2.5, 1.3], fsa64: [0.8, 79.5, 92.0], fsa64S: [1.9, 2.1, 1.3], cluster: [0.8, 62.6, 84.1], clusterS: [1.9, 6.6, 4.0] },
+  { id: 'pong', name: 'Pong', short: 'Pong', ofF1: 98.8, spF1: 0.2, spF1s: 0.3, woF1: 97.6, woF1s: 0.2, mocF1: 92.8, mocF1s: 1.3, spAcc: 0.0, woAcc: 89.9, mocAcc: 66.7, spAp: 0.3, spApS: 0.4, woAp: 16.8, woApS: 1.0, mocAp: 17.4, mocApS: 0.6, slatAri: 0.0, slatAriS: 0.0, slatMocAri: 76.5, slatMocAriS: 0.1, spSteps: null, mocSteps: 270, spAmi: 0.0, spAmiS: 0.1, mocAmi: 93.0, mocAmiS: 0.9, slatAmi: 8.7, slatAmiS: 7.2, slatMocAmi: 88.4, slatMocAmiS: 1.3, fsa1: [0.0, 68.0, 83.7], fsa1S: [0.0, 6.2, 13.8], fsa4: [0.0, 75.0, 98.3], fsa4S: [0.0, 7.2, 0.5], fsa16: [0.0, 85.4, 98.6], fsa16S: [0.0, 5.6, 0.2], fsa64: [0.0, 95.7, 98.7], fsa64S: [0.0, 1.7, 0.4], cluster: [0.0, 94.0, 98.7], clusterS: [0.0, 2.4, 0.4] },
+  { id: 'riverraid', name: 'Riverraid', short: 'Riverraid', ofF1: 63.9, spF1: 65.0, spF1s: 1.2, woF1: 68.6, woF1s: 1.1, mocF1: 69.1, mocF1s: 1.0, spAcc: 3.5, woAcc: 30.6, mocAcc: 32.1, spAp: 16.9, spApS: 1.9, woAp: 28.5, woApS: 2.0, mocAp: 28.2, mocApS: 0.4, slatAri: 6.6, slatAriS: 1.8, slatMocAri: 97.6, slatMocAriS: 0.3, spSteps: 3400, mocSteps: 270, spAmi: 66.6, spAmiS: 6.4, mocAmi: 71.9, mocAmiS: 0.6, slatAmi: 10.2, slatAmiS: 1.0, slatMocAmi: 29.8, slatMocAmiS: 22.0, fsa1: [51.5, 34.0, 61.4], fsa1S: [6.6, 7.7, 1.2], fsa4: [60.1, 47.3, 78.3], fsa4S: [6.1, 7.9, 1.1], fsa16: [59.9, 61.4, 80.9], fsa16S: [6.8, 4.0, 3.1], fsa64: [69.7, 75.8, 87.8], fsa64S: [6.6, 2.3, 0.7], cluster: [79.1, 65.8, 66.2], clusterS: [13.2, 5.9, 0.9] },
+  { id: 'spaceinvaders', name: 'Space Invaders', short: 'Sp. Inv.', ofF1: 90.8, spF1: 86.5, spF1s: 7.4, woF1: 86.3, woF1s: 2.6, mocF1: 87.2, mocF1s: 0.3, spAcc: 11.4, woAcc: 11.3, mocAcc: 11.1, spAp: 29.2, spApS: 4.8, woAp: 34.5, woApS: 2.7, mocAp: 35.5, mocApS: 2.0, slatAri: 0.0, slatAriS: 0.4, slatMocAri: 96.4, slatMocAriS: 0.3, spSteps: 430, mocSteps: 290, spAmi: 30.6, spAmiS: 21.6, mocAmi: 77.2, mocAmiS: 1.6, slatAmi: 8.7, slatAmiS: 2.8, slatMocAmi: 11.2, slatMocAmiS: 2.9, fsa1: [0.0, 29.4, 63.2], fsa1S: [0.0, 4.7, 4.0], fsa4: [0.0, 40.3, 60.2], fsa4S: [0.0, 4.9, 1.8], fsa16: [0.0, 70.0, 66.5], fsa16S: [0.0, 3.8, 1.9], fsa64: [0.0, 75.7, 70.6], fsa64S: [0.0, 2.3, 1.9], cluster: [0.0, 78.2, 80.1], clusterS: [0.0, 2.2, 3.6] },
+  { id: 'tennis', name: 'Tennis', short: 'Tennis', ofF1: 80.6, spF1: 0.0, spF1s: 0.0, woF1: 62.7, woF1s: 6.3, mocF1: 62.6, mocF1s: 8.0, spAcc: 0.0, woAcc: 32.1, mocAcc: 32.6, spAp: 0.0, spApS: 0.0, woAp: 14.0, woApS: 2.0, mocAp: 14.7, mocApS: 2.6, slatAri: 0.8, slatAriS: 2.2, slatMocAri: 99.8, slatMocAriS: 0.1, spSteps: null, mocSteps: 260, spAmi: 0.0, spAmiS: 0.0, mocAmi: 26.2, mocAmiS: 1.5, slatAmi: 14.7, slatAmiS: 6.3, slatMocAmi: 56.1, slatMocAmiS: 11.1, fsa1: [0.0, 34.6, 38.7], fsa1S: [0.0, 7.0, 7.7], fsa4: [0.0, 35.3, 40.1], fsa4S: [0.0, 4.1, 4.8], fsa16: [0.0, 34.0, 41.0], fsa16S: [0.0, 7.3, 2.2], fsa64: [0.0, 42.3, 59.3], fsa64S: [0.0, 12.8, 4.7], cluster: [0.0, 42.1, 50.6], clusterS: [0.0, 8.1, 6.2] },
 ];
 
 const FSA_SHOTS = [1, 4, 16, 64];
@@ -207,6 +207,21 @@ const PAPER_FSA_AVG = {
   slat: [33.3, 42.4, 46.7, 49.8],
   slatMoc: [48.3, 61.3, 67.2, 71.7],
 };
+// Cross-game standard errors (SD / sqrt(8)) from evo_avg_fsa_emcl.pdf & PAPER_GAMES8
+const PAPER_FSA_SE = {
+  space: [9.2, 9.9, 11.7, 12.7],
+  spaceWoOc: [6.4, 7.0, 6.4, 6.3],
+  spaceMoc: [6.4, 6.7, 6.4, 4.9],
+  slat: [7.2, 8.9, 8.4, 7.9],
+  slatMoc: [10.9, 10.1, 9.4, 8.3],
+};
+
+function calcCrossGameSE(arr) {
+  if (!arr || arr.length < 2) return 0;
+  const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+  const variance = arr.reduce((a, b) => a + (b - mean) ** 2, 0) / (arr.length - 1);
+  return Math.sqrt(variance / arr.length);
+}
 
 const PAPER_RL_SUMMARY = {
   boxing: {
@@ -419,18 +434,18 @@ export function MocFig1TypeErrors({ source = 'jax' }) {
       readout={
         tab === 'frames' && gStat ? (
           <>
-            <strong>{gStat.name} (Pure-JAX JAXAtari · 3 seeds):</strong> Baseline SPACE scores{' '}
-            <strong style={{ color: COLORS.orange }}>{gStat.spF1.toFixed(1)}%</strong> F1 ({spBoxes.length} boxes on this frame), whereas{' '}
+            <strong>{gStat.name} (Pure-JAX JAXAtari · 3 seeds, ±1σ):</strong> Baseline SPACE scores{' '}
+            <strong style={{ color: COLORS.orange }}>{gStat.spF1.toFixed(1)} ± {gStat.spF1s.toFixed(1)}%</strong> F1 ({spBoxes.length} boxes on this frame), whereas{' '}
             <strong style={{ color: COLORS.cobalt }}>SPACE + MOC</strong> reaches{' '}
             <strong style={{ color: COLORS.cobalt }}>{gStat.mocF1.toFixed(1)} ± {gStat.mocF1s.toFixed(1)}%</strong> F1 ({mocBoxes.length} detected vs. {sample.gt_boxes.length} GT objects) and{' '}
-            <strong style={{ color: COLORS.teal }}>{gStat.fsa64[2].toFixed(1)}%</strong> 64-shot accuracy.
+            <strong style={{ color: COLORS.teal }}>{gStat.fsa64[2].toFixed(1)} ± {(gStat.fsa64S?.[2] ?? 0).toFixed(1)}%</strong> 64-shot accuracy.
             {gStat.isEquivalent && ' (*Phoenix is both a JAXAtari-15 game and the vertical gallery-shooter equivalent for Carnival.)'}
           </>
         ) : hov ? (
           <>
-            <strong>{hov.name} ({isMoc ? 'SPACE + MOC' : 'Baseline SPACE'}):</strong> Detection F1 ={' '}
-            <strong style={{ color: COLORS.cobalt }}>{(isMoc ? hov.mocF1 : hov.spF1).toFixed(1)}%</strong>, 64-shot linear accuracy ={' '}
-            <strong style={{ color: COLORS.orange }}>{(isMoc ? hov.fsa64[2] : hov.fsa64[0]).toFixed(1)}%</strong>.
+            <strong>{hov.name} ({isMoc ? 'SPACE + MOC' : 'Baseline SPACE'} · {isJax ? '3' : '5'} seeds ±1σ):</strong> Detection F1 ={' '}
+            <strong style={{ color: COLORS.cobalt }}>{(isMoc ? hov.mocF1 : hov.spF1).toFixed(1)} ± {(isMoc ? hov.mocF1s : hov.spF1s).toFixed(1)}%</strong>, 64-shot linear accuracy ={' '}
+            <strong style={{ color: COLORS.orange }}>{(isMoc ? hov.fsa64[2] : hov.fsa64[0]).toFixed(1)} ± {(isMoc ? (hov.fsa64S?.[2] ?? 0) : (hov.fsa64S?.[0] ?? 0)).toFixed(1)}%</strong>.
           </>
         ) : isMoc ? (
           isJax ? (
@@ -545,21 +560,43 @@ export function MocFig1TypeErrors({ source = 'jax' }) {
             const gap = isDense ? 2 : 4;
             const mid = gx + gw / 2;
             const f1 = isMoc ? g.mocF1 : g.spF1;
+            const f1s = isMoc ? (g.mocF1s || 0) : (g.spF1s || 0);
             const fsa = isMoc ? g.fsa64[2] : g.fsa64[0];
+            const fsas = isMoc ? (g.fsa64S?.[2] || 0) : (g.fsa64S?.[0] || 0);
             const isHov = hoverIdx === gi;
             const showBothVals = !isDense || isHov;
+            const xF1 = mid - bw / 2 - gap / 2;
+            const xFsa = mid + bw / 2 + gap / 2;
+            const yF1Hi = sy(f1 + f1s);
+            const yF1Lo = sy(f1 - f1s);
+            const yFsaHi = sy(fsa + fsas);
+            const yFsaLo = sy(fsa - fsas);
             return (
               <g key={g.id} onMouseEnter={() => setHoverIdx(gi)} style={{ cursor: 'pointer' }}>
                 <rect x={gx} y={M.t} width={gw} height={pH} fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
-                <rect x={mid - bw - gap / 2} y={sy(f1)} width={bw} height={Math.max(2, H - M.b - sy(f1))} rx="2" fill={COLORS.cobalt} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
-                <rect x={mid + gap / 2} y={sy(fsa)} width={bw} height={Math.max(2, H - M.b - sy(fsa))} rx="2" fill={COLORS.orange} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
+                <rect x={mid - bw - gap / 2} y={sy(f1)} width={bw} height={Math.max(2, H - M.b - sy(f1))} rx="2" fill={COLORS.cobalt} opacity={hoverIdx == null || isHov ? 0.9 : 0.42} />
+                {f1s > 0.3 && yF1Lo - yF1Hi >= 1.5 && (
+                  <g stroke="var(--text)" strokeWidth="1.2" opacity={hoverIdx == null || isHov ? 0.85 : 0.35}>
+                    <line x1={xF1} y1={yF1Hi} x2={xF1} y2={yF1Lo} />
+                    <line x1={xF1 - 2.5} y1={yF1Hi} x2={xF1 + 2.5} y2={yF1Hi} />
+                    <line x1={xF1 - 2.5} y1={yF1Lo} x2={xF1 + 2.5} y2={yF1Lo} />
+                  </g>
+                )}
+                <rect x={mid + gap / 2} y={sy(fsa)} width={bw} height={Math.max(2, H - M.b - sy(fsa))} rx="2" fill={COLORS.orange} opacity={hoverIdx == null || isHov ? 0.9 : 0.42} />
+                {fsas > 0.3 && yFsaLo - yFsaHi >= 1.5 && (
+                  <g stroke="var(--text)" strokeWidth="1.2" opacity={hoverIdx == null || isHov ? 0.85 : 0.35}>
+                    <line x1={xFsa} y1={yFsaHi} x2={xFsa} y2={yFsaLo} />
+                    <line x1={xFsa - 2.5} y1={yFsaHi} x2={xFsa + 2.5} y2={yFsaHi} />
+                    <line x1={xFsa - 2.5} y1={yFsaLo} x2={xFsa + 2.5} y2={yFsaLo} />
+                  </g>
+                )}
                 {(showBothVals || games.length <= 15) && (
-                  <text x={mid - bw / 2 - gap / 2} y={sy(f1) - 4} textAnchor="middle" fontSize={isDense ? '7.8' : '9.2'} fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
+                  <text x={xF1} y={Math.min(sy(f1), yF1Hi) - 4} textAnchor="middle" fontSize={isDense ? '7.8' : '9.2'} fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.cobalt}>
                     {f1.toFixed(0)}
                   </text>
                 )}
                 {(showBothVals || (games.length <= 15 && Math.abs(sy(f1) - sy(fsa)) > 11)) && (
-                  <text x={mid + bw / 2 + gap / 2} y={sy(fsa) - 4} textAnchor="middle" fontSize={isDense ? '7.8' : '9.2'} fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.orange}>
+                  <text x={xFsa} y={Math.min(sy(fsa), yFsaHi) - 4} textAnchor="middle" fontSize={isDense ? '7.8' : '9.2'} fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.orange}>
                     {fsa.toFixed(0)}
                   </text>
                 )}
@@ -1242,19 +1279,22 @@ export function MocQ1DiscoveryChart({ source = 'jax' }) {
             </>
           ) : tab === 'slat' ? (
             <>
-              <strong>{hov.name} (Foreground ARI %):</strong> Slot Attention <code>{hov.slatAri.toFixed(1)}%</code> →{' '}
-              <strong style={{ color: COLORS.cobalt }}>SLAT + MOC {hov.slatMocAri.toFixed(1)}%</strong> ({hov.slatMocAri - hov.slatAri >= 0 ? '+' : ''}{(hov.slatMocAri - hov.slatAri).toFixed(1)} pts).
+              <strong>{hov.name} (Foreground ARI % · {isJax ? '2' : '3'} seeds ±1σ):</strong> Slot Attention{' '}
+              <code>{hov.slatAri.toFixed(1)} ± {(hov.slatAriS ?? 0).toFixed(1)}%</code> →{' '}
+              <strong style={{ color: COLORS.cobalt }}>SLAT + MOC {hov.slatMocAri.toFixed(1)} ± {(hov.slatMocAriS ?? 0).toFixed(1)}%</strong> ({hov.slatMocAri - hov.slatAri >= 0 ? '+' : ''}{(hov.slatMocAri - hov.slatAri).toFixed(1)} pts).
             </>
           ) : tab === 'speed' ? (
             <>
-              <strong>{hov.name} (Steps to F1 &gt; 0.5 ↓):</strong> SPACE{' '}
+              <strong>{hov.name} (Steps to F1 &gt; 0.5 ↓ · mean only in Table 1):</strong> SPACE{' '}
               <code>{hov.spSteps == null ? '∞ (never reached)' : `${hov.spSteps.toLocaleString()} steps`}</code> vs.{' '}
               <strong style={{ color: COLORS.cobalt }}>SPACE + MOC {hov.mocSteps == null ? '∞' : `${hov.mocSteps} steps`}</strong>.
             </>
           ) : (
             <>
-              <strong>{hov.name} (11-pt Average AP %):</strong> SPACE <code>{hov.spAp}%</code> → SPACE+MOC w/o OC{' '}
-              <code>{hov.woAp}%</code> → <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAp}%</strong>.
+              <strong>{hov.name} (11-pt Average AP % · {isJax ? '3' : '5'} seeds ±1σ):</strong> SPACE{' '}
+              <code>{hov.spAp.toFixed(1)} ± {(hov.spApS ?? 0).toFixed(1)}%</code> → SPACE+MOC w/o OC{' '}
+              <code>{hov.woAp.toFixed(1)} ± {(hov.woApS ?? 0).toFixed(1)}%</code> →{' '}
+              <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAp.toFixed(1)} ± {(hov.mocApS ?? 0).toFixed(1)}%</strong>.
             </>
           )
         ) : isJax ? (
@@ -1398,19 +1438,19 @@ export function MocQ1DiscoveryChart({ source = 'jax' }) {
             const bars =
               tab === 'f1'
                 ? [
-                    { v: g.spF1, c: COLORS.orange },
-                    { v: g.woF1, c: COLORS.sky },
-                    { v: g.mocF1, c: COLORS.cobalt },
+                    { v: g.spF1, s: g.spF1s || 0, c: COLORS.orange },
+                    { v: g.woF1, s: g.woF1s || 0, c: COLORS.sky },
+                    { v: g.mocF1, s: g.mocF1s || 0, c: COLORS.cobalt },
                   ]
                 : tab === 'slat'
                   ? [
-                      { v: Math.max(0, g.slatAri), raw: g.slatAri, c: COLORS.orange },
-                      { v: Math.max(0, g.slatMocAri), raw: g.slatMocAri, c: COLORS.cobalt },
+                      { v: Math.max(0, g.slatAri), raw: g.slatAri, s: g.slatAriS || 0, c: COLORS.orange },
+                      { v: Math.max(0, g.slatMocAri), raw: g.slatMocAri, s: g.slatMocAriS || 0, c: COLORS.cobalt },
                     ]
                   : [
-                      { v: g.spAp, c: COLORS.orange },
-                      { v: g.woAp, c: COLORS.sky },
-                      { v: g.mocAp, c: COLORS.cobalt },
+                      { v: g.spAp, s: g.spApS || 0, c: COLORS.orange },
+                      { v: g.woAp, s: g.woApS || 0, c: COLORS.sky },
+                      { v: g.mocAp, s: g.mocApS || 0, c: COLORS.cobalt },
                     ];
             const bw =
               tab === 'slat'
@@ -1432,21 +1472,32 @@ export function MocQ1DiscoveryChart({ source = 'jax' }) {
                 <rect x={gx} y={M.t} width={gw} height={pH} fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
                 {bars.map((b, bi) => {
                   const bx = startX + bi * (bw + gap);
+                  const cx = bx + bw / 2;
                   const yTop = sy(b.v);
+                  const yHi = sy(b.v + b.s);
+                  const yLo = sy(b.v - b.s);
                   const disp = b.raw != null ? b.raw : b.v;
                   const isPrimary = bi === bars.length - 1;
                   const showVal = !isDense || isPrimary;
+                  const topAnchor = b.s > 0.3 ? Math.min(yTop, yHi) : yTop;
                   const labelY =
-                    isDense && tab === 'f1' && Math.abs(yTop - sy(g.ofF1)) < 11
-                      ? Math.min(yTop, sy(g.ofF1)) - 5
-                      : yTop - 4;
+                    isDense && tab === 'f1' && Math.abs(topAnchor - sy(g.ofF1)) < 11
+                      ? Math.min(topAnchor, sy(g.ofF1)) - 5
+                      : topAnchor - 4;
                   return (
                     <g key={bi}>
-                      <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={b.c} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
+                      <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={b.c} opacity={hoverIdx == null || isHov ? 0.9 : 0.42} />
+                      {b.s > 0.3 && yLo - yHi >= 1.5 && (
+                        <g stroke="var(--text)" strokeWidth="1.15" opacity={hoverIdx == null || isHov ? 0.84 : 0.34}>
+                          <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                          <line x1={cx - 2.3} y1={yHi} x2={cx + 2.3} y2={yHi} />
+                          <line x1={cx - 2.3} y1={yLo} x2={cx + 2.3} y2={yLo} />
+                        </g>
+                      )}
                       {showVal && (
                         <text
-                          x={bx + bw / 2}
-                          y={labelY}
+                          x={cx}
+                          y={Math.max(M.t - 4, labelY)}
                           textAnchor="middle"
                           fontSize={isDense ? '8.0' : '8.8'}
                           fontFamily="var(--font-mono)"
@@ -1660,16 +1711,16 @@ export function MocQ2AmiChart({ source = 'jax' }) {
         ) : hov ? (
           isJax ? (
             <>
-              <strong>{hov.name} (AMI %):</strong> SPACE <code>{hov.spAmi.toFixed(1)}%</code> → SPACE+MOC w/o OC{' '}
-              <code>{hov.woAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAmi.toFixed(1)}%</strong>{' '}
+              <strong>{hov.name} (AMI % · 3/2 seeds ±1σ):</strong> SPACE <code>{hov.spAmi.toFixed(1)} ± {(hov.spAmiS ?? 0).toFixed(1)}%</code> → SPACE+MOC w/o OC{' '}
+              <code>{hov.woAmi.toFixed(1)} ± {(hov.woAmiS ?? 0).toFixed(1)}%</code> → <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAmi.toFixed(1)} ± {(hov.mocAmiS ?? 0).toFixed(1)}%</strong>{' '}
               (<code>{hov.mocAmi - hov.woAmi >= 0 ? '+' : ''}{(hov.mocAmi - hov.woAmi).toFixed(1)} pts</code> from <MathSym base="L" sup="OC" />) | SLAT{' '}
-              <code>{hov.slatAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.teal }}>SLAT+MOC {hov.slatMocAmi.toFixed(1)}%</strong>.
+              <code>{hov.slatAmi.toFixed(1)} ± {(hov.slatAmiS ?? 0).toFixed(1)}%</code> → <strong style={{ color: COLORS.teal }}>SLAT+MOC {hov.slatMocAmi.toFixed(1)} ± {(hov.slatMocAmiS ?? 0).toFixed(1)}%</strong>.
             </>
           ) : (
             <>
-              <strong>{hov.name} (AMI %):</strong> SPACE <code>{hov.spAmi.toFixed(1)}%</code> →{' '}
-              <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAmi.toFixed(1)}%</strong> | SLAT{' '}
-              <code>{hov.slatAmi.toFixed(1)}%</code> → <strong style={{ color: COLORS.teal }}>SLAT+MOC {hov.slatMocAmi.toFixed(1)}%</strong>.
+              <strong>{hov.name} (AMI % · ±1σ):</strong> SPACE <code>{hov.spAmi.toFixed(1)} ± {(hov.spAmiS ?? 0).toFixed(1)}%</code> →{' '}
+              <strong style={{ color: COLORS.cobalt }}>SPACE+MOC {hov.mocAmi.toFixed(1)} ± {(hov.mocAmiS ?? 0).toFixed(1)}%</strong> | SLAT{' '}
+              <code>{hov.slatAmi.toFixed(1)} ± {(hov.slatAmiS ?? 0).toFixed(1)}%</code> → <strong style={{ color: COLORS.teal }}>SLAT+MOC {hov.slatMocAmi.toFixed(1)} ± {(hov.slatMocAmiS ?? 0).toFixed(1)}%</strong>.
             </>
           )
         ) : isJax ? (
@@ -1770,17 +1821,28 @@ export function MocQ2AmiChart({ source = 'jax' }) {
                 <rect x={gx} y={M.t} width={gw} height={pH} fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
                 {series.map((s, si) => {
                   const val = Math.max(0, g[s.key] || 0);
+                  const sd = g[`${s.key}S`] || 0;
                   const bx = startX + si * (bw + gap);
+                  const cx = bx + bw / 2;
                   const yTop = sy(val);
+                  const yHi = sy(val + sd);
+                  const yLo = sy(val - sd);
                   const isPrimary = si === series.length - 1;
                   const showVal = (!isDense && series.length <= 3) || (isDense && isPrimary);
                   return (
                     <g key={s.key}>
-                      <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={s.color} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
+                      <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={s.color} opacity={hoverIdx == null || isHov ? 0.9 : 0.42} />
+                      {sd > 0.3 && yLo - yHi >= 1.5 && (
+                        <g stroke="var(--text)" strokeWidth="1.15" opacity={hoverIdx == null || isHov ? 0.84 : 0.34}>
+                          <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                          <line x1={cx - 2.3} y1={yHi} x2={cx + 2.3} y2={yHi} />
+                          <line x1={cx - 2.3} y1={yLo} x2={cx + 2.3} y2={yLo} />
+                        </g>
+                      )}
                       {showVal && (
                         <text
-                          x={bx + bw / 2}
-                          y={yTop - 4}
+                          x={cx}
+                          y={Math.max(M.t - 4, (sd > 0.3 ? Math.min(yTop, yHi) : yTop) - 4)}
                           textAnchor="middle"
                           fontSize={isDense ? '8.0' : '8.8'}
                           fontFamily="var(--font-mono)"
@@ -1852,6 +1914,18 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
     fsa64: '64-Shot Linear Probe',
     cluster: 'Nearest-Cluster Classifier',
   };
+
+  const fsaSe = useMemo(() => {
+    if (!isJax) return PAPER_FSA_SE;
+    const keys = ['fsa1', 'fsa4', 'fsa16', 'fsa64'];
+    return {
+      space: keys.map((k) => calcCrossGameSE(games.map((g) => g[k][0]))),
+      spaceWoOc: keys.map((k) => calcCrossGameSE(games.map((g) => g[k][1]))),
+      spaceMoc: keys.map((k) => calcCrossGameSE(games.map((g) => g[k][2]))),
+      slat: [0, 1, 2, 3].map((i) => calcCrossGameSE(games.map((g) => g.slatFsa?.[i] ?? 0))),
+      slatMoc: [0, 1, 2, 3].map((i) => calcCrossGameSE(games.map((g) => g.slatMocFsa?.[i] ?? 0))),
+    };
+  }, [isJax, games]);
 
   const hovGame = hoverIdx != null && hoverIdx < games.length ? games[hoverIdx] : null;
 
@@ -1936,26 +2010,26 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
         tab === 'fewshot' ? (
           isJax ? (
             <>
-              <strong>Strong 1-Shot Jump &amp; Consistent OC Gain ({bundle.meta.short} · {games.length} games):</strong>{' '}
-              <strong>SPACE + MOC</strong> reaches <strong>{fsaAvg.spaceMoc[0].toFixed(1)}%</strong> 1-shot accuracy (vs.{' '}
-              <code>{fsaAvg.space[0].toFixed(1)}%</code> SPACE and <code>{fsaAvg.spaceWoOc[0].toFixed(1)}%</code> w/o OC,{' '}
+              <strong>Strong 1-Shot Jump &amp; Consistent OC Gain ({bundle.meta.short} · {games.length} games, ±1 SE):</strong>{' '}
+              <strong>SPACE + MOC</strong> reaches <strong>{fsaAvg.spaceMoc[0].toFixed(1)} ± {fsaSe.spaceMoc[0].toFixed(1)}%</strong> 1-shot accuracy (vs.{' '}
+              <code>{fsaAvg.space[0].toFixed(1)} ± {fsaSe.space[0].toFixed(1)}%</code> SPACE and <code>{fsaAvg.spaceWoOc[0].toFixed(1)} ± {fsaSe.spaceWoOc[0].toFixed(1)}%</code> w/o OC,{' '}
               <code>+{(fsaAvg.spaceMoc[0] - fsaAvg.spaceWoOc[0]).toFixed(1)} pts</code> from <MathSym base="L" sup="OC" />), climbing to{' '}
-              <strong>{fsaAvg.spaceMoc[3].toFixed(1)}%</strong> at 64 shots. <strong>SLAT + MOC</strong> jumps from{' '}
-              <code>{fsaAvg.slat[0].toFixed(1)}% → {fsaAvg.slatMoc[0].toFixed(1)}%</code> (1-shot) and{' '}
-              <code>{fsaAvg.slat[2].toFixed(1)}% → {fsaAvg.slatMoc[2].toFixed(1)}%</code> (16-shot).
+              <strong>{fsaAvg.spaceMoc[3].toFixed(1)} ± {fsaSe.spaceMoc[3].toFixed(1)}%</strong> at 64 shots. <strong>SLAT + MOC</strong> jumps from{' '}
+              <code>{fsaAvg.slat[0].toFixed(1)} ± {fsaSe.slat[0].toFixed(1)}% → {fsaAvg.slatMoc[0].toFixed(1)} ± {fsaSe.slatMoc[0].toFixed(1)}%</code> (1-shot).
             </>
           ) : (
             <>
-              <strong>3.5× 1-Shot Jump (Atari-OCTA):</strong> SPACE + MOC reaches <strong>64.5%</strong> 1-shot accuracy vs.{' '}
-              <code>18.6%</code> SPACE and <code>47.9%</code> w/o OC, climbing to <strong>85.7%</strong> at 64 shots.
+              <strong>3.5× 1-Shot Jump (Atari-OCTA · 8 games, cross-game ±1 SE):</strong> SPACE + MOC reaches <strong>64.5 ± 6.4%</strong> 1-shot accuracy vs.{' '}
+              <code>18.6 ± 9.2%</code> SPACE and <code>47.9 ± 6.4%</code> w/o OC, climbing to <strong>85.7 ± 4.9%</strong> at 64 shots.
             </>
           )
         ) : tab === 'pergame' ? (
           hovGame ? (
             <>
-              <strong>{hovGame.name} ({shotLabels[shotKey]}):</strong> SPACE <code>{hovGame[shotKey][0].toFixed(1)}%</code> → Motion-only w/o OC{' '}
-              <code>{hovGame[shotKey][1].toFixed(1)}%</code> →{' '}
-              <strong style={{ color: COLORS.cobalt }}>Full SPACE + MOC {hovGame[shotKey][2].toFixed(1)}%</strong>.
+              <strong>{hovGame.name} ({shotLabels[shotKey]} · {isJax ? '3' : '5'} seeds ±1σ):</strong> SPACE{' '}
+              <code>{hovGame[shotKey][0].toFixed(1)} ± {(hovGame[`${shotKey}S`]?.[0] ?? 0).toFixed(1)}%</code> → Motion-only w/o OC{' '}
+              <code>{hovGame[shotKey][1].toFixed(1)} ± {(hovGame[`${shotKey}S`]?.[1] ?? 0).toFixed(1)}%</code> →{' '}
+              <strong style={{ color: COLORS.cobalt }}>Full SPACE + MOC {hovGame[shotKey][2].toFixed(1)} ± {(hovGame[`${shotKey}S`]?.[2] ?? 0).toFixed(1)}%</strong>.
             </>
           ) : isJax ? (
             <>
@@ -2009,11 +2083,11 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
             const mid = gx + gw / 2;
             const bw = 26;
             const bars = [
-              { v: fsaAvg.space[si], c: COLORS.orange },
-              { v: fsaAvg.spaceWoOc[si], c: COLORS.sky },
-              { v: fsaAvg.spaceMoc[si], c: COLORS.cobalt },
-              { v: fsaAvg.slat[si], c: COLORS.amber },
-              { v: fsaAvg.slatMoc[si], c: COLORS.teal },
+              { v: fsaAvg.space[si], se: fsaSe.space[si], c: COLORS.orange },
+              { v: fsaAvg.spaceWoOc[si], se: fsaSe.spaceWoOc[si], c: COLORS.sky },
+              { v: fsaAvg.spaceMoc[si], se: fsaSe.spaceMoc[si], c: COLORS.cobalt },
+              { v: fsaAvg.slat[si], se: fsaSe.slat[si], c: COLORS.amber },
+              { v: fsaAvg.slatMoc[si], se: fsaSe.slatMoc[si], c: COLORS.teal },
             ];
             const totalW = bars.length * (bw + 4) - 4;
             const startX = mid - totalW / 2;
@@ -2021,11 +2095,21 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
               <g key={shot}>
                 {bars.map((b, bi) => {
                   const bx = startX + bi * (bw + 4);
+                  const cx = bx + bw / 2;
                   const yTop = fsy(b.v);
+                  const yHi = fsy(b.v + b.se);
+                  const yLo = fsy(b.v - b.se);
                   return (
                     <g key={bi}>
-                      <rect x={bx} y={yTop} width={bw} height={Math.max(2, 295 - 52 - yTop)} rx="2" fill={b.c} opacity="0.92" />
-                      <text x={bx + bw / 2} y={yTop - 5} textAnchor="middle" fontSize="9.2" fontFamily="var(--font-mono)" fontWeight="700" fill={b.c}>
+                      <rect x={bx} y={yTop} width={bw} height={Math.max(2, 295 - 52 - yTop)} rx="2" fill={b.c} opacity="0.88" />
+                      {b.se > 0.3 && yLo - yHi >= 1.5 && (
+                        <g stroke="var(--text)" strokeWidth="1.25" opacity="0.82">
+                          <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                          <line x1={cx - 3.5} y1={yHi} x2={cx + 3.5} y2={yHi} />
+                          <line x1={cx - 3.5} y1={yLo} x2={cx + 3.5} y2={yLo} />
+                        </g>
+                      )}
+                      <text x={cx} y={Math.max(14, Math.min(yTop, yHi) - 4)} textAnchor="middle" fontSize="8.8" fontFamily="var(--font-mono)" fontWeight="700" fill={b.c}>
                         {b.v.toFixed(1)}
                       </text>
                     </g>
@@ -2038,7 +2122,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
             );
           })}
           <text x={15} y={24 + (295 - 76) / 2} textAnchor="middle" transform={`rotate(-90 15 ${24 + (295 - 76) / 2})`} className="sci-axis-label">
-            {games.length}-Game Mean Accuracy (%)
+            {games.length}-Game Mean Accuracy (% ± 1 SE)
           </text>
         </svg>
       )}
@@ -2065,6 +2149,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
               const mid = gx + gw / 2;
               const isHov = hoverIdx === gi;
               const vals = g[shotKey];
+              const stds = g[`${shotKey}S`] || [0, 0, 0];
               const bw = games.length >= 18 ? 10 : isDense ? 13 : 20;
               const gap = isDense ? 2 : 3;
               const totalW = 3 * (bw + gap) - gap;
@@ -2074,16 +2159,27 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
                 <g key={g.id} onMouseEnter={() => setHoverIdx(gi)} style={{ cursor: 'pointer' }}>
                   <rect x={gx} y={M.t} width={gw} height={pH} fill={isHov ? 'var(--accent-soft)' : 'transparent'} />
                   {vals.map((v, bi) => {
+                    const sd = stds[bi] || 0;
                     const bx = startX + bi * (bw + gap);
+                    const cx = bx + bw / 2;
                     const yTop = sy(v);
+                    const yHi = sy(v + sd);
+                    const yLo = sy(v - sd);
                     const showVal = !isDense || bi === 2;
                     return (
                       <g key={bi}>
-                        <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={cols[bi]} opacity={hoverIdx == null || isHov ? 0.92 : 0.42} />
+                        <rect x={bx} y={yTop} width={bw} height={Math.max(2, H - M.b - yTop)} rx="2" fill={cols[bi]} opacity={hoverIdx == null || isHov ? 0.9 : 0.42} />
+                        {sd > 0.3 && yLo - yHi >= 1.5 && (
+                          <g stroke="var(--text)" strokeWidth="1.15" opacity={hoverIdx == null || isHov ? 0.84 : 0.34}>
+                            <line x1={cx} y1={yHi} x2={cx} y2={yLo} />
+                            <line x1={cx - 2.3} y1={yHi} x2={cx + 2.3} y2={yHi} />
+                            <line x1={cx - 2.3} y1={yLo} x2={cx + 2.3} y2={yLo} />
+                          </g>
+                        )}
                         {showVal && (
                           <text
-                            x={bx + bw / 2}
-                            y={yTop - 4}
+                            x={cx}
+                            y={Math.max(M.t - 4, (sd > 0.3 ? Math.min(yTop, yHi) : yTop) - 4)}
                             textAnchor="middle"
                             fontSize={isDense ? '8.0' : '8.8'}
                             fontFamily="var(--font-mono)"

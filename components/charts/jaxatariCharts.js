@@ -1743,10 +1743,27 @@ const WALLCLOCK_GAMES = Object.entries(JAX15_DATA)
   }))
   .sort((a, b) => a.pxMin - b.pxMin);
 
+// Exact cross-game IQR [Q1, Q3] across the 15 JAXtari-15 games (from Appendix Fig. app:grid_throughput_scaling)
+const AVG_SPS_IQR = {
+  jax_oc: [
+    [0, 632, 2697], [3, 3261, 17918], [5, 12064, 98257], [6, 22317, 124571], [7, 44106, 260391],
+    [8, 86467, 524185], [9, 167000, 1040000], [10, 327000, 1890000], [11, 592000, 5310000],
+    [12, 1120000, 7110000], [13, 1920000, 11890000], [14, 2740000, 20840000],
+    [15, 3530000, 23480000], [16, 4490000, 25630000],
+  ],
+  jax_px: [
+    [0, 566, 1440], [3, 2653, 13720], [5, 9154, 77965], [6, 18371, 100407], [7, 34127, 201852],
+    [8, 59853, 373899], [9, 109000, 677000], [10, 178000, 1140000], [11, 113000, 2880000],
+    [12, 405000, 2170000], [13, 507000, 2660000], [14, 511000, 3440000],
+    [15, 539000, 3650000], [16, 574000, 3730000],
+  ],
+};
+
 export function JaxatariRQ2ThroughputChart() {
   const [tab, setTab] = useState('avg');
   const [probeExp, setProbeExp] = useState(16);
   const [hoveredGame, setHoveredGame] = useState('Pong');
+  const [showIqr, setShowIqr] = useState(true);
 
   const isPong = tab === 'pong';
   const series = isPong ? PONG_SPS_SERIES : AVG_SPS_SERIES;
@@ -1812,21 +1829,32 @@ export function JaxatariRQ2ThroughputChart() {
       }}
       legend={
         tab !== 'wallclock' ? (
-          series.map((s) => (
-            <span key={s.id} className="sci-legend-pill">
-              <span className="sci-legend-swatch" style={{ background: s.color }} />
-              {s.label}
-            </span>
-          ))
+          <>
+            {series.map((s) => (
+              <span key={s.id} className="sci-legend-pill">
+                <span className="sci-legend-swatch" style={{ background: s.color }} />
+                {s.label}
+              </span>
+            ))}
+            {!isPong && (
+              <button
+                type="button"
+                className={`sci-legend-pill ${showIqr ? '' : 'is-hidden'}`}
+                onClick={() => setShowIqr((v) => !v)}
+              >
+                Cross-Game IQR [Q1–Q3]
+              </button>
+            )}
+          </>
         ) : (
           <>
             <span className="sci-legend-pill">
               <span className="sci-legend-swatch" style={{ background: COLORS.cobalt }} />
-              JAXtari-OC (8,192 envs · avg 7.8 min)
+              JAXtari-OC (8,192 envs · mean 7.8 ± 3.1m · IQR 5–11m)
             </span>
             <span className="sci-legend-pill">
               <span className="sci-legend-swatch" style={{ background: COLORS.orange }} />
-              JAXtari-Pixel (2,048 envs · avg 31.9 min)
+              JAXtari-Pixel (2,048 envs · mean 31.9 ± 10.9m · IQR 21–43m)
             </span>
           </>
         )
@@ -1840,7 +1868,14 @@ export function JaxatariRQ2ThroughputChart() {
             {series
               .map((s) => {
                 const v = valAtExp(s.pts, clampedExp);
-                return v != null ? `${s.label.split(' ')[0]} ${fmtSps(v)} SPS` : null;
+                if (v == null) return null;
+                let extra = '';
+                if (!isPong && AVG_SPS_IQR[s.id]) {
+                  const lo = valAtExp(AVG_SPS_IQR[s.id].map(([e, q1]) => [e, q1]), clampedExp);
+                  const hi = valAtExp(AVG_SPS_IQR[s.id].map(([e, , q3]) => [e, q3]), clampedExp);
+                  if (lo != null && hi != null) extra = ` [IQR ${fmtSps(lo)}–${fmtSps(hi)}]`;
+                }
+                return `${s.label.split(' ')[0]} ${fmtSps(v)}${extra} SPS`;
               })
               .filter(Boolean)
               .join(' · ')}
@@ -1855,7 +1890,7 @@ export function JaxatariRQ2ThroughputChart() {
           <>
             <strong>{wcActive.name} (100M PPO steps, 1× A100):</strong>{' '}
             Object-Centric finishes in <strong>{wcActive.ocMin} min</strong> ({(wcActive.pxMin / wcActive.ocMin).toFixed(1)}× faster) vs. Pixel CNN in{' '}
-            <strong>{wcActive.pxMin} min</strong> — every game under 17 min (OC) and under 1 hour (Pixels).
+            <strong>{wcActive.pxMin} min</strong> — across all 15 games: OC <strong>7.8 ± 3.1 min</strong> (median 8m, IQR 5–11m, range 3–12m) vs. Pixel <strong>31.9 ± 10.9 min</strong> (median 30m, IQR 21–43m, range 18–52m).
           </>
         )
       }
@@ -1936,6 +1971,17 @@ export function JaxatariRQ2ThroughputChart() {
             strokeWidth="1.2"
             strokeDasharray="3 3"
           />
+
+          {/* Shaded cross-game IQR [Q1, Q3] ribbons for 15-game average throughput */}
+          {!isPong &&
+            showIqr &&
+            ['jax_oc', 'jax_px'].map((sid) => {
+              const iqrPts = AVG_SPS_IQR[sid];
+              const col = sid === 'jax_oc' ? COLORS.cobalt : COLORS.orange;
+              const upper = iqrPts.map(([e, , q3]) => `${xPos(e).toFixed(1)},${yPos(q3).toFixed(1)}`);
+              const lower = [...iqrPts].reverse().map(([e, q1]) => `${xPos(e).toFixed(1)},${yPos(q1).toFixed(1)}`);
+              return <path key={`iqr-${sid}`} d={`M ${upper.join(' L ')} L ${lower.join(' L ')} Z`} fill={col} fillOpacity="0.13" />;
+            })}
 
           {/* Series curves */}
           {series.map((s) => {
@@ -2397,6 +2443,27 @@ function fmtNesyVal(v) {
   return neg ? `−${s}` : s;
 }
 
+const NESY_STD_MAP = {
+  nudgeMean: 'nudgeStd',
+  blendrlMean: 'blendrlStd',
+  scobotsMean: 'scobotsStd',
+  neuralMean: 'neuralStd',
+  refOc: 'refOcStd',
+  refPixel: 'refPixelStd',
+  classic: 'classicStd',
+  random: 'randomStd',
+};
+
+function wilsonCI95Jax(k, n) {
+  if (!n || n <= 0) return { lo: 0, hi: 0 };
+  const z = 1.95996398454;
+  const p = Math.max(0, Math.min(1, k / n));
+  const d = 1 + (z * z) / n;
+  const c = (p + (z * z) / (2 * n)) / d;
+  const h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return { lo: Math.max(0, c - h), hi: Math.min(1, c + h) };
+}
+
 function buildNesyScopeData(scope) {
   const ids = scope === 'jax15' ? NUDGE_JAX15_ORDER.filter((id) => NUDGE_JAX15_DATA[id]?.isJax15) : [...NUDGE_JAX15_ORDER];
   const games = ids.map((id) => {
@@ -2406,21 +2473,33 @@ function buildNesyScopeData(scope) {
     const hi = Math.max(...vals);
     const span = Math.max(1e-9, hi - lo);
     const norm = {};
+    const normStd = {};
     NESY_METHODS.forEach((m) => {
       norm[m.id] = g[m.id] != null ? ((g[m.id] - lo) / span) * 100 : null;
+      const sdKey = NESY_STD_MAP[m.id];
+      normStd[m.id] = sdKey && g[sdKey] != null ? (g[sdKey] / span) * 100 : null;
     });
     return {
       ...g,
       shortName: g.id === 'montezumarevenge' ? 'Montezuma’s Rev.' : g.name,
       norm,
+      normStd,
       rowBest: hi,
     };
   });
   const n = games.length;
   const meanNorm = {};
+  const seNorm = {};
   NESY_METHODS.forEach((m) => {
     const valid = games.map((g) => g.norm[m.id]).filter((v) => v != null);
-    meanNorm[m.id] = valid.length ? valid.reduce((acc, v) => acc + v, 0) / valid.length : 0;
+    const mu = valid.length ? valid.reduce((acc, v) => acc + v, 0) / valid.length : 0;
+    meanNorm[m.id] = mu;
+    if (valid.length >= 2) {
+      const variance = valid.reduce((acc, v) => acc + (v - mu) ** 2, 0) / (valid.length - 1);
+      seNorm[m.id] = Math.sqrt(variance / valid.length);
+    } else {
+      seNorm[m.id] = 0;
+    }
   });
   const winsVsNeural = games.filter((g) => g.blendrlMean != null && g.blendrlMean > g.neuralMean).length;
   const geScobots = games.filter((g) => g.blendrlMean != null && g.scobotsMean != null && g.blendrlMean >= g.scobotsMean).length;
@@ -2428,7 +2507,7 @@ function buildNesyScopeData(scope) {
   const jaxGames = games.filter((g) => g.refOc != null);
   const geOc = jaxGames.filter((g) => g.blendrlMean >= g.refOc).length;
   const gePixel = jaxGames.filter((g) => Math.max(g.nudgeMean, g.blendrlMean) >= g.refPixel - Math.abs(g.refPixel) * 0.025).length;
-  return { games, summary: { n, jaxN: jaxGames.length, meanNorm, winsVsNeural, geScobots, geNudge, geOc, gePixel } };
+  return { games, summary: { n, jaxN: jaxGames.length, meanNorm, seNorm, winsVsNeural, geScobots, geNudge, geOc, gePixel } };
 }
 
 export function JaxatariNeurosymbolicChart() {
@@ -2551,6 +2630,27 @@ export function JaxatariNeurosymbolicChart() {
                     />
                   )}
 
+                  {/* Subtle horizontal ±1σ error whiskers for BlendRL, NUDGE, SCoBots, Neural OC */}
+                  {[
+                    { id: 'neuralMean', col: COLORS.orange, dy: -2 },
+                    { id: 'scobotsMean', col: COLORS.emerald, dy: 2 },
+                    { id: 'nudgeMean', col: COLORS.cobalt, dy: -1 },
+                    { id: 'blendrlMean', col: COLORS.pink, dy: 1 },
+                  ].map((wcfg) => {
+                    if (hidden[wcfg.id] || g.norm[wcfg.id] == null || !g.normStd[wcfg.id]) return null;
+                    const loX = xScale(g.norm[wcfg.id] - g.normStd[wcfg.id]);
+                    const hiX = xScale(g.norm[wcfg.id] + g.normStd[wcfg.id]);
+                    if (hiX - loX < 1.5) return null;
+                    const wy = y + 7.5 + wcfg.dy;
+                    return (
+                      <g key={wcfg.id} stroke={wcfg.col} strokeWidth={isSel ? 1.5 : 1.1} opacity={isSel ? 0.85 : 0.42}>
+                        <line x1={loX} y1={wy} x2={hiX} y2={wy} />
+                        <line x1={loX} y1={wy - 2} x2={loX} y2={wy + 2} />
+                        <line x1={hiX} y1={wy - 2} x2={hiX} y2={wy + 2} />
+                      </g>
+                    );
+                  })}
+
                   {/* Random tick */}
                   {!hidden.random && g.norm.random != null && (
                     <line
@@ -2667,12 +2767,12 @@ export function JaxatariNeurosymbolicChart() {
             role="img"
             aria-label="Aggregate mean normalized return across JAXtari-15 and neurosymbolic head-to-head parity rates"
           >
-            {/* Left panel: Mean Normalized Score across active scope */}
+            {/* Left panel: Mean Normalized Score ± cross-game SE across active scope */}
             <text x="206" y="18" textAnchor="middle" className="jax-arch-col-title">
-              (a) Mean Normalized Return ({nesySummary.n} Games)
+              (a) Mean Normalized Return ± SE ({nesySummary.n} Games)
             </text>
             {[0, 25, 50, 75, 100].map((v) => {
-              const x = 112 + (v / 100) * 218;
+              const x = 112 + (v / 100) * 194;
               return (
                 <g key={v}>
                   <line x1={x} y1={30} x2={x} y2={244} className="sci-grid-line" opacity="0.55" />
@@ -2695,7 +2795,10 @@ export function JaxatariNeurosymbolicChart() {
             ].map((row, idx) => {
               const y = 33 + idx * 26.2;
               const pct = nesySummary.meanNorm[row.id];
-              const w = (pct / 100) * 218;
+              const se = nesySummary.seNorm[row.id] || 0;
+              const w = (pct / 100) * 194;
+              const xLo = 112 + (Math.max(0, pct - se) / 100) * 194;
+              const xHi = 112 + (Math.min(100, pct + se) / 100) * 194;
               return (
                 <g key={row.id}>
                   <text
@@ -2708,28 +2811,35 @@ export function JaxatariNeurosymbolicChart() {
                     {row.label}
                   </text>
                   <rect x="112" y={y + 2} width={Math.max(3, w)} height="14.5" rx="2.5" fill={row.color} opacity={row.bold ? 0.94 : 0.8} />
+                  {se > 0.2 && (
+                    <g stroke="var(--text)" strokeWidth="1.35" opacity="0.78">
+                      <line x1={xLo} y1={y + 9.25} x2={xHi} y2={y + 9.25} />
+                      <line x1={xLo} y1={y + 5.5} x2={xLo} y2={y + 13} />
+                      <line x1={xHi} y1={y + 5.5} x2={xHi} y2={y + 13} />
+                    </g>
+                  )}
                   <text
-                    x={118 + w}
+                    x={Math.max(112 + w, xHi) + 5}
                     y={y + 13}
                     className="sci-annot-lbl"
                     fill={row.bold ? row.color : undefined}
-                    style={{ fontWeight: row.bold ? 700 : 600 }}
+                    style={{ fontWeight: row.bold ? 700 : 600, fontSize: '9.3px' }}
                   >
-                    {pct.toFixed(1)}%
+                    {pct.toFixed(0)}±{se.toFixed(0)}%
                   </text>
                 </g>
               );
             })}
 
             {/* Divider */}
-            <line x1="382" y1="12" x2="382" y2="262" className="sci-grid-line" strokeDasharray="4 4" />
+            <line x1="378" y1="12" x2="378" y2="262" className="sci-grid-line" strokeDasharray="4 4" />
 
-            {/* Right panel: Head-to-head parity counts */}
+            {/* Right panel: Head-to-head parity counts + exact Wilson 95% CI */}
             <text x="562" y="18" textAnchor="middle" className="jax-arch-col-title">
-              (b) BlendRL (~1M) Head-to-Head Rate
+              (b) BlendRL (~1M) Head-to-Head (95% Wilson CI)
             </text>
             {[0, 25, 50, 75, 100].map((v) => {
-              const x = 516 + (v / 100) * 166;
+              const x = 512 + (v / 100) * 168;
               return (
                 <g key={v}>
                   <line x1={x} y1={30} x2={x} y2={244} className="sci-grid-line" opacity="0.55" />
@@ -2749,14 +2859,22 @@ export function JaxatariNeurosymbolicChart() {
             ].map((row, idx) => {
               const y = 40 + idx * 39;
               const pct = (row.count / Math.max(1, row.denom)) * 100;
-              const w = (pct / 100) * 166;
+              const ci = wilsonCI95Jax(row.count, row.denom);
+              const w = (pct / 100) * 168;
+              const xLo = 512 + ci.lo * 168;
+              const xHi = 512 + ci.hi * 168;
               return (
                 <g key={row.lbl}>
-                  <text x="508" y={y + 14} textAnchor="end" className="sci-tick-lbl" style={{ fontWeight: 600 }}>
+                  <text x="504" y={y + 14} textAnchor="end" className="sci-tick-lbl" style={{ fontWeight: 600 }}>
                     {row.lbl}
                   </text>
-                  <rect x="516" y={y + 1} width={w} height="17" rx="2.5" fill={COLORS.pink} opacity="0.88" />
-                  <text x={522 + w} y={y + 14} className="sci-annot-lbl" fill={row.col} style={{ fontWeight: 700 }}>
+                  <rect x="512" y={y + 1} width={w} height="17" rx="2.5" fill={COLORS.pink} opacity="0.88" />
+                  <g stroke="var(--text)" strokeWidth="1.4" opacity="0.78">
+                    <line x1={xLo} y1={y + 9.5} x2={xHi} y2={y + 9.5} />
+                    <line x1={xLo} y1={y + 5.5} x2={xLo} y2={y + 13.5} />
+                    <line x1={xHi} y1={y + 5.5} x2={xHi} y2={y + 13.5} />
+                  </g>
+                  <text x={Math.max(512 + w, xHi) + 5} y={y + 14} className="sci-annot-lbl" fill={row.col} style={{ fontWeight: 700 }}>
                     {row.count}/{row.denom}
                   </text>
                 </g>

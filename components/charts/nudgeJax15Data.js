@@ -174,7 +174,12 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": true,
     "inNudgeOrig": true,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 42.49,
+    "classicStd": null,
+    "viperTreeStd": 35.84,
+    "refOcStd": null,
+    "refPixelStd": null
   },
   "asteroids": {
     "id": "asteroids",
@@ -342,7 +347,12 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 285.57,
+    "classicStd": 2008.8,
+    "viperTreeStd": 87.97,
+    "refOcStd": 166.8,
+    "refPixelStd": 1187.1
   },
   "beamrider": {
     "id": "beamrider",
@@ -508,7 +518,12 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 232.77,
+    "classicStd": 292.92,
+    "viperTreeStd": 96.0,
+    "refOcStd": 66.4,
+    "refPixelStd": 121.7
   },
   "bowling": {
     "id": "bowling",
@@ -692,7 +707,12 @@ export const NUDGE_JAX15_DATA = {
     },
     "inScobotsOrig": true,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 4.34,
+    "classicStd": 0.0,
+    "viperTreeStd": 9.43,
+    "refOcStd": null,
+    "refPixelStd": null
   },
   "boxing": {
     "id": "boxing",
@@ -902,7 +922,12 @@ export const NUDGE_JAX15_DATA = {
     },
     "inScobotsOrig": true,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 13.07,
+    "classicStd": 2.28,
+    "viperTreeStd": 0.59,
+    "refOcStd": null,
+    "refPixelStd": null
   },
   "breakout": {
     "id": "breakout",
@@ -1088,7 +1113,12 @@ export const NUDGE_JAX15_DATA = {
     },
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 0.9,
+    "classicStd": 0.0,
+    "viperTreeStd": 24.83,
+    "refOcStd": 9.1,
+    "refPixelStd": 2.6
   },
   "donkeykong": {
     "id": "donkeykong",
@@ -1293,7 +1323,12 @@ export const NUDGE_JAX15_DATA = {
     },
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": true
+    "inBlendrlOrig": true,
+    "randomStd": 256.17,
+    "classicStd": 0.0,
+    "viperTreeStd": 616.44,
+    "refOcStd": null,
+    "refPixelStd": null
   },
   "enduro": {
     "id": "enduro",
@@ -1459,7 +1494,12 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 0.0,
+    "classicStd": 0.0,
+    "viperTreeStd": 0.0,
+    "refOcStd": 2.9,
+    "refPixelStd": 2.9
   },
   "freeway": {
     "id": "freeway",
@@ -1638,7 +1678,12 @@ export const NUDGE_JAX15_DATA = {
     },
     "inScobotsOrig": true,
     "inNudgeOrig": true,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 0.0,
+    "classicStd": 0.0,
+    "viperTreeStd": 0.0,
+    "refOcStd": 0.6,
+    "refPixelStd": 0.1
   },
   "frostbite": {
     "id": "frostbite",
@@ -1824,7 +1869,12 @@ export const NUDGE_JAX15_DATA = {
     },
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 25.79,
+    "classicStd": 836.12,
+    "viperTreeStd": 61.11,
+    "refOcStd": 2.9,
+    "refPixelStd": 812.8
   },
   "gravitar": {
     "id": "gravitar",
@@ -1990,7 +2040,12 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 194.86,
+    "classicStd": 88.39,
+    "viperTreeStd": 0.0,
+    "refOcStd": 55.1,
+    "refPixelStd": 66.1
   },
   "kangaroo": {
     "id": "kangaroo",
@@ -2176,7 +2231,12 @@ export const NUDGE_JAX15_DATA = {
     },
     "inScobotsOrig": true,
     "inNudgeOrig": false,
-    "inBlendrlOrig": true
+    "inBlendrlOrig": true,
+    "randomStd": 66.14,
+    "classicStd": 0.0,
+    "viperTreeStd": 0.0,
+    "refOcStd": 613.7,
+    "refPixelStd": 2687.2
   },
   "montezumarevenge": {
     "id": "montezumarevenge",
@@ -2372,7 +2432,12 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 0.0,
+    "classicStd": 0.0,
+    "viperTreeStd": 0.0,
+    "refOcStd": 0.0,
+    "refPixelStd": 43.0
   },
   "mspacman": {
     "id": "mspacman",
@@ -2540,7 +2605,12 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 73.02,
+    "classicStd": 912.35,
+    "viperTreeStd": 98.41,
+    "refOcStd": 93.1,
+    "refPixelStd": 127.2
   },
   "phoenix": {
     "id": "phoenix",
@@ -2708,7 +2778,12 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": false,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 249.05,
+    "classicStd": 0.0,
+    "viperTreeStd": 123.29,
+    "refOcStd": 282.8,
+    "refPixelStd": 4579.7
   },
   "pong": {
     "id": "pong",
@@ -2894,7 +2969,12 @@ export const NUDGE_JAX15_DATA = {
     },
     "inScobotsOrig": true,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 0.71,
+    "classicStd": 0.0,
+    "viperTreeStd": 10.87,
+    "refOcStd": 0.4,
+    "refPixelStd": 0.1
   },
   "seaquest": {
     "id": "seaquest",
@@ -3066,7 +3146,12 @@ export const NUDGE_JAX15_DATA = {
     },
     "inScobotsOrig": true,
     "inNudgeOrig": false,
-    "inBlendrlOrig": true
+    "inBlendrlOrig": true,
+    "randomStd": 21.07,
+    "classicStd": 91.07,
+    "viperTreeStd": 41.3,
+    "refOcStd": 105.5,
+    "refPixelStd": 72.1
   },
   "skiing": {
     "id": "skiing",
@@ -3236,7 +3321,12 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": true,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 1023.13,
+    "classicStd": 0.0,
+    "viperTreeStd": 711.82,
+    "refOcStd": 10560.6,
+    "refPixelStd": 2.9
   },
   "tennis": {
     "id": "tennis",
@@ -3402,6 +3492,11 @@ export const NUDGE_JAX15_DATA = {
     "blendrlMods": {},
     "inScobotsOrig": true,
     "inNudgeOrig": false,
-    "inBlendrlOrig": false
+    "inBlendrlOrig": false,
+    "randomStd": 1.05,
+    "classicStd": 0.0,
+    "viperTreeStd": 1.41,
+    "refOcStd": 0.9,
+    "refPixelStd": 17.4
   }
 };
