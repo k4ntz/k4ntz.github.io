@@ -6870,19 +6870,17 @@ html[data-bs-theme="dark"] .blog-successor-cta:hover {
 }
 
 .hackatari-pair-thumb {
-  width: 58px;
+  width: 64px;
   text-align: center;
 }
 
 .hackatari-pair-thumb span {
   display: block;
-  font-size: 9px;
+  font-size: 8.6px;
   font-family: var(--font-mono);
   color: var(--text-muted);
   margin-top: 2px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .hackatari-pair-arrow {

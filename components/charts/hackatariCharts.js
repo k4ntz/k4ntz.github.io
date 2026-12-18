@@ -586,26 +586,47 @@ export function HackatariParadoxChart() {
       visual: {
         gameId: 'boxing',
         title: 'Visual η · Boxing (color_player_red)',
-        cDesc: '𝒞 = boxer positions, punch reach, knockout score',
-        nDesc: '𝒩 = player sprite palette (white → red)',
+        subtitleEl: (
+          <>
+            <span className="math-sym">𝒞</span> = boxer positions, punch reach, knockout score · <span className="math-sym">𝒩</span> = player sprite palette (white → red)
+          </>
+        ),
         etaDesc: 'η recolors player sprite only — hitboxes & rules untouched',
-        svgNote: 'η alters sprite palette in 𝒩 (Boxing: red boxer)',
+        svgNoteEl: (
+          <>
+            η alters sprite palette in 𝒩 (Boxing: red boxer)
+          </>
+        ),
       },
       dynamics: {
         gameId: 'freeway',
         title: 'Dynamics η · Freeway (static_cars)',
-        cDesc: '𝒞 = chicken lane position & top-road crossing goal',
-        nDesc: '𝒩 = traffic timing & car horizontal speeds P_𝒩',
+        subtitleEl: (
+          <>
+            <span className="math-sym">𝒞</span> = chicken lane position &amp; crossing goal · <span className="math-sym">𝒩</span> = traffic timing &amp; car speeds <span className="math-sym"><i>P</i><sub>𝒩</sub></span>
+          </>
+        ),
         etaDesc: 'η freezes all 10 cars off-lane — crossing becomes trivial',
-        svgNote: 'η alters hazard dynamics P𝒩 (Freeway: stop all cars)',
+        svgNoteEl: (
+          <>
+            η alters hazard dynamics P<tspan dy="2.5" fontSize="7.2">𝒩</tspan><tspan dy="-2.5"> (Freeway: stop all cars)</tspan>
+          </>
+        ),
       },
       reward: {
         gameId: 'kangaroo',
         title: 'Reward η · Kangaroo (no_danger)',
-        cDesc: '𝒞 = climbing ladders to rescue the joey at top floor',
-        nDesc: '𝒩 = monkey spawning & bonus punch reward r_𝒩',
+        subtitleEl: (
+          <>
+            <span className="math-sym">𝒞</span> = climbing ladders to rescue the joey · <span className="math-sym">𝒩</span> = monkey spawning &amp; bonus points <span className="math-sym"><i>r</i><sub>𝒩</sub></span>
+          </>
+        ),
         etaDesc: 'η removes monkeys & punching points — joey rescue untouched',
-        svgNote: 'η removes nuisance points r𝒩 (Kangaroo: no monkeys)',
+        svgNoteEl: (
+          <>
+            η removes nuisance points r<tspan dy="2.5" fontSize="7.2">𝒩</tspan><tspan dy="-2.5"> (Kangaroo: no monkeys)</tspan>
+          </>
+        ),
       },
     };
     const activeEx = concreteEta[interventionKind];
@@ -813,7 +834,7 @@ export function HackatariParadoxChart() {
             Shortcut (drops Δ &lt; 0)
           </text>
           <text x="658" y="264" textAnchor="middle" fill="var(--text-muted)" fontSize="9.2">
-            {activeEx.svgNote}
+            {activeEx.svgNoteEl}
           </text>
         </svg>
 
@@ -821,7 +842,7 @@ export function HackatariParadoxChart() {
         <JaxPairPreview
           gameId={activeEx.gameId}
           title={activeEx.title}
-          subtitle={`${activeEx.cDesc} · ${activeEx.nDesc}`}
+          subtitle={activeEx.subtitleEl}
           extra={activeEx.etaDesc}
         />
       </div>
