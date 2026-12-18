@@ -2358,8 +2358,8 @@ export function RlvrRQ3Compute() {
           <line x1="466" y1="16" x2="466" y2={H1 - 16} stroke="var(--border)" strokeWidth="1" />
 
           {/* Right Panel: Median Token Multiplier + IQR Whiskers (Solved vs Shortcut) */}
-          <text x="486" y="16" fontSize="10.5" fontWeight="700" fill="var(--text-muted)" letterSpacing="0.04em">
-            B. MEDIAN TOKENS &amp; IQR (P25–P75): SOLVED VS. SHORTCUT
+          <text x="486" y="16" fontSize="10.2" fontWeight="700" fill="var(--text-muted)" letterSpacing="0.03em">
+            B. MEDIAN TOKENS &amp; IQR: SOLVED VS. SHORTCUT
           </text>
 
           {TOKEN_MULTIPLIERS.map((row, idx) => {

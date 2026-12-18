@@ -1221,14 +1221,14 @@ export function KitscenesRQ3CoherenceChart() {
                 {fam}
               </span>
             ))}
-            <span className="sci-legend-static">Whiskers = ±1σ (3 seeds)</span>
+            <span className="sci-legend-static">· Whiskers = ±1σ (3 seeds)</span>
           </>
         ) : (
           <>
             <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.cobalt }} /> English</span>
             <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.amber }} /> Spanish</span>
             <span className="sci-legend-static"><span className="sci-legend-dot" style={{ background: COLORS.teal }} /> Chinese</span>
-            <span className="sci-legend-static">Whiskers = ±1σ (3 seeds)</span>
+            <span className="sci-legend-static">· Whiskers = ±1σ (3 seeds)</span>
           </>
         )
       }

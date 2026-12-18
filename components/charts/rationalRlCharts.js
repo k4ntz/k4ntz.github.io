@@ -1392,7 +1392,7 @@ export function RationalQ3OverestimationChart() {
 
           {/* End-point Rational annotations */}
           <text x={sxP(360) - 6} y={syP(92.4) - 6} textAnchor="end" fontSize="10" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.emerald}>Rat 92.4 ± 0.1%</text>
-          <text x={sxP(360) - 6} y={syP(46.0) - 6} textAnchor="end" fontSize="10" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.orange}>Rat 46.0 ± 1.2% (vs 24.3 ± 3.6%)</text>
+          <text x={sxP(360) - 6} y={syP(46.0) + 16} textAnchor="end" fontSize="10" fontFamily="var(--font-mono)" fontWeight="700" fill={COLORS.orange}>Rat 46.0 ± 1.2% (vs 24.3 ± 3.6%)</text>
           <text x={pM2.l + pw2 / 2} y={pH2 - 8} textAnchor="middle" className="sci-axis-label">Training images seen (K)</text>
           <text x={15} y={pM2.t + ph2 / 2} textAnchor="middle" transform={`rotate(-90 15 ${pM2.t + ph2 / 2})`} className="sci-axis-label">Test Accuracy (%)</text>
           </svg>
