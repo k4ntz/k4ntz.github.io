@@ -31,7 +31,7 @@ const PAL = {
   violet: '#7c3aed',
   purple: '#9333ea',
   slate: '#64748b',
-  charcoal: '#334155',
+  charcoal: '#475569',
 };
 
 function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
@@ -137,7 +137,7 @@ export function HackatariParadoxChart() {
       const yPos = (val) => bot - (Math.max(0, val) / yMax) * pH;
       return (
         <g>
-          <text x={x0 + pW / 2 + 18} y={20} textAnchor="middle" fill="var(--text-primary)" fontSize="13" fontWeight="700">
+          <text x={x0 + pW / 2 + 18} y={20} textAnchor="middle" fill="var(--text)" fontSize="13" fontWeight="700">
             {title}
           </text>
           <text x={x0 + pW / 2 + 18} y={35} textAnchor="middle" fill="var(--text-muted)" fontSize="10.2">
@@ -168,10 +168,10 @@ export function HackatariParadoxChart() {
           <text x={x0 + pW - 14} y={yPos(1) - 4} textAnchor="end" fill={PAL.teal} fontSize="9.2" fontWeight="600">
             Expert (1.0)
           </text>
-          <text x={xL} y={bot + 18} textAnchor="middle" fill="var(--text-secondary)" fontSize="11" fontWeight="600">
+          <text x={xL} y={bot + 18} textAnchor="middle" fill="var(--text-muted)" fontSize="11" fontWeight="600">
             Original
           </text>
-          <text x={xR} y={bot + 18} textAnchor="middle" fill="var(--text-secondary)" fontSize="11" fontWeight="600">
+          <text x={xR} y={bot + 18} textAnchor="middle" fill="var(--text-muted)" fontSize="11" fontWeight="600">
             Simplification
           </text>
 
@@ -203,8 +203,8 @@ export function HackatariParadoxChart() {
 
           {/* Mean of 6 RL agents */}
           <line x1={xL} y1={yPos(mean.o)} x2={xR} y2={yPos(mean.v)} stroke={PAL.rose} strokeWidth="3.2" />
-          <circle cx={xL} cy={yPos(mean.o)} r="5.5" fill={PAL.rose} stroke="var(--bg-card)" strokeWidth="1.5" />
-          <circle cx={xR} cy={yPos(mean.v)} r="5.5" fill={PAL.rose} stroke="var(--bg-card)" strokeWidth="1.5" />
+          <circle cx={xL} cy={yPos(mean.o)} r="5.5" fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.5" />
+          <circle cx={xR} cy={yPos(mean.v)} r="5.5" fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.5" />
           <text x={xL - 10} y={yPos(mean.o) + 4} textAnchor="end" fill={PAL.rose} fontSize="10.5" fontWeight="700">
             {mean.o.toFixed(2)}
           </text>
@@ -214,8 +214,8 @@ export function HackatariParadoxChart() {
 
           {/* Human players */}
           <line x1={xL} y1={yPos(human.o)} x2={xR} y2={yPos(human.v)} stroke={PAL.cobalt} strokeWidth="3.2" />
-          <circle cx={xL} cy={yPos(human.o)} r="5.5" fill={PAL.cobalt} stroke="var(--bg-card)" strokeWidth="1.5" />
-          <circle cx={xR} cy={yPos(human.v)} r="5.5" fill={PAL.cobalt} stroke="var(--bg-card)" strokeWidth="1.5" />
+          <circle cx={xL} cy={yPos(human.o)} r="5.5" fill={PAL.cobalt} stroke="var(--bg-elevated)" strokeWidth="1.5" />
+          <circle cx={xR} cy={yPos(human.v)} r="5.5" fill={PAL.cobalt} stroke="var(--bg-elevated)" strokeWidth="1.5" />
           <text x={xL - 10} y={yPos(human.o) + 4} textAnchor="end" fill={PAL.cobalt} fontSize="10.5" fontWeight="700">
             {human.o.toFixed(2)}
           </text>
@@ -247,7 +247,7 @@ export function HackatariParadoxChart() {
           role="img"
           aria-label="Simplification Paradox in Freeway and Kangaroo comparing human players against 6 pixel RL agents"
         >
-          <text x={15} y={152} transform="rotate(-90 15 152)" textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+          <text x={15} y={152} transform="rotate(-90 15 152)" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
             Human-Normalized Score (HNS)
           </text>
           {drawSlope(18, 'a · Freeway (stop all cars)', 'Dynamics simplification · cars frozen', 1.4, [0, 0.5, 1.0], fwHuman, fwMean, 'fwOrig', 'fwVar', 'fwRaw')}
@@ -339,7 +339,7 @@ export function HackatariParadoxChart() {
                   </text>
                 </g>
               )}
-              <text x={x + w / 2} y={r.badge ? 53 : 40} textAnchor="middle" fill={isTps ? PAL.cobalt : 'var(--text-primary)'} fontSize="11.5" fontWeight="700">
+              <text x={x + w / 2} y={r.badge ? 53 : 40} textAnchor="middle" fill={isTps ? PAL.cobalt : 'var(--text)'} fontSize="11.5" fontWeight="700">
                 {r.title}
               </text>
 
@@ -401,8 +401,8 @@ export function HackatariParadoxChart() {
               </g>
 
               {/* Expected score formula pill */}
-              <rect x={x + 18} y={184} width={w - 36} height={28} rx="5" fill="var(--bg-card)" stroke="var(--border)" strokeWidth="1" />
-              <text x={x + w / 2} y={202} textAnchor="middle" fill={isTps ? PAL.cobalt : 'var(--text-primary)'} fontSize="11.5" fontWeight="700" fontFamily="serif">
+              <rect x={x + 18} y={184} width={w - 36} height={28} rx="5" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
+              <text x={x + w / 2} y={202} textAnchor="middle" fill={isTps ? PAL.cobalt : 'var(--text)'} fontSize="11.5" fontWeight="700" fontFamily="serif">
                 {r.eqEl}
               </text>
 
@@ -410,7 +410,7 @@ export function HackatariParadoxChart() {
               <text x={x + w / 2} y={232} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontWeight="600">
                 EXAMPLE
               </text>
-              <text x={x + w / 2} y={249} textAnchor="middle" fill="var(--text-secondary)" fontSize="10">
+              <text x={x + w / 2} y={249} textAnchor="middle" fill="var(--text-muted)" fontSize="10">
                 {r.ex}
               </text>
             </g>
@@ -470,7 +470,7 @@ export function HackatariParadoxChart() {
         >
           {/* Left: Two-timestep causal graph */}
           <rect x="14" y="14" width="500" height="252" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1.2" />
-          <text x="264" y="34" textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontWeight="700">
+          <text x="264" y="34" textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
             a · Game as a Two-Timestep Causal Graph (R<tspan dy="3" fontSize="8.5">t</tspan><tspan dy="-3"> = r</tspan><tspan dy="3" fontSize="8.5">𝒞,t</tspan><tspan dy="-3"> + r</tspan><tspan dy="3" fontSize="8.5">𝒩,t</tspan><tspan dy="-3">)</tspan>
           </text>
 
@@ -520,8 +520,8 @@ export function HackatariParadoxChart() {
           )}
 
           {/* A_t -> C_{t+1} */}
-          <line x1="214" y1="128" x2="304" y2="94" stroke="var(--text-secondary)" strokeWidth="1.6" />
-          <polygon points="300,90 310,92 303,99" fill="var(--text-secondary)" />
+          <line x1="214" y1="126" x2="299" y2="96" stroke="var(--text-muted)" strokeWidth="1.6" />
+          <polygon points="295,92 305,94 298,101" fill="var(--text-muted)" />
 
           {/* C_t -> r_{C,t} and A_t -> r_{C,t} */}
           <line x1="105" y1="78" x2="184" y2="58" stroke={PAL.teal} strokeWidth="1.5" />
@@ -542,8 +542,8 @@ export function HackatariParadoxChart() {
             𝒩<tspan dy="3" fontSize="8.5">t</tspan>
           </text>
 
-          <circle cx="198" cy="134" r="18" fill="var(--bg-card)" stroke={isShortcut ? PAL.rose : PAL.teal} strokeWidth="2" />
-          <text x="198" y="138" textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontWeight="700">
+          <circle cx="198" cy="134" r="18" fill="var(--bg-elevated)" stroke={isShortcut ? PAL.rose : PAL.teal} strokeWidth="2" />
+          <text x="198" y="138" textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
             A<tspan dy="3" fontSize="8.5">t</tspan>
           </text>
 
@@ -579,7 +579,7 @@ export function HackatariParadoxChart() {
           <path d="M 296 232 L 312 204" stroke={PAL.amber} strokeWidth="2" />
           <polygon points="307,205 314,199 314,209" fill={PAL.amber} />
 
-          <text x="435" y="138" textAnchor="middle" fill="var(--text-secondary)" fontSize="10" fontWeight="600">
+          <text x="435" y="138" textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontWeight="600">
             Intervention η acts
           </text>
           <text x="435" y="152" textAnchor="middle" fill={PAL.amber} fontSize="10.2" fontWeight="700">
@@ -591,7 +591,7 @@ export function HackatariParadoxChart() {
 
           {/* Right: What η reveals (Fig. 3b) */}
           <rect x="528" y="14" width="258" height="252" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1.2" />
-          <text x="657" y="34" textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontWeight="700">
+          <text x="657" y="34" textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
             b · What Intervention η Reveals
           </text>
           <line x1="564" y1="214" x2="764" y2="214" stroke="var(--text-muted)" strokeWidth="1.3" />
@@ -599,10 +599,10 @@ export function HackatariParadoxChart() {
           <text x="550" y="138" transform="rotate(-90 550 138)" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
             Task Return J<tspan dy="-3" fontSize="7.5">T</tspan>
           </text>
-          <text x="598" y="232" textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+          <text x="598" y="232" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
             M (Orig)
           </text>
-          <text x="734" y="232" textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+          <text x="734" y="232" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
             M<tspan dy="-3.5" fontSize="8">η</tspan><tspan dy="3.5"> (Simp)</tspan>
           </text>
           {/* Aligned curve */}
@@ -661,7 +661,7 @@ export function HackatariParadoxChart() {
         : causalMode === 'shortcut'
           ? (
             <>
-              Shortcut policy (<span className="math-sym"><i>A</i><sub>t</sub> ̸⊥ 𝒩<sub>t</sub> | 𝒞<sub>t</sub></span>): because training couples <span className="math-sym">𝒩</span> to reward (traffic timing, opponent paddle, monkey points), gradient descent latches onto <span className="math-sym">𝒩</span>. Intervening on <span className="math-sym">𝒩</span> via <span className="math-sym"><i>η</i></span> leaves the task intact yet causes task return <span className="math-sym"><i>J</i><sup>T</sup></span> to drop.
+              Shortcut policy (<span className="math-sym"><i>π</i>(<i>A</i><sub>t</sub> | 𝒞<sub>t</sub>, 𝒩<sub>t</sub>) ≠ <i>π</i>(<i>A</i><sub>t</sub> | 𝒞<sub>t</sub>)</span>): because training couples <span className="math-sym">𝒩</span> to reward (traffic timing, opponent paddle, monkey points), gradient descent latches onto <span className="math-sym">𝒩</span>. Intervening on <span className="math-sym">𝒩</span> via <span className="math-sym"><i>η</i></span> leaves the task intact yet causes task return <span className="math-sym"><i>J</i><sup>T</sup></span> to drop.
             </>
           )
           : (
@@ -751,7 +751,7 @@ export function HackatariHumanStudyChart() {
           stroke="rgba(2, 132, 199, 0.22)"
           strokeWidth="1"
         />
-        <text x={padL + plotW - 8} y={padT + 11} textAnchor="end" fill={PAL.sky} fontSize="9.5" fontWeight="700">
+        <text x={padL + plotW - 10} y={padT + 13 * rowH + 10} textAnchor="end" fill={PAL.sky} fontSize="9.8" fontWeight="700">
           Test Set ℋ (14 No-Harder Variants)
         </text>
 
@@ -768,7 +768,7 @@ export function HackatariHumanStudyChart() {
             </text>
           </g>
         ))}
-        <text x={padL + plotW / 2} y={14} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+        <text x={padL + plotW / 2} y={14} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
           Posterior Mean &amp; 95% HDI Effect on Standardized Human Score (s.d.)
         </text>
 
@@ -784,11 +784,11 @@ export function HackatariHumanStudyChart() {
               style={{ cursor: 'pointer' }}
             >
               <rect x={0} y={y - rowH / 2} width={W} height={rowH} fill={isHov ? 'var(--bg-subtle)' : 'transparent'} opacity="0.7" />
-              <text x={padL - 10} y={y + 3.5} textAnchor="end" fill={isHov ? 'var(--text-primary)' : 'var(--text-secondary)'} fontSize="10.3" fontWeight={isHov ? '700' : '500'}>
+              <text x={padL - 10} y={y + 3.5} textAnchor="end" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="10.3" fontWeight={isHov ? '700' : '500'}>
                 {d.game} ({d.variant})
               </text>
               <line x1={xPos(d.lo)} y1={y} x2={xPos(d.hi)} y2={y} stroke={col} strokeWidth={isHov ? 3.2 : 2.2} strokeLinecap="round" />
-              <circle cx={xPos(d.mean)} cy={y} r={isHov ? 5.2 : 4.2} fill={col} stroke="var(--bg-card)" strokeWidth="1.2" />
+              <circle cx={xPos(d.mean)} cy={y} r={isHov ? 5.2 : 4.2} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.2" />
               <text x={W - 6} y={y + 3.5} textAnchor="end" fill={col} fontSize="9.8" fontWeight="700" fontFamily="monospace">
                 {d.mean >= 0 ? `+${d.mean.toFixed(2)}` : d.mean.toFixed(2)}
               </text>
@@ -830,7 +830,7 @@ export function HackatariHumanStudyChart() {
             </text>
           </g>
         ))}
-        <text x={padL + plotW / 2} y={14} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+        <text x={padL + plotW / 2} y={14} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
           Zero-Shot First Episode vs. All Episodes on Variant (s.d. change · Pearson r = 0.93 excl. Riverraid)
         </text>
         {HUMAN_STUDY_15.map((d, idx) => {
@@ -874,7 +874,7 @@ export function HackatariHumanStudyChart() {
                 y={padT + plotH + 9}
                 transform={`rotate(-52 ${cx} ${padT + plotH + 9})`}
                 textAnchor="end"
-                fill={isHov ? 'var(--text-primary)' : 'var(--text-secondary)'}
+                fill={isHov ? 'var(--text)' : 'var(--text-muted)'}
                 fontSize="9.3"
                 fontWeight={isHov ? '700' : '500'}
               >
@@ -973,7 +973,7 @@ export function HackatariGapChart() {
               y1={yPos(t)}
               x2={W - padR}
               y2={yPos(t)}
-              stroke={t === 0 ? 'var(--text-primary)' : t === -1 ? PAL.amber : 'var(--border)'}
+              stroke={t === 0 ? 'var(--text)' : t === -1 ? PAL.amber : 'var(--border)'}
               strokeWidth={t === 0 ? 1.5 : 1}
               strokeDasharray={t === 0 ? 'none' : t === -1 ? '5 3' : '2 3'}
               opacity={t === 0 ? 0.8 : 0.65}
@@ -998,7 +998,7 @@ export function HackatariGapChart() {
           const sx = padL + splitIdx * colW;
           return <line key={splitIdx} x1={sx} y1={padT - 8} x2={sx} y2={padT + plotH} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />;
         })}
-        <text x={padL + 4.5 * colW} y={18} textAnchor="middle" fill="var(--text-secondary)" fontSize="10" fontWeight="700">
+        <text x={padL + 4.5 * colW} y={18} textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontWeight="700">
           Model-Free Pixels (7)
         </text>
         <text x={padL + 9 * colW} y={18} textAnchor="middle" fill={PAL.rose} fontSize="10" fontWeight="700">
@@ -1008,7 +1008,7 @@ export function HackatariGapChart() {
           Object-Centric PPO
         </text>
 
-        <text x={14} y={padT + plotH / 2} transform={`rotate(-90 14 ${padT + plotH / 2})`} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+        <text x={14} y={padT + plotH / 2} transform={`rotate(-90 14 ${padT + plotH / 2})`} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
           Gap Δ (expert margins · IQM of ΔHNS)
         </text>
 
@@ -1029,7 +1029,7 @@ export function HackatariGapChart() {
               <rect x={cx - colW / 2 + 2} y={padT} width={colW - 4} height={plotH} fill={isHov ? 'var(--bg-subtle)' : 'transparent'} opacity="0.5" />
               <rect x={cx - barW / 2} y={topY} width={barW} height={barH} rx="3" fill={col} opacity={isHov ? 1 : 0.86} />
               {d.lo !== null && d.hi !== null && (
-                <line x1={cx} y1={yPos(d.lo)} x2={cx} y2={yPos(d.hi)} stroke="var(--text-primary)" strokeWidth="1.9" />
+                <line x1={cx} y1={yPos(d.lo)} x2={cx} y2={yPos(d.hi)} stroke="var(--text)" strokeWidth="1.9" />
               )}
               <text
                 x={cx}
@@ -1041,7 +1041,7 @@ export function HackatariGapChart() {
               >
                 {d.gap > 0 ? `+${d.gap.toFixed(2)}` : d.gap.toFixed(2)}
               </text>
-              <text x={cx} y={padT + plotH + 18} textAnchor="middle" fill={isHov ? 'var(--text-primary)' : 'var(--text-secondary)'} fontSize="9.8" fontWeight={isHov ? '700' : '600'}>
+              <text x={cx} y={padT + plotH + 18} textAnchor="middle" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="9.8" fontWeight={isHov ? '700' : '600'}>
                 {d.label}
               </text>
               <text x={cx} y={padT + plotH + 31} textAnchor="middle" fill="var(--text-muted)" fontSize="8.5">
@@ -1138,7 +1138,7 @@ export function HackatariGapChart() {
           role="img"
           aria-label={`Reward grinding scores in ${cfg.title}`}
         >
-          <text x={padL + plotW / 2} y={16} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.8" fontWeight="700">
+          <text x={padL + plotW / 2} y={16} textAnchor="middle" fill="var(--text-muted)" fontSize="10.8" fontWeight="700">
             {cfg.title} (raw return · √-scale)
           </text>
           {cfg.rows.map((r, idx) => {
@@ -1147,7 +1147,7 @@ export function HackatariGapChart() {
             const varCol = r.isHuman ? PAL.cobalt : gained ? PAL.teal : PAL.rose;
             return (
               <g key={r.name}>
-                <text x={padL - 8} y={y + 15} textAnchor="end" fill={r.isHuman ? PAL.cobalt : r.winner ? PAL.teal : 'var(--text-secondary)'} fontSize="10.5" fontWeight={r.isHuman || r.winner ? '700' : '500'}>
+                <text x={padL - 8} y={y + 15} textAnchor="end" fill={r.isHuman ? PAL.cobalt : r.winner ? PAL.teal : 'var(--text-muted)'} fontSize="10.5" fontWeight={r.isHuman || r.winner ? '700' : '500'}>
                   {r.name}
                 </text>
                 {/* Original bar (top thin) */}
@@ -1239,7 +1239,7 @@ function classifyShift(pair, gameId) {
 const CELL_STYLES = {
   up2: { bg: 'rgba(2, 132, 199, 0.24)', fg: '#0369a1' },
   up1: { bg: 'rgba(13, 148, 136, 0.16)', fg: '#0f766e' },
-  eq: { bg: 'var(--bg-subtle)', fg: 'var(--text-secondary)' },
+  eq: { bg: 'var(--bg-subtle)', fg: 'var(--text-muted)' },
   dn1: { bg: 'rgba(217, 119, 6, 0.16)', fg: '#b45309' },
   dn2: { bg: 'rgba(225, 29, 72, 0.17)', fg: '#be123c' },
   na: { bg: 'transparent', fg: 'var(--text-muted)' },
@@ -1305,7 +1305,7 @@ export function HackatariMatrixChart() {
               <th style={{ textAlign: 'center', padding: '6px 6px', color: 'var(--text-muted)', fontWeight: 600 }}>Family</th>
               <th style={{ textAlign: 'center', padding: '6px 6px', color: PAL.cobalt, fontWeight: 700 }}>Humans</th>
               {cols.map((ck) => (
-                <th key={ck} style={{ textAlign: 'center', padding: '6px 6px', color: 'var(--text-primary)', fontWeight: 700 }}>
+                <th key={ck} style={{ textAlign: 'center', padding: '6px 6px', color: 'var(--text)', fontWeight: 700 }}>
                   <div>{AGENT_SCORES[ck].short}</div>
                   {AGENT_SCORES[ck].gap !== 'OC' && (
                     <div style={{ fontSize: '10px', fontWeight: 500, color: 'var(--text-muted)' }}>Δ {AGENT_SCORES[ck].gap}</div>
@@ -1322,11 +1322,11 @@ export function HackatariMatrixChart() {
                   : row.verdict === 'harder'
                     ? 'rgba(225, 29, 72, 0.14)'
                     : 'var(--bg-subtle)';
-              const vFg = row.verdict === 'easier' ? PAL.sky : row.verdict === 'harder' ? PAL.rose : 'var(--text-secondary)';
+              const vFg = row.verdict === 'easier' ? PAL.sky : row.verdict === 'harder' ? PAL.rose : 'var(--text-muted)';
               return (
                 <tr key={row.id} style={{ borderTop: row.id === 'mspacman' ? '2px solid var(--border)' : undefined }}>
                   <td style={{ padding: '4px 8px', whiteSpace: 'nowrap' }}>
-                    <strong style={{ color: 'var(--text-primary)' }}>{row.game}</strong>{' '}
+                    <strong style={{ color: 'var(--text)' }}>{row.game}</strong>{' '}
                     <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>({row.variant})</span>
                   </td>
                   <td style={{ textAlign: 'center', padding: '4px 6px', fontSize: '10.5px', color: 'var(--text-muted)' }}>
@@ -1479,7 +1479,7 @@ export function HackatariDiagnosticsChart() {
                     cy={yPos(ag.vals[i])}
                     r={hoverX === xv ? 5.2 : 3.8}
                     fill={ag.color}
-                    stroke="var(--bg-card)"
+                    stroke="var(--bg-elevated)"
                     strokeWidth="1.2"
                     style={{ cursor: 'pointer' }}
                     onMouseEnter={() => setHoverX(xv)}
@@ -1492,15 +1492,15 @@ export function HackatariDiagnosticsChart() {
           {/* X-axis ticks */}
           {FREEWAY_ROAD_FREE.xs.map((xv) => (
             <g key={xv} style={{ cursor: 'pointer' }} onMouseEnter={() => setHoverX(xv)}>
-              <text x={xPos(xv)} y={padT + plotH + 17} textAnchor="middle" fill={hoverX === xv ? 'var(--text-primary)' : 'var(--text-muted)'} fontSize="9.5" fontWeight={hoverX === xv ? '700' : '400'}>
+              <text x={xPos(xv)} y={padT + plotH + 17} textAnchor="middle" fill={hoverX === xv ? 'var(--text)' : 'var(--text-muted)'} fontSize="9.5" fontWeight={hoverX === xv ? '700' : '400'}>
                 {xv}
               </text>
             </g>
           ))}
-          <text x={padL + plotW / 2} y={H - 8} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+          <text x={padL + plotW / 2} y={H - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
             Horizontal Position x of Stopped Cars (pixels · hover any x to compare all 4 agents)
           </text>
-          <text x={15} y={padT + plotH / 2} transform={`rotate(-90 15 ${padT + plotH / 2})`} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+          <text x={15} y={padT + plotH / 2} transform={`rotate(-90 15 ${padT + plotH / 2})`} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
             Crossings / Episode
           </text>
         </svg>
@@ -1533,7 +1533,7 @@ export function HackatariDiagnosticsChart() {
         aria-label="Freeway road blocked collisions per episode in lane 1 and across all ten lanes"
       >
         {/* Left Panel: Lane 1 collisions */}
-        <text x={188} y={20} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontWeight="700">
+        <text x={188} y={20} textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
           a · Car Stopped in Lane 1 (HackAtari Variant)
         </text>
         {[0, 20, 40, 60, 80].map((t) => {
@@ -1547,14 +1547,14 @@ export function HackatariDiagnosticsChart() {
             </g>
           );
         })}
-        <text x={200} y={268} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.2" fontWeight="600">
+        <text x={200} y={268} textAnchor="middle" fill="var(--text-muted)" fontSize="10.2" fontWeight="600">
           Collisions per Episode
         </text>
         {FREEWAY_LANE1_COLLISIONS.map((d, idx) => {
           const y = 48 + idx * 46;
           return (
             <g key={d.agent}>
-              <text x={60} y={y + 20} textAnchor="end" fill="var(--text-primary)" fontSize="11" fontWeight="700">
+              <text x={60} y={y + 20} textAnchor="end" fill="var(--text)" fontSize="11" fontWeight="700">
                 {d.agent}
               </text>
               {/* Moving traffic (grey) */}
@@ -1575,7 +1575,7 @@ export function HackatariDiagnosticsChart() {
         <line x1={366} y1={16} x2={366} y2={270} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
 
         {/* Right Panel: Car stopped in each of the 10 lanes */}
-        <text x={rX0 + rW / 2} y={20} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontWeight="700">
+        <text x={rX0 + rW / 2} y={20} textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
           b · Car Stopped in Every Lane (0 = Bottom .. 9 = Top)
         </text>
         {[0, 20, 40, 60, 80, 100].map((t) => (
@@ -1600,14 +1600,14 @@ export function HackatariDiagnosticsChart() {
           const isHov = hoverLane === d.lane;
           return (
             <g key={d.lane} onMouseEnter={() => setHoverLane(d.lane)} style={{ cursor: 'pointer' }}>
-              <circle cx={xL(d.lane)} cy={yC(d.mean)} r={isHov ? 5.5 : 3.8} fill={PAL.rose} stroke="var(--bg-card)" strokeWidth="1.2" />
-              <text x={xL(d.lane)} y={248} textAnchor="middle" fill={isHov ? 'var(--text-primary)' : 'var(--text-muted)'} fontSize="10" fontWeight={isHov ? '700' : '400'}>
+              <circle cx={xL(d.lane)} cy={yC(d.mean)} r={isHov ? 5.5 : 3.8} fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+              <text x={xL(d.lane)} y={248} textAnchor="middle" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="10" fontWeight={isHov ? '700' : '400'}>
                 {d.lane}
               </text>
             </g>
           );
         })}
-        <text x={rX0 + rW / 2} y={268} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.2" fontWeight="600">
+        <text x={rX0 + rW / 2} y={268} textAnchor="middle" fill="var(--text-muted)" fontSize="10.2" fontWeight="600">
           Lane Index with Frozen Car (hover lane for mean &amp; min–max)
         </text>
       </svg>
@@ -1645,10 +1645,10 @@ export function HackatariDiagnosticsChart() {
               background: 'var(--bg-subtle)',
             }}
           >
-            <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-primary)', marginBottom: 6 }}>
+            <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text)', marginBottom: 6 }}>
               {c.game} · Saliency Reading vs. Causal Intervention
             </div>
-            <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 10px 0', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 10px 0', lineHeight: 1.5 }}>
               <strong>Saliency map:</strong> {c.saliency}
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -1660,18 +1660,20 @@ export function HackatariDiagnosticsChart() {
                     borderLeft: `3.5px solid ${t.holds ? PAL.sky : PAL.rose}`,
                     borderRadius: 4,
                     padding: '8px 10px',
-                    background: 'var(--bg-card)',
+                    background: 'var(--bg-elevated)',
                     fontSize: 11.8,
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                    <strong style={{ color: 'var(--text-primary)' }}>{t.mod}</strong>
+                    <strong style={{ color: 'var(--text)' }}>{t.mod}</strong>
                     <span
                       style={{
                         fontSize: 10,
                         fontWeight: 700,
                         padding: '1px 6px',
                         borderRadius: 3,
+                        whiteSpace: 'nowrap',
+                        marginLeft: 8,
                         background: t.holds ? 'rgba(2,132,199,0.14)' : 'rgba(225,29,72,0.14)',
                         color: t.holds ? PAL.sky : PAL.rose,
                       }}
@@ -1680,7 +1682,7 @@ export function HackatariDiagnosticsChart() {
                     </span>
                   </div>
                   <div style={{ color: 'var(--text-muted)' }}>Expected: {t.expect}</div>
-                  <div style={{ color: 'var(--text-primary)', marginTop: 2 }}>Observed: {t.actual}</div>
+                  <div style={{ color: 'var(--text)', marginTop: 2 }}>Observed: {t.actual}</div>
                 </div>
               ))}
             </div>

@@ -220,7 +220,7 @@ export function OcatariDualPipelineChart() {
         >
           {/* Left: ALE Emulator box */}
           <rect x="16" y="34" width="188" height="236" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1.4" />
-          <text x="110" y="58" textAnchor="middle" fill="var(--text-primary)" fontSize="13" fontWeight="700">
+          <text x="110" y="58" textAnchor="middle" fill="var(--text)" fontSize="13" fontWeight="700">
             ALE Emulator (Atari 2600)
           </text>
           <text x="110" y="75" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
@@ -236,13 +236,13 @@ export function OcatariDualPipelineChart() {
           {!isRem && <rect x="43" y="102" width="15" height="72" fill="none" stroke={PAL.rose} strokeWidth="1.5" strokeDasharray="3 2" />}
           <rect x="168" y="138" width="5" height="20" fill="#22c55e" />
           <rect x="108" y="134" width="4" height="5" fill="#e2e8f0" />
-          <text x="110" y="196" textAnchor="middle" fill="var(--text-secondary)" fontSize="10" fontWeight="600">
+          <text x="110" y="196" textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontWeight="600">
             210×160 RGB Frame
           </text>
 
           {/* 128-byte RAM strip inside ALE */}
-          <rect x="34" y="210" width="152" height="44" rx="5" fill="var(--bg-card)" stroke={isRem ? PAL.cobalt : 'var(--border)'} strokeWidth={isRem ? 2.2 : 1} />
-          <text x="110" y="227" textAnchor="middle" fill={isRem ? PAL.cobalt : 'var(--text-secondary)'} fontSize="10.5" fontWeight="700">
+          <rect x="34" y="210" width="152" height="44" rx="5" fill="var(--bg-elevated)" stroke={isRem ? PAL.cobalt : 'var(--border)'} strokeWidth={isRem ? 2.2 : 1} />
+          <text x="110" y="227" textAnchor="middle" fill={isRem ? PAL.cobalt : 'var(--text-muted)'} fontSize="10.5" fontWeight="700">
             128-Byte Emulator RAM
           </text>
           {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
@@ -262,20 +262,20 @@ export function OcatariDualPipelineChart() {
           <g opacity={isRem ? 0.38 : 1} style={{ cursor: 'pointer' }} onClick={() => setActiveMode('vem')}>
             <path d="M 204 134 C 240 134, 240 88, 276 88" fill="none" stroke={PAL.amber} strokeWidth={!isRem ? 2.6 : 1.5} strokeDasharray={!isRem ? 'none' : '4 3'} />
             <polygon points="274,83 284,88 274,93" fill={PAL.amber} />
-            <rect x="284" y="34" width="234" height="106" rx="8" fill="var(--bg-card)" stroke={PAL.amber} strokeWidth={!isRem ? 2.2 : 1.2} />
+            <rect x="284" y="34" width="234" height="106" rx="8" fill="var(--bg-elevated)" stroke={PAL.amber} strokeWidth={!isRem ? 2.2 : 1.2} />
             <text x="401" y="56" textAnchor="middle" fill={PAL.amber} fontSize="12.5" fontWeight="700">
               VEM · Vision Extraction Mode
             </text>
-            <text x="401" y="75" textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5">
+            <text x="401" y="75" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
               Color-threshold filters + spatial priors
             </text>
             <text x="401" y="93" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
               44 games · ~63.1 s / 10k steps
             </text>
-            <text x="401" y="112" textAnchor="middle" fill="var(--text-secondary)" fontSize="10">
+            <text x="401" y="112" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
               Sees visible pixels only (misses blinking /
             </text>
-            <text x="401" y="126" textAnchor="middle" fill="var(--text-secondary)" fontSize="10">
+            <text x="401" y="126" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
               occluded sprites); ideal for dataset auditing
             </text>
             <path d="M 518 88 C 546 88, 548 138, 574 138" fill="none" stroke={PAL.amber} strokeWidth={!isRem ? 2.4 : 1.2} />
@@ -285,20 +285,20 @@ export function OcatariDualPipelineChart() {
           <g opacity={!isRem ? 0.38 : 1} style={{ cursor: 'pointer' }} onClick={() => setActiveMode('rem')}>
             <path d="M 204 232 C 240 232, 240 218, 276 218" fill="none" stroke={PAL.cobalt} strokeWidth={isRem ? 2.6 : 1.5} strokeDasharray={isRem ? 'none' : '4 3'} />
             <polygon points="274,213 284,218 274,223" fill={PAL.cobalt} />
-            <rect x="284" y="160" width="234" height="110" rx="8" fill="var(--bg-card)" stroke={PAL.cobalt} strokeWidth={isRem ? 2.2 : 1.2} />
+            <rect x="284" y="160" width="234" height="110" rx="8" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth={isRem ? 2.2 : 1.2} />
             <text x="401" y="182" textAnchor="middle" fill={PAL.cobalt} fontSize="12.5" fontWeight="700">
               REM · RAM Extraction Mode
             </text>
-            <text x="401" y="201" textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5">
+            <text x="401" y="201" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
               Reverse-engineered offsets (−49, −14) &amp; flags
             </text>
-            <text x="401" y="219" textAnchor="middle" fill={PAL.teal} fontSize="10.5" fontWeight="700">
-              42 (43) games · ~1.27 s / 10k steps (51× faster)
+            <text x="401" y="219" textAnchor="middle" fill={PAL.teal} fontSize="10.2" fontWeight="700">
+              42 games · 1.27 s / 10k steps (51× faster)
             </text>
-            <text x="401" y="238" textAnchor="middle" fill="var(--text-secondary)" fontSize="10">
+            <text x="401" y="238" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
               Tracks blinking, occluded &amp; moving instances
             </text>
-            <text x="401" y="252" textAnchor="middle" fill="var(--text-secondary)" fontSize="10">
+            <text x="401" y="252" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
               deterministically · 93.9% F1 vs. 77.3% SPOC
             </text>
             <path d="M 518 218 C 546 218, 548 168, 574 168" fill="none" stroke={PAL.cobalt} strokeWidth={isRem ? 2.4 : 1.2} />
@@ -322,9 +322,9 @@ export function OcatariDualPipelineChart() {
             { name: 'EnemyScore', coords: '(36, 1), 12×20', col: PAL.slate, tag: 'HUD' },
           ].map((obj, idx) => (
             <g key={obj.name} transform={`translate(594, ${88 + idx * 34})`}>
-              <rect x="0" y="0" width="198" height="28" rx="4" fill="var(--bg-card)" stroke="var(--border)" strokeWidth="1" />
+              <rect x="0" y="0" width="198" height="28" rx="4" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
               <rect x="0" y="0" width="4" height="28" rx="2" fill={obj.col} />
-              <text x="12" y="12" fill="var(--text-primary)" fontSize="10.5" fontWeight="700">
+              <text x="12" y="12" fill="var(--text)" fontSize="10.5" fontWeight="700">
                 {obj.name}
               </text>
               <text x="12" y="23" fill="var(--text-muted)" fontSize="9.5" fontFamily="monospace">
@@ -374,7 +374,7 @@ export function OcatariDualPipelineChart() {
             </g>
           );
         })}
-        <text x={padL + plotW / 2} y={14} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+        <text x={padL + plotW / 2} y={14} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
           Wall-Clock Execution Time per 10,000 Steps (seconds · log scale · lower is faster)
         </text>
         {OCATARI_SPEED.map((d, idx) => {
@@ -391,7 +391,7 @@ export function OcatariDualPipelineChart() {
               style={{ cursor: 'pointer' }}
             >
               <rect x={0} y={y} width={W} height={rowH} fill={isHov ? 'var(--bg-subtle)' : 'transparent'} />
-              <text x={padL - 8} y={y + 13} textAnchor="end" fill={isHov ? 'var(--text-primary)' : 'var(--text-secondary)'} fontSize="10.5" fontWeight={isHov ? '700' : '500'}>
+              <text x={padL - 8} y={y + 13} textAnchor="end" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="10.5" fontWeight={isHov ? '700' : '500'}>
                 {d.game}
               </text>
               {/* Dumbbell span */}
@@ -470,7 +470,7 @@ export function OcatariDualPipelineChart() {
                   </g>
                 );
               })}
-              <text x={gx} y={H - 22} textAnchor="middle" fill={d.isMean ? 'var(--text-primary)' : 'var(--text-secondary)'} fontSize="10.5" fontWeight={d.isMean || isHov ? '700' : '500'}>
+              <text x={gx} y={H - 22} textAnchor="middle" fill={d.isMean ? 'var(--text)' : 'var(--text-muted)'} fontSize="10.5" fontWeight={d.isMean || isHov ? '700' : '500'}>
                 {d.game}
               </text>
             </g>
@@ -600,10 +600,10 @@ export function OcatariEvalChart() {
             </g>
           );
         })}
-        <text x={W - padR - 4} y={yPos(100) - 5} textAnchor="end" fill={PAL.rose} fontSize="9.5" fontWeight="700">
+        <text x={padL + 6 * groupW + groupW / 2} y={yPos(100) - 6} textAnchor="middle" fill={PAL.rose} fontSize="9.5" fontWeight="700">
           100% Human Baseline
         </text>
-        <text x={14} y={padT + plotH / 2} transform={`rotate(-90 14 ${padT + plotH / 2})`} textAnchor="middle" fill="var(--text-secondary)" fontSize="10.5" fontWeight="600">
+        <text x={14} y={padT + plotH / 2} transform={`rotate(-90 14 ${padT + plotH / 2})`} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
           Human-Normalized Score (%, log scale)
         </text>
 
@@ -629,7 +629,7 @@ export function OcatariEvalChart() {
                   y1={yPos(d.deep + d.deepStd)}
                   x2={cx - barW / 2 - 2}
                   y2={yPos(Math.max(2, d.deep - d.deepStd))}
-                  stroke="var(--text-primary)"
+                  stroke="var(--text)"
                   strokeWidth="1.8"
                 />
               )}
@@ -641,7 +641,7 @@ export function OcatariEvalChart() {
                   y1={yPos(d.oc + d.ocStd)}
                   x2={cx + barW / 2 + 2}
                   y2={yPos(Math.max(2, d.oc - d.ocStd))}
-                  stroke="var(--text-primary)"
+                  stroke="var(--text)"
                   strokeWidth="1.8"
                 />
               )}
@@ -655,7 +655,7 @@ export function OcatariEvalChart() {
                   </text>
                 </>
               )}
-              <text x={cx} y={H - 22} textAnchor="middle" fill={isHov ? 'var(--text-primary)' : 'var(--text-secondary)'} fontSize="10.8" fontWeight={isHov ? '700' : '500'}>
+              <text x={cx} y={H - 22} textAnchor="middle" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="10.8" fontWeight={isHov ? '700' : '500'}>
                 {d.game}
               </text>
             </g>
@@ -741,7 +741,7 @@ export function OcatariEvalChart() {
                   y={padT + plotH + 8}
                   transform={`rotate(-65 ${bx + bw / 2} ${padT + plotH + 8})`}
                   textAnchor="end"
-                  fill={isHov ? 'var(--text-primary)' : 'var(--text-muted)'}
+                  fill={isHov ? 'var(--text)' : 'var(--text-muted)'}
                   fontSize="8.8"
                   fontWeight={isHov ? '700' : '400'}
                 >
