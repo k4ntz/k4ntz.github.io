@@ -22,6 +22,7 @@
     "crazy_climber": { "name": "Crazy Climber", "random": 10780.5, "human": 35829.4 },
     "defender": { "name": "Defender", "random": 2874.5, "human": 18688.9 },
     "demon_attack": { "name": "Demon Attack", "random": 152.1, "human": 1971.0 },
+    "donkeykong": { "name": "Donkey Kong", "random": 0.0, "human": 7320.0 },
     "double_dunk": { "name": "Double Dunk", "random": -18.6, "human": -16.4 },
     "enduro": { "name": "Enduro", "random": 0.0, "human": 860.5 },
     "fishing_derby": { "name": "Fishing Derby", "random": -91.7, "human": -38.7 },

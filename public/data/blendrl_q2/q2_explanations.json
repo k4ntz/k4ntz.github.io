@@ -1,4 +1,2161 @@
 {
+  "asterix": {
+    "id": "asterix",
+    "name": "Asterix",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 54,
+      "score": 150,
+      "beta": 0.136,
+      "bReact": 0.0,
+      "action": "NOOP",
+      "logicAction": "NOOP",
+      "neuralAction": "DOWN",
+      "blendRule": "logic(X) :- safe_lane(P).",
+      "topClause": {
+        "head": "noop_safe(X)",
+        "text": "noop_safe(X) :- safe_lane(P).",
+        "w": 0.5,
+        "val": 0.06,
+        "act": "NOOP"
+      },
+      "atomGrads": [
+        {
+          "atom": "safe_below(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "safe_above(P)",
+          "val": 0.12,
+          "grad": 0.0
+        },
+        {
+          "atom": "enemy_left_close(P, E)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "enemy_right_close(P, E)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "bonus_above_close(P, B)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Same-Row Enemy Lyres (\u0394x, \u0394y)",
+          "grad": 1.0
+        },
+        {
+          "label": "Bonus Collectibles (\u0394x, \u0394y)",
+          "grad": 0.771
+        },
+        {
+          "label": "Asterix Lane Position (x, y)",
+          "grad": 0.122
+        }
+      ],
+      "boxes": [
+        {
+          "x": 80,
+          "y": 25,
+          "w": 8,
+          "h": 12,
+          "label": "Asterix",
+          "group": "player",
+          "grad": 0.95
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/asterix_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 443,
+      "score": 600,
+      "beta": 0.777,
+      "bReact": 0.979,
+      "action": "NOOP",
+      "logicAction": "NOOP",
+      "neuralAction": "DOWN",
+      "blendRule": "neural(X) :- enemy_left_close(P, E) ; enemy_right_close(P, E).",
+      "topClause": {
+        "head": "up_dodge_right(X)",
+        "text": "up_dodge_right(X) :- enemy_right_close(P, E), safe_above(P).",
+        "w": 0.5,
+        "val": 0.063,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "enemy_right_close(P, E)",
+          "val": 0.98,
+          "grad": 0.0
+        },
+        {
+          "atom": "safe_above(P)",
+          "val": 0.13,
+          "grad": 0.0
+        },
+        {
+          "atom": "safe_below(P)",
+          "val": 0.13,
+          "grad": 0.0
+        },
+        {
+          "atom": "enemy_left_close(P, E)",
+          "val": 0.02,
+          "grad": 0.0
+        },
+        {
+          "atom": "bonus_above_close(P, B)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Same-Row Enemy Lyres (\u0394x, \u0394y)",
+          "grad": 1.0
+        },
+        {
+          "label": "Bonus Collectibles (\u0394x, \u0394y)",
+          "grad": 0.741
+        },
+        {
+          "label": "Asterix Lane Position (x, y)",
+          "grad": 0.185
+        }
+      ],
+      "boxes": [
+        {
+          "x": 80,
+          "y": 105,
+          "w": 8,
+          "h": 12,
+          "label": "Asterix",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 81,
+          "y": 75,
+          "w": 8,
+          "h": 12,
+          "label": "Enemy",
+          "group": "hazard",
+          "grad": 0.723
+        },
+        {
+          "x": 78,
+          "y": 91,
+          "w": 8,
+          "h": 12,
+          "label": "Enemy",
+          "group": "hazard",
+          "grad": 0.944
+        },
+        {
+          "x": 94,
+          "y": 107,
+          "w": 8,
+          "h": 12,
+          "label": "Enemy",
+          "group": "hazard",
+          "grad": 1.0
+        },
+        {
+          "x": 75,
+          "y": 123,
+          "w": 8,
+          "h": 12,
+          "label": "Enemy",
+          "group": "hazard",
+          "grad": 0.875
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/asterix_neural_raw.webp",
+        "heat": "/data/blendrl_q2/asterix_neural_heat.webp"
+      }
+    }
+  },
+  "asteroids": {
+    "id": "asteroids",
+    "name": "Asteroids",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 392,
+      "score": 1180,
+      "beta": 0.02,
+      "bReact": 0.0,
+      "action": "LEFT",
+      "logicAction": "LEFT",
+      "neuralAction": "UPLEFT",
+      "blendRule": "logic(X) :- cruising_clear(P).",
+      "topClause": {
+        "head": "turn_ccw_aim(X)",
+        "text": "turn_ccw_aim(X) :- turn_ccw_to(P, A_near), active(A_near).",
+        "w": 0.643,
+        "val": 0.643,
+        "act": "LEFT"
+      },
+      "atomGrads": [
+        {
+          "atom": "turn_ccw_to(P, A)",
+          "val": 1.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "gun_ready(P, M)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "facing_away(P, A)",
+          "val": 0.48,
+          "grad": 0.0
+        },
+        {
+          "atom": "aim_aligned(P, A)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "turn_cw_to(P, A)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 1.0
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.881
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.471
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.31
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.163
+        }
+      ],
+      "boxes": [
+        {
+          "x": 80,
+          "y": 100,
+          "w": 5,
+          "h": 10,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/asteroids_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 208,
+      "score": 830,
+      "beta": 0.052,
+      "bReact": 0.999,
+      "action": "RIGHT",
+      "logicAction": "RIGHT",
+      "neuralAction": "UPLEFT",
+      "blendRule": "neural(X) :- aim_aligned(P, A) ; asteroid_close(P, A).",
+      "topClause": {
+        "head": "turn_cw_aim(X)",
+        "text": "turn_cw_aim(X) :- turn_cw_to(P, A_near), active(A_near).",
+        "w": 0.666,
+        "val": 0.444,
+        "act": "RIGHT"
+      },
+      "atomGrads": [
+        {
+          "atom": "turn_cw_to(P, A)",
+          "val": 0.67,
+          "grad": 1.0
+        },
+        {
+          "atom": "gun_ready(P, M)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "asteroid_close(P, A)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "asteroid_imminent(P, A)",
+          "val": 0.99,
+          "grad": 0.0
+        },
+        {
+          "atom": "aim_aligned(P, A)",
+          "val": 0.33,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 1.0
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.621
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.577
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.326
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.244
+        }
+      ],
+      "boxes": [
+        {
+          "x": 141,
+          "y": 83,
+          "w": 4,
+          "h": 4,
+          "label": "Missiles",
+          "group": "hazard",
+          "grad": 0.318
+        },
+        {
+          "x": 93,
+          "y": 115,
+          "w": 4,
+          "h": 8,
+          "label": "Asteroids",
+          "group": "hazard",
+          "grad": 0.512
+        },
+        {
+          "x": 81,
+          "y": 99,
+          "w": 8,
+          "h": 15,
+          "label": "Asteroids",
+          "group": "hazard",
+          "grad": 0.658
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/asteroids_neural_raw.webp",
+        "heat": "/data/blendrl_q2/asteroids_neural_heat.webp"
+      }
+    }
+  },
+  "beamrider": {
+    "id": "beamrider",
+    "name": "Beamrider",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 15,
+      "score": 0,
+      "beta": 0.311,
+      "bReact": 0.0,
+      "action": "FIRE",
+      "logicAction": "FIRE",
+      "neuralAction": "UPRIGHTFIRE",
+      "blendRule": "logic(X) :- sector_sweep(P).",
+      "topClause": {
+        "head": "fire_default(X)",
+        "text": "fire_default(X) :- true.",
+        "w": 0.338,
+        "val": 0.118,
+        "act": "FIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "enemy_aligned(P, E)",
+          "val": 0.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "room_left(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "room_right(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "enemy_left(P, E)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "enemy_right(P, E)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 1.0
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.826
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.537
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.299
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.181
+        }
+      ],
+      "boxes": [
+        {
+          "x": 77,
+          "y": 164,
+          "w": 15,
+          "h": 16,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/beamrider_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 284,
+      "score": 88,
+      "beta": 0.377,
+      "bReact": 0.966,
+      "action": "FIRE",
+      "logicAction": "FIRE",
+      "neuralAction": "DOWNFIRE",
+      "blendRule": "neural(X) :- enemy_aligned(P, E) ; hazard_above(P, H).",
+      "topClause": {
+        "head": "fire_aligned(X)",
+        "text": "fire_aligned(X) :- same_x(P, E), active(E), safe_lane(P, H).",
+        "w": 0.35,
+        "val": 0.338,
+        "act": "FIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "enemy_aligned(P, E)",
+          "val": 0.97,
+          "grad": 1.0
+        },
+        {
+          "atom": "hazard_above_right(P, H)",
+          "val": 0.0,
+          "grad": 0.483
+        },
+        {
+          "atom": "hazard_above_left(P, H)",
+          "val": 0.0,
+          "grad": 0.483
+        },
+        {
+          "atom": "room_left(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "room_right(P)",
+          "val": 1.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 1.0
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.769
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.437
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.293
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.264
+        }
+      ],
+      "boxes": [
+        {
+          "x": 77,
+          "y": 164,
+          "w": 15,
+          "h": 16,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.58
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/beamrider_neural_raw.webp",
+        "heat": "/data/blendrl_q2/beamrider_neural_heat.webp"
+      }
+    }
+  },
+  "bowling": {
+    "id": "bowling",
+    "name": "Bowling",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 16,
+      "score": 5,
+      "beta": 0.136,
+      "bReact": 0.0,
+      "action": "NOOP",
+      "logicAction": "NOOP",
+      "neuralAction": "NOOP",
+      "blendRule": "logic(X) :- aiming_phase(P).",
+      "topClause": {
+        "head": "aim_up_pins(X)",
+        "text": "aim_up_pins(X) :- aiming_phase(P), pins_above_player(P, K).",
+        "w": 0.5,
+        "val": 0.0,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "ball_rolling(B)",
+          "val": 0.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "pins_below_player(P, K)",
+          "val": 0.98,
+          "grad": 0.0
+        },
+        {
+          "atom": "pins_below_ball(B, K)",
+          "val": 0.85,
+          "grad": 0.0
+        },
+        {
+          "atom": "ball_aligned_pins(B, K)",
+          "val": 0.27,
+          "grad": 0.0
+        },
+        {
+          "atom": "player_aligned_pins(P, K)",
+          "val": 0.06,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Standing Pins Bitmask (10 Pins)",
+          "grad": 1.0
+        },
+        {
+          "label": "Ball-to-Pin Sweep Offset",
+          "grad": 0.513
+        },
+        {
+          "label": "Bowler Alignment & Aim Phase",
+          "grad": 0.397
+        },
+        {
+          "label": "Pin Count & Roll Index",
+          "grad": 0.174
+        }
+      ],
+      "boxes": [
+        {
+          "x": 18,
+          "y": 119,
+          "w": 10,
+          "h": 28,
+          "label": "Bowler",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 125,
+          "y": 131,
+          "w": 4,
+          "h": 6,
+          "label": "Pin",
+          "group": "goal",
+          "grad": 0.78
+        },
+        {
+          "x": 129,
+          "y": 125,
+          "w": 4,
+          "h": 6,
+          "label": "Pin",
+          "group": "goal",
+          "grad": 0.78
+        },
+        {
+          "x": 133,
+          "y": 119,
+          "w": 4,
+          "h": 6,
+          "label": "Pin",
+          "group": "goal",
+          "grad": 0.78
+        },
+        {
+          "x": 133,
+          "y": 131,
+          "w": 4,
+          "h": 6,
+          "label": "Pin",
+          "group": "goal",
+          "grad": 0.78
+        },
+        {
+          "x": 133,
+          "y": 155,
+          "w": 4,
+          "h": 6,
+          "label": "Pin",
+          "group": "goal",
+          "grad": 0.78
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/bowling_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 44,
+      "score": 8,
+      "beta": 0.788,
+      "bReact": 1.0,
+      "action": "DOWN",
+      "logicAction": "DOWN",
+      "neuralAction": "NOOP",
+      "blendRule": "neural(X) :- ball_rolling(B).",
+      "topClause": {
+        "head": "curve_down_pocket(X)",
+        "text": "curve_down_pocket(X) :- ball_rolling(B), pins_below_ball(B, K).",
+        "w": 0.5,
+        "val": 0.5,
+        "act": "DOWN"
+      },
+      "atomGrads": [
+        {
+          "atom": "ball_rolling(B)",
+          "val": 1.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "pins_below_ball(B, K)",
+          "val": 1.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "player_aligned_pins(P, K)",
+          "val": 0.71,
+          "grad": 0.0
+        },
+        {
+          "atom": "pins_below_player(P, K)",
+          "val": 0.52,
+          "grad": 0.0
+        },
+        {
+          "atom": "pins_above_player(P, K)",
+          "val": 0.04,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Standing Pins Bitmask (10 Pins)",
+          "grad": 1.0
+        },
+        {
+          "label": "Bowler Alignment & Aim Phase",
+          "grad": 0.461
+        },
+        {
+          "label": "Ball-to-Pin Sweep Offset",
+          "grad": 0.414
+        },
+        {
+          "label": "Pin Count & Roll Index",
+          "grad": 0.098
+        }
+      ],
+      "boxes": [
+        {
+          "x": 18,
+          "y": 119,
+          "w": 10,
+          "h": 28,
+          "label": "Bowler",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 38,
+          "y": 123,
+          "w": 6,
+          "h": 10,
+          "label": "Ball",
+          "group": "structure",
+          "grad": 0.337
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/bowling_neural_raw.webp",
+        "heat": "/data/blendrl_q2/bowling_neural_heat.webp"
+      }
+    }
+  },
+  "boxing": {
+    "id": "boxing",
+    "name": "Boxing",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 15,
+      "score": -2,
+      "beta": 0.346,
+      "bReact": 0.993,
+      "action": "UPRIGHT",
+      "logicAction": "UPRIGHT",
+      "neuralAction": "UPRIGHTFIRE",
+      "blendRule": "logic(X) :- enemy_far(P, E).",
+      "topClause": {
+        "head": "circle_up_right(X)",
+        "text": "circle_up_right(X) :- enemy_right(P, E), target_arm_above(P, E).",
+        "w": 0.938,
+        "val": 0.722,
+        "act": "UPRIGHT"
+      },
+      "atomGrads": [
+        {
+          "atom": "enemy_right(P, E)",
+          "val": 0.82,
+          "grad": 1.0
+        },
+        {
+          "atom": "target_arm_above(P, E)",
+          "val": 0.94,
+          "grad": 0.868
+        },
+        {
+          "atom": "enemy_in_range(P, E)",
+          "val": 0.99,
+          "grad": 0.0
+        },
+        {
+          "atom": "enemy_jab_range(P, E)",
+          "val": 0.92,
+          "grad": 0.0
+        },
+        {
+          "atom": "arm_aligned_face(P, E)",
+          "val": 0.27,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Arm-to-Face Alignment Error",
+          "grad": 1.0
+        },
+        {
+          "label": "Opponent Offset & Reach (\u0394x, \u0394y)",
+          "grad": 0.767
+        },
+        {
+          "label": "White Boxer Position & Score",
+          "grad": 0.305
+        },
+        {
+          "label": "Punch Extension & Cooldown",
+          "grad": 0.225
+        }
+      ],
+      "boxes": [
+        {
+          "x": 58,
+          "y": 59,
+          "w": 14,
+          "h": 47,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 75,
+          "y": 67,
+          "w": 14,
+          "h": 47,
+          "label": "Enemy",
+          "group": "hazard",
+          "grad": 0.311
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/boxing_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 33,
+      "score": 3,
+      "beta": 0.346,
+      "bReact": 0.998,
+      "action": "DOWNRIGHT",
+      "logicAction": "DOWNRIGHT",
+      "neuralAction": "DOWNRIGHTFIRE",
+      "blendRule": "neural(X) :- enemy_in_range(P, E).",
+      "topClause": {
+        "head": "circle_dn_right(X)",
+        "text": "circle_dn_right(X) :- enemy_right(P, E), target_arm_below(P, E).",
+        "w": 0.676,
+        "val": 0.318,
+        "act": "DOWNRIGHT"
+      },
+      "atomGrads": [
+        {
+          "atom": "enemy_right(P, E)",
+          "val": 0.5,
+          "grad": 1.0
+        },
+        {
+          "atom": "target_arm_below(P, E)",
+          "val": 0.94,
+          "grad": 0.531
+        },
+        {
+          "atom": "enemy_in_range(P, E)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "arm_ready(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "enemy_jab_range(P, E)",
+          "val": 0.98,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Punch Extension & Cooldown",
+          "grad": 1.0
+        },
+        {
+          "label": "Opponent Offset & Reach (\u0394x, \u0394y)",
+          "grad": 0.922
+        },
+        {
+          "label": "Arm-to-Face Alignment Error",
+          "grad": 0.588
+        },
+        {
+          "label": "White Boxer Position & Score",
+          "grad": 0.317
+        }
+      ],
+      "boxes": [
+        {
+          "x": 99,
+          "y": 71,
+          "w": 14,
+          "h": 47,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 113,
+          "y": 95,
+          "w": 14,
+          "h": 47,
+          "label": "Enemy",
+          "group": "hazard",
+          "grad": 0.71
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/boxing_neural_raw.webp",
+        "heat": "/data/blendrl_q2/boxing_neural_heat.webp"
+      }
+    }
+  },
+  "breakout": {
+    "id": "breakout",
+    "name": "Breakout",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 310,
+      "score": 8,
+      "beta": 0.169,
+      "bReact": 0.006,
+      "action": "RIGHT",
+      "logicAction": "RIGHT",
+      "neuralAction": "NOOP",
+      "blendRule": "logic(X) :- ball_high_or_serve(B).",
+      "topClause": {
+        "head": "right_track(X)",
+        "text": "right_track(X) :- on_right(P, B), ball_in_play(B).",
+        "w": 0.381,
+        "val": 0.333,
+        "act": "RIGHT"
+      },
+      "atomGrads": [
+        {
+          "atom": "ball_right(P, B)",
+          "val": 0.87,
+          "grad": 1.0
+        },
+        {
+          "atom": "ball_at_spawn(B)",
+          "val": 0.0,
+          "grad": 0.875
+        },
+        {
+          "atom": "ball_low(B)",
+          "val": 0.01,
+          "grad": 0.011
+        },
+        {
+          "atom": "same_x(P, B)",
+          "val": 0.08,
+          "grad": 0.0
+        },
+        {
+          "atom": "ball_left(P, B)",
+          "val": 0.03,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 1.0
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.715
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.399
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.334
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.0
+        }
+      ],
+      "boxes": [
+        {
+          "x": 37,
+          "y": 189,
+          "w": 16,
+          "h": 4,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/breakout_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 17,
+      "score": 0,
+      "beta": 0.362,
+      "bReact": 0.999,
+      "action": "LEFT",
+      "logicAction": "LEFT",
+      "neuralAction": "FIRE",
+      "blendRule": "neural(X) :- ball_low(B).",
+      "topClause": {
+        "head": "left_track(X)",
+        "text": "left_track(X) :- on_left(P, B), ball_in_play(B).",
+        "w": 0.62,
+        "val": 0.497,
+        "act": "LEFT"
+      },
+      "atomGrads": [
+        {
+          "atom": "ball_left(P, B)",
+          "val": 0.8,
+          "grad": 1.0
+        },
+        {
+          "atom": "ball_at_spawn(B)",
+          "val": 0.0,
+          "grad": 0.8
+        },
+        {
+          "atom": "ball_low(B)",
+          "val": 1.0,
+          "grad": 0.01
+        },
+        {
+          "atom": "same_x(P, B)",
+          "val": 0.16,
+          "grad": 0.0
+        },
+        {
+          "atom": "ball_right(P, B)",
+          "val": 0.04,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 1.0
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.458
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.455
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.244
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.0
+        }
+      ],
+      "boxes": [
+        {
+          "x": 78,
+          "y": 189,
+          "w": 16,
+          "h": 4,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 81,
+          "y": 188,
+          "w": 4,
+          "h": 4,
+          "label": "Ball",
+          "group": "goal",
+          "grad": 0.552
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/breakout_neural_raw.webp",
+        "heat": "/data/blendrl_q2/breakout_neural_heat.webp"
+      }
+    }
+  },
+  "donkeykong": {
+    "id": "donkeykong",
+    "name": "Donkey Kong",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 15,
+      "score": 0,
+      "beta": 0.177,
+      "bReact": 0.0,
+      "action": "RIGHT",
+      "logicAction": "RIGHT",
+      "neuralAction": "RIGHTFIRE",
+      "blendRule": "logic(X) :- clear_ladder_path(P, L).",
+      "topClause": {
+        "head": "right_to_ladder(X)",
+        "text": "right_to_ladder(X) :- ladder_right_floor(P, L), not_on_ladder(P, L).",
+        "w": 0.438,
+        "val": 0.438,
+        "act": "RIGHT"
+      },
+      "atomGrads": [
+        {
+          "atom": "top_floor(P)",
+          "val": 0.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "ladder_right_floor(P, L)",
+          "val": 1.0,
+          "grad": 0.999
+        },
+        {
+          "atom": "on_climbable_ladder(P, L)",
+          "val": 0.0,
+          "grad": 0.999
+        },
+        {
+          "atom": "pauline_right(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "ladder_left_floor(P, L)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Rolling Barrels & Fires (\u0394x, \u0394y)",
+          "grad": 1.0
+        },
+        {
+          "label": "Climbable Ladder Offset (\u0394x, \u0394y)",
+          "grad": 0.449
+        },
+        {
+          "label": "Mario Position & Climbing State",
+          "grad": 0.431
+        },
+        {
+          "label": "Pauline Goal & Top Floor",
+          "grad": 0.215
+        }
+      ],
+      "boxes": [
+        {
+          "x": 53,
+          "y": 176,
+          "w": 8,
+          "h": 17,
+          "label": "Mario",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 66,
+          "y": 20,
+          "w": 12,
+          "h": 18,
+          "label": "Pauline",
+          "group": "goal",
+          "grad": 0.72
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/donkeykong_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 271,
+      "score": 300,
+      "beta": 0.965,
+      "bReact": 0.973,
+      "action": "RIGHTFIRE",
+      "logicAction": "FIRE",
+      "neuralAction": "RIGHTFIRE",
+      "blendRule": "neural(X) :- barrel_close(P, B) ; fire_close(P, F).",
+      "topClause": {
+        "head": "start_level(X)",
+        "text": "start_level(X) :- at_spawn(P).",
+        "w": 0.919,
+        "val": 0.268,
+        "act": "FIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "need_start_or_danger(P)",
+          "val": 0.73,
+          "grad": 1.0
+        },
+        {
+          "atom": "barrel_close_right(P, B)",
+          "val": 0.97,
+          "grad": 0.0
+        },
+        {
+          "atom": "pauline_left(P)",
+          "val": 0.95,
+          "grad": 0.0
+        },
+        {
+          "atom": "ladder_right_floor(P, L)",
+          "val": 0.82,
+          "grad": 0.0
+        },
+        {
+          "atom": "on_climbable_ladder(P, L)",
+          "val": 0.27,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Rolling Barrels & Fires (\u0394x, \u0394y)",
+          "grad": 1.0
+        },
+        {
+          "label": "Mario Position & Climbing State",
+          "grad": 0.657
+        },
+        {
+          "label": "Climbable Ladder Offset (\u0394x, \u0394y)",
+          "grad": 0.611
+        },
+        {
+          "label": "Pauline Goal & Top Floor",
+          "grad": 0.251
+        }
+      ],
+      "boxes": [
+        {
+          "x": 77,
+          "y": 153,
+          "w": 8,
+          "h": 16,
+          "label": "Mario",
+          "group": "player",
+          "grad": 0.657
+        },
+        {
+          "x": 88,
+          "y": 161,
+          "w": 8,
+          "h": 8,
+          "label": "Barrel",
+          "group": "hazard",
+          "grad": 1.0
+        },
+        {
+          "x": 111,
+          "y": 130,
+          "w": 8,
+          "h": 8,
+          "label": "Barrel",
+          "group": "hazard",
+          "grad": 0.657
+        },
+        {
+          "x": 48,
+          "y": 96,
+          "w": 4,
+          "h": 13,
+          "label": "Ladder",
+          "group": "structure",
+          "grad": 0.252
+        },
+        {
+          "x": 68,
+          "y": 92,
+          "w": 4,
+          "h": 17,
+          "label": "Ladder",
+          "group": "structure",
+          "grad": 0.256
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/donkeykong_neural_raw.webp",
+        "heat": "/data/blendrl_q2/donkeykong_neural_heat.webp"
+      }
+    }
+  },
+  "enduro": {
+    "id": "enduro",
+    "name": "Enduro",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 29,
+      "score": 1,
+      "beta": 0.215,
+      "bReact": 0.0,
+      "action": "FIRE",
+      "logicAction": "FIRE",
+      "neuralAction": "RIGHTFIRE",
+      "blendRule": "logic(X) :- open_road_curve(P).",
+      "topClause": {
+        "head": "accel_clear(X)",
+        "text": "accel_clear(X) :- road_clear(P, E), centered_on_road(P).",
+        "w": 0.386,
+        "val": 0.384,
+        "act": "FIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "near_right_curb(P)",
+          "val": 0.01,
+          "grad": 1.0
+        },
+        {
+          "atom": "car_ahead_right(P, E)",
+          "val": 0.0,
+          "grad": 0.497
+        },
+        {
+          "atom": "car_ahead_left(P, E)",
+          "val": 0.0,
+          "grad": 0.497
+        },
+        {
+          "atom": "room_left(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "room_right(P)",
+          "val": 1.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 1.0
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.542
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.458
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.378
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.272
+        }
+      ],
+      "boxes": [
+        {
+          "x": 79,
+          "y": 138,
+          "w": 16,
+          "h": 11,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/enduro_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 67,
+      "score": 2,
+      "beta": 0.327,
+      "bReact": 0.974,
+      "action": "LEFTFIRE",
+      "logicAction": "LEFTFIRE",
+      "neuralAction": "RIGHTFIRE",
+      "blendRule": "neural(X) :- car_ahead_close(P, E).",
+      "topClause": {
+        "head": "left_fallback(X)",
+        "text": "left_fallback(X) :- car_ahead_any(P, E), more_room_left(P).",
+        "w": 0.932,
+        "val": 0.684,
+        "act": "LEFTFIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "more_room_left(P)",
+          "val": 0.89,
+          "grad": 1.0
+        },
+        {
+          "atom": "car_ahead_right(P, E)",
+          "val": 0.97,
+          "grad": 0.908
+        },
+        {
+          "atom": "room_left(P)",
+          "val": 1.0,
+          "grad": 0.002
+        },
+        {
+          "atom": "room_right(P)",
+          "val": 0.99,
+          "grad": 0.0
+        },
+        {
+          "atom": "curve_left(R)",
+          "val": 0.17,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 1.0
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.971
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.839
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.545
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.328
+        }
+      ],
+      "boxes": [
+        {
+          "x": 79,
+          "y": 134,
+          "w": 16,
+          "h": 11,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 92,
+          "y": 116,
+          "w": 12,
+          "h": 8,
+          "label": "Enemies",
+          "group": "hazard",
+          "grad": 0.702
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/enduro_neural_raw.webp",
+        "heat": "/data/blendrl_q2/enduro_neural_heat.webp"
+      }
+    }
+  },
+  "freeway": {
+    "id": "freeway",
+    "name": "Freeway",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 38,
+      "score": 0,
+      "beta": 0.401,
+      "bReact": 0.0,
+      "action": "UP",
+      "logicAction": "UP",
+      "neuralAction": "UP",
+      "blendRule": "logic(X) :- lane_clear(P).",
+      "topClause": {
+        "head": "up(X)",
+        "text": "up(X) :- true.",
+        "w": 0.759,
+        "val": 0.698,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "base_up_goal(P)",
+          "val": 0.92,
+          "grad": 1.0
+        },
+        {
+          "atom": "above_left_car(P, C)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "above_right_car(P, C)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "same_row_left_car(P, C)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "same_row_right_car(P, C)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 1.0
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.801
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.413
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.331
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.314
+        }
+      ],
+      "boxes": [
+        {
+          "x": 44,
+          "y": 35,
+          "w": 6,
+          "h": 8,
+          "label": "Chicken",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 126,
+          "y": 27,
+          "w": 8,
+          "h": 10,
+          "label": "Car",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 119,
+          "y": 43,
+          "w": 8,
+          "h": 10,
+          "label": "Car",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 106,
+          "y": 59,
+          "w": 8,
+          "h": 10,
+          "label": "Car",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 81,
+          "y": 75,
+          "w": 8,
+          "h": 10,
+          "label": "Car",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 6,
+          "y": 91,
+          "w": 8,
+          "h": 10,
+          "label": "Car",
+          "group": "player",
+          "grad": 0.95
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/freeway_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 51,
+      "score": 1,
+      "beta": 0.794,
+      "bReact": 0.955,
+      "action": "DOWN",
+      "logicAction": "NOOP",
+      "neuralAction": "DOWN",
+      "blendRule": "neural(X) :- car_in_adjacent_lane(P, C).",
+      "topClause": {
+        "head": "noop_because_left(X)",
+        "text": "noop_because_left(X) :- on_left(C,P), above_row(C,P), closeby(C,P), bottom5(C).",
+        "w": 0.93,
+        "val": 0.888,
+        "act": "NOOP"
+      },
+      "atomGrads": [
+        {
+          "atom": "above_left_car(P, C)",
+          "val": 0.95,
+          "grad": 1.0
+        },
+        {
+          "atom": "base_up_goal(P)",
+          "val": 0.92,
+          "grad": 0.0
+        },
+        {
+          "atom": "above_right_car(P, C)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "same_row_left_car(P, C)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "same_row_right_car(P, C)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 1.0
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.833
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.775
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.622
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.47
+        }
+      ],
+      "boxes": [
+        {
+          "x": 44,
+          "y": 187,
+          "w": 6,
+          "h": 8,
+          "label": "Chicken",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 116,
+          "y": 27,
+          "w": 8,
+          "h": 10,
+          "label": "Car",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 106,
+          "y": 43,
+          "w": 8,
+          "h": 10,
+          "label": "Car",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 89,
+          "y": 59,
+          "w": 8,
+          "h": 10,
+          "label": "Car",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 55,
+          "y": 75,
+          "w": 8,
+          "h": 10,
+          "label": "Car",
+          "group": "player",
+          "grad": 0.58
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/freeway_neural_raw.webp",
+        "heat": "/data/blendrl_q2/freeway_neural_heat.webp"
+      }
+    }
+  },
+  "frostbite": {
+    "id": "frostbite",
+    "name": "Frostbite",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 826,
+      "score": 2370,
+      "beta": 0.177,
+      "bReact": 0.0,
+      "action": "DOWN",
+      "logicAction": "DOWN",
+      "neuralAction": "DOWNRIGHT",
+      "blendRule": "logic(X) :- floe_and_igloo_plan(P).",
+      "topClause": {
+        "head": "jump_down_white(X)",
+        "text": "jump_down_white(X) :- not_igloo_done, not_bottom_row(P), white_floe_below_safe(P, I).",
+        "w": 0.625,
+        "val": 0.443,
+        "act": "DOWN"
+      },
+      "atomGrads": [
+        {
+          "atom": "white_floe_below_safe(P, I)",
+          "val": 0.71,
+          "grad": 1.0
+        },
+        {
+          "atom": "igloo_done(G)",
+          "val": 0.0,
+          "grad": 0.699
+        },
+        {
+          "atom": "on_bottom_row(P)",
+          "val": 0.0,
+          "grad": 0.699
+        },
+        {
+          "atom": "safe_floe_below(P, I)",
+          "val": 0.71,
+          "grad": 0.015
+        },
+        {
+          "atom": "left_of_igloo(P)",
+          "val": 1.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Safe-Jump Clear & Floes",
+          "grad": 1.0
+        },
+        {
+          "label": "Bailey Pos & Igloo State",
+          "grad": 0.995
+        },
+        {
+          "label": "Same-Row Crab/Goose (\u0394x, dir)",
+          "grad": 0.823
+        },
+        {
+          "label": "Adjacent-Row Hazards",
+          "grad": 0.772
+        },
+        {
+          "label": "Polar Bear on Shore",
+          "grad": 0.392
+        }
+      ],
+      "boxes": [
+        {
+          "x": 63,
+          "y": 84,
+          "w": 8,
+          "h": 18,
+          "label": "Bailey",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 114,
+          "y": 32,
+          "w": 22,
+          "h": 24,
+          "label": "Igloo",
+          "group": "goal",
+          "grad": 0.62
+        },
+        {
+          "x": 58,
+          "y": 122,
+          "w": 24,
+          "h": 8,
+          "label": "WhiteFloe",
+          "group": "structure",
+          "grad": 0.9
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/frostbite_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 901,
+      "score": 2520,
+      "beta": 0.846,
+      "bReact": 0.907,
+      "action": "LEFT",
+      "logicAction": "NOOP",
+      "neuralAction": "UPLEFT",
+      "blendRule": "neural(X) :- enemy_close_row(P, O) ; bear_close_shore(P, B).",
+      "topClause": {
+        "head": "ride_floe_wait(X)",
+        "text": "ride_floe_wait(X) :- on_ice(P), centered_x(P), safe_from_obs(P, O).",
+        "w": 0.438,
+        "val": 0.022,
+        "act": "NOOP"
+      },
+      "atomGrads": [
+        {
+          "atom": "obs_close_same_row(P, O)",
+          "val": 0.91,
+          "grad": 1.0
+        },
+        {
+          "atom": "near_left_edge(P)",
+          "val": 0.01,
+          "grad": 0.093
+        },
+        {
+          "atom": "on_shore(P)",
+          "val": 0.0,
+          "grad": 0.093
+        },
+        {
+          "atom": "left_of_igloo(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "white_floe_above_safe(P, I)",
+          "val": 0.02,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Safe-Jump Clear & Floes",
+          "grad": 1.0
+        },
+        {
+          "label": "Bailey Pos & Igloo State",
+          "grad": 0.485
+        },
+        {
+          "label": "Same-Row Crab/Goose (\u0394x, dir)",
+          "grad": 0.375
+        },
+        {
+          "label": "Adjacent-Row Hazards",
+          "grad": 0.236
+        },
+        {
+          "label": "Polar Bear on Shore",
+          "grad": 0.18
+        }
+      ],
+      "boxes": [
+        {
+          "x": 55,
+          "y": 107,
+          "w": 8,
+          "h": 18,
+          "label": "Bailey",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 64,
+          "y": 82,
+          "w": 8,
+          "h": 8,
+          "label": "Hazard",
+          "group": "hazard",
+          "grad": 0.268
+        },
+        {
+          "x": 64,
+          "y": 107,
+          "w": 8,
+          "h": 8,
+          "label": "Hazard",
+          "group": "hazard",
+          "grad": 0.395
+        },
+        {
+          "x": 96,
+          "y": 107,
+          "w": 8,
+          "h": 8,
+          "label": "Hazard",
+          "group": "hazard",
+          "grad": 0.272
+        },
+        {
+          "x": 64,
+          "y": 132,
+          "w": 8,
+          "h": 8,
+          "label": "Hazard",
+          "group": "hazard",
+          "grad": 0.314
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/frostbite_neural_raw.webp",
+        "heat": "/data/blendrl_q2/frostbite_neural_heat.webp"
+      }
+    }
+  },
+  "gravitar": {
+    "id": "gravitar",
+    "name": "Gravitar",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 391,
+      "score": 250,
+      "beta": 0.284,
+      "bReact": 0.001,
+      "action": "RIGHTFIRE",
+      "logicAction": "RIGHTFIRE",
+      "neuralAction": "DOWNLEFTFIRE",
+      "blendRule": "logic(X) :- planet_approach(P).",
+      "topClause": {
+        "head": "combat_cw_fire(X)",
+        "text": "combat_cw_fire(X) :- in_combat, high_alt(P), turn_cw_to(P, Enemy).",
+        "w": 0.313,
+        "val": 0.312,
+        "act": "RIGHTFIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "turn_cw_to(P, T)",
+          "val": 1.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "low_alt(P)",
+          "val": 0.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "in_map_mode(M)",
+          "val": 0.0,
+          "grad": 0.999
+        },
+        {
+          "atom": "need_ccw_to_up(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "aim_aligned(P, T)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 1.0
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.893
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.655
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.623
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.354
+        }
+      ],
+      "boxes": [
+        {
+          "x": 83,
+          "y": 40,
+          "w": 5,
+          "h": 6,
+          "label": "Ship",
+          "group": "player",
+          "grad": 0.95
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/gravitar_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 113,
+      "score": 0,
+      "beta": 0.517,
+      "bReact": 0.973,
+      "action": "UP",
+      "logicAction": "UP",
+      "neuralAction": "DOWNLEFTFIRE",
+      "blendRule": "neural(X) :- aim_aligned(P, T) ; bullet_or_low_alt(P).",
+      "topClause": {
+        "head": "map_fly_planet(X)",
+        "text": "map_fly_planet(X) :- in_map, aim_aligned(P, Planet).",
+        "w": 0.124,
+        "val": 0.073,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "aim_aligned(P, T)",
+          "val": 0.59,
+          "grad": 1.0
+        },
+        {
+          "atom": "in_map_mode(M)",
+          "val": 1.0,
+          "grad": 0.589
+        },
+        {
+          "atom": "need_ccw_to_up(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "bullet_or_fuel_close(P)",
+          "val": 0.97,
+          "grad": 0.0
+        },
+        {
+          "atom": "low_alt(P)",
+          "val": 0.85,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 1.0
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.917
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.693
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.338
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.325
+        }
+      ],
+      "boxes": [
+        {
+          "x": 60,
+          "y": 132,
+          "w": 5,
+          "h": 6,
+          "label": "Ship",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 54,
+          "y": 104,
+          "w": 8,
+          "h": 7,
+          "label": "Saucer",
+          "group": "hazard",
+          "grad": 0.519
+        },
+        {
+          "x": 19,
+          "y": 101,
+          "w": 7,
+          "h": 13,
+          "label": "Planets",
+          "group": "hazard",
+          "grad": 0.434
+        },
+        {
+          "x": 72,
+          "y": 127,
+          "w": 7,
+          "h": 9,
+          "label": "Planets",
+          "group": "hazard",
+          "grad": 0.705
+        },
+        {
+          "x": 138,
+          "y": 152,
+          "w": 8,
+          "h": 10,
+          "label": "Planets",
+          "group": "hazard",
+          "grad": 0.334
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/gravitar_neural_raw.webp",
+        "heat": "/data/blendrl_q2/gravitar_neural_heat.webp"
+      }
+    }
+  },
   "kangaroo": {
     "id": "kangaroo",
     "name": "Kangaroo",
@@ -169,6 +2326,24 @@
           "grad": 0.58
         },
         {
+          "x": 127,
+          "y": 13,
+          "w": 8,
+          "h": 15,
+          "label": "Joey",
+          "group": "goal",
+          "grad": 0.275
+        },
+        {
+          "x": 146,
+          "y": 29,
+          "w": 6,
+          "h": 15,
+          "label": "Monkey",
+          "group": "hazard",
+          "grad": 0.64
+        },
+        {
           "x": 119,
           "y": 61,
           "w": 6,
@@ -181,6 +2356,819 @@
       "images": {
         "raw": "/data/blendrl_q2/kangaroo_neural_raw.webp",
         "heat": "/data/blendrl_q2/kangaroo_neural_heat.webp"
+      }
+    }
+  },
+  "montezumarevenge": {
+    "id": "montezumarevenge",
+    "name": "Montezuma's Rev.",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 140,
+      "score": 100,
+      "beta": 0.808,
+      "bReact": 0.0,
+      "action": "UP",
+      "logicAction": "UP",
+      "neuralAction": "DOWNRIGHTFIRE",
+      "blendRule": "logic(X) :- ladder_key_door_plan(P).",
+      "topClause": {
+        "head": "up_ladder(X)",
+        "text": "up_ladder(X) :- on_climb_ladder(P, L).",
+        "w": 0.776,
+        "val": 0.764,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "on_climb_ladder(P, L)",
+          "val": 0.98,
+          "grad": 1.0
+        },
+        {
+          "atom": "target_left(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "goal_left(P)",
+          "val": 0.85,
+          "grad": 0.0
+        },
+        {
+          "atom": "key_present(K)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "on_descent_ladder(P, L)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Panama Joe Pos & Key",
+          "grad": 1.0
+        },
+        {
+          "label": "Patrolling Skull (\u0394x, \u0394y)",
+          "grad": 0.575
+        },
+        {
+          "label": "Rope & Top Gap Offset",
+          "grad": 0.46
+        },
+        {
+          "label": "Ladder & Door Targets",
+          "grad": 0.35
+        }
+      ],
+      "boxes": [
+        {
+          "x": 133,
+          "y": 132,
+          "w": 7,
+          "h": 19,
+          "label": "Joe",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 128,
+          "y": 140,
+          "w": 16,
+          "h": 40,
+          "label": "Ladder",
+          "group": "structure",
+          "grad": 0.92
+        },
+        {
+          "x": 140,
+          "y": 54,
+          "w": 4,
+          "h": 37,
+          "label": "Door",
+          "group": "goal",
+          "grad": 0.65
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/montezumarevenge_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 148,
+      "score": 100,
+      "beta": 0.896,
+      "bReact": 0.996,
+      "action": "UPRIGHTFIRE",
+      "logicAction": "LEFTFIRE",
+      "neuralAction": "UPRIGHTFIRE",
+      "blendRule": "neural(X) :- skull_close(P, E) ; rope_or_gap(P, R).",
+      "topClause": {
+        "head": "jump_left_rope(X)",
+        "text": "jump_left_rope(X) :- has_key(P), left_rope_gap(P, R).",
+        "w": 0.532,
+        "val": 0.529,
+        "act": "LEFTFIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "left_rope_gap(P, R)",
+          "val": 1.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "target_right(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "goal_left(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "key_present(K)",
+          "val": 0.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "on_descent_ladder(P, L)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Panama Joe Pos & Key",
+          "grad": 1.0
+        },
+        {
+          "label": "Patrolling Skull (\u0394x, \u0394y)",
+          "grad": 0.975
+        },
+        {
+          "label": "Ladder & Door Targets",
+          "grad": 0.763
+        },
+        {
+          "label": "Rope & Top Gap Offset",
+          "grad": 0.545
+        }
+      ],
+      "boxes": [
+        {
+          "x": 117,
+          "y": 105,
+          "w": 8,
+          "h": 20,
+          "label": "Joe",
+          "group": "player",
+          "grad": 1.0
+        },
+        {
+          "x": 72,
+          "y": 97,
+          "w": 16,
+          "h": 38,
+          "label": "Ladder",
+          "group": "structure",
+          "grad": 0.48
+        },
+        {
+          "x": 128,
+          "y": 140,
+          "w": 16,
+          "h": 40,
+          "label": "Ladder",
+          "group": "structure",
+          "grad": 0.379
+        },
+        {
+          "x": 16,
+          "y": 140,
+          "w": 16,
+          "h": 40,
+          "label": "Ladder",
+          "group": "structure",
+          "grad": 0.265
+        },
+        {
+          "x": 140,
+          "y": 54,
+          "w": 4,
+          "h": 37,
+          "label": "Door",
+          "group": "goal",
+          "grad": 0.277
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/montezumarevenge_neural_raw.webp",
+        "heat": "/data/blendrl_q2/montezumarevenge_neural_heat.webp"
+      }
+    }
+  },
+  "mspacman": {
+    "id": "mspacman",
+    "name": "MsPacman",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 115,
+      "score": 190,
+      "beta": 0.136,
+      "bReact": 0.0,
+      "action": "UP",
+      "logicAction": "UP",
+      "neuralAction": "RIGHT",
+      "blendRule": "logic(X) :- pellet_or_scared_chase(P).",
+      "topClause": {
+        "head": "up_pellet(X)",
+        "text": "up_pellet(X) :- above(P, Pel_near), safe_from_ghosts(P, G).",
+        "w": 0.5,
+        "val": 0.431,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "pellet_above(P, Pel)",
+          "val": 0.86,
+          "grad": 1.0
+        },
+        {
+          "atom": "danger_ghost_close(P, G)",
+          "val": 0.0,
+          "grad": 0.862
+        },
+        {
+          "atom": "scared_ghost_close(P, G)",
+          "val": 0.0,
+          "grad": 0.001
+        },
+        {
+          "atom": "scared_above(P, G)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "scared_right(P, G)",
+          "val": 1.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 1.0
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.899
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.747
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.616
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.483
+        }
+      ],
+      "boxes": [
+        {
+          "x": 5,
+          "y": 145,
+          "w": 10,
+          "h": 9,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 148,
+          "y": 150,
+          "w": 4,
+          "h": 7,
+          "label": "Power",
+          "group": "goal",
+          "grad": 0.154
+        },
+        {
+          "x": 8,
+          "y": 57,
+          "w": 4,
+          "h": 4,
+          "label": "Pellets",
+          "group": "goal",
+          "grad": 0.18
+        },
+        {
+          "x": 8,
+          "y": 105,
+          "w": 4,
+          "h": 4,
+          "label": "Pellets",
+          "group": "goal",
+          "grad": 0.397
+        },
+        {
+          "x": 8,
+          "y": 129,
+          "w": 4,
+          "h": 4,
+          "label": "Pellets",
+          "group": "goal",
+          "grad": 0.59
+        },
+        {
+          "x": 8,
+          "y": 141,
+          "w": 4,
+          "h": 4,
+          "label": "Pellets",
+          "group": "goal",
+          "grad": 0.719
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/mspacman_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 262,
+      "score": 680,
+      "beta": 0.781,
+      "bReact": 0.988,
+      "action": "DOWN",
+      "logicAction": "DOWN",
+      "neuralAction": "RIGHT",
+      "blendRule": "neural(X) :- danger_ghost_close(P, G).",
+      "topClause": {
+        "head": "down_flee_ghost(X)",
+        "text": "down_flee_ghost(X) :- danger_ghost_close(P, G), above(P, G).",
+        "w": 0.5,
+        "val": 0.326,
+        "act": "DOWN"
+      },
+      "atomGrads": [
+        {
+          "atom": "danger_above(P, G)",
+          "val": 0.66,
+          "grad": 1.0
+        },
+        {
+          "atom": "danger_ghost_close(P, G)",
+          "val": 0.99,
+          "grad": 0.672
+        },
+        {
+          "atom": "pellet_left(P, Pel)",
+          "val": 0.82,
+          "grad": 0.0
+        },
+        {
+          "atom": "danger_right(P, G)",
+          "val": 0.42,
+          "grad": 0.0
+        },
+        {
+          "atom": "pellet_above(P, Pel)",
+          "val": 0.34,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 1.0
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.743
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.496
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.489
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.379
+        }
+      ],
+      "boxes": [
+        {
+          "x": 88,
+          "y": 161,
+          "w": 9,
+          "h": 10,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 89,
+          "y": 157,
+          "w": 9,
+          "h": 10,
+          "label": "Ghosts",
+          "group": "hazard",
+          "grad": 0.845
+        },
+        {
+          "x": 89,
+          "y": 148,
+          "w": 9,
+          "h": 10,
+          "label": "Ghosts",
+          "group": "hazard",
+          "grad": 0.715
+        },
+        {
+          "x": 148,
+          "y": 150,
+          "w": 4,
+          "h": 7,
+          "label": "Power",
+          "group": "goal",
+          "grad": 0.285
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/mspacman_neural_raw.webp",
+        "heat": "/data/blendrl_q2/mspacman_neural_heat.webp"
+      }
+    }
+  },
+  "phoenix": {
+    "id": "phoenix",
+    "name": "Phoenix",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 195,
+      "score": 340,
+      "beta": 0.136,
+      "bReact": 0.0,
+      "action": "LEFT",
+      "logicAction": "FIRE",
+      "neuralAction": "LEFT",
+      "blendRule": "logic(X) :- formation_tracking(P).",
+      "topClause": {
+        "head": "fire_aligned(X)",
+        "text": "fire_aligned(X) :- same_x(P, E), active(E), safe_above(P, M).",
+        "w": 0.5,
+        "val": 0.0,
+        "act": "FIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "enemy_aligned(P, E)",
+          "val": 0.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "boss_aligned(P, B)",
+          "val": 0.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "room_left(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "room_right(P)",
+          "val": 0.21,
+          "grad": 0.0
+        },
+        {
+          "atom": "enemy_left(P, E)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 1.0
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.576
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.396
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.271
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.152
+        }
+      ],
+      "boxes": [
+        {
+          "x": 139,
+          "y": 173,
+          "w": 7,
+          "h": 10,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/phoenix_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 159,
+      "score": 240,
+      "beta": 0.749,
+      "bReact": 0.931,
+      "action": "FIRE",
+      "logicAction": "FIRE",
+      "neuralAction": "DOWN",
+      "blendRule": "neural(X) :- enemy_aligned(P, E) ; bullet_above(P, M).",
+      "topClause": {
+        "head": "fire_aligned(X)",
+        "text": "fire_aligned(X) :- same_x(P, E), active(E), safe_above(P, M).",
+        "w": 0.5,
+        "val": 0.465,
+        "act": "FIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "enemy_aligned(P, E)",
+          "val": 0.93,
+          "grad": 1.0
+        },
+        {
+          "atom": "bullet_above_left(P, M)",
+          "val": 0.0,
+          "grad": 0.931
+        },
+        {
+          "atom": "boss_aligned(P, B)",
+          "val": 0.0,
+          "grad": 0.001
+        },
+        {
+          "atom": "room_left(P)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "room_right(P)",
+          "val": 0.99,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 1.0
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.608
+        },
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 0.37
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.336
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.301
+        }
+      ],
+      "boxes": [
+        {
+          "x": 107,
+          "y": 173,
+          "w": 7,
+          "h": 10,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.58
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/phoenix_neural_raw.webp",
+        "heat": "/data/blendrl_q2/phoenix_neural_heat.webp"
+      }
+    }
+  },
+  "pong": {
+    "id": "pong",
+    "name": "Pong",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 215,
+      "score": 0,
+      "beta": 0.136,
+      "bReact": 0.0,
+      "action": "UP",
+      "logicAction": "UP",
+      "neuralAction": "DOWN",
+      "blendRule": "logic(X) :- ball_far_or_serve(P, B).",
+      "topClause": {
+        "head": "up_track_ball(X)",
+        "text": "up_track_ball(X) :- above(P, B), active(B).",
+        "w": 0.5,
+        "val": 0.497,
+        "act": "UP"
+      },
+      "atomGrads": [
+        {
+          "atom": "ball_above(P, B)",
+          "val": 0.99,
+          "grad": 1.0
+        },
+        {
+          "atom": "ball_above_edge(P, B)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "ball_active(B)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "ball_below_edge(P, B)",
+          "val": 0.03,
+          "grad": 0.0
+        },
+        {
+          "atom": "ball_below(P, B)",
+          "val": 0.0,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 1.0
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.877
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.647
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.454
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.0
+        }
+      ],
+      "boxes": [
+        {
+          "x": 140,
+          "y": 73,
+          "w": 4,
+          "h": 16,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 5,
+          "y": 71,
+          "w": 4,
+          "h": 4,
+          "label": "Ball",
+          "group": "goal",
+          "grad": 0.163
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/pong_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 60,
+      "score": 0,
+      "beta": 0.788,
+      "bReact": 1.0,
+      "action": "DOWN",
+      "logicAction": "DOWN",
+      "neuralAction": "DOWN",
+      "blendRule": "neural(X) :- ball_close_x(P, B).",
+      "topClause": {
+        "head": "down_intercept(X)",
+        "text": "down_intercept(X) :- below_edge(P, B), close_x(P, B), active(B).",
+        "w": 0.5,
+        "val": 0.5,
+        "act": "DOWN"
+      },
+      "atomGrads": [
+        {
+          "atom": "ball_below_edge(P, B)",
+          "val": 1.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "ball_close_x(P, B)",
+          "val": 1.0,
+          "grad": 1.0
+        },
+        {
+          "atom": "ball_below(P, B)",
+          "val": 1.0,
+          "grad": 0.971
+        },
+        {
+          "atom": "ball_active(B)",
+          "val": 1.0,
+          "grad": 0.0
+        },
+        {
+          "atom": "ball_above_edge(P, B)",
+          "val": 0.01,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 1.0
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.778
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.579
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.561
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.0
+        }
+      ],
+      "boxes": [
+        {
+          "x": 140,
+          "y": 112,
+          "w": 4,
+          "h": 16,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.778
+        },
+        {
+          "x": 16,
+          "y": 119,
+          "w": 4,
+          "h": 16,
+          "label": "Enemy",
+          "group": "hazard",
+          "grad": 0.379
+        },
+        {
+          "x": 139,
+          "y": 129,
+          "w": 4,
+          "h": 4,
+          "label": "Ball",
+          "group": "goal",
+          "grad": 0.47
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/pong_neural_raw.webp",
+        "heat": "/data/blendrl_q2/pong_neural_heat.webp"
       }
     }
   },
@@ -369,7 +3357,7 @@
           "h": 11,
           "label": "Enemy",
           "group": "hazard",
-          "grad": 0.666
+          "grad": 0.696
         },
         {
           "x": 70,
@@ -378,7 +3366,7 @@
           "h": 4,
           "label": "Torpedo",
           "group": "hazard",
-          "grad": 0.915
+          "grad": 0.945
         },
         {
           "x": 61,
@@ -387,7 +3375,7 @@
           "h": 4,
           "label": "Torpedo",
           "group": "hazard",
-          "grad": 0.796
+          "grad": 0.826
         }
       ],
       "images": {
@@ -396,410 +3384,373 @@
       }
     }
   },
-  "frostbite": {
-    "id": "frostbite",
-    "name": "Frostbite",
+  "skiing": {
+    "id": "skiing",
+    "name": "Skiing",
     "w": 160,
     "h": 210,
     "logic": {
-      "step": 826,
-      "score": 2370,
-      "beta": 0.177,
-      "bReact": 0.0,
-      "action": "DOWN",
-      "logicAction": "DOWN",
-      "neuralAction": "DOWNRIGHT",
-      "blendRule": "logic(X) :- floe_and_igloo_plan(P).",
-      "topClause": {
-        "head": "jump_down_white(X)",
-        "text": "jump_down_white(X) :- not_igloo_done, not_bottom_row(P), white_floe_below_safe(P, I).",
-        "w": 0.625,
-        "val": 0.443,
-        "act": "DOWN"
-      },
-      "atomGrads": [
-        {
-          "atom": "white_floe_below_safe(P, I)",
-          "val": 0.71,
-          "grad": 1.0
-        },
-        {
-          "atom": "igloo_done(G)",
-          "val": 0.0,
-          "grad": 0.699
-        },
-        {
-          "atom": "on_bottom_row(P)",
-          "val": 0.0,
-          "grad": 0.699
-        },
-        {
-          "atom": "safe_floe_below(P, I)",
-          "val": 0.71,
-          "grad": 0.015
-        },
-        {
-          "atom": "left_of_igloo(P)",
-          "val": 1.0,
-          "grad": 0.0
-        }
-      ],
-      "neuralGrads": [
-        {
-          "label": "Safe-Jump Clear & Floes",
-          "grad": 1.0
-        },
-        {
-          "label": "Bailey Pos & Igloo State",
-          "grad": 0.995
-        },
-        {
-          "label": "Same-Row Crab/Goose (\u0394x, dir)",
-          "grad": 0.823
-        },
-        {
-          "label": "Adjacent-Row Hazards",
-          "grad": 0.772
-        },
-        {
-          "label": "Polar Bear on Shore",
-          "grad": 0.392
-        }
-      ],
-      "boxes": [
-        {
-          "x": 63,
-          "y": 84,
-          "w": 8,
-          "h": 18,
-          "label": "Bailey",
-          "group": "player",
-          "grad": 0.95
-        },
-        {
-          "x": 114,
-          "y": 32,
-          "w": 22,
-          "h": 24,
-          "label": "Igloo",
-          "group": "goal",
-          "grad": 0.62
-        },
-        {
-          "x": 58,
-          "y": 122,
-          "w": 24,
-          "h": 8,
-          "label": "WhiteFloe",
-          "group": "structure",
-          "grad": 0.9
-        }
-      ],
-      "images": {
-        "raw": "/data/blendrl_q2/frostbite_logic.webp"
-      }
-    },
-    "neural": {
-      "step": 901,
-      "score": 2520,
-      "beta": 0.846,
-      "bReact": 0.907,
-      "action": "LEFT",
+      "step": 301,
+      "score": -2007,
+      "beta": 0.02,
+      "bReact": 0.209,
+      "action": "NOOP",
       "logicAction": "NOOP",
-      "neuralAction": "UPLEFT",
-      "blendRule": "neural(X) :- enemy_close_row(P, O) ; bear_close_shore(P, B).",
+      "neuralAction": "NOOP",
+      "blendRule": "logic(X) :- aligned_downhill(P).",
       "topClause": {
-        "head": "ride_floe_wait(X)",
-        "text": "ride_floe_wait(X) :- on_ice(P), centered_x(P), safe_from_obs(P, O).",
-        "w": 0.438,
-        "val": 0.022,
+        "head": "noop_fast_tuck(X)",
+        "text": "noop_fast_tuck(X) :- facing_down(P), gate_aligned_or_carving(P, G).",
+        "w": 0.344,
+        "val": 0.233,
         "act": "NOOP"
       },
       "atomGrads": [
         {
-          "atom": "obs_close_same_row(P, O)",
-          "val": 0.91,
+          "atom": "gate_aligned(P, G)",
+          "val": 0.94,
           "grad": 1.0
         },
         {
-          "atom": "near_left_edge(P)",
-          "val": 0.01,
-          "grad": 0.093
-        },
-        {
-          "atom": "on_shore(P)",
-          "val": 0.0,
-          "grad": 0.093
-        },
-        {
-          "atom": "left_of_igloo(P)",
-          "val": 1.0,
+          "atom": "angled_right(P)",
+          "val": 0.81,
           "grad": 0.0
         },
         {
-          "atom": "white_floe_above_safe(P, I)",
-          "val": 0.02,
+          "atom": "gate_left(P, G)",
+          "val": 0.21,
+          "grad": 0.0
+        },
+        {
+          "atom": "gate_right(P, G)",
+          "val": 0.21,
+          "grad": 0.0
+        },
+        {
+          "atom": "facing_down(P)",
+          "val": 0.12,
           "grad": 0.0
         }
       ],
       "neuralGrads": [
         {
-          "label": "Safe-Jump Clear & Floes",
+          "label": "Primary Target / Threat Offset",
           "grad": 1.0
         },
         {
-          "label": "Bailey Pos & Igloo State",
-          "grad": 0.485
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.832
         },
         {
-          "label": "Same-Row Crab/Goose (\u0394x, dir)",
-          "grad": 0.375
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.625
         },
         {
-          "label": "Adjacent-Row Hazards",
-          "grad": 0.236
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.531
         },
         {
-          "label": "Polar Bear on Shore",
-          "grad": 0.18
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.496
         }
       ],
       "boxes": [
         {
-          "x": 55,
-          "y": 107,
-          "w": 8,
+          "x": 97,
+          "y": 37,
+          "w": 10,
           "h": 18,
-          "label": "Bailey",
-          "group": "player",
-          "grad": 0.58
-        },
-        {
-          "x": 64,
-          "y": 107,
-          "w": 8,
-          "h": 8,
-          "label": "Hazard",
-          "group": "hazard",
-          "grad": 0.383
-        },
-        {
-          "x": 96,
-          "y": 107,
-          "w": 8,
-          "h": 8,
-          "label": "Hazard",
-          "group": "hazard",
-          "grad": 0.261
-        },
-        {
-          "x": 64,
-          "y": 132,
-          "w": 8,
-          "h": 8,
-          "label": "Hazard",
-          "group": "hazard",
-          "grad": 0.302
-        },
-        {
-          "x": 50,
-          "y": 122,
-          "w": 24,
-          "h": 8,
-          "label": "WhiteFloe",
-          "group": "structure",
-          "grad": 0.817
-        }
-      ],
-      "images": {
-        "raw": "/data/blendrl_q2/frostbite_neural_raw.webp",
-        "heat": "/data/blendrl_q2/frostbite_neural_heat.webp"
-      }
-    }
-  },
-  "montezumarevenge": {
-    "id": "montezumarevenge",
-    "name": "Montezuma's Rev.",
-    "w": 160,
-    "h": 210,
-    "logic": {
-      "step": 140,
-      "score": 100,
-      "beta": 0.808,
-      "bReact": 0.0,
-      "action": "UP",
-      "logicAction": "UP",
-      "neuralAction": "DOWNRIGHTFIRE",
-      "blendRule": "logic(X) :- ladder_key_door_plan(P).",
-      "topClause": {
-        "head": "up_ladder(X)",
-        "text": "up_ladder(X) :- on_climb_ladder(P, L).",
-        "w": 0.776,
-        "val": 0.764,
-        "act": "UP"
-      },
-      "atomGrads": [
-        {
-          "atom": "on_climb_ladder(P, L)",
-          "val": 0.98,
-          "grad": 1.0
-        },
-        {
-          "atom": "target_left(P)",
-          "val": 1.0,
-          "grad": 0.0
-        },
-        {
-          "atom": "goal_left(P)",
-          "val": 0.85,
-          "grad": 0.0
-        },
-        {
-          "atom": "key_present(K)",
-          "val": 0.0,
-          "grad": 0.0
-        },
-        {
-          "atom": "on_descent_ladder(P, L)",
-          "val": 0.0,
-          "grad": 0.0
-        }
-      ],
-      "neuralGrads": [
-        {
-          "label": "Panama Joe Pos & Key",
-          "grad": 1.0
-        },
-        {
-          "label": "Patrolling Skull (\u0394x, \u0394y)",
-          "grad": 0.575
-        },
-        {
-          "label": "Rope & Top Gap Offset",
-          "grad": 0.46
-        },
-        {
-          "label": "Ladder & Door Targets",
-          "grad": 0.35
-        }
-      ],
-      "boxes": [
-        {
-          "x": 133,
-          "y": 132,
-          "w": 7,
-          "h": 19,
-          "label": "Joe",
+          "label": "Skier",
           "group": "player",
           "grad": 0.95
         },
         {
-          "x": 128,
-          "y": 140,
-          "w": 16,
-          "h": 40,
-          "label": "Ladder",
-          "group": "structure",
-          "grad": 0.92
-        },
-        {
-          "x": 140,
+          "x": 86,
           "y": 54,
-          "w": 4,
-          "h": 37,
-          "label": "Door",
+          "w": 10,
+          "h": 28,
+          "label": "Flags",
           "group": "goal",
-          "grad": 0.65
+          "grad": 0.544
         }
       ],
       "images": {
-        "raw": "/data/blendrl_q2/montezumarevenge_logic.webp"
+        "raw": "/data/blendrl_q2/skiing_logic.webp"
       }
     },
     "neural": {
-      "step": 148,
-      "score": 100,
-      "beta": 0.896,
-      "bReact": 0.996,
-      "action": "UPRIGHTFIRE",
-      "logicAction": "LEFTFIRE",
-      "neuralAction": "UPRIGHTFIRE",
-      "blendRule": "neural(X) :- skull_close(P, E) ; rope_or_gap(P, R).",
+      "step": 124,
+      "score": -827,
+      "beta": 0.02,
+      "bReact": 1.0,
+      "action": "RIGHT",
+      "logicAction": "RIGHT",
+      "neuralAction": "NOOP",
+      "blendRule": "neural(X) :- tree_ahead(P, T) ; gate_offset(P, G).",
       "topClause": {
-        "head": "jump_left_rope(X)",
-        "text": "jump_left_rope(X) :- has_key(P), left_rope_gap(P, R).",
-        "w": 0.532,
-        "val": 0.529,
-        "act": "LEFTFIRE"
+        "head": "right_to_gate(X)",
+        "text": "right_to_gate(X) :- on_right(P, G_mid), not_angled_right(P).",
+        "w": 0.031,
+        "val": 0.03,
+        "act": "RIGHT"
       },
       "atomGrads": [
         {
-          "atom": "left_rope_gap(P, R)",
-          "val": 1.0,
+          "atom": "hard_left(P)",
+          "val": 0.0,
           "grad": 1.0
         },
         {
-          "atom": "target_right(P)",
-          "val": 1.0,
-          "grad": 0.0
-        },
-        {
-          "atom": "goal_left(P)",
-          "val": 1.0,
-          "grad": 0.0
-        },
-        {
-          "atom": "key_present(K)",
+          "atom": "tree_ahead_left(P, T)",
           "val": 0.0,
-          "grad": 0.0
+          "grad": 0.753
         },
         {
-          "atom": "on_descent_ladder(P, L)",
-          "val": 0.0,
+          "atom": "angled_right(P)",
+          "val": 0.02,
+          "grad": 0.494
+        },
+        {
+          "atom": "gate_right(P, G)",
+          "val": 1.0,
+          "grad": 0.484
+        },
+        {
+          "atom": "facing_down(P)",
+          "val": 0.86,
           "grad": 0.0
         }
       ],
       "neuralGrads": [
         {
-          "label": "Panama Joe Pos & Key",
+          "label": "Primary Target / Threat Offset",
           "grad": 1.0
         },
         {
-          "label": "Patrolling Skull (\u0394x, \u0394y)",
-          "grad": 0.975
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.929
         },
         {
-          "label": "Ladder & Door Targets",
-          "grad": 0.763
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.811
         },
         {
-          "label": "Rope & Top Gap Offset",
-          "grad": 0.545
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.512
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.391
         }
       ],
       "boxes": [
         {
-          "x": 117,
-          "y": 105,
-          "w": 8,
-          "h": 20,
-          "label": "Joe",
+          "x": 36,
+          "y": 37,
+          "w": 10,
+          "h": 18,
+          "label": "Skier",
           "group": "player",
-          "grad": 1.0
+          "grad": 0.58
         },
         {
-          "x": 72,
-          "y": 97,
+          "x": 107,
+          "y": 33,
           "w": 16,
-          "h": 38,
-          "label": "Ladder",
-          "group": "structure",
-          "grad": 0.316
+          "h": 30,
+          "label": "Trees",
+          "group": "hazard",
+          "grad": 0.527
         }
       ],
       "images": {
-        "raw": "/data/blendrl_q2/montezumarevenge_neural_raw.webp",
-        "heat": "/data/blendrl_q2/montezumarevenge_neural_heat.webp"
+        "raw": "/data/blendrl_q2/skiing_neural_raw.webp",
+        "heat": "/data/blendrl_q2/skiing_neural_heat.webp"
+      }
+    }
+  },
+  "tennis": {
+    "id": "tennis",
+    "name": "Tennis",
+    "w": 160,
+    "h": 210,
+    "logic": {
+      "step": 15,
+      "score": 0,
+      "beta": 0.356,
+      "bReact": 0.0,
+      "action": "RIGHT",
+      "logicAction": "RIGHT",
+      "neuralAction": "UPRIGHTFIRE",
+      "blendRule": "logic(X) :- court_reposition(P).",
+      "topClause": {
+        "head": "right_track(X)",
+        "text": "right_track(X) :- target_right(P, T), same_target_y(P, T).",
+        "w": 0.939,
+        "val": 0.423,
+        "act": "RIGHT"
+      },
+      "atomGrads": [
+        {
+          "atom": "target_right(P, T)",
+          "val": 0.5,
+          "grad": 1.0
+        },
+        {
+          "atom": "same_target_y(P, T)",
+          "val": 0.9,
+          "grad": 0.555
+        },
+        {
+          "atom": "ball_close(P, B)",
+          "val": 0.0,
+          "grad": 0.5
+        },
+        {
+          "atom": "same_target_x(P, T)",
+          "val": 0.78,
+          "grad": 0.0
+        },
+        {
+          "atom": "enemy_right_side(E)",
+          "val": 0.26,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 1.0
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.704
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.392
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.311
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.094
+        }
+      ],
+      "boxes": [
+        {
+          "x": 53,
+          "y": 32,
+          "w": 13,
+          "h": 23,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.95
+        },
+        {
+          "x": 61,
+          "y": 121,
+          "w": 4,
+          "h": 4,
+          "label": "Ball",
+          "group": "goal",
+          "grad": 0.216
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/tennis_logic.webp"
+      }
+    },
+    "neural": {
+      "step": 373,
+      "score": 0,
+      "beta": 0.678,
+      "bReact": 0.691,
+      "action": "UPRIGHTFIRE",
+      "logicAction": "RIGHTFIRE",
+      "neuralAction": "UPRIGHTFIRE",
+      "blendRule": "neural(X) :- ball_in_strike_zone(P, B).",
+      "topClause": {
+        "head": "winner_right(X)",
+        "text": "winner_right(X) :- ball_close(P, B), enemy_left_side(E).",
+        "w": 0.783,
+        "val": 0.279,
+        "act": "RIGHTFIRE"
+      },
+      "atomGrads": [
+        {
+          "atom": "enemy_right_side(E)",
+          "val": 0.48,
+          "grad": 1.0
+        },
+        {
+          "atom": "ball_close(P, B)",
+          "val": 0.69,
+          "grad": 0.747
+        },
+        {
+          "atom": "target_below(P, T)",
+          "val": 0.97,
+          "grad": 0.0
+        },
+        {
+          "atom": "same_target_x(P, T)",
+          "val": 0.85,
+          "grad": 0.0
+        },
+        {
+          "atom": "target_right(P, T)",
+          "val": 0.4,
+          "grad": 0.0
+        }
+      ],
+      "neuralGrads": [
+        {
+          "label": "Primary Target / Threat Offset",
+          "grad": 1.0
+        },
+        {
+          "label": "Relational Trigger Features (v\u2070)",
+          "grad": 0.659
+        },
+        {
+          "label": "Player Kinematics (x, y, state)",
+          "grad": 0.499
+        },
+        {
+          "label": "Temporal Velocity Channels (\u0394\u03c6)",
+          "grad": 0.425
+        },
+        {
+          "label": "Secondary Entities & Projectiles",
+          "grad": 0.145
+        }
+      ],
+      "boxes": [
+        {
+          "x": 33,
+          "y": 44,
+          "w": 13,
+          "h": 23,
+          "label": "Player",
+          "group": "player",
+          "grad": 0.58
+        },
+        {
+          "x": 40,
+          "y": 67,
+          "w": 4,
+          "h": 4,
+          "label": "Ball",
+          "group": "goal",
+          "grad": 0.449
+        }
+      ],
+      "images": {
+        "raw": "/data/blendrl_q2/tennis_neural_raw.webp",
+        "heat": "/data/blendrl_q2/tennis_neural_heat.webp"
       }
     }
   }

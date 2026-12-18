@@ -1,6 +1,6 @@
 /* Auto-generated from /Users/kantoz/Research/JAXAtari/scripts/moc_jax/results/
  * Pure-JAX / Flax MOC reproduction across 19 JAXAtari environments
- * (15/15 JAXAtari-15 + 8/8 Original MOC; 15-game downstream RL).
+ * (15/15 JAXAtari-15 + 8/8 Original MOC; 19-game downstream RL).
  */
 
 export const JAX_MOC_SUMMARY_ALL = {
@@ -4074,7 +4074,7 @@ export const JAX_FSA_AVG_MOC8 = {
 
 export const JAX_FSA_AVG = JAX_FSA_AVG_JAX15;
 
-export const JAX_RL_ORDER = ["airraid", "asteroids", "beamrider", "boxing", "breakout", "enduro", "freeway", "frostbite", "gravitar", "kangaroo", "mspacman", "phoenix", "pong", "riverraid", "seaquest"];
+export const JAX_RL_ORDER = ["airraid", "asteroids", "beamrider", "boxing", "breakout", "enduro", "freeway", "frostbite", "gravitar", "kangaroo", "montezumarevenge", "mspacman", "phoenix", "pong", "riverraid", "seaquest", "skiing", "spaceinvaders", "tennis"];
 
 export const JAX_RL_SUMMARY = {
   "airraid": {
@@ -4637,6 +4637,62 @@ export const JAX_RL_SUMMARY = {
       }
     ]
   },
+  "montezumarevenge": {
+    "name": "Montezuma\u2019s Revenge",
+    "inJax15": true,
+    "inMoc8": false,
+    "human": 4753.3,
+    "avg": {
+      "random": 0.0,
+      "randomS": 0.0,
+      "space": 0.0,
+      "spaceS": 0.0,
+      "woOc": 0.0,
+      "woOcS": 0.0,
+      "moc": 0.0,
+      "mocS": 0.0,
+      "info": 0.0,
+      "infoS": 0.0
+    },
+    "best": {
+      "random": 0.0,
+      "randomS": 0.0,
+      "space": 0.0,
+      "spaceS": 0.0,
+      "woOc": 0.0,
+      "woOcS": 0.0,
+      "moc": 0.0,
+      "mocS": 0.0,
+      "info": 0.0,
+      "infoS": 0.0
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "random": "0.0 \u00b1 0.0",
+        "space": "0.0 \u00b1 0.0",
+        "woOc": "0.0 \u00b1 0.0",
+        "moc": "0.0 \u00b1 0.0",
+        "info": "0.0 \u00b1 0.0"
+      },
+      {
+        "seed": 1,
+        "random": "0.0 \u00b1 0.0",
+        "space": "0.0 \u00b1 0.0",
+        "woOc": "0.0 \u00b1 0.0",
+        "moc": "0.0 \u00b1 0.0",
+        "info": "0.0 \u00b1 0.0"
+      },
+      {
+        "seed": 2,
+        "random": "0.0 \u00b1 0.0",
+        "space": "0.0 \u00b1 0.0",
+        "woOc": "0.0 \u00b1 0.0",
+        "moc": "0.0 \u00b1 0.0",
+        "info": "0.0 \u00b1 0.0"
+      }
+    ]
+  },
   "mspacman": {
     "name": "Ms. Pacman",
     "inJax15": true,
@@ -4914,6 +4970,174 @@ export const JAX_RL_SUMMARY = {
         "woOc": "416 \u00b1 157",
         "moc": "280 \u00b1 121",
         "info": "1,012 \u00b1 10"
+      }
+    ]
+  },
+  "skiing": {
+    "name": "Skiing",
+    "inJax15": true,
+    "inMoc8": false,
+    "human": -4336.9,
+    "avg": {
+      "random": -7147.93,
+      "randomS": 820.07,
+      "space": -7537.67,
+      "spaceS": 1231.31,
+      "woOc": -6667.0,
+      "woOcS": 0.0,
+      "moc": -6667.0,
+      "mocS": 0.0,
+      "info": -6667.0,
+      "infoS": 0.0
+    },
+    "best": {
+      "random": -7008.8,
+      "randomS": 831.69,
+      "space": -6667.0,
+      "spaceS": 0.0,
+      "woOc": -6667.0,
+      "woOcS": 0.0,
+      "moc": -6667.0,
+      "mocS": 0.0,
+      "info": -6667.0,
+      "infoS": 0.0
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "random": "-7,009 \u00b1 832",
+        "space": "-6,667 \u00b1 0",
+        "woOc": "-6,667 \u00b1 0",
+        "moc": "-6,667 \u00b1 0",
+        "info": "-6,667 \u00b1 0"
+      },
+      {
+        "seed": 1,
+        "random": "-7,349 \u00b1 1,028",
+        "space": "-6,667 \u00b1 0",
+        "woOc": "-6,667 \u00b1 0",
+        "moc": "-6,667 \u00b1 0",
+        "info": "-6,667 \u00b1 0"
+      },
+      {
+        "seed": 2,
+        "random": "-7,086 \u00b1 454",
+        "space": "-9,279 \u00b1 0",
+        "woOc": "-6,667 \u00b1 0",
+        "moc": "-6,667 \u00b1 0",
+        "info": "-6,667 \u00b1 0"
+      }
+    ]
+  },
+  "spaceinvaders": {
+    "name": "Space Invaders",
+    "inJax15": false,
+    "inMoc8": true,
+    "human": 1668.7,
+    "avg": {
+      "random": 233.67,
+      "randomS": 117.72,
+      "space": 224.67,
+      "spaceS": 137.19,
+      "woOc": 169.0,
+      "woOcS": 91.22,
+      "moc": 199.67,
+      "mocS": 89.66,
+      "info": 221.67,
+      "infoS": 123.26
+    },
+    "best": {
+      "random": 254.0,
+      "randomS": 107.49,
+      "space": 328.0,
+      "spaceS": 90.53,
+      "woOc": 205.0,
+      "woOcS": 105.78,
+      "moc": 277.0,
+      "mocS": 83.04,
+      "info": 242.0,
+      "infoS": 163.08
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "random": "254 \u00b1 107",
+        "space": "230 \u00b1 151",
+        "woOc": "180 \u00b1 80",
+        "moc": "277 \u00b1 83",
+        "info": "213 \u00b1 99"
+      },
+      {
+        "seed": 1,
+        "random": "254 \u00b1 129",
+        "space": "328 \u00b1 91",
+        "woOc": "205 \u00b1 106",
+        "moc": "171 \u00b1 49",
+        "info": "242 \u00b1 163"
+      },
+      {
+        "seed": 2,
+        "random": "193 \u00b1 105",
+        "space": "116 \u00b1 53",
+        "woOc": "122 \u00b1 61",
+        "moc": "151 \u00b1 75",
+        "info": "210 \u00b1 93"
+      }
+    ]
+  },
+  "tennis": {
+    "name": "Tennis",
+    "inJax15": true,
+    "inMoc8": true,
+    "human": -8.3,
+    "avg": {
+      "random": -12.67,
+      "randomS": 1.81,
+      "space": -4.67,
+      "spaceS": 5.19,
+      "woOc": -11.0,
+      "woOcS": 4.97,
+      "moc": -11.33,
+      "mocS": 4.71,
+      "info": 0.67,
+      "infoS": 0.47
+    },
+    "best": {
+      "random": -11.6,
+      "randomS": 2.06,
+      "space": -1.0,
+      "spaceS": 0.0,
+      "woOc": -7.0,
+      "woOcS": 0.0,
+      "moc": -8.0,
+      "mocS": 0.0,
+      "info": 1.0,
+      "infoS": 0.0
+    },
+    "seeds": [
+      {
+        "seed": 0,
+        "random": "-12.8 \u00b1 1.0",
+        "space": "-1.0 \u00b1 0.0",
+        "woOc": "-18.0 \u00b1 0.0",
+        "moc": "-18.0 \u00b1 0.0",
+        "info": "+1.0 \u00b1 0.0"
+      },
+      {
+        "seed": 1,
+        "random": "-13.6 \u00b1 1.6",
+        "space": "-12.0 \u00b1 0.0",
+        "woOc": "-7.0 \u00b1 0.0",
+        "moc": "-8.0 \u00b1 0.0",
+        "info": "0.0 \u00b1 0.0"
+      },
+      {
+        "seed": 2,
+        "random": "-11.6 \u00b1 2.1",
+        "space": "-1.0 \u00b1 0.0",
+        "woOc": "-8.0 \u00b1 0.0",
+        "moc": "-8.0 \u00b1 0.0",
+        "info": "+1.0 \u00b1 0.0"
       }
     ]
   }

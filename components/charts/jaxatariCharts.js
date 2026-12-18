@@ -2397,53 +2397,59 @@ function fmtNesyVal(v) {
   return neg ? `−${s}` : s;
 }
 
-const NESY_GAMES = NUDGE_JAX15_ORDER.filter((id) => NUDGE_JAX15_DATA[id]?.isJax15).map((id) => {
-  const g = NUDGE_JAX15_DATA[id];
-  const vals = NESY_METHODS.map((m) => g[m.id]).filter((v) => v != null);
-  const lo = Math.min(...vals);
-  const hi = Math.max(...vals);
-  const span = Math.max(1e-9, hi - lo);
-  const norm = {};
-  NESY_METHODS.forEach((m) => {
-    norm[m.id] = g[m.id] != null ? ((g[m.id] - lo) / span) * 100 : 0;
+function buildNesyScopeData(scope) {
+  const ids = scope === 'jax15' ? NUDGE_JAX15_ORDER.filter((id) => NUDGE_JAX15_DATA[id]?.isJax15) : [...NUDGE_JAX15_ORDER];
+  const games = ids.map((id) => {
+    const g = NUDGE_JAX15_DATA[id];
+    const vals = NESY_METHODS.map((m) => g[m.id]).filter((v) => v != null);
+    const lo = Math.min(...vals);
+    const hi = Math.max(...vals);
+    const span = Math.max(1e-9, hi - lo);
+    const norm = {};
+    NESY_METHODS.forEach((m) => {
+      norm[m.id] = g[m.id] != null ? ((g[m.id] - lo) / span) * 100 : null;
+    });
+    return {
+      ...g,
+      shortName: g.id === 'montezumarevenge' ? 'Montezuma’s Rev.' : g.name,
+      norm,
+      rowBest: hi,
+    };
   });
-  return {
-    ...g,
-    shortName: g.id === 'montezumarevenge' ? 'Montezuma’s Rev.' : g.name,
-    norm,
-    rowBest: hi,
-  };
-});
-
-const NESY_SUMMARY = (() => {
-  const n = NESY_GAMES.length;
+  const n = games.length;
   const meanNorm = {};
   NESY_METHODS.forEach((m) => {
-    meanNorm[m.id] = NESY_GAMES.reduce((acc, g) => acc + g.norm[m.id], 0) / n;
+    const valid = games.map((g) => g.norm[m.id]).filter((v) => v != null);
+    meanNorm[m.id] = valid.length ? valid.reduce((acc, v) => acc + v, 0) / valid.length : 0;
   });
-  const avgSec = NESY_GAMES.reduce((acc, g) => acc + g.secPerSeed, 0) / n;
-  const winsVsNeural = NESY_GAMES.filter((g) => g.blendrlMean > g.neuralMean).length;
-  const geScobots = NESY_GAMES.filter((g) => g.blendrlMean >= g.scobotsMean).length;
-  const geNudge = NESY_GAMES.filter((g) => g.blendrlMean >= g.nudgeMean - 1e-6).length;
-  const geOc = NESY_GAMES.filter((g) => g.blendrlMean >= g.refOc).length;
-  const gePixel = NESY_GAMES.filter((g) => Math.max(g.nudgeMean, g.blendrlMean) >= g.refPixel - Math.abs(g.refPixel) * 0.025).length;
-  return { n, meanNorm, avgSec, winsVsNeural, geScobots, geNudge, geOc, gePixel };
-})();
+  const winsVsNeural = games.filter((g) => g.blendrlMean != null && g.blendrlMean > g.neuralMean).length;
+  const geScobots = games.filter((g) => g.blendrlMean != null && g.scobotsMean != null && g.blendrlMean >= g.scobotsMean).length;
+  const geNudge = games.filter((g) => g.blendrlMean != null && g.blendrlMean >= g.nudgeMean - Math.abs(g.nudgeMean) * 0.01).length;
+  const jaxGames = games.filter((g) => g.refOc != null);
+  const geOc = jaxGames.filter((g) => g.blendrlMean >= g.refOc).length;
+  const gePixel = jaxGames.filter((g) => Math.max(g.nudgeMean, g.blendrlMean) >= g.refPixel - Math.abs(g.refPixel) * 0.025).length;
+  return { games, summary: { n, jaxN: jaxGames.length, meanNorm, winsVsNeural, geScobots, geNudge, geOc, gePixel } };
+}
 
 export function JaxatariNeurosymbolicChart() {
   const [view, setView] = useState('pergame');
+  const [scope, setScope] = useState('all');
   const [activeGame, setActiveGame] = useState('kangaroo');
   const [hidden, setHidden] = useState({});
+
+  const { games: nesyGames, summary: nesySummary } = useMemo(() => buildNesyScopeData(scope), [scope]);
 
   const toggleMethod = (id) => setHidden((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const xScale = (pct) => 148 + (Math.max(0, Math.min(100, pct)) / 100) * 468;
+  const perGamePlotBottom = 26 + nesyGames.length * 21 + 4;
+  const perGameSvgH = Math.ceil(perGamePlotBottom + 36);
 
   return (
     <ChartCard
-      takeaway="A single unified JAXAtari-15 benchmark lets you compare PPO, SCoBots, NUDGE, and BlendRL side-by-side in human-normalized or raw scores."
-      title="Neurosymbolic Evaluations · SCoBots, NUDGE & BlendRL vs. Neural Baselines on JAXtari-15"
-      subtitle="Unified 3-seed pure-JAX benchmark (~1M frames on CPU) comparing SCoBots (concept bottleneck PPO), NUDGE (differentiable FOL), and BlendRL (logic + neural reactive mixture) against Random, Classic Logic, Matched Neural OC-PPO, and 10M JAXtari baselines. Best score(s) per row in bold."
+      takeaway="A single unified 19-game JAXAtari benchmark (JAXAtari-15 + Asterix, Bowling, Boxing, Donkey Kong) compares PPO, SCoBots, NUDGE, and BlendRL side-by-side in human-normalized or raw scores."
+      title="Neurosymbolic Evaluations · SCoBots, NUDGE & BlendRL vs. Neural Baselines (19 Games)"
+      subtitle="Unified 3-seed pure-JAX benchmark (~1M frames on CPU) spanning all 15 JAXAtari-15 games plus 4 extra original-paper Atari titles. Toggle All 19 vs. JAXAtari-15 (15) below — synced across both graph and table."
       tabs={[
         { id: 'pergame', label: 'Per-Game Comparison Graph' },
         { id: 'aggregate', label: 'Aggregate & Win Rates' },
@@ -2472,15 +2478,15 @@ export function JaxatariNeurosymbolicChart() {
           ))}
         </>
       }
-      readout={<SharedBenchmarkCaption currentPost="jaxatari" />}
+      readout={<SharedBenchmarkCaption currentPost="jaxatari" scope={scope} />}
     >
       <div className="jax-rq1-wrap">
         {view === 'pergame' ? (
           <svg
-            viewBox="0 0 740 378"
+            viewBox={`0 0 740 ${perGameSvgH}`}
             className="sci-svg-responsive"
             role="img"
-            aria-label="Normalized per-game comparison across all 15 JAXtari-15 games for BlendRL, NUDGE, SCoBots, Classic Logic, Matched Neural OC, 10M JAXtari-OC, and 10M Pixel"
+            aria-label={`Normalized per-game comparison across ${nesySummary.n} JAXtari games for BlendRL, NUDGE, SCoBots, Classic Logic, Matched Neural OC, 10M JAXtari-OC, and 10M Pixel`}
           >
             <text x="732" y="13" textAnchor="end" className="sci-annot-lbl" style={{ fontWeight: 700 }}>
               BlendRL / NUDGE
@@ -2491,24 +2497,24 @@ export function JaxatariNeurosymbolicChart() {
               const x = xScale(pct);
               return (
                 <g key={pct}>
-                  <line x1={x} y1={20} x2={x} y2={342} className="sci-grid-line" opacity={pct === 0 || pct === 100 ? 0.75 : 0.45} />
-                  <text x={x} y={358} textAnchor="middle" className="sci-tick-lbl">
+                  <line x1={x} y1={20} x2={x} y2={perGamePlotBottom} className="sci-grid-line" opacity={pct === 0 || pct === 100 ? 0.75 : 0.45} />
+                  <text x={x} y={perGamePlotBottom + 16} textAnchor="middle" className="sci-tick-lbl">
                     {pct}%
                   </text>
                 </g>
               );
             })}
-            <text x={148 + 468 / 2} y={373} textAnchor="middle" className="sci-axis-lbl">
-              Per-Game Min–Max Normalized Return (0% = lowest method, 100% = highest method)
+            <text x={148 + 468 / 2} y={perGameSvgH - 5} textAnchor="middle" className="sci-axis-lbl">
+              Per-Game Min–Max Normalized Return ({nesySummary.n} Games · 0% = lowest method, 100% = highest method)
             </text>
 
-            {NESY_GAMES.map((g, idx) => {
+            {nesyGames.map((g, idx) => {
               const y = 26 + idx * 21;
               const isSel = activeGame === g.id;
-              const xNudge = xScale(g.norm.nudgeMean);
-              const xBlend = xScale(g.norm.blendrlMean);
-              const xNeural = xScale(g.norm.neuralMean);
-              const xScobot = xScale(g.norm.scobotsMean);
+              const xNudge = xScale(g.norm.nudgeMean ?? 0);
+              const xBlend = xScale(g.norm.blendrlMean ?? 0);
+              const xNeural = xScale(g.norm.neuralMean ?? 0);
+              const xScobot = xScale(g.norm.scobotsMean ?? 0);
               return (
                 <g
                   key={g.id}
@@ -2525,6 +2531,7 @@ export function JaxatariNeurosymbolicChart() {
                     style={{ fontWeight: isSel ? 700 : 500, fill: isSel ? 'var(--text)' : undefined }}
                   >
                     {g.shortName}
+                    {!g.isJax15 ? ' *' : ''}
                   </text>
 
                   {/* Subtle full-range baseline */}
@@ -2545,7 +2552,7 @@ export function JaxatariNeurosymbolicChart() {
                   )}
 
                   {/* Random tick */}
-                  {!hidden.random && (
+                  {!hidden.random && g.norm.random != null && (
                     <line
                       x1={xScale(g.norm.random)}
                       y1={y + 3}
@@ -2557,12 +2564,12 @@ export function JaxatariNeurosymbolicChart() {
                   )}
 
                   {/* Classic Logic (w=1) small dot */}
-                  {!hidden.classic && (
+                  {!hidden.classic && g.norm.classic != null && (
                     <circle cx={xScale(g.norm.classic)} cy={y + 7.5} r="3.2" fill={COLORS.violet} opacity="0.88" />
                   )}
 
                   {/* 10M Pixel ring */}
-                  {!hidden.refPixel && (
+                  {!hidden.refPixel && g.norm.refPixel != null && (
                     <circle
                       cx={xScale(g.norm.refPixel)}
                       cy={y + 7.5}
@@ -2574,7 +2581,7 @@ export function JaxatariNeurosymbolicChart() {
                   )}
 
                   {/* 10M OC diamond */}
-                  {!hidden.refOc && (() => {
+                  {!hidden.refOc && g.norm.refOc != null && (() => {
                     const cx = xScale(g.norm.refOc);
                     const cy = y + 7.5;
                     return (
@@ -2660,9 +2667,9 @@ export function JaxatariNeurosymbolicChart() {
             role="img"
             aria-label="Aggregate mean normalized return across JAXtari-15 and neurosymbolic head-to-head parity rates"
           >
-            {/* Left panel: Mean Normalized Score across all 15 games */}
+            {/* Left panel: Mean Normalized Score across active scope */}
             <text x="206" y="18" textAnchor="middle" className="jax-arch-col-title">
-              (a) Mean Normalized Return (15 Games)
+              (a) Mean Normalized Return ({nesySummary.n} Games)
             </text>
             {[0, 25, 50, 75, 100].map((v) => {
               const x = 112 + (v / 100) * 218;
@@ -2687,7 +2694,7 @@ export function JaxatariNeurosymbolicChart() {
               { id: 'random', label: 'Random', color: COLORS.slate },
             ].map((row, idx) => {
               const y = 33 + idx * 26.2;
-              const pct = NESY_SUMMARY.meanNorm[row.id];
+              const pct = nesySummary.meanNorm[row.id];
               const w = (pct / 100) * 218;
               return (
                 <g key={row.id}>
@@ -2734,14 +2741,14 @@ export function JaxatariNeurosymbolicChart() {
             })}
 
             {[
-              { lbl: 'vs Neural OC (~1M)', count: NESY_SUMMARY.winsVsNeural, col: COLORS.orange },
-              { lbl: '≥ SCoBots (~1M)', count: NESY_SUMMARY.geScobots, col: COLORS.emerald },
-              { lbl: '≥ 10M JAXtari-OC', count: NESY_SUMMARY.geOc, col: COLORS.teal },
-              { lbl: '≥ NUDGE (~1M)', count: NESY_SUMMARY.geNudge, col: COLORS.cobalt },
-              { lbl: 'NeSy ≈/≥ 10M Pixel', count: NESY_SUMMARY.gePixel, col: COLORS.rose },
+              { lbl: 'vs Neural OC (~1M)', count: nesySummary.winsVsNeural, denom: nesySummary.n, col: COLORS.orange },
+              { lbl: '≥ SCoBots (~1M)', count: nesySummary.geScobots, denom: nesySummary.n, col: COLORS.emerald },
+              { lbl: '≥ 10M JAXtari-OC', count: nesySummary.geOc, denom: nesySummary.jaxN, col: COLORS.teal },
+              { lbl: '≥ NUDGE (~1M)', count: nesySummary.geNudge, denom: nesySummary.n, col: COLORS.cobalt },
+              { lbl: 'NeSy ≈/≥ 10M Pixel', count: nesySummary.gePixel, denom: nesySummary.jaxN, col: COLORS.rose },
             ].map((row, idx) => {
               const y = 40 + idx * 39;
-              const pct = (row.count / NESY_SUMMARY.n) * 100;
+              const pct = (row.count / Math.max(1, row.denom)) * 100;
               const w = (pct / 100) * 166;
               return (
                 <g key={row.lbl}>
@@ -2750,7 +2757,7 @@ export function JaxatariNeurosymbolicChart() {
                   </text>
                   <rect x="516" y={y + 1} width={w} height="17" rx="2.5" fill={COLORS.pink} opacity="0.88" />
                   <text x={522 + w} y={y + 14} className="sci-annot-lbl" fill={row.col} style={{ fontWeight: 700 }}>
-                    {row.count}/15
+                    {row.count}/{row.denom}
                   </text>
                 </g>
               );
@@ -2758,9 +2765,11 @@ export function JaxatariNeurosymbolicChart() {
           </svg>
         )}
 
-        {/* Shared Unified 15-Game Comparison Table (synced with graph above & all 4 blog posts) */}
+        {/* Shared Unified 19-Game Comparison Table (synced with graph above & all 4 blog posts) */}
         <NeurosymbolicBenchmarkTable
           currentPost="jaxatari"
+          controlledScope={scope}
+          onScopeChange={setScope}
           activeGame={activeGame}
           onHoverGame={setActiveGame}
           onSelectGame={setActiveGame}

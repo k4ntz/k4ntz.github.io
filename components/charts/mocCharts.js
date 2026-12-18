@@ -1897,15 +1897,15 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
 
   return (
     <ChartCard
-      takeaway="Cleaner object latents transfer directly to control: SPACE + MOC lifts 1-shot classification 3.6× (22.6% → 80.9%) and beats vanilla SPACE on 13/15 zero-shot RL games."
+      takeaway="Cleaner object latents transfer directly to control across all 19 games: SPACE + MOC lifts 1-shot classification 3.6× (22.6% → 80.9%) and beats vanilla SPACE on 14/19 zero-shot RL games."
       title={
         isJax
-          ? 'Q3 · Pure-JAX Downstream Reasoning: Few-Shot Probing & 15-Game Concept-Bottleneck RL'
+          ? 'Q3 · Pure-JAX Downstream Reasoning: Few-Shot Probing & 19-Game Concept-Bottleneck RL'
           : 'Original Q3 · Downstream Reasoning: Few-Shot Classification (Fig. 6) & Object-Centric RL (Table 2)'
       }
       subtitle={
         isJax
-          ? '1–64 shot RidgeClassifier accuracy across all 19 JAXAtari environments (15/15 JAXAtari-15 + 8/8 MOC-8), plus zero-shot transfer of pure-JAX Info* PPO policies across 15 Atari games (12/15 JAXAtari-15 + 3 extra MOC-8; 3 seeds × 5 unmodified episodes each).'
+          ? '1–64 shot RidgeClassifier accuracy and zero-shot Info* PPO concept-bottleneck RL across all 19 JAXAtari environments (15/15 JAXAtari-15 + 8/8 MOC-8; 3 seeds × 5 unmodified episodes each).'
           : 'Original ECML/PKDD 2023 Atari-OCTA few-shot probing (1–64 shots) and concept-bottleneck Dueling-DQN gameplay on Boxing & Pong (5 seeds).'
       }
       tabs={[
@@ -1969,7 +1969,7 @@ export function MocQ3DownstreamChart({ source = 'jax' }) {
         ) : isJax ? (
           <>
             <strong>{rlWins.n}-Game Zero-Shot Concept-Bottleneck RL ({bundle.meta.short} · 3 seeds × 5 unmodified episodes):</strong> Swapping oracle coordinates (<code>Info*</code>) zero-shot for raw-pixel <strong>SPACE + MOC</strong> outperforms vanilla SPACE on{' '}
-            <strong>{rlWins.sp}/{rlWins.n}</strong> games and beats motion-only <code>w/o OC</code> on <strong>{rlWins.wo}/{rlWins.n}</strong> — matching or exceeding the oracle on <strong>Enduro</strong> (<code>+47.3</code> vs. <code>+42.3</code>), <strong>Boxing</strong> (<code>+95.0</code> vs. <code>+96.3</code>), <strong>Phoenix*</strong> (<code>+1,101</code> vs. <code>+1,085</code>), and <strong>Riverraid</strong> (<code>+1,807</code> vs. <code>+1,619</code>), while unlocking <code>+575</code> on <strong>Seaquest</strong> (<code>2.7×</code> SPACE), <code>+333</code> avg / <code>+1,000</code> best on <strong>Kangaroo</strong> (vs. <code>0.0</code> SPACE), and <code>+13.0</code> avg / <code>+20.0</code> best on <strong>Pong</strong> (vs. <code>−21.0</code> SPACE).
+            <strong>{rlWins.sp}/{rlWins.n}</strong> games and beats motion-only <code>w/o OC</code> on <strong>{rlWins.wo}/{rlWins.n}</strong> — matching or exceeding the oracle on <strong>Enduro</strong> (<code>+47.3</code> vs. <code>+42.3</code>), <strong>Boxing</strong> (<code>+95.0</code> vs. <code>+96.3</code>), <strong>Phoenix*</strong> (<code>+1,101</code> vs. <code>+1,085</code>), <strong>Riverraid</strong> (<code>+1,807</code> vs. <code>+1,619</code>), and <strong>Skiing</strong> (<code>−6,667</code> exact match vs. SPACE <code>−7,538</code>), while unlocking <code>+575</code> on <strong>Seaquest</strong> (<code>2.7×</code> SPACE), <code>+333</code> avg / <code>+1,000</code> best on <strong>Kangaroo</strong> (vs. <code>0.0</code> SPACE), and <code>+13.0</code> avg / <code>+20.0</code> best on <strong>Pong</strong> (vs. <code>−21.0</code> SPACE). Where 2D coordinates alone saturate (e.g., Montezuma sparse rooms, Tennis 3D ball height, Space Invaders bunkers), all 19/19 games remain reported transparently.
           </>
         ) : (
           <>

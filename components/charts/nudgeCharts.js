@@ -288,16 +288,16 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
 
   return (
     <ChartCard
-      takeaway="Neurally guided symbolic abstraction distills black-box RL agents into compact, human-readable first-order logic rules across all 15 JAXAtari games."
+      takeaway="Neurally guided symbolic abstraction distills black-box RL agents into compact, human-readable first-order logic rules across all 19 JAXAtari environments (JAXAtari-15 + original Atari titles)."
       title={
         isOriginalOnly
           ? 'Original Figure 1 · NUDGE on GetOut: Weighted Rules & Input-Gradient Explanations (Paper Fig. 1 & App. B.2)'
-          : 'Figure 1 · NUDGE across JAXAtari-15: Weighted Prolog Rules & Live jax.grad Explanations'
+          : 'Figure 1 · NUDGE across 19 JAXAtari Games: Weighted Prolog Rules & Live jax.grad Explanations'
       }
       subtitle={
         isOriginalOnly
           ? 'Original NeurIPS 2023 GetOut relational states showing weighted FOL policy rules and exact input-atom gradient attributions.'
-          : 'Select any of the 15 JAXAtari-15 environments (+ Asterix*) to watch its PPO-trained pure-JAX NUDGE logic policy live with active weighted Prolog clauses and exact jax.grad atom attributions.'
+          : 'Select any of the 19 JAXAtari environments (all 15 JAXAtari-15 + Asterix★, Bowling, Boxing, Donkey Kong) to watch its PPO-trained pure-JAX NUDGE logic policy live with active weighted Prolog clauses and exact jax.grad atom attributions.'
       }
       tabs={null}
       readout={
@@ -549,6 +549,7 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
                   }}
                 >
                   {info.name}
+                  {info.inNudgeOrig ? ' ★' : ''}
                 </button>
               );
             })}
@@ -1293,6 +1294,7 @@ const JAX15_ZERO_SHOT_MODS = NUDGE_JAX15_ORDER.flatMap((id) => {
 export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
   const isOriginal = mode === 'original';
   const [tab, setTab] = useState(isOriginal ? 'curves' : 'table');
+  const [tableScope, setTableScope] = useState('all');
   const [env, setEnv] = useState('GetOut');
   const [reproGame, setReproGame] = useState('frostbite');
   const [probeIdx, setProbeIdx] = useState(16);
@@ -1366,11 +1368,11 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
     let hi = Math.max(...pts);
     const baseSpan = Math.max(1, hi - lo);
 
-    const refVal = rCfg.refOc != null ? rCfg.refOc : !rCfg.isJax15 ? 124.5 : null;
+    const refVal = rCfg.refOc != null ? rCfg.refOc : rCfg.id === 'asterix' ? 124.5 : null;
     const refLabel =
       rCfg.refOc != null
         ? `10M JAXtari-OC (${fmtJaxScore(rCfg.refOc)})`
-        : !rCfg.isJax15
+        : rCfg.id === 'asterix'
         ? 'Paper DQN (124.5)'
         : null;
     const refColor = rCfg.refOc != null ? COLORS.teal : COLORS.violet;
@@ -1425,12 +1427,12 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
       title={
         isOriginal
           ? 'Original Q1 · NUDGE vs. Neural & Logic Baselines (Paper Fig. 3 & Table 1)'
-          : 'Q1 · NUDGE vs. Neural & Logic Baselines on JAXAtari-15'
+          : 'Q1 · NUDGE vs. Neural & Logic Baselines across 19 JAXAtari Games'
       }
       subtitle={
         isOriginal
           ? 'Exact mean ± std learning curves across GetOut, 3Fishes & Loot (Paper Fig. 3) and OCAtari / Classic Discrete Logic comparisons (Table 1).'
-          : 'Pure-JAX NUDGE (5–12 Prolog clauses, 3 seeds, ~1M frames on CPU) compared against Random, Classic Logic (w=1.0), Matched Neural OC-PPO (~1M), SCoBots Concept-PPO (~1M), and published 10M-step JAXtari baselines. Best score per row in bold.'
+          : 'Pure-JAX NUDGE (5–12 Prolog clauses, 3 seeds, ~1M frames on CPU) across all 15 JAXAtari-15 games plus Asterix★, Bowling, Boxing, and Donkey Kong — compared against Random, Classic Logic, Matched Neural OC, SCoBots, BlendRL, and 10M JAXtari refs.'
       }
       tabs={
         isOriginal
@@ -1439,7 +1441,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
               { id: 'table1', label: 'OCAtari & Discrete Logic (Table 1)' },
             ]
           : [
-              { id: 'table', label: 'All-15 Summary Table' },
+              { id: 'table', label: 'All-19 Summary Table' },
               { id: 'curve', label: 'Per-Game Curve ±1σ & Clauses' },
             ]
       }
@@ -1528,7 +1530,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
             <strong>Table 1 Takeaways:</strong> On Atari (OCAtari), NUDGE outperforms DQN dramatically on <strong>Asterix (6,259 ± 1,150 vs. 124.5)</strong> and competes closely on <strong>Freeway (21.4 ± 0.8 vs. 25.8)</strong>. Fixing rule weights to <code>1.0</code> (Classic discrete logic) severely degrades return across all 3 logic environments — proving differentiable weight learning is essential.
           </>
         ) : tab === 'table' ? (
-          <SharedBenchmarkCaption currentPost="nudge" includeClickHint />
+          <SharedBenchmarkCaption currentPost="nudge" scope={tableScope} includeClickHint />
         ) : (
           <>
             <strong>
@@ -1801,7 +1803,7 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
             </span>
             <span className="atari-pane-badge is-info">
               {tab === 'table'
-                ? '15/15 vs Neural · 10/15 vs SCoBots · 9/15 ≥ 10M OC'
+                ? '19/19 vs Neural · 15/15 JAX15 + Orig Atari'
                 : `Pure-JAX CPU · ${fmtJaxFps(rCfg.fps)} · ${rCfg.secPerSeed}s/seed`}
             </span>
           </div>
@@ -1809,10 +1811,11 @@ export function NudgeRQ1PerformanceChart({ mode = 'jaxatari' } = {}) {
           {tab === 'table' ? (
             <NeurosymbolicBenchmarkTable
               currentPost="nudge"
+              controlledScope={tableScope}
+              onScopeChange={setTableScope}
               activeGame={reproGame}
               onSelectGame={selectReproGame}
               showMeanRow
-              includeAsterix
             />
           ) : (
             <>
@@ -3309,6 +3312,7 @@ export function NudgeJaxQ3ExplainabilityChart() {
                   onClick={() => setRuleGame(gId)}
                 >
                   {info.name}
+                  {info.inNudgeOrig ? ' ★' : ''}
                 </button>
               );
             })}
