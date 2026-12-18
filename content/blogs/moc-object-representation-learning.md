@@ -2,7 +2,7 @@
 title: "Fixing unsupervised object discovery with motion continuity for aligned RL"
 date: "09/18/2023"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Object-Centric RL", "Unsupervised Object Discovery", "Slot Attention", "SPACE", "JAXAtari", "ECML/PKDD 2023"]
+tags: ["Paper Summaries", "Object-Centric RL", "Explainable RL", "Deep RL", "JAX"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/moc-object-representation-learning.jpg"
 description: "Unsupervised object detectors routinely miss small moving Atari objects and tangle latent identities, crippling downstream aligned RL—adding self-supervised motion and continuity priors rescues both across 19 games."

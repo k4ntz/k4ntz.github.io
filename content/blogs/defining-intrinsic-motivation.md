@@ -2,7 +2,7 @@
 title: "Formalizing curiosity: how agents explore without external rewards"
 date: "10/19/2019"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Intrinsic Motivation", "Reinforcement Learning", "Developmental Robotics"]
+tags: ["Paper Summaries", "Reinforcement Learning", "Robotics"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/defining-intrinsic-motivation.jpg"
 description: "How can an agent stay curious without hand-crafted rewards? A structured guide to Oudeyer & Kaplan’s taxonomy of knowledge-based, competence-based, and morphological intrinsic motivation—with an interactive ILNM explorer."

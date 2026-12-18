@@ -2,7 +2,7 @@
 title: "Replacing ReLU with learnable rational activations to tame RL overestimation"
 date: "05/07/2024"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Deep RL", "Neural Plasticity", "Rational Activations", "Atari", "ICLR 2024"]
+tags: ["Paper Summaries", "Deep RL", "Neural Plasticity", "Reinforcement Learning"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/adaptive-rational-activations-rl.jpg"
 description: "Swapping rigid ReLU units for 10-parameter learnable Safe Padé rational activations embeds smooth residual paths, curbs Q-value overestimation, and lifts vanilla DQN past DDQN and Rainbow."

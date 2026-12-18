@@ -2,10 +2,18 @@
 title: "Extracting exact object states from Atari 2600 to build interpretable RL agents"
 date: "08/10/2024"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Object-Centric RL", "Agent Alignment", "Benchmarks", "Atari", "OCAtari"]
+tags: ["Paper Summaries", "Object-Centric RL", "Agent Alignment", "Benchmarks", "Explainable RL"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/ocatari-object-centric-atari.jpg"
 description: "OCAtari extracts structured (x, y, w, h, rgb) object states across 44 Atari 2600 games via 51× faster RAM decoding (REM) and vision extraction (VEM)—and paved the way for its pure-JAX GPU successor, JAXAtari."
+successorBanner:
+  badge: "Modern Pure-JAX Successor · NeurIPS 2026"
+  title: "Looking for GPU-Accelerated Object-Centric Atari? Use JAXAtari"
+  text: "OCAtari wraps the legacy CPU-bound Arcade Learning Environment (ALE) by reverse-engineering 6502 RAM. For new research, JAXAtari reimplements 45+ Atari games natively in pure JAX—exposing exact object states inside the GPU graph at up to 479M steps/sec alongside one-line counterfactual mods."
+  ctaLabel: "Use JAXAtari"
+  ctaHref: "/blogs/jaxatari-high-throughput-arcade/"
+  secondaryLabel: "HackAtari Study"
+  secondaryHref: "/blogs/hackatari-simplifications-reveal-misalignments/"
 ---
 
 <div class="paper-callout">
@@ -17,16 +25,6 @@ description: "OCAtari extracts structured (x, y, w, h, rgb) object states across
     <a href="https://arxiv.org/pdf/2306.08649" target="_blank" rel="noopener noreferrer">PDF ↗</a>
     <a href="https://github.com/k4ntz/OC_Atari" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
     <a href="https://oc-atari.readthedocs.io" target="_blank" rel="noopener noreferrer">Docs ↗</a>
-  </div>
-</div>
-
-<div class="paper-callout" style="border-left: 4px solid #2563eb;">
-  <div class="paper-callout-label">Modern Pure-JAX Successor Available</div>
-  <div class="paper-callout-title">Looking for GPU-Accelerated Object-Centric Atari? Use JAXAtari</div>
-  <div class="paper-callout-authors">OCAtari wraps the legacy CPU-bound Arcade Learning Environment (ALE) by reverse-engineering 6502 emulator RAM. For new research, we built <strong><a href="/blogs/jaxatari-high-throughput-arcade/">JAXAtari (NeurIPS 2026)</a></strong> — pure-JAX reimplementations of 45+ Atari games that expose native structured object states directly inside the GPU computation graph at up to <strong>479M steps/sec</strong> alongside one-line source-level counterfactual modifications.</div>
-  <div class="paper-callout-links">
-    <a href="/blogs/jaxatari-high-throughput-arcade/">Read JAXAtari Summary →</a>
-    <a href="/blogs/hackatari-simplifications-reveal-misalignments/">See HackAtari Counterfactual Study →</a>
   </div>
 </div>
 

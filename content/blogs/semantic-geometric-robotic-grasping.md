@@ -2,7 +2,7 @@
 title: "Teaching robots where to grasp by combining 3D geometry and task semantics"
 date: "10/28/2019"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Robotic Grasping", "Probabilistic Logic", "Neurosymbolic AI"]
+tags: ["Paper Summaries", "Neurosymbolic RL", "Robotics"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/semantic-geometric-robotic-grasping.jpg"
 description: "A robot pouring from a mug or handing over a knife needs completely different grasps—combine real-time 3D symmetry completion with probabilistic logic affordances to pick the right object part before planning."

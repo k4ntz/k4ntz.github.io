@@ -2,7 +2,7 @@
 title: "Solving sparse-reward robotic manipulation by scheduling auxiliary play"
 date: "10/19/2019"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Reinforcement Learning", "Sparse Rewards", "Robotics"]
+tags: ["Paper Summaries", "Reinforcement Learning", "Robotics"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/learning-by-playing-sac-x.jpg"
 description: "When external manipulation rewards are strictly sparse, random exploration fails; scheduling simple sensor-grounded auxiliary play skills populates one shared replay buffer so robots discover complex tasks from scratch."

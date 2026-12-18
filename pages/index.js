@@ -15,21 +15,21 @@ const workExperienceFiltered = workExperience.filter(onHomepage);
 
 const HIGHLIGHTS = [
   {
-    href: '/blogs/reasoning-models-autonomous-driving',
+    href: '/blogs/reasoning-models-autonomous-driving/',
     pill: 'Preprint · 2026',
     pillKind: 'new',
     meta: 'Nature Machine Intelligence',
     title: 'Reasoning Models Do Not Yet Follow Their Reasoning (KITScenes LongTail)',
   },
   {
-    href: '/alignment',
+    href: '/blogs/jaxatari-high-throughput-arcade/',
     pill: 'NeurIPS 2026',
     pillKind: 'venue',
     meta: 'Accepted',
     title: 'JAXAtari: High-Throughput & Modifiable Arcade Environments',
   },
   {
-    href: '/robotics',
+    href: '/robotics/',
     pill: '2026 · Munich',
     pillKind: 'venue',
     meta: 'New Role',
@@ -120,11 +120,12 @@ export default function Home() {
             title={labels.experienceTitle}
             sectionIndex="Timeline · Selected Roles"
             layout="timeline"
+            initialVisibleCount={1}
           />
         )}
 
         {/* Education — Swiss Vertical Timeline */}
-        {features.education && <Education />}
+        {features.education && <Education initialVisibleCount={1} />}
 
         {/* Selected Publications */}
         {features.publications && (
@@ -134,6 +135,7 @@ export default function Home() {
               selectedOnly
               defaultType="conference"
               heading="Selected Publications"
+              initialVisibleCount={1}
             />
             <div className="text-center mt-4">
               <Link href="/publications" className="btn btn-swiss-secondary d-inline-flex align-items-center gap-2 px-4">

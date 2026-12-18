@@ -2,7 +2,7 @@
 title: "Distilling misaligned agents into aligned neurosymbolic logic policies"
 date: "06/02/2023"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Neurosymbolic RL", "Differentiable Logic", "Explainable RL", "Agent Alignment", "NUDGE"]
+tags: ["Paper Summaries", "Neurosymbolic RL", "Agent Alignment", "Explainable RL", "Object-Centric RL"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/nudge-differentiable-logic-policies.jpg"
 description: "Black-box RL agents frequently hide brittle shortcuts behind high scores; neurally guided symbolic abstraction distills them into compact, verifiable first-order logic rules that generalize zero-shot across counterfactual modifications."

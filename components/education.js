@@ -1,7 +1,12 @@
+import { useState } from 'react';
 import educations from '@/content/data/education.json';
+import ExpandToggle from '@/components/expandToggle';
 
-export default function Education() {
+export default function Education({ initialVisibleCount = null }) {
+  const [expanded, setExpanded] = useState(false);
   const visible = educations.filter((edu) => edu.show_on_website !== false);
+  const canCollapse = initialVisibleCount !== null && visible.length > initialVisibleCount;
+  const displayed = canCollapse && !expanded ? visible.slice(0, initialVisibleCount) : visible;
 
   return (
     <section>
@@ -11,7 +16,7 @@ export default function Education() {
       </div>
 
       <div className="swiss-timeline">
-        {visible.map((education, idx) => {
+        {displayed.map((education, idx) => {
           const dateStr = education.end
             ? `${education.start} – ${education.end}`
             : education.start;
@@ -48,6 +53,15 @@ export default function Education() {
           );
         })}
       </div>
+
+      {canCollapse && (
+        <ExpandToggle
+          expanded={expanded}
+          onToggle={() => setExpanded((v) => !v)}
+          remainingCount={visible.length - initialVisibleCount}
+          label="Education"
+        />
+      )}
     </section>
   );
 }

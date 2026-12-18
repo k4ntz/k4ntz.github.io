@@ -212,46 +212,46 @@ export function OcatariDualPipelineChart() {
           </button>
         </div>
         <svg
-          viewBox="0 0 820 305"
+          viewBox="0 0 860 315"
           className="sci-chart-svg"
           style={{ touchAction: 'pan-y' }}
           role="img"
           aria-label="OCAtari dual extraction pipeline comparing REM and VEM"
         >
           {/* Left: ALE Emulator box */}
-          <rect x="16" y="34" width="188" height="236" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1.4" />
-          <text x="110" y="58" textAnchor="middle" fill="var(--text)" fontSize="13" fontWeight="700">
+          <rect x="14" y="28" width="194" height="254" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1.4" />
+          <text x="111" y="52" textAnchor="middle" fill="var(--text)" fontSize="12.5" fontWeight="700">
             ALE Emulator (Atari 2600)
           </text>
-          <text x="110" y="75" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
+          <text x="111" y="69" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
             Proprietary 6502 binary ROM
           </text>
 
           {/* Mini Pong Frame inside ALE */}
-          <rect x="34" y="88" width="152" height="94" rx="4" fill="#3a1f0b" stroke={!isRem ? PAL.amber : 'var(--border)'} strokeWidth={!isRem ? 2.2 : 1} />
-          <rect x="34" y="88" width="152" height="14" fill="#6b5c4d" opacity="0.55" />
-          <rect x="34" y="174" width="152" height="8" fill="#6b5c4d" opacity="0.7" />
+          <rect x="33" y="84" width="156" height="96" rx="4" fill="#7c4720" stroke={!isRem ? PAL.amber : 'var(--border)'} strokeWidth={!isRem ? 2.2 : 1.1} />
+          <rect x="33" y="84" width="156" height="14" fill="#b49272" opacity="0.65" />
+          <rect x="33" y="172" width="156" height="8" fill="#b49272" opacity="0.75" />
           {/* Enemy paddle (left orange) + Player paddle (right green) + Ball */}
-          <rect x="48" y="128" width="5" height="20" fill="#d97706" />
-          {!isRem && <rect x="43" y="102" width="15" height="72" fill="none" stroke={PAL.rose} strokeWidth="1.5" strokeDasharray="3 2" />}
-          <rect x="168" y="138" width="5" height="20" fill="#22c55e" />
-          <rect x="108" y="134" width="4" height="5" fill="#e2e8f0" />
-          <text x="110" y="196" textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontWeight="600">
+          <rect x="47" y="124" width="5" height="20" fill="#fbbf24" />
+          {!isRem && <rect x="42" y="100" width="15" height="68" fill="none" stroke={PAL.rose} strokeWidth="1.5" strokeDasharray="3 2" />}
+          <rect x="170" y="136" width="5" height="20" fill="#4ade80" />
+          <rect x="110" y="132" width="4.5" height="5" fill="#f8fafc" />
+          <text x="111" y="196" textAnchor="middle" fill="var(--text-muted)" fontSize="9.8" fontWeight="600">
             210×160 RGB Frame
           </text>
 
           {/* 128-byte RAM strip inside ALE */}
-          <rect x="34" y="210" width="152" height="44" rx="5" fill="var(--bg-elevated)" stroke={isRem ? PAL.cobalt : 'var(--border)'} strokeWidth={isRem ? 2.2 : 1} />
-          <text x="110" y="227" textAnchor="middle" fill={isRem ? PAL.cobalt : 'var(--text-muted)'} fontSize="10.5" fontWeight="700">
+          <rect x="33" y="210" width="156" height="54" rx="5" fill="var(--bg-elevated)" stroke={isRem ? PAL.cobalt : 'var(--border)'} strokeWidth={isRem ? 2.2 : 1.1} />
+          <text x="111" y="229" textAnchor="middle" fill={isRem ? PAL.cobalt : 'var(--text-muted)'} fontSize="10.2" fontWeight="700">
             128-Byte Emulator RAM
           </text>
           {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
             <rect
               key={i}
-              x={42 + i * 13.8}
-              y={235}
-              width="10.5"
-              height="11"
+              x={41 + i * 14.2}
+              y={239}
+              width="10.8"
+              height="12"
               rx="1.5"
               fill={isRem && (i === 2 || i === 5 || i === 7) ? PAL.cobalt : 'var(--border)'}
               opacity={isRem && (i === 2 || i === 5 || i === 7) ? 0.95 : 0.45}
@@ -259,58 +259,58 @@ export function OcatariDualPipelineChart() {
           ))}
 
           {/* Middle Top: VEM */}
-          <g opacity={isRem ? 0.38 : 1} style={{ cursor: 'pointer' }} onClick={() => setActiveMode('vem')}>
-            <path d="M 204 134 C 240 134, 240 88, 276 88" fill="none" stroke={PAL.amber} strokeWidth={!isRem ? 2.6 : 1.5} strokeDasharray={!isRem ? 'none' : '4 3'} />
-            <polygon points="274,83 284,88 274,93" fill={PAL.amber} />
-            <rect x="284" y="34" width="234" height="106" rx="8" fill="var(--bg-elevated)" stroke={PAL.amber} strokeWidth={!isRem ? 2.2 : 1.2} />
-            <text x="401" y="56" textAnchor="middle" fill={PAL.amber} fontSize="12.5" fontWeight="700">
+          <g opacity={isRem ? 0.42 : 1} style={{ cursor: 'pointer' }} onClick={() => setActiveMode('vem')}>
+            <path d="M 208 132 C 238 132, 240 86, 266 86" fill="none" stroke={PAL.amber} strokeWidth={!isRem ? 2.6 : 1.5} strokeDasharray={!isRem ? 'none' : '4 3'} />
+            <polygon points="264,81 274,86 264,91" fill={PAL.amber} />
+            <rect x="274" y="28" width="272" height="114" rx="8" fill="var(--bg-elevated)" stroke={PAL.amber} strokeWidth={!isRem ? 2.2 : 1.2} />
+            <text x="410" y="51" textAnchor="middle" fill={PAL.amber} fontSize="12.2" fontWeight="700">
               VEM · Vision Extraction Mode
             </text>
-            <text x="401" y="75" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
+            <text x="410" y="71" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
               Color-threshold filters + spatial priors
             </text>
-            <text x="401" y="93" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
+            <text x="410" y="90" textAnchor="middle" fill="var(--text-muted)" fontSize="9.8" fontWeight="600">
               44 games · ~63.1 s / 10k steps
             </text>
-            <text x="401" y="112" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
-              Sees visible pixels only (misses blinking /
+            <text x="410" y="110" textAnchor="middle" fill="var(--text-muted)" fontSize="9.6">
+              Visible pixels only (misses blinking or
             </text>
-            <text x="401" y="126" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
-              occluded sprites); ideal for dataset auditing
+            <text x="410" y="126" textAnchor="middle" fill="var(--text-muted)" fontSize="9.6">
+              occluded sprites); ideal for dataset audit
             </text>
-            <path d="M 518 88 C 546 88, 548 138, 574 138" fill="none" stroke={PAL.amber} strokeWidth={!isRem ? 2.4 : 1.2} />
+            <path d="M 546 86 C 570 86, 572 138, 594 138" fill="none" stroke={PAL.amber} strokeWidth={!isRem ? 2.4 : 1.2} />
           </g>
 
           {/* Middle Bottom: REM */}
-          <g opacity={!isRem ? 0.38 : 1} style={{ cursor: 'pointer' }} onClick={() => setActiveMode('rem')}>
-            <path d="M 204 232 C 240 232, 240 218, 276 218" fill="none" stroke={PAL.cobalt} strokeWidth={isRem ? 2.6 : 1.5} strokeDasharray={isRem ? 'none' : '4 3'} />
-            <polygon points="274,213 284,218 274,223" fill={PAL.cobalt} />
-            <rect x="284" y="160" width="234" height="110" rx="8" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth={isRem ? 2.2 : 1.2} />
-            <text x="401" y="182" textAnchor="middle" fill={PAL.cobalt} fontSize="12.5" fontWeight="700">
+          <g opacity={!isRem ? 0.42 : 1} style={{ cursor: 'pointer' }} onClick={() => setActiveMode('rem')}>
+            <path d="M 208 236 C 238 236, 240 220, 266 220" fill="none" stroke={PAL.cobalt} strokeWidth={isRem ? 2.6 : 1.5} strokeDasharray={isRem ? 'none' : '4 3'} />
+            <polygon points="264,215 274,220 264,225" fill={PAL.cobalt} />
+            <rect x="274" y="162" width="272" height="120" rx="8" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth={isRem ? 2.2 : 1.2} />
+            <text x="410" y="185" textAnchor="middle" fill={PAL.cobalt} fontSize="12.2" fontWeight="700">
               REM · RAM Extraction Mode
             </text>
-            <text x="401" y="201" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
-              Reverse-engineered offsets (−49, −14) &amp; flags
+            <text x="410" y="205" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
+              Decoded RAM offsets (−49, −14) &amp; flags
             </text>
-            <text x="401" y="219" textAnchor="middle" fill={PAL.teal} fontSize="10.2" fontWeight="700">
+            <text x="410" y="225" textAnchor="middle" fill={PAL.teal} fontSize="10" fontWeight="700">
               42 games · 1.27 s / 10k steps (51× faster)
             </text>
-            <text x="401" y="238" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
-              Tracks blinking, occluded &amp; moving instances
+            <text x="410" y="245" textAnchor="middle" fill="var(--text-muted)" fontSize="9.6">
+              Tracks blinking &amp; occluded sprites cleanly
             </text>
-            <text x="401" y="252" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
-              deterministically · 93.9% F1 vs. 77.3% SPOC
+            <text x="410" y="261" textAnchor="middle" fill="var(--text-muted)" fontSize="9.6">
+              93.9% F1 vs. 77.3% SPOC / 31.5% SPACE
             </text>
-            <path d="M 518 218 C 546 218, 548 168, 574 168" fill="none" stroke={PAL.cobalt} strokeWidth={isRem ? 2.4 : 1.2} />
+            <path d="M 546 220 C 570 220, 572 170, 594 170" fill="none" stroke={PAL.cobalt} strokeWidth={isRem ? 2.4 : 1.2} />
           </g>
 
           {/* Right: Structured Object-Centric State Output */}
-          <polygon points="572,148 582,153 572,158" fill={isRem ? PAL.cobalt : PAL.amber} />
-          <rect x="582" y="34" width="222" height="236" rx="8" fill="var(--bg-subtle)" stroke={PAL.teal} strokeWidth="1.6" />
-          <text x="693" y="58" textAnchor="middle" fill={PAL.teal} fontSize="12.5" fontWeight="700">
+          <polygon points="592,149 602,154 592,159" fill={isRem ? PAL.cobalt : PAL.amber} />
+          <rect x="602" y="28" width="244" height="254" rx="8" fill="var(--bg-subtle)" stroke={PAL.teal} strokeWidth="1.6" />
+          <text x="724" y="52" textAnchor="middle" fill={PAL.teal} fontSize="12.2" fontWeight="700">
             Object-Centric State (OC)
           </text>
-          <text x="693" y="75" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
+          <text x="724" y="69" textAnchor="middle" fill="var(--text-muted)" fontSize="9.8">
             Shared (category, x, y, w, h, rgb) schema
           </text>
 
@@ -321,17 +321,17 @@ export function OcatariDualPipelineChart() {
             { name: 'PlayerScore', coords: '(104, 1), 4×20', col: PAL.slate, tag: 'HUD' },
             { name: 'EnemyScore', coords: '(36, 1), 12×20', col: PAL.slate, tag: 'HUD' },
           ].map((obj, idx) => (
-            <g key={obj.name} transform={`translate(594, ${88 + idx * 34})`}>
-              <rect x="0" y="0" width="198" height="28" rx="4" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
-              <rect x="0" y="0" width="4" height="28" rx="2" fill={obj.col} />
-              <text x="12" y="12" fill="var(--text)" fontSize="10.5" fontWeight="700">
+            <g key={obj.name} transform={`translate(616, ${84 + idx * 36})`}>
+              <rect x="0" y="0" width="216" height="30" rx="4" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
+              <rect x="0" y="0" width="4" height="30" rx="2" fill={obj.col} />
+              <text x="12" y="13" fill="var(--text)" fontSize="10.4" fontWeight="700">
                 {obj.name}
               </text>
-              <text x="12" y="23" fill="var(--text-muted)" fontSize="9.5" fontFamily="monospace">
+              <text x="12" y="25" fill="var(--text-muted)" fontSize="9.4" fontFamily="monospace">
                 {obj.coords}
               </text>
-              <rect x="156" y="6" width="35" height="16" rx="3" fill={obj.tag === 'HUD' ? 'var(--bg-subtle)' : 'rgba(13,148,136,0.12)'} />
-              <text x="173.5" y="17" textAnchor="middle" fill={obj.tag === 'HUD' ? 'var(--text-muted)' : PAL.teal} fontSize="8.8" fontWeight="600">
+              <rect x="172" y="7" width="36" height="16" rx="3" fill={obj.tag === 'HUD' ? 'var(--bg-subtle)' : 'rgba(13,148,136,0.12)'} />
+              <text x="190" y="18" textAnchor="middle" fill={obj.tag === 'HUD' ? 'var(--text-muted)' : PAL.teal} fontSize="8.8" fontWeight="600">
                 {obj.tag}
               </text>
             </g>

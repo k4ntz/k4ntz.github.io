@@ -67,7 +67,13 @@ export default function BlogPostPage({ post, prevPost, nextPost }) {
         <header className="mb-4">
           <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
             {post.category && (
-              <span className="editorial-pill editorial-pill-venue">{post.category}</span>
+              <Link
+                href={`/blogs/?category=${encodeURIComponent(post.category)}`}
+                className="editorial-pill editorial-pill-venue text-decoration-none"
+                title={`Filter blog posts by ${post.category}`}
+              >
+                {post.category}
+              </Link>
             )}
             <span className="font-mono-meta small" style={{ color: 'var(--text-subtle)' }}>
               {post.formattedDate}
@@ -86,9 +92,44 @@ export default function BlogPostPage({ post, prevPost, nextPost }) {
           {post.tags && post.tags.length > 0 && (
             <div className="tl-chips mb-4">
               {post.tags.filter((t) => t !== post.category).map((tag) => (
-                <span key={tag} className="swiss-chip">{tag}</span>
+                <Link
+                  key={tag}
+                  href={`/blogs/?tag=${encodeURIComponent(tag)}`}
+                  className="swiss-chip swiss-chip-link"
+                  title={`Filter blog posts by ${tag}`}
+                >
+                  {tag}
+                </Link>
               ))}
             </div>
+          )}
+
+          {post.successorBanner && (
+            <aside className="blog-successor-banner mb-4" aria-label="Modern successor notice">
+              <div className="blog-successor-badge">
+                <span className="blog-successor-dot" aria-hidden="true" />
+                <span>{post.successorBanner.badge || 'Modern Pure-JAX Successor'}</span>
+              </div>
+              <div className="blog-successor-row">
+                <div className="blog-successor-copy">
+                  <div className="blog-successor-title">{post.successorBanner.title}</div>
+                  <p className="blog-successor-text">{post.successorBanner.text}</p>
+                </div>
+                <div className="blog-successor-actions">
+                  {post.successorBanner.ctaHref && (
+                    <Link href={post.successorBanner.ctaHref} className="blog-successor-cta">
+                      <span>{post.successorBanner.ctaLabel || 'Explore JAXAtari'}</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
+                  {post.successorBanner.secondaryHref && (
+                    <Link href={post.successorBanner.secondaryHref} className="blog-successor-secondary">
+                      <span>{post.successorBanner.secondaryLabel}</span>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </aside>
           )}
 
           {post.image && (

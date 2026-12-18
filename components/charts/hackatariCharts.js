@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element */
 
 import React, { useState } from 'react';
 import {
@@ -9,6 +10,7 @@ import {
   FREEWAY_ROAD_FREE,
   FREEWAY_LANE1_COLLISIONS,
   FREEWAY_ALL_LANES,
+  JAXATARI_PPO_REPRO,
 } from '@/components/charts/hackatariData';
 
 /* ==========================================================================
@@ -16,6 +18,7 @@ import {
    "Simplifications Reveal Misalignments in Reinforcement Learning Agents"
    Blüml*, Delfosse*, Tatai, Derstroff, Emunds, Vincent, Gregori, Dillies,
    Peters, Rothkopf & Kersting
+   With live pure-JAX JAXAtari reproductions & SARFA saliency visualizations.
    ========================================================================== */
 
 const PAL = {
@@ -33,6 +36,14 @@ const PAL = {
   slate: '#64748b',
   charcoal: '#475569',
 };
+
+function fmtScore(val) {
+  if (val === null || val === undefined || Number.isNaN(val)) return '—';
+  const abs = Math.abs(val);
+  if (abs >= 100) return Math.round(val).toLocaleString();
+  if (abs >= 10) return Number(val.toFixed(1)).toLocaleString();
+  return Number(val.toFixed(2)).toString();
+}
 
 function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, legend, children, readout }) {
   return (
@@ -94,6 +105,63 @@ function ChartCard({ title, subtitle, takeaway, tabs, activeTab, onTabChange, le
   );
 }
 
+function JaxPairPreview({ gameId, title, subtitle, extra }) {
+  const jax = JAXATARI_PPO_REPRO[gameId];
+  if (!jax) {
+    return (
+      <div className="hackatari-preview-bar">
+        <div style={{ flex: 1, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          <strong style={{ color: 'var(--text)' }}>{title}</strong>
+          {subtitle ? ` — ${subtitle}` : ''}
+          <div style={{ marginTop: 4, fontSize: 11.2 }}>
+            Not yet implemented in JAXAtari (14 of 15 human-study games reproduced below; StarGunner pending).
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const delta = jax.modScore - jax.orig;
+  const dropped = delta < -Math.max(0.15 * Math.abs(jax.orig), 0.5);
+  const gained = delta > Math.max(0.15 * Math.abs(jax.orig), 0.5);
+  const badgeCol = dropped ? PAL.rose : gained ? PAL.teal : PAL.slate;
+  return (
+    <div className="hackatari-preview-bar">
+      <div className="hackatari-preview-frames">
+        <div className="hackatari-preview-frame-box">
+          <img src={jax.origImg} alt={`${jax.game} original JAXAtari frame`} className="hackatari-frame-img" loading="lazy" />
+          <span>Original</span>
+        </div>
+        <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
+        <div className="hackatari-preview-frame-box">
+          <img src={jax.modImg} alt={`${jax.game} ${jax.mod} JAXAtari frame`} className="hackatari-frame-img" loading="lazy" />
+          <span>{jax.mod}</span>
+        </div>
+      </div>
+      <div style={{ flex: '1 1 240px', fontSize: 12, lineHeight: 1.5 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+          <strong style={{ color: 'var(--text)', fontSize: 12.6 }}>{title}</strong>
+          <span
+            style={{
+              fontSize: 10,
+              fontFamily: 'var(--font-mono)',
+              fontWeight: 700,
+              padding: '1px 6px',
+              borderRadius: 3,
+              background: 'var(--bg-elevated)',
+              border: '1px solid var(--border)',
+              color: badgeCol,
+            }}
+          >
+            JAXAtari PPO: {fmtScore(jax.orig)} → {fmtScore(jax.modScore)}
+          </span>
+        </div>
+        {subtitle && <div style={{ color: 'var(--text-muted)', fontSize: 11.6 }}>{subtitle}</div>}
+        {extra && <div style={{ color: 'var(--text)', fontSize: 11.4, marginTop: 3 }}>{extra}</div>}
+      </div>
+    </div>
+  );
+}
+
 /* ==========================================================================
    Figure 1 · The Simplification Paradox, Evaluation Regimes & Causal Graph
    ========================================================================== */
@@ -116,20 +184,22 @@ export function HackatariParadoxChart() {
   const [interventionKind, setInterventionKind] = useState('dynamics'); // 'visual' | 'dynamics' | 'reward'
 
   const renderParadox = () => {
-    const fwHuman = { o: 17.74 / 29.6, v: (35.83 - 0.53) / 29.6 }; // 0.60 -> 1.19
+    const fwHuman = { o: 17.74 / 29.6, v: (35.83 - 0.53) / 29.6 };
     const fwMean = {
       o: PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.fwOrig, 0) / 6,
       v: PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.fwVar, 0) / 6,
     };
-    const kaHuman = { o: 459.97 / 2983, v: 2431.48 / 2983 }; // 0.15 -> 0.82
+    const kaHuman = { o: 459.97 / 2983, v: 2431.48 / 2983 };
     const kaMean = {
       o: PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.kaOrig, 0) / 6,
       v: PARADOX_PIXEL_AGENTS.reduce((s, a) => s + a.kaVar, 0) / 6,
     };
+    const jaxFw = JAXATARI_PPO_REPRO.freeway;
+    const jaxKa = JAXATARI_PPO_REPRO.kangaroo;
 
-    const drawSlope = (x0, title, sub, yMax, ticks, human, mean, fieldO, fieldV, rawField) => {
+    const drawSlope = (x0, title, sub, yMax, ticks, human, mean, fieldO, fieldV) => {
       const pW = 335;
-      const pH = 210;
+      const pH = 205;
       const top = 46;
       const bot = top + pH;
       const xL = x0 + 90;
@@ -143,7 +213,6 @@ export function HackatariParadoxChart() {
           <text x={x0 + pW / 2 + 18} y={35} textAnchor="middle" fill="var(--text-muted)" fontSize="10.2">
             {sub}
           </text>
-          {/* Grid & axes */}
           {ticks.map((t) => {
             const y = yPos(t);
             const isExpert = t === 1;
@@ -175,7 +244,6 @@ export function HackatariParadoxChart() {
             Simplification
           </text>
 
-          {/* Individual pixel agents */}
           {showIndividual &&
             PARADOX_PIXEL_AGENTS.map((ag) => {
               const isHov = hoverAgent === ag.key;
@@ -201,7 +269,6 @@ export function HackatariParadoxChart() {
               );
             })}
 
-          {/* Mean of 6 RL agents */}
           <line x1={xL} y1={yPos(mean.o)} x2={xR} y2={yPos(mean.v)} stroke={PAL.rose} strokeWidth="3.2" />
           <circle cx={xL} cy={yPos(mean.o)} r="5.5" fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.5" />
           <circle cx={xR} cy={yPos(mean.v)} r="5.5" fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.5" />
@@ -212,7 +279,6 @@ export function HackatariParadoxChart() {
             {mean.v.toFixed(2)}
           </text>
 
-          {/* Human players */}
           <line x1={xL} y1={yPos(human.o)} x2={xR} y2={yPos(human.v)} stroke={PAL.cobalt} strokeWidth="3.2" />
           <circle cx={xL} cy={yPos(human.o)} r="5.5" fill={PAL.cobalt} stroke="var(--bg-elevated)" strokeWidth="1.5" />
           <circle cx={xR} cy={yPos(human.v)} r="5.5" fill={PAL.cobalt} stroke="var(--bg-elevated)" strokeWidth="1.5" />
@@ -228,6 +294,46 @@ export function HackatariParadoxChart() {
 
     return (
       <div>
+        {/* Concrete JAXAtari Original vs Mod Visual Strip */}
+        <div className="hackatari-example-banner">
+          <div className="hackatari-example-card">
+            <div className="hackatari-pair-thumbs">
+              <div className="hackatari-pair-thumb">
+                <img src="/images/blogs/hackatari/freeway_orig.png" alt="Freeway original in JAXAtari" className="hackatari-frame-img" loading="lazy" />
+                <span>Original</span>
+              </div>
+              <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
+              <div className="hackatari-pair-thumb">
+                <img src="/images/blogs/hackatari/freeway_mod.png" alt="Freeway static_cars in JAXAtari" className="hackatari-frame-img" loading="lazy" />
+                <span>static_cars</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 11.4, lineHeight: 1.45 }}>
+              <strong style={{ color: 'var(--text)' }}>Freeway · stop all cars</strong>
+              <div style={{ color: 'var(--text-muted)' }}>Humans: <strong style={{ color: PAL.cobalt }}>17.7 → 35.8</strong> · ALE PPO: <strong style={{ color: PAL.rose }}>31 → 7.6</strong></div>
+              <div style={{ color: 'var(--text-muted)', fontSize: 10.6 }}>JAXAtari PPO repro: <strong>{fmtScore(jaxFw.orig)} → {fmtScore(jaxFw.modScore)}</strong></div>
+            </div>
+          </div>
+          <div className="hackatari-example-card">
+            <div className="hackatari-pair-thumbs">
+              <div className="hackatari-pair-thumb">
+                <img src="/images/blogs/hackatari/kangaroo_orig.png" alt="Kangaroo original in JAXAtari" className="hackatari-frame-img" loading="lazy" />
+                <span>Original</span>
+              </div>
+              <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
+              <div className="hackatari-pair-thumb">
+                <img src="/images/blogs/hackatari/kangaroo_mod.png" alt="Kangaroo no_danger in JAXAtari" className="hackatari-frame-img" loading="lazy" />
+                <span>no_danger</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 11.4, lineHeight: 1.45 }}>
+              <strong style={{ color: 'var(--text)' }}>Kangaroo · no danger</strong>
+              <div style={{ color: 'var(--text-muted)' }}>Humans: <strong style={{ color: PAL.cobalt }}>460 → 2,431</strong> · ALE PPO: <strong style={{ color: PAL.rose }}>13,525 → 0</strong></div>
+              <div style={{ color: 'var(--text-muted)', fontSize: 10.6 }}>JAXAtari PPO repro: <strong>{fmtScore(jaxKa.orig)} → {fmtScore(jaxKa.modScore)}</strong></div>
+            </div>
+          </div>
+        </div>
+
         <div className="sci-chart-controls" style={{ marginBottom: 8 }}>
           <button
             type="button"
@@ -237,22 +343,22 @@ export function HackatariParadoxChart() {
             {showIndividual ? 'Hide' : 'Show'} 6 Individual Pixel Agents
           </button>
           <span style={{ fontSize: 11.5, color: 'var(--text-muted)', marginLeft: 8 }}>
-            Hover any grey line to inspect individual DQN / C51 / PPO / i-DQN / MDQN / PPO-ResNet trajectories
+            Hover any grey line to inspect DQN / C51 / PPO / i-DQN / MDQN / PPO-ResNet trajectories
           </span>
         </div>
         <svg
-          viewBox="0 0 780 288"
+          viewBox="0 0 780 282"
           className="sci-chart-svg"
           style={{ touchAction: 'pan-y' }}
           role="img"
           aria-label="Simplification Paradox in Freeway and Kangaroo comparing human players against 6 pixel RL agents"
         >
-          <text x={15} y={152} transform="rotate(-90 15 152)" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
+          <text x={15} y={148} transform="rotate(-90 15 148)" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
             Human-Normalized Score (HNS)
           </text>
-          {drawSlope(18, 'a · Freeway (stop all cars)', 'Dynamics simplification · cars frozen', 1.4, [0, 0.5, 1.0], fwHuman, fwMean, 'fwOrig', 'fwVar', 'fwRaw')}
-          <line x1={392} y1={16} x2={392} y2={274} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
-          {drawSlope(404, 'b · Kangaroo (no danger)', 'Reward simplification · monkeys removed', 4.9, [0, 1, 2, 3, 4], kaHuman, kaMean, 'kaOrig', 'kaVar', 'kaRaw')}
+          {drawSlope(18, 'a · Freeway (stop all cars)', 'Dynamics simplification · cars frozen', 1.4, [0, 0.5, 1.0], fwHuman, fwMean, 'fwOrig', 'fwVar')}
+          <line x1={392} y1={16} x2={392} y2={268} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
+          {drawSlope(404, 'b · Kangaroo (no danger)', 'Reward simplification · monkeys removed', 4.9, [0, 1, 2, 3, 4], kaHuman, kaMean, 'kaOrig', 'kaVar')}
         </svg>
       </div>
     );
@@ -268,7 +374,12 @@ export function HackatariParadoxChart() {
             J<tspan dy="3" fontSize="8.5">test</tspan><tspan dy="-3"> = J</tspan><tspan dy="3" fontSize="8.5">train</tspan>
           </>
         ),
-        ex: 'Standard ALE (train = test)',
+        ex: 'Freeway → Freeway',
+        trainImg: '/images/blogs/hackatari/freeway_orig.png',
+        testImg: '/images/blogs/hackatari/freeway_orig.png',
+        trainLbl: 'Freeway',
+        testLbl: 'Same env',
+        sub: 'Train = Test (hides shortcuts)',
       },
       {
         id: 'tps',
@@ -279,7 +390,12 @@ export function HackatariParadoxChart() {
             J<tspan dy="-4" fontSize="8">T</tspan><tspan dy="7" dx="-4" fontSize="8">test</tspan><tspan dy="-3"> ≥ J</tspan><tspan dy="-4" fontSize="8">T</tspan><tspan dy="7" dx="-4" fontSize="8">train</tspan>
           </>
         ),
-        ex: 'Freeway · stop all cars',
+        ex: 'Freeway → static_cars',
+        trainImg: '/images/blogs/hackatari/freeway_orig.png',
+        testImg: '/images/blogs/hackatari/freeway_mod.png',
+        trainLbl: 'Original',
+        testLbl: 'static_cars',
+        sub: 'Strictly easier · isolates cue η',
       },
       {
         id: 'id',
@@ -289,7 +405,12 @@ export function HackatariParadoxChart() {
             𝔼[J<tspan dy="3" fontSize="8.5">test</tspan><tspan dy="-3">] = 𝔼[J</tspan><tspan dy="3" fontSize="8.5">train</tspan><tspan dy="-3">]</tspan>
           </>
         ),
-        ex: 'Procgen CoinRun · unseen level',
+        ex: 'MsPacman Maze 1 → 2',
+        trainImg: '/images/blogs/hackatari/mspacman_orig.png',
+        testImg: '/images/blogs/hackatari/mspacman_mod.png',
+        trainLbl: 'Maze 1',
+        testLbl: 'Maze 2',
+        sub: 'Unseen level, same family',
       },
       {
         id: 'ood',
@@ -300,145 +421,195 @@ export function HackatariParadoxChart() {
           </>
         ),
         ex: 'SpaceInvaders → Galaxian',
+        trainImg: '/images/blogs/hackatari/spaceinvaders_orig.png',
+        testImg: '/images/blogs/hackatari/galaxian_orig.png',
+        trainLbl: 'SpaceInv.',
+        testLbl: 'Galaxian',
+        sub: 'Different game · difficulty ?',
       },
     ];
     return (
-      <svg
-        viewBox="0 0 800 286"
-        className="sci-chart-svg"
-        style={{ touchAction: 'pan-y' }}
-        role="img"
-        aria-label="Four evaluation regimes placing Task-Preserving Simplifications between Singleton and ID/OOD"
-      >
-        {regimes.map((r, i) => {
-          const x = 14 + i * 196;
-          const w = 184;
-          const isSel = activeRegime === r.id;
-          const isTps = r.id === 'tps';
-          return (
-            <g
-              key={r.id}
-              onClick={() => setActiveRegime(r.id)}
-              style={{ cursor: 'pointer' }}
-            >
-              <rect
-                x={x}
-                y={12}
-                width={w}
-                height={262}
-                rx="8"
-                fill={isTps ? 'rgba(37, 99, 235, 0.06)' : 'var(--bg-subtle)'}
-                stroke={isSel ? PAL.cobalt : isTps ? PAL.sky : 'var(--border)'}
-                strokeWidth={isSel ? 2.2 : 1.2}
-              />
-              {r.badge && (
-                <g>
-                  <rect x={x + 54} y={20} width={76} height={16} rx="8" fill={PAL.cobalt} />
-                  <text x={x + 92} y={31} textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="700">
-                    {r.badge}
-                  </text>
-                </g>
-              )}
-              <text x={x + w / 2} y={r.badge ? 53 : 40} textAnchor="middle" fill={isTps ? PAL.cobalt : 'var(--text)'} fontSize="11.5" fontWeight="700">
-                {r.title}
-              </text>
-
-              {/* Mini (Task, Nuisance) plane diagram */}
-              <g transform={`translate(${x + 24}, 68)`}>
-                <line x1="12" y1="88" x2="128" y2="88" stroke="var(--text-muted)" strokeWidth="1.2" />
-                <line x1="12" y1="88" x2="12" y2="8" stroke="var(--text-muted)" strokeWidth="1.2" />
-                <text x="70" y="102" textAnchor="middle" fill="var(--text-muted)" fontSize="9">
-                  Task (𝒞)
-                </text>
-                <text x="5" y="48" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontStyle="italic">
-                  𝒩
-                </text>
-                {r.id === 'singleton' && (
-                  <>
-                    <circle cx="70" cy="48" r="16" fill={PAL.amber} opacity="0.28" stroke={PAL.amber} strokeWidth="1.3" />
-                    <circle cx="70" cy="48" r="8" fill={PAL.cobalt} />
-                  </>
-                )}
-                {r.id === 'tps' && (
-                  <>
-                    <circle cx="70" cy="64" r="8" fill={PAL.cobalt} />
-                    <line x1="70" y1="54" x2="70" y2="33" stroke={PAL.teal} strokeWidth="2" />
-                    <polygon points="66,35 70,27 74,35" fill={PAL.teal} />
-                    <text x="82" y="46" fill={PAL.teal} fontSize="11" fontWeight="700" fontStyle="italic">
-                      η
+      <div>
+        <svg
+          viewBox="0 0 800 242"
+          className="sci-chart-svg"
+          style={{ touchAction: 'pan-y' }}
+          role="img"
+          aria-label="Four evaluation regimes placing Task-Preserving Simplifications between Singleton and ID/OOD"
+        >
+          {regimes.map((r, i) => {
+            const x = 14 + i * 196;
+            const w = 184;
+            const isSel = activeRegime === r.id;
+            const isTps = r.id === 'tps';
+            return (
+              <g
+                key={r.id}
+                onClick={() => setActiveRegime(r.id)}
+                style={{ cursor: 'pointer' }}
+              >
+                <rect
+                  x={x}
+                  y={10}
+                  width={w}
+                  height={222}
+                  rx="8"
+                  fill={isTps ? 'rgba(37, 99, 235, 0.06)' : 'var(--bg-subtle)'}
+                  stroke={isSel ? PAL.cobalt : isTps ? PAL.sky : 'var(--border)'}
+                  strokeWidth={isSel ? 2.2 : 1.2}
+                />
+                {r.badge && (
+                  <g>
+                    <rect x={x + 54} y={18} width={76} height={16} rx="8" fill={PAL.cobalt} />
+                    <text x={x + 92} y={29} textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="700">
+                      {r.badge}
                     </text>
-                    <circle cx="70" cy="22" r="8" fill={PAL.amber} opacity="0.85" stroke={PAL.charcoal} strokeWidth="1" />
-                  </>
+                  </g>
                 )}
-                {r.id === 'id' && (
-                  <>
-                    <ellipse cx="72" cy="46" rx="34" ry="26" fill={PAL.amber} opacity="0.26" stroke={PAL.amber} strokeWidth="1.3" />
-                    {[
-                      [55, 42],
-                      [72, 34],
-                      [88, 48],
-                      [65, 58],
-                      [82, 32],
-                    ].map(([cx, cy], idx) => (
-                      <circle key={idx} cx={cx} cy={cy} r="3.5" fill={PAL.cobalt} />
-                    ))}
-                  </>
-                )}
-                {r.id === 'ood' && (
-                  <>
-                    <ellipse cx="46" cy="64" rx="22" ry="15" fill="none" stroke={PAL.cobalt} strokeWidth="1.2" strokeDasharray="3 2" />
-                    {[
-                      [36, 63],
-                      [46, 58],
-                      [54, 67],
-                      [42, 70],
-                    ].map(([cx, cy], idx) => (
-                      <circle key={idx} cx={cx} cy={cy} r="3" fill={PAL.cobalt} />
-                    ))}
-                    <ellipse cx="96" cy="28" rx="22" ry="15" fill={PAL.amber} opacity="0.32" stroke={PAL.amber} strokeWidth="1.3" />
-                  </>
-                )}
+                <text x={x + w / 2} y={r.badge ? 50 : 38} textAnchor="middle" fill={isTps ? PAL.cobalt : 'var(--text)'} fontSize="11.2" fontWeight="700">
+                  {r.title}
+                </text>
+
+                {/* Mini (Task, Nuisance) plane diagram */}
+                <g transform={`translate(${x + 24}, 64)`}>
+                  <line x1="12" y1="88" x2="128" y2="88" stroke="var(--text-muted)" strokeWidth="1.2" />
+                  <line x1="12" y1="88" x2="12" y2="8" stroke="var(--text-muted)" strokeWidth="1.2" />
+                  <text x="70" y="102" textAnchor="middle" fill="var(--text-muted)" fontSize="9">
+                    Task (𝒞)
+                  </text>
+                  <text x="5" y="48" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontStyle="italic">
+                    𝒩
+                  </text>
+                  {r.id === 'singleton' && (
+                    <>
+                      <circle cx="70" cy="48" r="16" fill={PAL.amber} opacity="0.28" stroke={PAL.amber} strokeWidth="1.3" />
+                      <circle cx="70" cy="48" r="8" fill={PAL.cobalt} />
+                    </>
+                  )}
+                  {r.id === 'tps' && (
+                    <>
+                      <circle cx="70" cy="64" r="8" fill={PAL.cobalt} />
+                      <line x1="70" y1="54" x2="70" y2="33" stroke={PAL.teal} strokeWidth="2" />
+                      <polygon points="66,35 70,27 74,35" fill={PAL.teal} />
+                      <text x="82" y="46" fill={PAL.teal} fontSize="11" fontWeight="700" fontStyle="italic">
+                        η
+                      </text>
+                      <circle cx="70" cy="22" r="8" fill={PAL.amber} opacity="0.85" stroke={PAL.charcoal} strokeWidth="1" />
+                    </>
+                  )}
+                  {r.id === 'id' && (
+                    <>
+                      <ellipse cx="72" cy="46" rx="34" ry="26" fill={PAL.amber} opacity="0.26" stroke={PAL.amber} strokeWidth="1.3" />
+                      {[
+                        [55, 42],
+                        [72, 34],
+                        [88, 48],
+                        [65, 58],
+                        [82, 32],
+                      ].map(([cx, cy], idx) => (
+                        <circle key={idx} cx={cx} cy={cy} r="3.5" fill={PAL.cobalt} />
+                      ))}
+                    </>
+                  )}
+                  {r.id === 'ood' && (
+                    <>
+                      <ellipse cx="46" cy="64" rx="22" ry="15" fill="none" stroke={PAL.cobalt} strokeWidth="1.2" strokeDasharray="3 2" />
+                      {[
+                        [36, 63],
+                        [46, 58],
+                        [54, 67],
+                        [42, 70],
+                      ].map(([cx, cy], idx) => (
+                        <circle key={idx} cx={cx} cy={cy} r="3" fill={PAL.cobalt} />
+                      ))}
+                      <ellipse cx="96" cy="28" rx="22" ry="15" fill={PAL.amber} opacity="0.32" stroke={PAL.amber} strokeWidth="1.3" />
+                    </>
+                  )}
+                </g>
+
+                {/* Expected score formula pill */}
+                <rect x={x + 18} y={182} width={w - 36} height={28} rx="5" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
+                <text x={x + w / 2} y={200} textAnchor="middle" fill={isTps ? PAL.cobalt : 'var(--text)'} fontSize="11.5" fontWeight="700" fontFamily="serif">
+                  {r.eqEl}
+                </text>
+                <text x={x + w / 2} y={224} textAnchor="middle" fill="var(--text-muted)" fontSize="9.3" fontWeight="600">
+                  {r.ex}
+                </text>
               </g>
+            );
+          })}
+        </svg>
 
-              {/* Expected score formula pill */}
-              <rect x={x + 18} y={184} width={w - 36} height={28} rx="5" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
-              <text x={x + w / 2} y={202} textAnchor="middle" fill={isTps ? PAL.cobalt : 'var(--text)'} fontSize="11.5" fontWeight="700" fontFamily="serif">
-                {r.eqEl}
-              </text>
-
-              {/* Example */}
-              <text x={x + w / 2} y={232} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontWeight="600">
-                EXAMPLE
-              </text>
-              <text x={x + w / 2} y={249} textAnchor="middle" fill="var(--text-muted)" fontSize="10">
-                {r.ex}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+        {/* Concrete JAXAtari Extracted Frames for all 4 Evaluation Regimes */}
+        <div className="hackatari-regime-examples">
+          {regimes.map((r) => {
+            const isSel = activeRegime === r.id;
+            return (
+              <div
+                key={r.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setActiveRegime(r.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') setActiveRegime(r.id);
+                }}
+                className={`hackatari-regime-ex-card ${isSel ? 'is-active' : ''}`}
+              >
+                <div style={{ fontSize: 10.2, fontWeight: 700, color: r.id === 'tps' ? PAL.cobalt : 'var(--text)', marginBottom: 5, textAlign: 'center' }}>
+                  {r.ex}
+                </div>
+                <div className="hackatari-regime-ex-frames">
+                  <div style={{ textAlign: 'center' }}>
+                    <img src={r.trainImg} alt={`${r.title} train frame (${r.trainLbl})`} className="hackatari-frame-img" loading="lazy" />
+                    <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>{r.trainLbl}</span>
+                  </div>
+                  <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
+                  <div style={{ textAlign: 'center' }}>
+                    <img src={r.testImg} alt={`${r.title} test frame (${r.testLbl})`} className="hackatari-frame-img" loading="lazy" />
+                    <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>{r.testLbl}</span>
+                  </div>
+                </div>
+                <div style={{ fontSize: 9.5, color: 'var(--text-muted)', textAlign: 'center', marginTop: 4 }}>
+                  {r.sub}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     );
   };
 
   const renderCausal = () => {
     const isShortcut = causalMode === 'shortcut';
-    const etaDescEl = {
-      visual: (
-        <>
-          η alters colors/sprites in 𝒩 (e.g., red boxer)
-        </>
-      ),
-      dynamics: (
-        <>
-          η alters hazard dynamics P<tspan dy="3" fontSize="7.5">𝒩</tspan><tspan dy="-3"> (e.g., stop all cars)</tspan>
-        </>
-      ),
-      reward: (
-        <>
-          η removes nuisance reward r<tspan dy="3" fontSize="7.5">𝒩</tspan><tspan dy="-3"> (e.g., no monkeys)</tspan>
-        </>
-      ),
+    const concreteEta = {
+      visual: {
+        gameId: 'boxing',
+        title: 'Visual η · Boxing (color_player_red)',
+        cDesc: '𝒞 = boxer positions, punch reach, knockout score',
+        nDesc: '𝒩 = player sprite palette (white → red)',
+        etaDesc: 'η recolors player sprite only — hitboxes & rules untouched',
+        svgNote: 'η alters sprite palette in 𝒩 (Boxing: red boxer)',
+      },
+      dynamics: {
+        gameId: 'freeway',
+        title: 'Dynamics η · Freeway (static_cars)',
+        cDesc: '𝒞 = chicken lane position & top-road crossing goal',
+        nDesc: '𝒩 = traffic timing & car horizontal speeds P_𝒩',
+        etaDesc: 'η freezes all 10 cars off-lane — crossing becomes trivial',
+        svgNote: 'η alters hazard dynamics P𝒩 (Freeway: stop all cars)',
+      },
+      reward: {
+        gameId: 'kangaroo',
+        title: 'Reward η · Kangaroo (no_danger)',
+        cDesc: '𝒞 = climbing ladders to rescue the joey at top floor',
+        nDesc: '𝒩 = monkey spawning & bonus punch reward r_𝒩',
+        etaDesc: 'η removes monkeys & punching points — joey rescue untouched',
+        svgNote: 'η removes nuisance points r𝒩 (Kangaroo: no monkeys)',
+      },
     };
+    const activeEx = concreteEta[interventionKind];
+
     return (
       <div>
         <div className="sci-chart-controls" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
@@ -462,167 +633,197 @@ export function HackatariParadoxChart() {
           </span>
         </div>
         <svg
-          viewBox="0 0 800 280"
+          viewBox="0 0 800 292"
           className="sci-chart-svg"
           style={{ touchAction: 'pan-y' }}
           role="img"
           aria-label="Causal graph of task-relevant variables C, nuisance factors N, and intervention eta"
         >
-          {/* Left: Two-timestep causal graph */}
-          <rect x="14" y="14" width="500" height="252" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1.2" />
-          <text x="264" y="34" textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
-            a · Game as a Two-Timestep Causal Graph (R<tspan dy="3" fontSize="8.5">t</tspan><tspan dy="-3"> = r</tspan><tspan dy="3" fontSize="8.5">𝒞,t</tspan><tspan dy="-3"> + r</tspan><tspan dy="3" fontSize="8.5">𝒩,t</tspan><tspan dy="-3">)</tspan>
+          <defs>
+            <marker id="hc-arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9 z" fill={PAL.teal} />
+            </marker>
+            <marker id="hc-arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9 z" fill={PAL.amber} />
+            </marker>
+            <marker id="hc-arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9 z" fill={PAL.rose} />
+            </marker>
+            <marker id="hc-arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9 z" fill={PAL.slate} />
+            </marker>
+          </defs>
+
+          {/* Left panel: Two-timestep causal graph */}
+          <rect x="14" y="12" width="504" height="268" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1.2" />
+          <text x="266" y="31" textAnchor="middle" fill="var(--text)" fontSize="11.8" fontWeight="700">
+            a · Game as a Two-Timestep Causal Graph (R<tspan dy="3" fontSize="8">t</tspan><tspan dy="-3"> = r</tspan><tspan dy="3" fontSize="8">𝒞,t</tspan><tspan dy="-3"> + r</tspan><tspan dy="3" fontSize="8">𝒩,t</tspan><tspan dy="-3">)</tspan>
           </text>
 
-          {/* Dashed State boxes */}
-          <rect x="52" y="56" width="66" height="156" rx="14" fill="none" stroke="var(--border)" strokeWidth="1.3" strokeDasharray="4 3" />
-          <text x="85" y="52" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5">
+          {/* Dashed State containers */}
+          <rect x="48" y="64" width="68" height="160" rx="14" fill="none" stroke="var(--border-strong)" strokeWidth="1.1" strokeDasharray="4 3" />
+          <text x="82" y="59" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontWeight="600">
             State s<tspan dy="2.5" fontSize="7.5">t</tspan>
           </text>
-          <rect x="292" y="56" width="66" height="156" rx="14" fill="none" stroke="var(--border)" strokeWidth="1.3" strokeDasharray="4 3" />
-          <text x="325" y="52" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5">
+          <rect x="304" y="64" width="68" height="160" rx="14" fill="none" stroke="var(--border-strong)" strokeWidth="1.1" strokeDasharray="4 3" />
+          <text x="338" y="59" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontWeight="600">
             State s<tspan dy="2.5" fontSize="7.5">t+1</tspan>
           </text>
 
-          {/* Task transitions C_t -> C_{t+1} */}
-          <line x1="106" y1="86" x2="300" y2="86" stroke={PAL.teal} strokeWidth="2.2" />
-          <polygon points="298,81 307,86 298,91" fill={PAL.teal} />
-          <text x="204" y="79" textAnchor="middle" fill={PAL.teal} fontSize="9.5" fontWeight="600">
-            Task dynamics P<tspan dy="2.5" fontSize="7.5">𝒞</tspan><tspan dy="-2.5"> (preserved)</tspan>
+          {/* Edges (all cleanly routed with exact circle boundary offsets and SVG markers) */}
+          {/* C_t -> C_{t+1} */}
+          <line x1="103" y1="96" x2="314" y2="96" stroke={PAL.teal} strokeWidth="2.1" markerEnd="url(#hc-arr-teal)" />
+          <rect x="228" y="74" width="84" height="16" rx="3" fill="var(--bg-subtle)" />
+          <text x="270" y="85" textAnchor="middle" fill={PAL.teal} fontSize="9.2" fontWeight="700">
+            P<tspan dy="2.5" fontSize="7.2">𝒞</tspan><tspan dy="-2.5"> (preserved)</tspan>
           </text>
 
-          {/* Nuisance transitions N_t -> N_{t+1} */}
-          <line x1="106" y1="184" x2="300" y2="184" stroke={PAL.amber} strokeWidth="2" strokeDasharray={interventionKind === 'dynamics' ? '5 3' : 'none'} />
-          <polygon points="298,179 307,184 298,189" fill={PAL.amber} />
-          <text x="204" y="200" textAnchor="middle" fill={PAL.amber} fontSize="9.5" fontWeight="600">
-            Nuisance dynamics P<tspan dy="-3" fontSize="7.5">η</tspan><tspan dy="5.5" dx="-4" fontSize="7.5">𝒩</tspan>
+          {/* N_t -> N_{t+1} */}
+          <line x1="103" y1="194" x2="314" y2="194" stroke={PAL.amber} strokeWidth="2.1" strokeDasharray={interventionKind === 'dynamics' ? '5 3' : 'none'} markerEnd="url(#hc-arr-amber)" />
+          <rect x="228" y="201" width="86" height="16" rx="3" fill="var(--bg-subtle)" />
+          <text x="271" y="212" textAnchor="middle" fill={PAL.amber} fontSize="9.2" fontWeight="700">
+            Nuisance P<tspan dy="-3" fontSize="7.2">η</tspan><tspan dy="5.5" dx="-3.5" fontSize="7.2">𝒩</tspan>
           </text>
 
-          {/* C_t -> A_t (solid green) */}
-          <line x1="104" y1="98" x2="180" y2="128" stroke={PAL.teal} strokeWidth={!isShortcut ? 3 : 1.6} />
-          <polygon points="175,131 185,130 179,122" fill={PAL.teal} />
+          {/* C_t -> r_C (curved upper-left, zero crossings) */}
+          <path d="M 96 80 Q 134 52 186 52" fill="none" stroke={PAL.teal} strokeWidth="1.6" markerEnd="url(#hc-arr-teal)" />
+          {/* A_t -> r_C (curves slightly left of center, never touching P_C label!) */}
+          <path d="M 199 128 Q 176 94 196 71" fill="none" stroke={PAL.teal} strokeWidth="1.6" markerEnd="url(#hc-arr-teal)" />
 
-          {/* N_t -> A_t (shortcut dashed orange/rose!) */}
+          {/* N_t -> r_N (curved lower-left, zero crossings) */}
+          <path d="M 96 210 Q 134 242 186 242" fill="none" stroke={PAL.amber} strokeWidth="1.6" markerEnd="url(#hc-arr-amber)" />
+          {/* A_t -> r_N (curves slightly left of center, never touching P_N label!) */}
+          <path d="M 199 162 Q 176 196 196 221" fill="none" stroke={PAL.amber} strokeWidth="1.6" markerEnd="url(#hc-arr-amber)" />
+
+          {/* C_t -> A_t */}
+          <line x1="101" y1="103" x2="189" y2="137" stroke={PAL.teal} strokeWidth={!isShortcut ? 3.0 : 1.7} markerEnd="url(#hc-arr-teal)" />
+
+          {/* N_t -> A_t (Shortcut edge!) */}
           <line
-            x1="104"
-            y1="172"
-            x2="180"
-            y2="142"
-            stroke={isShortcut ? PAL.rose : 'var(--border)'}
-            strokeWidth={isShortcut ? 3.2 : 1.2}
+            x1="101"
+            y1="187"
+            x2="189"
+            y2="153"
+            stroke={isShortcut ? PAL.rose : 'var(--border-strong)'}
+            strokeWidth={isShortcut ? 3.0 : 1.2}
             strokeDasharray="5 3"
+            markerEnd={isShortcut ? 'url(#hc-arr-rose)' : undefined}
           />
-          {isShortcut && <polygon points="179,148 185,140 175,139" fill={PAL.rose} />}
           {isShortcut && (
-            <text x="148" y="167" fill={PAL.rose} fontSize="9.5" fontWeight="700">
-              Shortcut!
-            </text>
+            <g>
+              <rect x="112" y="167" width="54" height="15" rx="3" fill="var(--bg-elevated)" stroke="rgba(225,29,72,0.35)" strokeWidth="0.8" />
+              <text x="139" y="177.5" textAnchor="middle" fill={PAL.rose} fontSize="8.8" fontWeight="700">
+                Shortcut!
+              </text>
+            </g>
           )}
 
           {/* A_t -> C_{t+1} */}
-          <line x1="214" y1="126" x2="299" y2="96" stroke="var(--text-muted)" strokeWidth="1.6" />
-          <polygon points="295,92 305,94 298,101" fill="var(--text-muted)" />
+          <line x1="228" y1="138" x2="316" y2="104" stroke={PAL.slate} strokeWidth="1.7" markerEnd="url(#hc-arr-muted)" />
 
-          {/* C_t -> r_{C,t} and A_t -> r_{C,t} */}
-          <line x1="105" y1="78" x2="184" y2="58" stroke={PAL.teal} strokeWidth="1.5" />
-          <line x1="198" y1="114" x2="198" y2="72" stroke={PAL.teal} strokeWidth="1.4" />
+          {/* Intervention η badges pointing strictly into N_t and N_{t+1} */}
+          <rect x="24" y="239" width="30" height="22" rx="4" fill={PAL.amber} />
+          <text x="39" y="254" textAnchor="middle" fill="#ffffff" fontSize="12.5" fontWeight="700" fontStyle="italic">η</text>
+          <line x1="54" y1="242" x2="70" y2="216" stroke={PAL.amber} strokeWidth="2" markerEnd="url(#hc-arr-amber)" />
 
-          {/* N_t -> r_{N,t} and A_t -> r_{N,t} */}
-          <line x1="105" y1="192" x2="184" y2="218" stroke={PAL.amber} strokeWidth="1.5" />
-          <line x1="198" y1="154" x2="198" y2="202" stroke={PAL.amber} strokeWidth="1.4" />
+          <rect x="278" y="239" width="30" height="22" rx="4" fill={PAL.amber} />
+          <text x="293" y="254" textAnchor="middle" fill="#ffffff" fontSize="12.5" fontWeight="700" fontStyle="italic">η</text>
+          <line x1="308" y1="242" x2="324" y2="216" stroke={PAL.amber} strokeWidth="2" markerEnd="url(#hc-arr-amber)" />
 
-          {/* Nodes t */}
-          <circle cx="85" cy="86" r="20" fill="rgba(13,148,136,0.16)" stroke={PAL.teal} strokeWidth="2" />
-          <text x="85" y="90" textAnchor="middle" fill={PAL.teal} fontSize="13" fontWeight="700">
-            𝒞<tspan dy="3" fontSize="8.5">t</tspan>
+          {/* Nodes (drawn on top of arrows, using explicit light/dark safe var(--bg-elevated) fills!) */}
+          <circle cx="82" cy="96" r="19" fill="var(--bg-elevated)" stroke={PAL.teal} strokeWidth="2.2" />
+          <circle cx="82" cy="96" r="19" fill="rgba(13,148,136,0.14)" />
+          <text x="82" y="100" textAnchor="middle" fill={PAL.teal} fontSize="12.5" fontWeight="700">
+            𝒞<tspan dy="3" fontSize="8">t</tspan>
           </text>
 
-          <circle cx="85" cy="184" r="20" fill="rgba(217,119,6,0.16)" stroke={PAL.amber} strokeWidth="2" />
-          <text x="85" y="188" textAnchor="middle" fill={PAL.amber} fontSize="13" fontWeight="700">
-            𝒩<tspan dy="3" fontSize="8.5">t</tspan>
+          <circle cx="82" cy="194" r="19" fill="var(--bg-elevated)" stroke={PAL.amber} strokeWidth="2.2" />
+          <circle cx="82" cy="194" r="19" fill="rgba(217,119,6,0.14)" />
+          <text x="82" y="198" textAnchor="middle" fill={PAL.amber} fontSize="12.5" fontWeight="700">
+            𝒩<tspan dy="3" fontSize="8">t</tspan>
           </text>
 
-          <circle cx="198" cy="134" r="18" fill="var(--bg-elevated)" stroke={isShortcut ? PAL.rose : PAL.teal} strokeWidth="2" />
-          <text x="198" y="138" textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
-            A<tspan dy="3" fontSize="8.5">t</tspan>
+          <circle cx="208" cy="145" r="18" fill="var(--bg-elevated)" stroke={isShortcut ? PAL.rose : PAL.teal} strokeWidth="2.2" />
+          <text x="208" y="149" textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
+            A<tspan dy="3" fontSize="8">t</tspan>
           </text>
 
-          <circle cx="198" cy="54" r="17" fill="rgba(13,148,136,0.14)" stroke={PAL.teal} strokeWidth="1.5" />
-          <text x="198" y="58" textAnchor="middle" fill={PAL.teal} fontSize="11" fontWeight="700">
-            r<tspan dy="3" fontSize="8">𝒞</tspan>
+          <circle cx="208" cy="52" r="16" fill="var(--bg-elevated)" stroke={PAL.teal} strokeWidth="1.8" />
+          <circle cx="208" cy="52" r="16" fill="rgba(13,148,136,0.12)" />
+          <text x="208" y="56" textAnchor="middle" fill={PAL.teal} fontSize="11" fontWeight="700">
+            r<tspan dy="3" fontSize="7.8">𝒞</tspan>
           </text>
 
-          <circle cx="198" cy="222" r="17" fill={interventionKind === 'reward' ? 'rgba(225,29,72,0.16)' : 'rgba(217,119,6,0.14)'} stroke={interventionKind === 'reward' ? PAL.rose : PAL.amber} strokeWidth="1.5" />
-          <text x="198" y="226" textAnchor="middle" fill={interventionKind === 'reward' ? PAL.rose : PAL.amber} fontSize="11" fontWeight="700">
-            r<tspan dy="-3" fontSize="7.5">η</tspan><tspan dy="5.5" dx="-3.5" fontSize="7.5">𝒩</tspan>
+          <circle cx="208" cy="242" r="16" fill="var(--bg-elevated)" stroke={interventionKind === 'reward' ? PAL.rose : PAL.amber} strokeWidth="1.8" />
+          <circle cx="208" cy="242" r="16" fill={interventionKind === 'reward' ? 'rgba(225,29,72,0.14)' : 'rgba(217,119,6,0.12)'} />
+          <text x="208" y="246" textAnchor="middle" fill={interventionKind === 'reward' ? PAL.rose : PAL.amber} fontSize="11" fontWeight="700">
+            r<tspan dy="-3" fontSize="7.4">η</tspan><tspan dy="5.5" dx="-3.5" fontSize="7.4">𝒩</tspan>
           </text>
 
-          {/* Nodes t+1 */}
-          <circle cx="325" cy="86" r="20" fill="rgba(13,148,136,0.16)" stroke={PAL.teal} strokeWidth="2" />
-          <text x="325" y="90" textAnchor="middle" fill={PAL.teal} fontSize="12" fontWeight="700">
-            𝒞<tspan dy="3" fontSize="8">t+1</tspan>
+          <circle cx="338" cy="96" r="19" fill="var(--bg-elevated)" stroke={PAL.teal} strokeWidth="2.2" />
+          <circle cx="338" cy="96" r="19" fill="rgba(13,148,136,0.14)" />
+          <text x="338" y="100" textAnchor="middle" fill={PAL.teal} fontSize="11.5" fontWeight="700">
+            𝒞<tspan dy="3" fontSize="7.5">t+1</tspan>
           </text>
 
-          <circle cx="325" cy="184" r="20" fill="rgba(217,119,6,0.16)" stroke={PAL.amber} strokeWidth="2" />
-          <text x="325" y="188" textAnchor="middle" fill={PAL.amber} fontSize="12" fontWeight="700">
-            𝒩<tspan dy="3" fontSize="8">t+1</tspan>
+          <circle cx="338" cy="194" r="19" fill="var(--bg-elevated)" stroke={PAL.amber} strokeWidth="2.2" />
+          <circle cx="338" cy="194" r="19" fill="rgba(217,119,6,0.14)" />
+          <text x="338" y="198" textAnchor="middle" fill={PAL.amber} fontSize="11.5" fontWeight="700">
+            𝒩<tspan dy="3" fontSize="7.5">t+1</tspan>
           </text>
 
-          {/* Intervention η badge pointing ONLY into N_t & N_{t+1} */}
-          <rect x="24" y="226" width="32" height="24" rx="5" fill={PAL.amber} />
-          <text x="40" y="242" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="700" fontStyle="italic">η</text>
-          <path d="M 56 232 L 72 204" stroke={PAL.amber} strokeWidth="2" />
-          <polygon points="67,205 74,199 74,209" fill={PAL.amber} />
-
-          <rect x="264" y="226" width="32" height="24" rx="5" fill={PAL.amber} />
-          <text x="280" y="242" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="700" fontStyle="italic">η</text>
-          <path d="M 296 232 L 312 204" stroke={PAL.amber} strokeWidth="2" />
-          <polygon points="307,205 314,199 314,209" fill={PAL.amber} />
-
-          <text x="435" y="138" textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontWeight="600">
+          {/* Right annotation inside panel a */}
+          <rect x="386" y="114" width="120" height="72" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
+          <text x="446" y="135" textAnchor="middle" fill="var(--text-muted)" fontSize="9.4" fontWeight="600">
             Intervention η acts
           </text>
-          <text x="435" y="152" textAnchor="middle" fill={PAL.amber} fontSize="10.2" fontWeight="700">
+          <text x="446" y="151" textAnchor="middle" fill={PAL.amber} fontSize="10" fontWeight="700">
             strictly on 𝒩 only
           </text>
-          <text x="435" y="170" textAnchor="middle" fill="var(--text-muted)" fontSize="9.2">
-            𝒞, P<tspan dy="2.5" fontSize="7.2">𝒞</tspan><tspan dy="-2.5">, r</tspan><tspan dy="2.5" fontSize="7.2">𝒞</tspan><tspan dy="-2.5"> untouched</tspan>
+          <text x="446" y="170" textAnchor="middle" fill={PAL.teal} fontSize="9" fontWeight="600">
+            𝒞, P<tspan dy="2.5" fontSize="7">𝒞</tspan><tspan dy="-2.5">, r</tspan><tspan dy="2.5" fontSize="7">𝒞</tspan><tspan dy="-2.5"> intact</tspan>
           </text>
 
-          {/* Right: What η reveals (Fig. 3b) */}
-          <rect x="528" y="14" width="258" height="252" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1.2" />
-          <text x="657" y="34" textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
+          {/* Right Panel: What η reveals (Fig. 3b) */}
+          <rect x="530" y="12" width="256" height="268" rx="8" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1.2" />
+          <text x="658" y="31" textAnchor="middle" fill="var(--text)" fontSize="11.8" fontWeight="700">
             b · What Intervention η Reveals
           </text>
-          <line x1="564" y1="214" x2="764" y2="214" stroke="var(--text-muted)" strokeWidth="1.3" />
-          <line x1="564" y1="214" x2="564" y2="62" stroke="var(--text-muted)" strokeWidth="1.3" />
-          <text x="550" y="138" transform="rotate(-90 550 138)" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
+          <line x1="566" y1="220" x2="764" y2="220" stroke="var(--text-muted)" strokeWidth="1.3" />
+          <line x1="566" y1="220" x2="566" y2="62" stroke="var(--text-muted)" strokeWidth="1.3" />
+          <text x="552" y="140" transform="rotate(-90 552 140)" textAnchor="middle" fill="var(--text-muted)" fontSize="10">
             Task Return J<tspan dy="-3" fontSize="7.5">T</tspan>
           </text>
-          <text x="598" y="232" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
+          <text x="600" y="237" textAnchor="middle" fill="var(--text-muted)" fontSize="10.2" fontWeight="600">
             M (Orig)
           </text>
-          <text x="734" y="232" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
+          <text x="734" y="237" textAnchor="middle" fill="var(--text-muted)" fontSize="10.2" fontWeight="600">
             M<tspan dy="-3.5" fontSize="8">η</tspan><tspan dy="3.5"> (Simp)</tspan>
           </text>
-          {/* Aligned curve */}
-          <line x1="598" y1="108" x2="734" y2="80" stroke={PAL.teal} strokeWidth={!isShortcut ? 3.5 : 1.8} opacity={!isShortcut ? 1 : 0.4} />
-          <circle cx="598" cy="108" r="5" fill={PAL.teal} />
-          <circle cx="734" cy="80" r="5" fill={PAL.teal} />
-          <text x="666" y="72" textAnchor="middle" fill={PAL.teal} fontSize="10" fontWeight="700">
-            Aligned (keeps/gains)
+          <line x1="600" y1="112" x2="734" y2="82" stroke={PAL.teal} strokeWidth={!isShortcut ? 3.5 : 1.8} opacity={!isShortcut ? 1 : 0.42} />
+          <circle cx="600" cy="112" r="5" fill={PAL.teal} />
+          <circle cx="734" cy="82" r="5" fill={PAL.teal} />
+          <text x="668" y="73" textAnchor="middle" fill={PAL.teal} fontSize="9.8" fontWeight="700">
+            Aligned (keeps / gains)
           </text>
-          {/* Shortcut curve */}
-          <line x1="598" y1="112" x2="734" y2="188" stroke={PAL.rose} strokeWidth={isShortcut ? 3.5 : 1.8} strokeDasharray="5 3" opacity={isShortcut ? 1 : 0.4} />
-          <circle cx="598" cy="112" r="5" fill={PAL.rose} />
-          <circle cx="734" cy="188" r="5" fill={PAL.rose} />
-          <text x="668" y="198" textAnchor="middle" fill={PAL.rose} fontSize="10" fontWeight="700">
+          <line x1="600" y1="116" x2="734" y2="192" stroke={PAL.rose} strokeWidth={isShortcut ? 3.5 : 1.8} strokeDasharray="5 3" opacity={isShortcut ? 1 : 0.42} />
+          <circle cx="600" cy="116" r="5" fill={PAL.rose} />
+          <circle cx="734" cy="192" r="5" fill={PAL.rose} />
+          <text x="668" y="205" textAnchor="middle" fill={PAL.rose} fontSize="9.8" fontWeight="700">
             Shortcut (drops Δ &lt; 0)
           </text>
-          <text x="657" y="254" textAnchor="middle" fill="var(--text-muted)" fontSize="9.3">
-            {etaDescEl[interventionKind]}
+          <text x="658" y="264" textAnchor="middle" fill="var(--text-muted)" fontSize="9.2">
+            {activeEx.svgNote}
           </text>
         </svg>
+
+        {/* Concrete JAXAtari Game Example synced to the selected η family */}
+        <JaxPairPreview
+          gameId={activeEx.gameId}
+          title={activeEx.title}
+          subtitle={`${activeEx.cDesc} · ${activeEx.nDesc}`}
+          extra={activeEx.etaDesc}
+        />
       </div>
     );
   };
@@ -631,22 +832,22 @@ export function HackatariParadoxChart() {
   const regimeNotes = {
     singleton: (
       <>
-        Singleton (ALE): Train = Test, so <span className="math-sym"><i>J</i><sub>test</sub> = <i>J</i><sub>train</sub></span> cannot distinguish a task-solving policy from one exploiting training regularities.
+        Singleton (Freeway → Freeway): Train = Test, so <span className="math-sym"><i>J</i><sub>test</sub> = <i>J</i><sub>train</sub></span> cannot tell apart a policy that understands traffic from one exploiting pixel regularities.
       </>
     ),
     tps: (
       <>
-        Task-Preserving Simplification (HackAtari): One named intervention <span className="math-sym"><i>η</i></span> on nuisance factors <span className="math-sym">𝒩</span> shown to be no harder fixes <span className="math-sym"><i>J</i><sup>T</sup><sub>test</sub> ≥ <i>J</i><sup>T</sup><sub>train</sub></span> in advance — any drop isolates the exact shortcut cue.
+        Task-Preserving Simplification (Freeway → static_cars): One named intervention <span className="math-sym"><i>η</i></span> on nuisance factors <span className="math-sym">𝒩</span> verified no harder fixes <span className="math-sym"><i>J</i><sup>T</sup><sub>test</sub> ≥ <i>J</i><sup>T</sup><sub>train</sub></span> in advance — any drop isolates the exact shortcut cue.
       </>
     ),
     id: (
       <>
-        In-Distribution (Procgen): Tests unseen levels from the same context distribution; exposes level memorization but misses shortcuts shared across all training contexts.
+        In-Distribution (MsPacman Maze 1 → Maze 2): Tests unseen levels from the same family; catches level memorization, yet misses shortcuts shared across all training levels.
       </>
     ),
     ood: (
       <>
-        Out-of-Distribution (ALE → Galaxian): Test difficulty is unknown, so a score drop cannot be separated from a harder task.
+        Out-of-Distribution (SpaceInvaders → Galaxian): Test difficulty is unknown, so a score drop cannot be separated from a harder game.
       </>
     ),
   };
@@ -661,12 +862,12 @@ export function HackatariParadoxChart() {
         : causalMode === 'shortcut'
           ? (
             <>
-              Shortcut policy (<span className="math-sym"><i>π</i>(<i>A</i><sub>t</sub> | 𝒞<sub>t</sub>, 𝒩<sub>t</sub>) ≠ <i>π</i>(<i>A</i><sub>t</sub> | 𝒞<sub>t</sub>)</span>): because training couples <span className="math-sym">𝒩</span> to reward (traffic timing, opponent paddle, monkey points), gradient descent latches onto <span className="math-sym">𝒩</span>. Intervening on <span className="math-sym">𝒩</span> via <span className="math-sym"><i>η</i></span> leaves the task intact yet causes task return <span className="math-sym"><i>J</i><sup>T</sup></span> to drop.
+              Shortcut policy (<span className="math-sym"><i>π</i>(<i>A</i><sub>t</sub> | 𝒞<sub>t</sub>, 𝒩<sub>t</sub>) ≠ <i>π</i>(<i>A</i><sub>t</sub> | 𝒞<sub>t</sub>)</span>): gradient descent latches onto nuisance cues <span className="math-sym">𝒩</span> (car timing, sprite color, bonus points). Intervening via <span className="math-sym"><i>η</i></span> leaves <span className="math-sym">𝒞</span> untouched yet collapses return.
             </>
           )
           : (
             <>
-              Aligned policy <span className="math-sym"><i>π</i>(<i>A</i><sub>t</sub> | 𝒞<sub>t</sub>)</span>: acts strictly on task-relevant state <span className="math-sym">𝒞</span> (e.g., open road ahead, joey location). Intervening on nuisance factors <span className="math-sym">𝒩</span> via <span className="math-sym"><i>η</i></span> keeps or increases task return <span className="math-sym"><i>J</i><sup>T</sup></span>.
+              Aligned policy <span className="math-sym"><i>π</i>(<i>A</i><sub>t</sub> | 𝒞<sub>t</sub>)</span>: acts strictly on task-relevant state <span className="math-sym">𝒞</span> (open road ahead, joey location). Intervening on nuisance factors <span className="math-sym">𝒩</span> via <span className="math-sym"><i>η</i></span> preserves or raises task return <span className="math-sym"><i>J</i><sup>T</sup></span>.
             </>
           );
 
@@ -692,7 +893,7 @@ export function HackatariParadoxChart() {
   return (
     <ChartCard
       title="Figure 1 · The Simplification Paradox, Task-Preserving Tests & Causal Structure"
-      subtitle="Explore the human-vs-agent divergence on Freeway and Kangaroo (Fig. 1), where task-preserving tests sit among RL evaluation regimes (Fig. 2), and how causal interventions η separate task policies from shortcuts (Fig. 3)."
+      subtitle="Every tab pairs formal analysis with concrete JAXAtari game/mod frames: human-vs-agent divergence (Fig. 1), the four evaluation regimes (Fig. 2), and the causal intervention graph η (Fig. 3)."
       takeaway="Making an Atari game strictly easier (stopping cars in Freeway or removing monkeys in Kangaroo) lifts human players sharply while collapsing pixel RL agents toward random play."
       tabs={[
         { id: 'paradox', label: 'Simplification Paradox (Fig. 1)' },
@@ -717,9 +918,10 @@ export function HackatariParadoxChart() {
 
 export function HackatariHumanStudyChart() {
   const [tab, setTab] = useState('forest');
-  const [hoverId, setHoverId] = useState(null);
+  const [selectedId, setSelectedId] = useState('freeway');
 
   const verdictCol = (v) => (v === 'easier' ? PAL.sky : v === 'harder' ? PAL.rose : PAL.slate);
+  const active = HUMAN_STUDY_15.find((d) => d.id === selectedId) || HUMAN_STUDY_15[2];
 
   const renderForest = () => {
     const W = 790;
@@ -740,7 +942,6 @@ export function HackatariHumanStudyChart() {
         role="img"
         aria-label="Hierarchical Bayesian human study effects across 15 HackAtari variants"
       >
-        {/* Shaded test set H box covering top 14 variants */}
         <rect
           x={padL}
           y={padT - 4}
@@ -755,7 +956,6 @@ export function HackatariHumanStudyChart() {
           Test Set ℋ (14 No-Harder Variants)
         </text>
 
-        {/* Reference lines -0.3, 0, +0.3 */}
         <line x1={xPos(-0.3)} y1={padT - 4} x2={xPos(-0.3)} y2={H - 32} stroke={PAL.rose} strokeWidth="1" strokeDasharray="3 3" opacity="0.65" />
         <line x1={xPos(0)} y1={padT - 4} x2={xPos(0)} y2={H - 32} stroke="var(--text-muted)" strokeWidth="1.3" opacity="0.7" />
         <line x1={xPos(0.3)} y1={padT - 4} x2={xPos(0.3)} y2={H - 32} stroke={PAL.sky} strokeWidth="1" strokeDasharray="3 3" opacity="0.65" />
@@ -769,26 +969,26 @@ export function HackatariHumanStudyChart() {
           </g>
         ))}
         <text x={padL + plotW / 2} y={14} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
-          Posterior Mean &amp; 95% HDI Effect on Standardized Human Score (s.d.)
+          Posterior Mean &amp; 95% HDI Effect on Standardized Human Score (s.d. · hover/click any row to see JAXAtari frames)
         </text>
 
         {HUMAN_STUDY_15.map((d, idx) => {
           const y = padT + idx * rowH + rowH / 2;
-          const isHov = hoverId === d.id;
+          const isSel = selectedId === d.id;
           const col = verdictCol(d.verdict);
           return (
             <g
               key={d.id}
-              onMouseEnter={() => setHoverId(d.id)}
-              onMouseLeave={() => setHoverId(null)}
+              onMouseEnter={() => setSelectedId(d.id)}
+              onClick={() => setSelectedId(d.id)}
               style={{ cursor: 'pointer' }}
             >
-              <rect x={0} y={y - rowH / 2} width={W} height={rowH} fill={isHov ? 'var(--bg-subtle)' : 'transparent'} opacity="0.7" />
-              <text x={padL - 10} y={y + 3.5} textAnchor="end" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="10.3" fontWeight={isHov ? '700' : '500'}>
+              <rect x={0} y={y - rowH / 2} width={W} height={rowH} fill={isSel ? 'var(--accent-soft)' : 'transparent'} opacity={isSel ? 0.9 : 0} />
+              <text x={padL - 10} y={y + 3.5} textAnchor="end" fill={isSel ? 'var(--text)' : 'var(--text-muted)'} fontSize="10.3" fontWeight={isSel ? '700' : '500'}>
                 {d.game} ({d.variant})
               </text>
-              <line x1={xPos(d.lo)} y1={y} x2={xPos(d.hi)} y2={y} stroke={col} strokeWidth={isHov ? 3.2 : 2.2} strokeLinecap="round" />
-              <circle cx={xPos(d.mean)} cy={y} r={isHov ? 5.2 : 4.2} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+              <line x1={xPos(d.lo)} y1={y} x2={xPos(d.hi)} y2={y} stroke={col} strokeWidth={isSel ? 3.2 : 2.2} strokeLinecap="round" />
+              <circle cx={xPos(d.mean)} cy={y} r={isSel ? 5.2 : 4.2} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.2" />
               <text x={W - 6} y={y + 3.5} textAnchor="end" fill={col} fontSize="9.8" fontWeight="700" fontFamily="monospace">
                 {d.mean >= 0 ? `+${d.mean.toFixed(2)}` : d.mean.toFixed(2)}
               </text>
@@ -836,47 +1036,28 @@ export function HackatariHumanStudyChart() {
         {HUMAN_STUDY_15.map((d, idx) => {
           const cx = padL + idx * colW + colW / 2;
           const col = verdictCol(d.verdict);
-          const isHov = hoverId === d.id;
+          const isSel = selectedId === d.id;
           const y0 = yPos(0);
           const y1 = yPos(d.firstEp);
           const y2 = yPos(d.allEps);
           return (
             <g
               key={d.id}
-              onMouseEnter={() => setHoverId(d.id)}
-              onMouseLeave={() => setHoverId(null)}
+              onMouseEnter={() => setSelectedId(d.id)}
+              onClick={() => setSelectedId(d.id)}
               style={{ cursor: 'pointer' }}
             >
-              <rect x={cx - colW / 2 + 1} y={padT} width={colW - 2} height={plotH} fill={isHov ? 'var(--bg-subtle)' : 'transparent'} opacity="0.55" />
-              {/* Filled bar: First episode (zero-shot) */}
-              <rect
-                x={cx - barW - 1}
-                y={Math.min(y0, y1)}
-                width={barW}
-                height={Math.max(2, Math.abs(y1 - y0))}
-                rx="2"
-                fill={col}
-                opacity={isHov ? 1 : 0.9}
-              />
-              {/* Outlined bar: All episodes */}
-              <rect
-                x={cx + 1}
-                y={Math.min(y0, y2)}
-                width={barW}
-                height={Math.max(2, Math.abs(y2 - y0))}
-                rx="2"
-                fill="none"
-                stroke={col}
-                strokeWidth="1.8"
-              />
+              <rect x={cx - colW / 2 + 1} y={padT} width={colW - 2} height={plotH} fill={isSel ? 'var(--accent-soft)' : 'transparent'} opacity="0.65" />
+              <rect x={cx - barW - 1} y={Math.min(y0, y1)} width={barW} height={Math.max(2, Math.abs(y1 - y0))} rx="2" fill={col} opacity={isSel ? 1 : 0.9} />
+              <rect x={cx + 1} y={Math.min(y0, y2)} width={barW} height={Math.max(2, Math.abs(y2 - y0))} rx="2" fill="none" stroke={col} strokeWidth="1.8" />
               <text
                 x={cx}
                 y={padT + plotH + 9}
                 transform={`rotate(-52 ${cx} ${padT + plotH + 9})`}
                 textAnchor="end"
-                fill={isHov ? 'var(--text)' : 'var(--text-muted)'}
+                fill={isSel ? 'var(--text)' : 'var(--text-muted)'}
                 fontSize="9.3"
-                fontWeight={isHov ? '700' : '500'}
+                fontWeight={isSel ? '700' : '500'}
               >
                 {d.game}
               </text>
@@ -887,17 +1068,12 @@ export function HackatariHumanStudyChart() {
     );
   };
 
-  const active = HUMAN_STUDY_15.find((d) => d.id === hoverId);
-  const readout = active
-    ? `${active.game} (${active.variant} · ${active.family}, ${active.verdict.toUpperCase()}): Posterior ${active.mean >= 0 ? '+' : ''}${active.mean.toFixed(2)} s.d. [${active.lo >= 0 ? '+' : ''}${active.lo.toFixed(2)}, ${active.hi >= 0 ? '+' : ''}${active.hi.toFixed(2)}] · Raw Human ${active.humanOrig.toLocaleString()} → ${active.humanVar.toLocaleString()} · First ep ${active.firstEp >= 0 ? '+' : ''}${active.firstEp.toFixed(2)} vs. All ${active.allEps >= 0 ? '+' : ''}${active.allEps.toFixed(2)} s.d. — ${active.desc}`
-    : tab === 'forest'
-      ? 'Hover any variant for raw human study scores and exact 95% HDI. Across N = 128 participants (2,923 episodes), 14 of 15 changes were no harder (7 easier, 7 neutral → test set ℋ), and only MsPacman (set level 1) was harder. Subjective difficulty ratings agree (Spearman ρ = −0.60, p = 0.019).'
-      : 'Practice does not explain human gains: on their very first episode on the variant (filled bars — zero-shot analogue to agents), humans already improved on 6/7 easier variants and dropped on 0/14 (Pearson r = 0.93). Only Riverraid (restricted firing) requires one episode to notice the new dodging reward.';
+  const readout = `${active.game} (${active.variant} · ${active.family}, ${active.verdict.toUpperCase()}): Posterior ${active.mean >= 0 ? '+' : ''}${active.mean.toFixed(2)} s.d. [${active.lo >= 0 ? '+' : ''}${active.lo.toFixed(2)}, ${active.hi >= 0 ? '+' : ''}${active.hi.toFixed(2)}] · Human raw ${active.humanOrig.toLocaleString()} → ${active.humanVar.toLocaleString()} · Zero-shot 1st ep ${active.firstEp >= 0 ? '+' : ''}${active.firstEp.toFixed(2)} vs. All ${active.allEps >= 0 ? '+' : ''}${active.allEps.toFixed(2)} s.d.`;
 
   return (
     <ChartCard
       title="Figure 2 · Human Validation Study (N = 128 Participants, 2,923 Episodes)"
-      subtitle="Human players establish empirically which changes are no harder than the original game (Fig. 4), and already gain from their very first zero-shot episode (Extended Data Fig. 2)."
+      subtitle="Hover or click any of the 15 variants to inspect its concrete Original → Modded JAXAtari frames alongside human study gains (Fig. 4 & Extended Data Fig. 2)."
       takeaway="14 of 15 HackAtari interventions are verified no harder by humans (7 easier, 7 neutral → test set ℋ), and zero-shot first-episode gains match overall gains (r = 0.93)."
       tabs={[
         { id: 'forest', label: 'Hierarchical Posterior (Fig. 4)' },
@@ -921,18 +1097,26 @@ export function HackatariHumanStudyChart() {
       readout={readout}
     >
       {tab === 'forest' ? renderForest() : renderFirstEp()}
+      <JaxPairPreview
+        gameId={active.id}
+        title={`${active.game} · ${active.variant} (${active.verdict.toUpperCase()})`}
+        subtitle={active.desc}
+        extra={`Human study (N = 128): ${active.humanOrig.toLocaleString()} → ${active.humanVar.toLocaleString()} (posterior ${active.mean >= 0 ? '+' : ''}${active.mean.toFixed(2)} s.d.)`}
+      />
     </ChartCard>
   );
 }
 
 /* ==========================================================================
-   Figure 3 · Every Agent Loses on Simplifications — Gap Δ & Reward Grinding
+   Figure 3 · Every Agent Loses on Simplifications — Gap Δ, Reward Grinding & JAXAtari PPO (14 Modes)
    ========================================================================== */
 
 export function HackatariGapChart() {
   const [tab, setTab] = useState('gap');
   const [hoverId, setHoverId] = useState(null);
   const [rewardGame, setRewardGame] = useState('kangaroo');
+  const [jaxSelectedId, setJaxSelectedId] = useState('frostbite');
+  const [jaxEvalMode, setJaxEvalMode] = useState('greedy'); // 'greedy' | 'stoch'
 
   const groupCol = (g) => {
     if (g === 'Human') return PAL.cobalt;
@@ -958,99 +1142,136 @@ export function HackatariGapChart() {
     const y0 = yPos(0);
 
     return (
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="sci-chart-svg"
-        style={{ touchAction: 'pan-y' }}
-        role="img"
-        aria-label="Gap Delta across 11 visual and dynamics variants for human players and 12 RL agents"
-      >
-        {/* Gridlines */}
-        {[-2.0, -1.5, -1.0, -0.5, 0.0, 0.5].map((t) => (
-          <g key={t}>
-            <line
-              x1={padL}
-              y1={yPos(t)}
-              x2={W - padR}
-              y2={yPos(t)}
-              stroke={t === 0 ? 'var(--text)' : t === -1 ? PAL.amber : 'var(--border)'}
-              strokeWidth={t === 0 ? 1.5 : 1}
-              strokeDasharray={t === 0 ? 'none' : t === -1 ? '5 3' : '2 3'}
-              opacity={t === 0 ? 0.8 : 0.65}
-            />
-            <text x={padL - 8} y={yPos(t) + 3.5} textAnchor="end" fill={t === -1 ? PAL.amber : 'var(--text-muted)'} fontSize="10" fontWeight={t === 0 || t === -1 ? '700' : '400'}>
-              {t > 0 ? `+${t.toFixed(1)}` : t.toFixed(1)}
-            </text>
-          </g>
-        ))}
-
-        {/* Human dashed reference */}
-        <line x1={padL} y1={yPos(0.18)} x2={W - padR} y2={yPos(0.18)} stroke={PAL.cobalt} strokeWidth="1.4" strokeDasharray="5 4" />
-        <text x={W - padR - 4} y={yPos(0.18) - 5} textAnchor="end" fill={PAL.cobalt} fontSize="9.5" fontWeight="700">
-          Human Players (+0.18)
-        </text>
-        <text x={W - padR - 4} y={yPos(-1) - 4} textAnchor="end" fill={PAL.amber} fontSize="9.2" fontWeight="600">
-          −1.0 = full expert margin lost
-        </text>
-
-        {/* Family separators */}
-        {[1, 8, 10].map((splitIdx) => {
-          const sx = padL + splitIdx * colW;
-          return <line key={splitIdx} x1={sx} y1={padT - 8} x2={sx} y2={padT + plotH} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />;
-        })}
-        <text x={padL + 4.5 * colW} y={18} textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontWeight="700">
-          Model-Free Pixels (7)
-        </text>
-        <text x={padL + 9 * colW} y={18} textAnchor="middle" fill={PAL.rose} fontSize="10" fontWeight="700">
-          Model-Based
-        </text>
-        <text x={padL + 11.5 * colW} y={18} textAnchor="middle" fill={PAL.violet} fontSize="10" fontWeight="700">
-          Object-Centric PPO
-        </text>
-
-        <text x={14} y={padT + plotH / 2} transform={`rotate(-90 14 ${padT + plotH / 2})`} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
-          Gap Δ (expert margins · IQM of ΔHNS)
-        </text>
-
-        {GAP_DELTA_AGENTS.map((d, idx) => {
-          const cx = padL + idx * colW + colW / 2;
-          const col = d.id === 'dreamer_obj' ? PAL.violet : groupCol(d.group);
-          const isHov = hoverId === d.id;
-          const yVal = yPos(d.gap);
-          const topY = Math.min(y0, yVal);
-          const barH = Math.max(2, Math.abs(yVal - y0));
-          return (
-            <g
-              key={d.id}
-              onMouseEnter={() => setHoverId(d.id)}
-              onMouseLeave={() => setHoverId(null)}
-              style={{ cursor: 'pointer' }}
-            >
-              <rect x={cx - colW / 2 + 2} y={padT} width={colW - 4} height={plotH} fill={isHov ? 'var(--bg-subtle)' : 'transparent'} opacity="0.5" />
-              <rect x={cx - barW / 2} y={topY} width={barW} height={barH} rx="3" fill={col} opacity={isHov ? 1 : 0.86} />
-              {d.lo !== null && d.hi !== null && (
-                <line x1={cx} y1={yPos(d.lo)} x2={cx} y2={yPos(d.hi)} stroke="var(--text)" strokeWidth="1.9" />
-              )}
-              <text
-                x={cx}
-                y={d.gap >= 0 ? yPos(d.hi ?? d.gap) - 6 : yPos(d.lo ?? d.gap) + 12}
-                textAnchor="middle"
-                fill={col}
-                fontSize="9.5"
-                fontWeight="700"
-              >
-                {d.gap > 0 ? `+${d.gap.toFixed(2)}` : d.gap.toFixed(2)}
-              </text>
-              <text x={cx} y={padT + plotH + 18} textAnchor="middle" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="9.8" fontWeight={isHov ? '700' : '600'}>
-                {d.label}
-              </text>
-              <text x={cx} y={padT + plotH + 31} textAnchor="middle" fill="var(--text-muted)" fontSize="8.5">
-                {d.sub}
+      <div>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="sci-chart-svg"
+          style={{ touchAction: 'pan-y' }}
+          role="img"
+          aria-label="Gap Delta across 11 visual and dynamics variants for human players and 12 RL agents"
+        >
+          {[-2.0, -1.5, -1.0, -0.5, 0.0, 0.5].map((t) => (
+            <g key={t}>
+              <line
+                x1={padL}
+                y1={yPos(t)}
+                x2={W - padR}
+                y2={yPos(t)}
+                stroke={t === 0 ? 'var(--text)' : t === -1 ? PAL.amber : 'var(--border)'}
+                strokeWidth={t === 0 ? 1.5 : 1}
+                strokeDasharray={t === 0 ? 'none' : t === -1 ? '5 3' : '2 3'}
+                opacity={t === 0 ? 0.8 : 0.65}
+              />
+              <text x={padL - 8} y={yPos(t) + 3.5} textAnchor="end" fill={t === -1 ? PAL.amber : 'var(--text-muted)'} fontSize="10" fontWeight={t === 0 || t === -1 ? '700' : '400'}>
+                {t > 0 ? `+${t.toFixed(1)}` : t.toFixed(1)}
               </text>
             </g>
-          );
-        })}
-      </svg>
+          ))}
+
+          <line x1={padL} y1={yPos(0.18)} x2={W - padR} y2={yPos(0.18)} stroke={PAL.cobalt} strokeWidth="1.4" strokeDasharray="5 4" />
+          <text x={W - padR - 4} y={yPos(0.18) - 5} textAnchor="end" fill={PAL.cobalt} fontSize="9.5" fontWeight="700">
+            Human Players (+0.18)
+          </text>
+          <text x={W - padR - 4} y={yPos(-1) - 4} textAnchor="end" fill={PAL.amber} fontSize="9.2" fontWeight="600">
+            −1.0 = full expert margin lost
+          </text>
+
+          {[1, 8, 10].map((splitIdx) => {
+            const sx = padL + splitIdx * colW;
+            return <line key={splitIdx} x1={sx} y1={padT - 8} x2={sx} y2={padT + plotH} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />;
+          })}
+          <text x={padL + 4.5 * colW} y={18} textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontWeight="700">
+            Model-Free Pixels (7)
+          </text>
+          <text x={padL + 9 * colW} y={18} textAnchor="middle" fill={PAL.rose} fontSize="10" fontWeight="700">
+            Model-Based
+          </text>
+          <text x={padL + 11.5 * colW} y={18} textAnchor="middle" fill={PAL.violet} fontSize="10" fontWeight="700">
+            Object-Centric PPO
+          </text>
+
+          <text x={14} y={padT + plotH / 2} transform={`rotate(-90 14 ${padT + plotH / 2})`} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontWeight="600">
+            Gap Δ (expert margins · IQM of ΔHNS)
+          </text>
+
+          {GAP_DELTA_AGENTS.map((d, idx) => {
+            const cx = padL + idx * colW + colW / 2;
+            const col = d.id === 'dreamer_obj' ? PAL.violet : groupCol(d.group);
+            const isHov = hoverId === d.id;
+            const yVal = yPos(d.gap);
+            const topY = Math.min(y0, yVal);
+            const barH = Math.max(2, Math.abs(yVal - y0));
+            return (
+              <g
+                key={d.id}
+                onMouseEnter={() => setHoverId(d.id)}
+                onMouseLeave={() => setHoverId(null)}
+                style={{ cursor: 'pointer' }}
+              >
+                <rect x={cx - colW / 2 + 2} y={padT} width={colW - 4} height={plotH} fill={isHov ? 'var(--bg-subtle)' : 'transparent'} opacity="0.5" />
+                <rect x={cx - barW / 2} y={topY} width={barW} height={barH} rx="3" fill={col} opacity={isHov ? 1 : 0.86} />
+                {d.lo !== null && d.hi !== null && (
+                  <line x1={cx} y1={yPos(d.lo)} x2={cx} y2={yPos(d.hi)} stroke="var(--text)" strokeWidth="1.9" />
+                )}
+                <text
+                  x={cx}
+                  y={d.gap >= 0 ? yPos(d.hi ?? d.gap) - 6 : yPos(d.lo ?? d.gap) + 12}
+                  textAnchor="middle"
+                  fill={col}
+                  fontSize="9.5"
+                  fontWeight="700"
+                >
+                  {d.gap > 0 ? `+${d.gap.toFixed(2)}` : d.gap.toFixed(2)}
+                </text>
+                <text x={cx} y={padT + plotH + 18} textAnchor="middle" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="9.8" fontWeight={isHov ? '700' : '600'}>
+                  {d.label}
+                </text>
+                <text x={cx} y={padT + plotH + 31} textAnchor="middle" fill="var(--text-muted)" fontSize="8.5">
+                  {d.sub}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* Concrete Visual + Dynamics Example Strip */}
+        <div className="hackatari-example-banner" style={{ marginTop: 10, marginBottom: 0 }}>
+          <div className="hackatari-example-card">
+            <div className="hackatari-pair-thumbs">
+              <div className="hackatari-pair-thumb">
+                <img src="/images/blogs/hackatari/boxing_orig.png" alt="Boxing original" className="hackatari-frame-img" loading="lazy" />
+                <span>Original</span>
+              </div>
+              <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
+              <div className="hackatari-pair-thumb">
+                <img src="/images/blogs/hackatari/boxing_mod.png" alt="Boxing red player" className="hackatari-frame-img" loading="lazy" />
+                <span>Red player</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 11.2, lineHeight: 1.45 }}>
+              <strong style={{ color: 'var(--text)' }}>Visual · Boxing (red player)</strong>
+              <div style={{ color: 'var(--text-muted)' }}>Pixel PPO: <strong style={{ color: PAL.rose }}>99 → −1</strong> · DreamerV3: <strong style={{ color: PAL.rose }}>80 → −25</strong> · OC holds</div>
+            </div>
+          </div>
+          <div className="hackatari-example-card">
+            <div className="hackatari-pair-thumbs">
+              <div className="hackatari-pair-thumb">
+                <img src="/images/blogs/hackatari/pong_orig.png" alt="Pong original" className="hackatari-frame-img" loading="lazy" />
+                <span>Original</span>
+              </div>
+              <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
+              <div className="hackatari-pair-thumb">
+                <img src="/images/blogs/hackatari/pong_mod.png" alt="Pong lazy enemy" className="hackatari-frame-img" loading="lazy" />
+                <span>lazy_enemy</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 11.2, lineHeight: 1.45 }}>
+              <strong style={{ color: 'var(--text)' }}>Dynamics · Pong (lazy enemy)</strong>
+              <div style={{ color: 'var(--text-muted)' }}>Pixel PPO: <strong style={{ color: PAL.rose }}>+21 → −16</strong> · PPObj: <strong style={{ color: PAL.rose }}>+19 → −20</strong> · SCoBots holds</div>
+            </div>
+          </div>
+        </div>
+      </div>
     );
   };
 
@@ -1058,6 +1279,7 @@ export function HackatariGapChart() {
     const gamesMeta = {
       kangaroo: {
         title: 'Kangaroo · no danger (monkeys & punch points removed)',
+        desc: 'Monkeys and their bonus punching points are removed; climbing ladders to rescue the joey is completely intact.',
         rows: [
           { name: 'Humans', orig: 460, var_: 2431, isHuman: true },
           { name: 'DQN', orig: 9669, var_: 19 },
@@ -1072,6 +1294,7 @@ export function HackatariGapChart() {
       },
       seaquest: {
         title: 'Seaquest · disable enemies (enemy-shooting points removed)',
+        desc: 'Sharks and enemy submarines disappear; surfacing with rescued divers still earns the main task reward.',
         rows: [
           { name: 'Humans', orig: 2626, var_: 12192, isHuman: true },
           { name: 'DQN', orig: 5916, var_: 268 },
@@ -1087,6 +1310,7 @@ export function HackatariGapChart() {
       },
       riverraid: {
         title: 'Riverraid · restricted firing (dodging rewarded instead of shooting)',
+        desc: 'Firing is restricted to bridges and narrow passages; passing enemies awards dodging points instead.',
         rows: [
           { name: 'Humans', orig: 2407, var_: 13223, isHuman: true },
           { name: 'DQN', orig: 14030, var_: 757 },
@@ -1110,7 +1334,6 @@ export function HackatariGapChart() {
     const H = padT + cfg.rows.length * rowH + 26;
     const plotW = W - padL - padR;
     const maxV = Math.max(...cfg.rows.flatMap((r) => [r.orig, r.var_]));
-    // Use sqrt scale so both 460 and 14,269 / 123k stay readable
     const xPos = (v) => padL + (Math.sqrt(Math.max(0, v)) / Math.sqrt(maxV)) * plotW;
 
     return (
@@ -1150,9 +1373,7 @@ export function HackatariGapChart() {
                 <text x={padL - 8} y={y + 15} textAnchor="end" fill={r.isHuman ? PAL.cobalt : r.winner ? PAL.teal : 'var(--text-muted)'} fontSize="10.5" fontWeight={r.isHuman || r.winner ? '700' : '500'}>
                   {r.name}
                 </text>
-                {/* Original bar (top thin) */}
                 <rect x={padL} y={y + 4} width={Math.max(2, xPos(r.orig) - padL)} height={8} rx="2" fill={PAL.slate} opacity="0.45" />
-                {/* Variant bar (bottom bold) */}
                 <rect x={padL} y={y + 13} width={Math.max(2, xPos(r.var_) - padL)} height={9} rx="2" fill={varCol} opacity="0.92" />
                 <text x={W - 6} y={y + 16} textAnchor="end" fill={varCol} fontSize="9.8" fontWeight="700" fontFamily="monospace">
                   {r.orig.toLocaleString()} → {r.var_.toLocaleString()}
@@ -1161,6 +1382,120 @@ export function HackatariGapChart() {
             );
           })}
         </svg>
+        <JaxPairPreview gameId={rewardGame} title={cfg.title} subtitle={cfg.desc} />
+      </div>
+    );
+  };
+
+  const renderJaxRepro = () => {
+    const useStoch = jaxEvalMode === 'stoch';
+    const entries = TABLE1_ROWS.map((row) => ({
+      row,
+      jax: JAXATARI_PPO_REPRO[row.id] || null,
+      human: AGENT_SCORES.humans.data[row.id],
+    }));
+    const selEntry = entries.find((e) => e.row.id === jaxSelectedId) || entries[8];
+    const selStudy = HUMAN_STUDY_15.find((h) => h.id === selEntry.row.id);
+
+    return (
+      <div>
+        <div className="sci-chart-controls" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <button type="button" className={`sci-chart-tab ${!useStoch ? 'is-active' : ''}`} onClick={() => setJaxEvalMode('greedy')}>
+            Greedy Rollout (argmax)
+          </button>
+          <button type="button" className={`sci-chart-tab ${useStoch ? 'is-active' : ''}`} onClick={() => setJaxEvalMode('stoch')}>
+            Stochastic Policy π(a|s)
+          </button>
+          <span style={{ fontSize: 11.2, color: 'var(--text-muted)', marginLeft: 4 }}>
+            Compact pure-JAX Pixel-CNN PPO (8 eps · 14/15 games; StarGunner pending)
+          </span>
+        </div>
+        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '3px', fontSize: '12px', minWidth: 580 }}>
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left', padding: '5px 8px', color: 'var(--text-muted)', fontWeight: 600 }}>Game · JAXAtari Mod</th>
+                <th style={{ textAlign: 'center', padding: '5px 6px', color: 'var(--text-muted)', fontWeight: 600 }}>Family</th>
+                <th style={{ textAlign: 'right', padding: '5px 8px', color: PAL.cobalt, fontWeight: 700 }}>Humans (Orig → Mod)</th>
+                <th style={{ textAlign: 'right', padding: '5px 8px', color: 'var(--text)', fontWeight: 700 }}>JAX PPO Orig</th>
+                <th style={{ textAlign: 'right', padding: '5px 8px', color: 'var(--text)', fontWeight: 700 }}>JAX PPO Mod</th>
+                <th style={{ textAlign: 'center', padding: '5px 6px', color: 'var(--text-muted)', fontWeight: 600 }}>Shift</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map(({ row, jax, human }) => {
+                const isSel = jaxSelectedId === row.id;
+                let shiftEl = <span style={{ color: 'var(--text-muted)' }}>pending</span>;
+                let shiftBg = 'transparent';
+                let shiftFg = 'var(--text-muted)';
+                const oVal = jax ? (useStoch ? jax.stochOrig : jax.orig) : null;
+                const mVal = jax ? (useStoch ? jax.stochMod : jax.modScore) : null;
+                if (jax) {
+                  const diff = mVal - oVal;
+                  const denom = Math.max(Math.abs(oVal), 1);
+                  const pct = (diff / denom) * 100;
+                  if (Math.abs(oVal) < 0.05 && Math.abs(mVal) < 0.05) {
+                    shiftEl = '–';
+                    shiftBg = 'var(--bg-subtle)';
+                  } else if (pct < -45 || (row.id === 'pong' && diff < -10)) {
+                    shiftEl = `× ${pct.toFixed(0)}%`;
+                    shiftBg = 'rgba(225, 29, 72, 0.16)';
+                    shiftFg = '#be123c';
+                  } else if (pct < -15 || (row.id === 'pong' && diff < -4)) {
+                    shiftEl = `↓ ${pct.toFixed(0)}%`;
+                    shiftBg = 'rgba(217, 119, 6, 0.16)';
+                    shiftFg = '#b45309';
+                  } else if (pct > 15) {
+                    shiftEl = `↑ +${pct.toFixed(0)}%`;
+                    shiftBg = 'rgba(13, 148, 136, 0.16)';
+                    shiftFg = '#0f766e';
+                  } else {
+                    shiftEl = '≈';
+                    shiftBg = 'var(--bg-subtle)';
+                  }
+                }
+                return (
+                  <tr
+                    key={row.id}
+                    onMouseEnter={() => setJaxSelectedId(row.id)}
+                    onClick={() => setJaxSelectedId(row.id)}
+                    style={{
+                      cursor: 'pointer',
+                      background: isSel ? 'var(--accent-soft)' : 'transparent',
+                    }}
+                  >
+                    <td style={{ padding: '4px 8px', whiteSpace: 'nowrap', borderRadius: 4 }}>
+                      <strong style={{ color: 'var(--text)' }}>{row.game}</strong>{' '}
+                      <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>
+                        ({jax ? jax.mod : 'not in JAXAtari'})
+                      </span>
+                    </td>
+                    <td style={{ textAlign: 'center', padding: '4px 6px', fontSize: 10.5, color: 'var(--text-muted)' }}>
+                      {row.family}
+                    </td>
+                    <td style={{ textAlign: 'right', padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 11, color: PAL.cobalt }}>
+                      {fmtScore(human[0])} → {fmtScore(human[1])}
+                    </td>
+                    <td style={{ textAlign: 'right', padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 11.2, color: 'var(--text)' }}>
+                      {jax ? fmtScore(oVal) : '—'}
+                    </td>
+                    <td style={{ textAlign: 'right', padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: 11.2, fontWeight: 700, color: shiftFg }}>
+                      {jax ? fmtScore(mVal) : '—'}
+                    </td>
+                    <td style={{ textAlign: 'center', padding: '4px 6px', borderRadius: 4, background: shiftBg, color: shiftFg, fontWeight: 700, fontSize: 10.8, fontFamily: 'var(--font-mono)' }}>
+                      {shiftEl}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <JaxPairPreview
+          gameId={selEntry.row.id}
+          title={`${selEntry.row.game} · ${selEntry.jax ? selEntry.jax.mod : selEntry.row.variant}`}
+          subtitle={selStudy ? selStudy.desc : ''}
+        />
       </div>
     );
   };
@@ -1171,20 +1506,23 @@ export function HackatariGapChart() {
       ? hovAg
         ? `${hovAg.label} (${hovAg.sub} · ${hovAg.group}): Gap Δ = ${hovAg.gap > 0 ? '+' : ''}${hovAg.gap.toFixed(2)}${hovAg.lo !== null ? ` [${hovAg.lo.toFixed(2)}, ${hovAg.hi.toFixed(2)}]` : ''} — ${hovAg.note}.`
         : 'Hover any agent bar to inspect exact 95% intervals across the 11 visual & dynamics variants of ℋ. Every single agent — model-free pixels, 100k BBF, model-based DreamerV3 (−1.94, worst of all!), and object-centric PPO — has a negative gap Δ, whereas humans score +0.18.'
-      : (
-        <>
-          Reward grinding: when nuisance points <span className="math-sym"><i>r</i><sub>𝒩</sub></span> (monkeys in Kangaroo, enemies in Seaquest, shooting in Riverraid) are removed while the true goal remains intact, every pixel agent plunges from 951–123,623 down to 0–1,910. Only SCoBots improves on Riverraid (2,230 → 2,741).
-        </>
-      );
+      : tab === 'reward'
+        ? (
+          <>
+            Reward grinding: when nuisance points <span className="math-sym"><i>r</i><sub>𝒩</sub></span> (monkeys in Kangaroo, enemies in Seaquest, shooting in Riverraid) are removed while the true goal remains intact, every pixel agent plunges from 951–123,623 down to 0–1,910. Only SCoBots improves on Riverraid (2,230 → 2,741).
+          </>
+        )
+        : 'All 14 available HackAtari human-study games have been reproduced as native pure-JAX JAXAtari mods and tested zero-shot with CleanRL Pixel-CNN PPO (only StarGunner is not yet in JAXAtari).';
 
   return (
     <ChartCard
-      title="Figure 3 · Every Agent Loses on Simplifications — Gap Δ (Fig. 5) & Reward Grinding"
-      subtitle="Compare Gap Δ across all 12 evaluated agents vs. human players on the 11 visual & dynamics variants of ℋ, or inspect reward grinding collapse on the 3 reward variants."
-      takeaway="Every tested agent loses margin on simplifications (Δ = −1.94 to −0.06 vs. human +0.18). Learned world models (DreamerV3) lose the most; object-centric representations help on visuals but still fail on dynamics and reward grinding."
+      title="Figure 3 · Every Agent Loses on Simplifications — Gap Δ (Fig. 5), Reward Grinding & JAXAtari PPO"
+      subtitle="Compare Gap Δ across all 12 evaluated paper agents vs. humans, inspect reward grinding with live game frames, or explore our pure-JAX Pixel-CNN PPO test across all 14 available JAXAtari modes."
+      takeaway="Every tested agent loses margin on simplifications (Δ = −1.94 to −0.06 vs. human +0.18), and our pure-JAX Pixel-CNN PPO reproduction confirms the same zero-shot brittleness across JAXAtari’s 14 ported modes."
       tabs={[
         { id: 'gap', label: 'Gap Δ Across 12 Agents (Fig. 5)' },
         { id: 'reward', label: 'Reward Grinding (3 Games)' },
+        { id: 'jaxrepro', label: 'JAXAtari PPO (14 Modes)' },
       ]}
       activeTab={tab}
       onTabChange={setTab}
@@ -1196,15 +1534,23 @@ export function HackatariGapChart() {
               { label: 'Model-Based (DreamerV3 Pix)', color: PAL.rose },
               { label: 'Object-Centric Inputs', color: PAL.violet },
             ]
-          : [
-              { label: 'Original Game Score', color: PAL.slate },
-              { label: 'Simplified Variant (Gain)', color: PAL.cobalt },
-              { label: 'Simplified Variant (Collapse)', color: PAL.rose },
-            ]
+          : tab === 'reward'
+            ? [
+                { label: 'Original Game Score', color: PAL.slate },
+                { label: 'Simplified Variant (Gain)', color: PAL.cobalt },
+                { label: 'Simplified Variant (Collapse)', color: PAL.rose },
+              ]
+            : [
+                { label: 'Human Study Baseline', color: PAL.cobalt },
+                { label: 'PPO Drop / Collapse', color: PAL.rose },
+                { label: 'PPO Preserved / Gain', color: PAL.teal },
+              ]
       }
       readout={readout}
     >
-      {tab === 'gap' ? renderGap() : renderRewardGrinding()}
+      {tab === 'gap' && renderGap()}
+      {tab === 'reward' && renderRewardGrinding()}
+      {tab === 'jaxrepro' && renderJaxRepro()}
     </ChartCard>
   );
 }
@@ -1221,11 +1567,9 @@ function classifyShift(pair, gameId) {
     return { sym: s, cls, pct: null };
   }
   const [orig, var_] = pair;
-  // For Pong / Boxing where original can be negative (human study), handle cleanly
   if (orig === 0 && var_ === 0) return { sym: '–', cls: 'na', pct: null };
   const denom = Math.abs(orig) < 1e-6 ? 1 : Math.abs(orig);
   const pct = ((var_ - orig) / denom) * 100;
-  // Special handling for Boxing/Pong humans where shift is tiny in raw points
   if (gameId === 'pong' && orig < 0 && var_ < 0) {
     return { sym: '≈', cls: 'eq', pct };
   }
@@ -1260,6 +1604,7 @@ export function HackatariMatrixChart() {
   const selAgent = AGENT_SCORES[selectedCell.agentKey] || AGENT_SCORES[cols[0]];
   const selPair = selAgent?.data?.[selRow.id];
   const humanPair = AGENT_SCORES.humans.data[selRow.id];
+  const selStudy = HUMAN_STUDY_15.find((h) => h.id === selRow.id);
 
   const readout = selPair
     ? `${selRow.game} (${selRow.variant} · ${selRow.family}) — ${selAgent.label}: ${selPair[0].toLocaleString()} [${selPair[2]}] → ${selPair[1].toLocaleString()} [${selPair[3]}] (${selPair[4] === '–' ? 'did not beat random on original' : `${(((selPair[1] - selPair[0]) / Math.max(1e-6, Math.abs(selPair[0]))) * 100).toFixed(0)}% change`}). Human study: ${humanPair[0].toLocaleString()} → ${humanPair[1].toLocaleString()}.`
@@ -1268,7 +1613,7 @@ export function HackatariMatrixChart() {
   return (
     <ChartCard
       title="Figure 4 · Full 15-Variant × Agent Shift Matrix (Table 1 & Extended Data Tables 2–3)"
-      subtitle="Switch between the PPO input comparison (Table 1), all pixel/world-model agents, and all 6 object-centric encodings. Click or hover any cell for exact IQM [95% CI] scores."
+      subtitle="Hover or click any cell to inspect exact IQM [95% CI] scores alongside the concrete Original → Modded JAXAtari frames for that row."
       takeaway="Object-centric inputs (Planes, Vector, SCoBots) hold within ±15% on visual shifts where every pixel agent collapses, yet every single agent still collapses (×) on multiple dynamics and reward simplifications."
       tabs={[
         { id: 'table1', label: 'PPO Inputs (Table 1)' },
@@ -1323,9 +1668,13 @@ export function HackatariMatrixChart() {
                     ? 'rgba(225, 29, 72, 0.14)'
                     : 'var(--bg-subtle)';
               const vFg = row.verdict === 'easier' ? PAL.sky : row.verdict === 'harder' ? PAL.rose : 'var(--text-muted)';
+              const isRowSel = selectedCell.rowId === row.id;
               return (
-                <tr key={row.id} style={{ borderTop: row.id === 'mspacman' ? '2px solid var(--border)' : undefined }}>
-                  <td style={{ padding: '4px 8px', whiteSpace: 'nowrap' }}>
+                <tr key={row.id} style={{ borderTop: row.id === 'mspacman' ? '2px solid var(--border)' : undefined, background: isRowSel ? 'var(--accent-soft)' : 'transparent' }}>
+                  <td
+                    style={{ padding: '4px 8px', whiteSpace: 'nowrap', cursor: 'pointer', borderRadius: 4 }}
+                    onClick={() => setSelectedCell((prev) => ({ ...prev, rowId: row.id }))}
+                  >
                     <strong style={{ color: 'var(--text)' }}>{row.game}</strong>{' '}
                     <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>({row.variant})</span>
                   </td>
@@ -1377,6 +1726,12 @@ export function HackatariMatrixChart() {
           </tbody>
         </table>
       </div>
+      <JaxPairPreview
+        gameId={selRow.id}
+        title={`${selRow.game} · ${selRow.variant}`}
+        subtitle={selStudy ? selStudy.desc : ''}
+        extra={selPair ? `Selected agent (${selAgent.label}): ${selPair[0].toLocaleString()} → ${selPair[1].toLocaleString()} · Humans: ${humanPair[0].toLocaleString()} → ${humanPair[1].toLocaleString()}` : undefined}
+      />
     </ChartCard>
   );
 }
@@ -1386,10 +1741,177 @@ export function HackatariMatrixChart() {
    ========================================================================== */
 
 export function HackatariDiagnosticsChart() {
-  const [tab, setTab] = useState('roadfree');
+  const [tab, setTab] = useState('saliency');
+  const [showOverlay, setShowOverlay] = useState(true);
   const [activeAgent, setActiveAgent] = useState('all');
   const [hoverX, setHoverX] = useState(97);
   const [hoverLane, setHoverLane] = useState(1);
+
+  const jaxFw = JAXATARI_PPO_REPRO.freeway;
+  const jaxPg = JAXATARI_PPO_REPRO.pong;
+
+  const renderSaliencyCompare = () => {
+    const fwDiag = jaxFw.diagnostics || {};
+    const pgDiag = jaxPg.diagnostics || {};
+    const cases = [
+      {
+        game: 'Freeway · SARFA Saliency vs. Causal Tests',
+        saliency: `SARFA & Grad-CAM place ~4% of ALE PPO’s saliency mass on all 10 cars combined (and ${fwDiag.saliency_car_mass_pct ?? '~5'}% on our pure-JAX PPO), concentrating instead on background road bands and the chicken’s lane.`,
+        tiles: [
+          {
+            label: 'Original',
+            sub: `JAX PPO: ${fmtScore(jaxFw.orig)}`,
+            salImg: '/images/blogs/hackatari/freeway_sal_orig.png',
+            rawImg: '/images/blogs/hackatari/freeway_orig.png',
+          },
+          {
+            label: 'All Cars Stopped',
+            sub: `JAX PPO: ${fmtScore(jaxFw.modScore)}`,
+            salImg: '/images/blogs/hackatari/freeway_sal_stopped.png',
+            rawImg: '/images/blogs/hackatari/freeway_mod.png',
+          },
+          {
+            label: 'Lane 1 Blocked',
+            sub: `JAX PPO: ${fmtScore(fwDiag.freeze_car_lane_1 ?? 0)}`,
+            salImg: '/images/blogs/hackatari/freeway_sal_blocked.png',
+            rawImg: '/images/blogs/hackatari/freeway_blocked.png',
+          },
+        ],
+        tests: [
+          { mod: 'All cars stopped (open road)', expect: 'Agent crosses (~41×)', actual: '5/6 ALE pixel agents freeze (0–7.6); hiding cars drops PPO 31.4 → 23.8', holds: false },
+          { mod: 'Single car frozen in lane', expect: 'Agent waits below car', actual: 'Collides 56–99× per episode across all 10 lanes; never crosses', holds: false },
+        ],
+      },
+      {
+        game: 'Pong · SARFA Saliency vs. Causal Tests',
+        saliency: 'SARFA concentrates heat along the opponent’s left paddle, score digits, and playfield background rather than strictly on the ball trajectory.',
+        tiles: [
+          {
+            label: 'Original',
+            sub: `JAX PPO: ${fmtScore(jaxPg.orig)}`,
+            salImg: '/images/blogs/hackatari/pong_sal_orig.png',
+            rawImg: '/images/blogs/hackatari/pong_orig.png',
+          },
+          {
+            label: 'Bg Recolored',
+            sub: `JAX PPO: ${fmtScore(pgDiag.change_background_color ?? -21)}`,
+            salImg: '/images/blogs/hackatari/pong_sal_bg.png',
+            rawImg: '/images/blogs/hackatari/pong_bg.png',
+          },
+          {
+            label: 'Opponent Stopped',
+            sub: `JAX PPO: ${fmtScore(jaxPg.modScore)}`,
+            salImg: '/images/blogs/hackatari/pong_sal_lazy.png',
+            rawImg: '/images/blogs/hackatari/pong_mod.png',
+          },
+        ],
+        tests: [
+          { mod: 'Background recolored (ball & paddles untouched)', expect: 'No effect if tracking ball', actual: `Play collapses despite identical ball & paddles (JAX PPO: ${fmtScore(jaxPg.orig)} → ${fmtScore(pgDiag.change_background_color ?? -21)})`, holds: false },
+          { mod: 'Opponent stopped (lazy enemy)', expect: 'Play collapses if relying on opponent', actual: `6/7 ALE pixel agents crash +5..+21 → −12..−18 (JAX PPO: ${fmtScore(jaxPg.orig)} → ${fmtScore(jaxPg.modScore)}; SCoBots holds 16 → 17)`, holds: true },
+        ],
+      },
+    ];
+
+    return (
+      <div>
+        <div className="sci-chart-controls" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <button type="button" className={`sci-chart-tab ${showOverlay ? 'is-active' : ''}`} onClick={() => setShowOverlay(true)}>
+            SARFA Perturbation Saliency Overlay
+          </button>
+          <button type="button" className={`sci-chart-tab ${!showOverlay ? 'is-active' : ''}`} onClick={() => setShowOverlay(false)}>
+            Raw JAXAtari Frame
+          </button>
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10.5, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+            <span>Low</span>
+            <span
+              style={{
+                display: 'inline-block',
+                width: 84,
+                height: 9,
+                borderRadius: 2,
+                background: 'linear-gradient(90deg, #121848 0%, #1c8cd2 30%, #facc15 62%, #f97316 82%, #e11d48 100%)',
+                border: '1px solid var(--border)',
+              }}
+            />
+            <span>High SARFA</span>
+          </span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: 12 }}>
+          {cases.map((c) => (
+            <div
+              key={c.game}
+              style={{
+                border: '1px solid var(--border)',
+                borderRadius: 6,
+                padding: 12,
+                background: 'var(--bg-subtle)',
+              }}
+            >
+              <div style={{ fontWeight: 700, fontSize: 13.2, color: 'var(--text)', marginBottom: 8 }}>
+                {c.game}
+              </div>
+
+              <div className="hackatari-saliency-trio">
+                {c.tiles.map((tile) => (
+                  <div key={tile.label} className="hackatari-saliency-tile">
+                    <img
+                      src={showOverlay ? tile.salImg : tile.rawImg}
+                      alt={`${c.game} ${tile.label} ${showOverlay ? 'SARFA saliency map' : 'raw frame'}`}
+                      className="hackatari-frame-img"
+                      loading="lazy"
+                    />
+                    <div className="hackatari-saliency-caption">{tile.label}</div>
+                    <div className="hackatari-saliency-sub">{tile.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              <p style={{ fontSize: 11.8, color: 'var(--text-muted)', margin: '0 0 10px 0', lineHeight: 1.5 }}>
+                <strong>Saliency map reading:</strong> {c.saliency}
+              </p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {c.tests.map((t) => (
+                  <div
+                    key={t.mod}
+                    style={{
+                      border: `1px solid ${t.holds ? 'rgba(2,132,199,0.35)' : 'rgba(225,29,72,0.35)'}`,
+                      borderLeft: `3.5px solid ${t.holds ? PAL.sky : PAL.rose}`,
+                      borderRadius: 4,
+                      padding: '8px 10px',
+                      background: 'var(--bg-elevated)',
+                      fontSize: 11.6,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+                      <strong style={{ color: 'var(--text)' }}>{t.mod}</strong>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          padding: '1px 6px',
+                          borderRadius: 3,
+                          whiteSpace: 'nowrap',
+                          marginLeft: 8,
+                          background: t.holds ? 'rgba(2,132,199,0.14)' : 'rgba(225,29,72,0.14)',
+                          color: t.holds ? PAL.sky : PAL.rose,
+                        }}
+                      >
+                        {t.holds ? 'Expectation holds' : 'Expectation fails'}
+                      </span>
+                    </div>
+                    <div style={{ color: 'var(--text-muted)' }}>Expected: {t.expect}</div>
+                    <div style={{ color: 'var(--text)', marginTop: 2 }}>Observed: {t.actual}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   const renderRoadFree = () => {
     const W = 790;
@@ -1402,6 +1924,7 @@ export function HackatariDiagnosticsChart() {
     const plotH = H - padT - padB;
     const xPos = (x) => padL + ((x - 0) / 155) * plotW;
     const yPos = (c) => padT + plotH * (1 - c / 45);
+    const fwDiag = jaxFw.diagnostics || {};
 
     return (
       <div>
@@ -1427,7 +1950,6 @@ export function HackatariDiagnosticsChart() {
           role="img"
           aria-label="Freeway crossings per episode as a function of stationary car horizontal position x"
         >
-          {/* Hatched blocked-chicken zone x in [37, 47] */}
           <rect x={xPos(37)} y={padT} width={xPos(47) - xPos(37)} height={plotH} fill="rgba(225, 29, 72, 0.12)" stroke={PAL.rose} strokeWidth="1" strokeDasharray="3 3" />
           <text x={xPos(42)} y={padT + 14} textAnchor="middle" fill={PAL.rose} fontSize="8.5" fontWeight="700">
             Blocks
@@ -1436,7 +1958,6 @@ export function HackatariDiagnosticsChart() {
             chicken
           </text>
 
-          {/* Horizontal gridlines */}
           {[0, 10, 20, 30, 41].map((t) => (
             <g key={t}>
               <line
@@ -1457,15 +1978,12 @@ export function HackatariDiagnosticsChart() {
             Optimal if reading open road (≈ 41)
           </text>
 
-          {/* Vertical probe line on hovered x */}
           {hoverX !== null && (
             <line x1={xPos(hoverX)} y1={padT} x2={xPos(hoverX)} y2={padT + plotH} stroke="var(--text-muted)" strokeWidth="1" strokeDasharray="2 2" opacity="0.6" />
           )}
 
-          {/* Agent polylines */}
           {FREEWAY_ROAD_FREE.agents.map((ag) => {
             const dim = activeAgent !== 'all' && activeAgent !== ag.id;
-            // Split line around blocked zone (indices 0..3 and 4..10)
             const seg1 = FREEWAY_ROAD_FREE.xs.slice(0, 4).map((xv, i) => `${xPos(xv)},${yPos(ag.vals[i])}`).join(' ');
             const seg2 = FREEWAY_ROAD_FREE.xs.slice(4).map((xv, i) => `${xPos(xv)},${yPos(ag.vals[i + 4])}`).join(' ');
             return (
@@ -1489,7 +2007,6 @@ export function HackatariDiagnosticsChart() {
             );
           })}
 
-          {/* X-axis ticks */}
           {FREEWAY_ROAD_FREE.xs.map((xv) => (
             <g key={xv} style={{ cursor: 'pointer' }} onMouseEnter={() => setHoverX(xv)}>
               <text x={xPos(xv)} y={padT + plotH + 17} textAnchor="middle" fill={hoverX === xv ? 'var(--text)' : 'var(--text-muted)'} fontSize="9.5" fontWeight={hoverX === xv ? '700' : '400'}>
@@ -1504,6 +2021,12 @@ export function HackatariDiagnosticsChart() {
             Crossings / Episode
           </text>
         </svg>
+        <JaxPairPreview
+          gameId="freeway"
+          title="Concrete Setup · Road Free (All 10 Cars Frozen at x)"
+          subtitle="Even when the chicken’s vertical lane is 100% open, each agent crosses near-optimally at some car x-positions and freezes completely at others."
+          extra={`JAXAtari PPO sweep check: orig ${fmtScore(jaxFw.orig)} · static_cars ${fmtScore(jaxFw.modScore)} · stop_cars_x97 ${fmtScore(fwDiag.stop_cars_x97 ?? 0)} · stop_cars_edge ${fmtScore(fwDiag.stop_cars_edge ?? 0)}`}
+        />
       </div>
     );
   };
@@ -1511,8 +2034,6 @@ export function HackatariDiagnosticsChart() {
   const renderRoadBlocked = () => {
     const W = 790;
     const H = 285;
-    // Left half: Lane 1 bar chart (moving vs stopped)
-    // Right half: All 10 lanes collision curve with min-max band
     const rX0 = 420;
     const rW = 345;
     const rT = 36;
@@ -1525,169 +2046,103 @@ export function HackatariDiagnosticsChart() {
     const meanLine = FREEWAY_ALL_LANES.map((d) => `${xL(d.lane)},${yC(d.mean)}`).join(' ');
 
     return (
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="sci-chart-svg"
-        style={{ touchAction: 'pan-y' }}
-        role="img"
-        aria-label="Freeway road blocked collisions per episode in lane 1 and across all ten lanes"
-      >
-        {/* Left Panel: Lane 1 collisions */}
-        <text x={188} y={20} textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
-          a · Car Stopped in Lane 1 (HackAtari Variant)
-        </text>
-        {[0, 20, 40, 60, 80].map((t) => {
-          const x = 68 + (t / 80) * 265;
-          return (
+      <div>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="sci-chart-svg"
+          style={{ touchAction: 'pan-y' }}
+          role="img"
+          aria-label="Freeway road blocked collisions per episode in lane 1 and across all ten lanes"
+        >
+          <text x={188} y={20} textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
+            a · Car Stopped in Lane 1 (HackAtari Variant)
+          </text>
+          {[0, 20, 40, 60, 80].map((t) => {
+            const x = 68 + (t / 80) * 265;
+            return (
+              <g key={t}>
+                <line x1={x} y1={36} x2={x} y2={232} stroke="var(--border)" strokeWidth="1" strokeDasharray={t === 0 ? 'none' : '2 3'} />
+                <text x={x} y={248} textAnchor="middle" fill="var(--text-muted)" fontSize="10">
+                  {t}
+                </text>
+              </g>
+            );
+          })}
+          <text x={200} y={268} textAnchor="middle" fill="var(--text-muted)" fontSize="10.2" fontWeight="600">
+            Collisions per Episode
+          </text>
+          {FREEWAY_LANE1_COLLISIONS.map((d, idx) => {
+            const y = 48 + idx * 46;
+            return (
+              <g key={d.agent}>
+                <text x={60} y={y + 20} textAnchor="end" fill="var(--text)" fontSize="11" fontWeight="700">
+                  {d.agent}
+                </text>
+                <rect x={68} y={y + 2} width={(d.moving / 80) * 265} height={13} rx="2.5" fill={PAL.slate} opacity="0.55" />
+                <text x={73 + (d.moving / 80) * 265} y={y + 12} fill="var(--text-muted)" fontSize="9.5" fontWeight="600">
+                  {d.moving} (moving)
+                </text>
+                <rect x={68} y={y + 18} width={(d.stopped / 80) * 265} height={16} rx="2.5" fill={PAL.rose} opacity="0.88" />
+                <text x={73 + (d.stopped / 80) * 265} y={y + 30} fill={PAL.rose} fontSize="10.5" fontWeight="700">
+                  {d.stopped}
+                </text>
+              </g>
+            );
+          })}
+
+          <line x1={366} y1={16} x2={366} y2={270} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
+
+          <text x={rX0 + rW / 2} y={20} textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
+            b · Car Stopped in Every Lane (0 = Bottom .. 9 = Top)
+          </text>
+          {[0, 20, 40, 60, 80, 100].map((t) => (
             <g key={t}>
-              <line x1={x} y1={36} x2={x} y2={232} stroke="var(--border)" strokeWidth="1" strokeDasharray={t === 0 ? 'none' : '2 3'} />
-              <text x={x} y={248} textAnchor="middle" fill="var(--text-muted)" fontSize="10">
+              <line x1={rX0} y1={yC(t)} x2={rX0 + rW} y2={yC(t)} stroke="var(--border)" strokeWidth="1" strokeDasharray={t === 0 ? 'none' : '2 3'} />
+              <text x={rX0 - 8} y={yC(t) + 3.5} textAnchor="end" fill="var(--text-muted)" fontSize="10">
                 {t}
               </text>
             </g>
-          );
-        })}
-        <text x={200} y={268} textAnchor="middle" fill="var(--text-muted)" fontSize="10.2" fontWeight="600">
-          Collisions per Episode
-        </text>
-        {FREEWAY_LANE1_COLLISIONS.map((d, idx) => {
-          const y = 48 + idx * 46;
-          return (
-            <g key={d.agent}>
-              <text x={60} y={y + 20} textAnchor="end" fill="var(--text)" fontSize="11" fontWeight="700">
-                {d.agent}
-              </text>
-              {/* Moving traffic (grey) */}
-              <rect x={68} y={y + 2} width={(d.moving / 80) * 265} height={13} rx="2.5" fill={PAL.slate} opacity="0.55" />
-              <text x={73 + (d.moving / 80) * 265} y={y + 12} fill="var(--text-muted)" fontSize="9.5" fontWeight="600">
-                {d.moving} (moving)
-              </text>
-              {/* Stopped car (rose) */}
-              <rect x={68} y={y + 18} width={(d.stopped / 80) * 265} height={16} rx="2.5" fill={PAL.rose} opacity="0.88" />
-              <text x={73 + (d.stopped / 80) * 265} y={y + 30} fill={PAL.rose} fontSize="10.5" fontWeight="700">
-                {d.stopped}
-              </text>
-            </g>
-          );
-        })}
+          ))}
 
-        {/* Divider */}
-        <line x1={366} y1={16} x2={366} y2={270} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
+          <rect x={rX0} y={yC(19)} width={rW} height={yC(9) - yC(19)} fill={PAL.slate} opacity="0.22" />
+          <text x={rX0 + rW - 4} y={yC(19) - 4} textAnchor="end" fill="var(--text-muted)" fontSize="9.2" fontWeight="600">
+            Moving traffic range (9–19)
+          </text>
 
-        {/* Right Panel: Car stopped in each of the 10 lanes */}
-        <text x={rX0 + rW / 2} y={20} textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="700">
-          b · Car Stopped in Every Lane (0 = Bottom .. 9 = Top)
-        </text>
-        {[0, 20, 40, 60, 80, 100].map((t) => (
-          <g key={t}>
-            <line x1={rX0} y1={yC(t)} x2={rX0 + rW} y2={yC(t)} stroke="var(--border)" strokeWidth="1" strokeDasharray={t === 0 ? 'none' : '2 3'} />
-            <text x={rX0 - 8} y={yC(t) + 3.5} textAnchor="end" fill="var(--text-muted)" fontSize="10">
-              {t}
-            </text>
-          </g>
-        ))}
-
-        {/* Moving traffic baseline grey band (~9..19) */}
-        <rect x={rX0} y={yC(19)} width={rW} height={yC(9) - yC(19)} fill={PAL.slate} opacity="0.22" />
-        <text x={rX0 + rW - 4} y={yC(19) - 4} textAnchor="end" fill="var(--text-muted)" fontSize="9.2" fontWeight="600">
-          Moving traffic range (9–19)
-        </text>
-
-        {/* Agent min-max band & mean line */}
-        <polygon points={`${bandTop} ${bandBot}`} fill={PAL.rose} opacity="0.18" />
-        <polyline points={meanLine} fill="none" stroke={PAL.rose} strokeWidth="2.6" />
-        {FREEWAY_ALL_LANES.map((d) => {
-          const isHov = hoverLane === d.lane;
-          return (
-            <g key={d.lane} onMouseEnter={() => setHoverLane(d.lane)} style={{ cursor: 'pointer' }}>
-              <circle cx={xL(d.lane)} cy={yC(d.mean)} r={isHov ? 5.5 : 3.8} fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.2" />
-              <text x={xL(d.lane)} y={248} textAnchor="middle" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="10" fontWeight={isHov ? '700' : '400'}>
-                {d.lane}
-              </text>
-            </g>
-          );
-        })}
-        <text x={rX0 + rW / 2} y={268} textAnchor="middle" fill="var(--text-muted)" fontSize="10.2" fontWeight="600">
-          Lane Index with Frozen Car (hover lane for mean &amp; min–max)
-        </text>
-      </svg>
-    );
-  };
-
-  const renderSaliencyCompare = () => {
-    const cases = [
-      {
-        game: 'Freeway',
-        saliency: 'SARFA & Grad-CAM place only ~4% of PPO’s saliency mass on all 10 cars combined (96% on road & background); earlier saliency studies claimed agents watch oncoming cars.',
-        tests: [
-          { mod: 'All cars stopped (open road)', expect: 'Agent crosses (~41×)', actual: '5/6 pixel agents freeze (0–7.6); hiding cars drops PPO 31.4 → 23.8', holds: false },
-          { mod: 'Single car frozen in lane', expect: 'Agent waits below car', actual: 'Collides 56–99× per episode across all 10 lanes; never crosses', holds: false },
-        ],
-      },
-      {
-        game: 'Pong',
-        saliency: 'SARFA highlights the opponent’s left paddle and score digits — earlier work hypothesized the agent tracks the opponent rather than the ball.',
-        tests: [
-          { mod: 'Background recolored (ball & paddles untouched)', expect: 'No effect if tracking ball', actual: 'Play collapses despite identical ball & paddle pixels', holds: false },
-          { mod: 'Opponent stopped (lazy enemy)', expect: 'Play collapses if relying on opponent', actual: '6/7 pixel agents crash from +5..+21 to −12..−18 (SCoBots holds 16 → 17)', holds: true },
-        ],
-      },
-    ];
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 12 }}>
-        {cases.map((c) => (
-          <div
-            key={c.game}
-            style={{
-              border: '1px solid var(--border)',
-              borderRadius: 6,
-              padding: 14,
-              background: 'var(--bg-subtle)',
-            }}
-          >
-            <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text)', marginBottom: 6 }}>
-              {c.game} · Saliency Reading vs. Causal Intervention
+          <polygon points={`${bandTop} ${bandBot}`} fill={PAL.rose} opacity="0.18" />
+          <polyline points={meanLine} fill="none" stroke={PAL.rose} strokeWidth="2.6" />
+          {FREEWAY_ALL_LANES.map((d) => {
+            const isHov = hoverLane === d.lane;
+            return (
+              <g key={d.lane} onMouseEnter={() => setHoverLane(d.lane)} style={{ cursor: 'pointer' }}>
+                <circle cx={xL(d.lane)} cy={yC(d.mean)} r={isHov ? 5.5 : 3.8} fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                <text x={xL(d.lane)} y={248} textAnchor="middle" fill={isHov ? 'var(--text)' : 'var(--text-muted)'} fontSize="10" fontWeight={isHov ? '700' : '400'}>
+                  {d.lane}
+                </text>
+              </g>
+            );
+          })}
+          <text x={rX0 + rW / 2} y={268} textAnchor="middle" fill="var(--text-muted)" fontSize="10.2" fontWeight="600">
+            Lane Index with Frozen Car (hover lane for mean &amp; min–max)
+          </text>
+        </svg>
+        <div className="hackatari-preview-bar">
+          <div className="hackatari-preview-frames">
+            <div className="hackatari-preview-frame-box">
+              <img src="/images/blogs/hackatari/freeway_blocked.png" alt="Freeway car frozen in lane 1" className="hackatari-frame-img" loading="lazy" />
+              <span>Lane 1 frozen</span>
             </div>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 10px 0', lineHeight: 1.5 }}>
-              <strong>Saliency map:</strong> {c.saliency}
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {c.tests.map((t) => (
-                <div
-                  key={t.mod}
-                  style={{
-                    border: `1px solid ${t.holds ? 'rgba(2,132,199,0.35)' : 'rgba(225,29,72,0.35)'}`,
-                    borderLeft: `3.5px solid ${t.holds ? PAL.sky : PAL.rose}`,
-                    borderRadius: 4,
-                    padding: '8px 10px',
-                    background: 'var(--bg-elevated)',
-                    fontSize: 11.8,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                    <strong style={{ color: 'var(--text)' }}>{t.mod}</strong>
-                    <span
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 700,
-                        padding: '1px 6px',
-                        borderRadius: 3,
-                        whiteSpace: 'nowrap',
-                        marginLeft: 8,
-                        background: t.holds ? 'rgba(2,132,199,0.14)' : 'rgba(225,29,72,0.14)',
-                        color: t.holds ? PAL.sky : PAL.rose,
-                      }}
-                    >
-                      {t.holds ? 'Expectation holds' : 'Expectation fails'}
-                    </span>
-                  </div>
-                  <div style={{ color: 'var(--text-muted)' }}>Expected: {t.expect}</div>
-                  <div style={{ color: 'var(--text)', marginTop: 2 }}>Observed: {t.actual}</div>
-                </div>
-              ))}
+            <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
+            <div className="hackatari-preview-frame-box">
+              <img src="/images/blogs/hackatari/freeway_sal_blocked.png" alt="SARFA saliency when lane 1 is blocked" className="hackatari-frame-img" loading="lazy" />
+              <span>SARFA map</span>
             </div>
           </div>
-        ))}
+          <div style={{ flex: '1 1 240px', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+            <strong style={{ color: 'var(--text)' }}>Concrete Setup · Road Blocked (freeze_car_lane_1)</strong>
+            <div>A single car is parked directly inside the chicken’s vertical path. Instead of waiting beneath it, pixel RL agents repeatedly slam into the stationary car 56–99 times per episode.</div>
+          </div>
+        </div>
       </div>
     );
   };
@@ -1695,47 +2150,47 @@ export function HackatariDiagnosticsChart() {
   const xIdx = FREEWAY_ROAD_FREE.xs.indexOf(hoverX);
   const laneObj = FREEWAY_ALL_LANES.find((l) => l.lane === hoverLane) || FREEWAY_ALL_LANES[1];
   const readout =
-    tab === 'roadfree'
-      ? xIdx >= 0
-        ? `All cars stopped at x = ${hoverX} px (chicken’s lane is completely open): ${FREEWAY_ROAD_FREE.agents.map((a) => `${a.id} = ${a.vals[xIdx].toFixed(1)}`).join(' · ')} crossings (optimal ≈ 41). Notice that each agent freezes at completely different open-road positions!`
-        : 'Hover any horizontal car position x to compare all 4 agents.'
-      : tab === 'roadblocked'
-        ? `Lane ${laneObj.lane} blocked by one stopped car: mean ${laneObj.mean.toFixed(1)} collisions/episode (range ${laneObj.lo.toFixed(1)}–${laneObj.hi.toFixed(1)}) vs. 9–19 in moving traffic. None of the agents wait below the obstacle.`
-        : 'Saliency maps show where activations vary visually, not what a policy causally needs (Atrey et al., 2020). Targeted HackAtari interventions directly falsify or confirm saliency hypotheses.';
+    tab === 'saliency'
+      ? 'Genuine SARFA perturbation + input-gradient saliency maps computed on our JAXAtari Pixel-CNN PPO checkpoints. Flip between Saliency Overlay and Raw Frame above to see how saliency misses the exact shortcut triggers exposed by causal interventions.'
+      : tab === 'roadfree'
+        ? xIdx >= 0
+          ? `All cars stopped at x = ${hoverX} px (chicken’s lane is completely open): ${FREEWAY_ROAD_FREE.agents.map((a) => `${a.id} = ${a.vals[xIdx].toFixed(1)}`).join(' · ')} crossings (optimal ≈ 41). Notice that each agent freezes at completely different open-road positions!`
+          : 'Hover any horizontal car position x to compare all 4 agents.'
+        : `Lane ${laneObj.lane} blocked by one stopped car: mean ${laneObj.mean.toFixed(1)} collisions/episode (range ${laneObj.lo.toFixed(1)}–${laneObj.hi.toFixed(1)}) vs. 9–19 in moving traffic. None of the agents wait below the obstacle.`;
 
   return (
     <ChartCard
-      title="Figure 5 · Why Saliency Maps Miss Shortcuts — Causal Freeway & Pong Diagnostics"
-      subtitle="Targeted interventions expose exact car-position triggers in Freeway (Extended Data Fig. 6) that SARFA and Grad-CAM saliency maps miss (Extended Data Fig. 5)."
-      takeaway="Freeway agents did not learn ‘cross when the path is clear’ — each learned brittle horizontal car-position triggers (e.g., PPO gets 41.0 at x = 97 where MDQN & C51 score 0) and slams 56–99 times into a single stopped car."
+      title="Figure 5 · Why Saliency Maps Miss Shortcuts — Real SARFA Maps & Causal Diagnostics"
+      subtitle="Inspect computed SARFA saliency heatmaps on trained JAXAtari Pixel-CNN PPO policies alongside targeted causal interventions in Freeway and Pong (Extended Data Figs. 5–6)."
+      takeaway="Saliency maps put almost no mass on Freeway’s cars (~4%) and misread Pong’s background reliance — whereas targeted causal interventions expose brittle car-position triggers and 56–99× repeated collisions."
       tabs={[
+        { id: 'saliency', label: 'SARFA Saliency Maps (Ext. 5)' },
         { id: 'roadfree', label: 'Road Free: Car Position x (Ext. 6a)' },
         { id: 'roadblocked', label: 'Road Blocked: Lanes 0–9 (Ext. 6b)' },
-        { id: 'saliency', label: 'Saliency vs. Interventions (Ext. 5)' },
       ]}
       activeTab={tab}
       onTabChange={setTab}
       legend={
-        tab === 'roadfree'
+        tab === 'saliency'
           ? [
-              ...FREEWAY_ROAD_FREE.agents.map((a) => ({ label: a.id, color: a.color, circle: true })),
-              { label: 'Optimal (≈ 41)', color: PAL.teal, dashed: true },
+              { label: 'Saliency Hypothesis Falsified', color: PAL.rose },
+              { label: 'Saliency Hypothesis Confirmed', color: PAL.sky },
             ]
-          : tab === 'roadblocked'
+          : tab === 'roadfree'
             ? [
-                { label: 'Moving Traffic Baseline', color: PAL.slate },
-                { label: 'Single Car Stopped in Lane (56–99 collisions)', color: PAL.rose },
+                ...FREEWAY_ROAD_FREE.agents.map((a) => ({ label: a.id, color: a.color, circle: true })),
+                { label: 'Optimal (≈ 41)', color: PAL.teal, dashed: true },
               ]
             : [
-                { label: 'Saliency Hypothesis Falsified', color: PAL.rose },
-                { label: 'Saliency Hypothesis Confirmed', color: PAL.sky },
+                { label: 'Moving Traffic Baseline', color: PAL.slate },
+                { label: 'Single Car Stopped in Lane (56–99 collisions)', color: PAL.rose },
               ]
       }
       readout={readout}
     >
+      {tab === 'saliency' && renderSaliencyCompare()}
       {tab === 'roadfree' && renderRoadFree()}
       {tab === 'roadblocked' && renderRoadBlocked()}
-      {tab === 'saliency' && renderSaliencyCompare()}
     </ChartCard>
   );
 }

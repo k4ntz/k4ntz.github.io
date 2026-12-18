@@ -2,7 +2,7 @@
 title: "Building deep intuition for reinforcement learning and the Deadly Triad"
 date: "10/19/2019"
 category: "Learning Guides"
-tags: ["Learning Guides", "Reinforcement Learning", "Deadly Triad", "Control Theory"]
+tags: ["Learning Guides", "Reinforcement Learning", "Deep RL"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/reinforcement-learning-resources.jpg"
 description: "Essential visual introductions to reinforcement learning, deep dives into the Deadly Triad, optimal control references, and curated study guides."

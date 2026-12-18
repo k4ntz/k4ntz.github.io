@@ -9,8 +9,7 @@
             "Agent Alignment",
             "Reasoning Faithfulness",
             "Autonomous Driving",
-            "KITScenes LongTail",
-            "Nature Machine Intelligence (Submitted)"
+            "LLMs"
         ],
         "links": {
             "Paper Summary": "/blogs/reasoning-models-autonomous-driving/",
@@ -29,11 +28,10 @@
         "end": "Present",
         "image": "/images/blogs/jaxatari-high-throughput-arcade.jpg",
         "skills": [
-            "NeurIPS 2026",
             "JAX",
-            "GPU-Accelerated RL",
-            "Object-Centric",
-            "Modifiable Benchmarks"
+            "Object-Centric RL",
+            "Agent Alignment",
+            "Benchmarks"
         ],
         "links": {
             "Paper Summary": "/blogs/jaxatari-high-throughput-arcade/",
@@ -60,8 +58,8 @@
         "skills": [
             "Agent Alignment",
             "Concept Bottlenecks",
-            "Explainable RL",
-            "Human-in-the-Loop"
+            "Object-Centric RL",
+            "Explainable RL"
         ],
         "links": {
             "Paper Summary": "/blogs/scobots-concept-bottlenecks/",
@@ -87,9 +85,9 @@
         "image": "/images/blogs/nudge-differentiable-logic-policies.jpg",
         "skills": [
             "Neurosymbolic RL",
-            "Differentiable Logic",
-            "Explainable Policies",
-            "First-Order Logic"
+            "Agent Alignment",
+            "Explainable RL",
+            "Object-Centric RL"
         ],
         "links": {
             "Paper Summary": "/blogs/nudge-differentiable-logic-policies/",
@@ -115,9 +113,9 @@
         "image": "/images/blogs/blendrl-neurosymbolic-policy-blending.jpg",
         "skills": [
             "Neurosymbolic RL",
-            "Hybrid Policies",
-            "Logic + Deep RL",
-            "Spotlight"
+            "Agent Alignment",
+            "Explainable RL",
+            "Deep RL"
         ],
         "links": {
             "Paper Summary": "/blogs/blendrl-neurosymbolic-policy-blending/",
@@ -142,10 +140,10 @@
         "end": "2027",
         "image": "/images/blogs/llms-gaming-verifiers-rlvr.jpg",
         "skills": [
-            "LLM Alignment",
-            "RLVR",
+            "Agent Alignment",
             "Reward Hacking",
-            "Verifiers"
+            "LLMs",
+            "Reasoning Faithfulness"
         ],
         "links": {
             "Paper Summary": "/blogs/llms-gaming-verifiers-rlvr/",
@@ -166,9 +164,9 @@
         "image": "/images/blogs/hackatari-simplifications-reveal-misalignments.jpg",
         "skills": [
             "Agent Alignment",
-            "Simplification Paradox",
-            "Reward Grinding",
-            "Causal Interventions"
+            "Reward Hacking",
+            "Benchmarks",
+            "Deep RL"
         ],
         "links": {
             "Paper Summary": "/blogs/hackatari-simplifications-reveal-misalignments/",
@@ -194,9 +192,9 @@
         "image": "/images/blogs/ocatari-object-centric-atari.jpg",
         "skills": [
             "Object-Centric RL",
+            "Agent Alignment",
             "Benchmarks",
-            "RAM Extraction",
-            "Atari 2600"
+            "Explainable RL"
         ],
         "links": {
             "Paper Summary": "/blogs/ocatari-object-centric-atari/",
@@ -215,10 +213,9 @@
         "end": "2024",
         "image": "/images/blogs/adaptive-rational-activations-rl.jpg",
         "skills": [
-            "Neural Plasticity",
-            "Rational Activations",
             "Deep RL",
-            "Spotlight"
+            "Neural Plasticity",
+            "Reinforcement Learning"
         ],
         "links": {
             "Paper Summary": "/blogs/adaptive-rational-activations-rl/",
@@ -240,10 +237,10 @@
         "end": "2023",
         "image": "/images/blogs/moc-object-representation-learning.jpg",
         "skills": [
-            "Unsupervised Vision",
-            "Object Detection",
-            "Optical Flow",
-            "Time Consistency"
+            "Object-Centric RL",
+            "Explainable RL",
+            "Deep RL",
+            "JAX"
         ],
         "links": {
             "Paper Summary": "/blogs/moc-object-representation-learning/",

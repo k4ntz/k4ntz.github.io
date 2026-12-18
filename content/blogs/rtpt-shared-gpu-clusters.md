@@ -2,7 +2,7 @@
 title: "Naming GPU training runs with live ETAs on shared lab servers"
 date: "07/13/2021"
 category: "Tutorials"
-tags: ["Tutorials", "GPU Clusters", "Python", "PyTorch", "JAX"]
+tags: ["Tutorials", "ML Infrastructure", "JAX"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/rtpt-shared-gpu-clusters.jpg"
 description: "Stop guessing whose mystery python process is hogging GPU 3: rename training runs dynamically with your initials, experiment tag, and live remaining ETA via rtpt."

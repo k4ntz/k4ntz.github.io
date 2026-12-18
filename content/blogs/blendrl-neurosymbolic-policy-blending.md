@@ -2,7 +2,7 @@
 title: "Allow neural reaction when logic reasoning fails"
 date: "10/15/2024"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Neurosymbolic RL", "Differentiable Logic", "Agent Alignment", "Explainable RL", "BlendRL"]
+tags: ["Paper Summaries", "Neurosymbolic RL", "Agent Alignment", "Explainable RL", "Deep RL"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/blendrl-neurosymbolic-policy-blending.jpg"
 description: "When pure logic policies struggle with split-second reflexes and neural agents exploit brittle shortcuts, BlendRL runs both streams in parallel with a transparent symbolic blender that stays robust under counterfactual environment shifts."

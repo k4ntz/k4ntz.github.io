@@ -2,7 +2,7 @@
 title: "Building reproducible GPU environments for PyTorch and JAX with Docker"
 date: "11/12/2020"
 category: "Tutorials"
-tags: ["Tutorials", "Docker", "ML Infrastructure", "PyTorch", "JAX", "uv"]
+tags: ["Tutorials", "ML Infrastructure", "JAX"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/docker-for-ml-research.jpg"
 description: "Ship reproducible GPU experiments across lab servers and clusters with practical Docker patterns, NVIDIA GPU passthrough, and fast PyTorch/JAX builds powered by uv."

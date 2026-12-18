@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { Row, Col, Button, Badge, Popover, OverlayTrigger } from "react-bootstrap";
 import publicationsRaw from "@/content/data/publications.json";
 const publications = publicationsRaw.filter(p => p.show_on_website !== false);
 import config, { features, isSiteOwner } from "@/lib/content";
 import { generateBibtexCitation } from "@/lib/citation";
 import CopyIcon from "./copyIcon";
+import ExpandToggle from "@/components/expandToggle";
 import { useEffect, useMemo, useState } from "react";
 
 // Micro-icons for modernized publication action pill buttons
@@ -311,12 +313,13 @@ const getTypeHash = (type) => {
 };
 
 // Main Publication Component
-export default function Publication({ searchQuery, hideGraph = !features.researchGraph, defaultType = "All", selectedOnly = false, heading = "Publications" }) {
+export default function Publication({ searchQuery, hideGraph = !features.researchGraph, defaultType = "All", selectedOnly = false, heading = "Publications", initialVisibleCount = null }) {
 
     const [selectedType, setSelectedType] = useState(defaultType);
     const [activeFilter, setActiveFilter] = useState(null); // { type: "tag"|"keyword", value: [...], name: "" }
     const [viewMode, setViewMode] = useState(hideGraph ? "compact" : "graph"); // "graph" | "compact"
     const [showToast, setShowToast] = useState(false);
+    const [expanded, setExpanded] = useState(false);
 
     // Watch for custom copied event
     useEffect(() => {
@@ -600,9 +603,22 @@ export default function Publication({ searchQuery, hideGraph = !features.researc
                     </Button>
                 </div>
             ) : (
-                filteredPublications.map((publication, index) => (
-                    <PublicationTile key={`${publication.title}-${index}`} publication={publication} />
-                ))
+                <>
+                    {(initialVisibleCount !== null && !expanded && filteredPublications.length > initialVisibleCount
+                        ? filteredPublications.slice(0, initialVisibleCount)
+                        : filteredPublications
+                    ).map((publication, index) => (
+                        <PublicationTile key={`${publication.title}-${index}`} publication={publication} />
+                    ))}
+                    {initialVisibleCount !== null && filteredPublications.length > initialVisibleCount && (
+                        <ExpandToggle
+                            expanded={expanded}
+                            onToggle={() => setExpanded((v) => !v)}
+                            remainingCount={filteredPublications.length - initialVisibleCount}
+                            label={heading}
+                        />
+                    )}
+                </>
             )}
 
             {/* Slide-in notification toast */}
@@ -696,13 +712,28 @@ function PublicationTile({ publication }) {
                     </OverlayTrigger>
 
                     {publication.links && Object.keys(publication.links).map((key, index) => {
-                        const meta = getLinkMeta(key, publication.links[key]);
+                        const url = publication.links[key];
+                        const meta = getLinkMeta(key, url);
+                        const isInternal = typeof url === 'string' && url.startsWith('/') && !url.endsWith('.pdf');
+                        if (isInternal) {
+                            return (
+                                <Link
+                                    key={index}
+                                    href={url}
+                                    className="btn btn-outline-secondary btn-sm pub-action-btn d-inline-flex align-items-center text-decoration-none"
+                                >
+                                    {meta.icon}
+                                    <span>{meta.label}</span>
+                                    <span className="ms-1" aria-hidden="true">→</span>
+                                </Link>
+                            );
+                        }
                         return (
                             <Button
                                 key={index}
                                 variant="outline-secondary"
                                 size="sm"
-                                href={publication.links[key]}
+                                href={url}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="pub-action-btn d-inline-flex align-items-center"

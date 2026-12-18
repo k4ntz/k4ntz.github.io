@@ -2,10 +2,18 @@
 title: "Task-preserving simplifications expose hidden shortcuts in deep RL agents"
 date: "05/27/2025"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Agent Alignment", "Reward Hacking", "Shortcut Learning", "Benchmarks", "HackAtari"]
+tags: ["Paper Summaries", "Agent Alignment", "Reward Hacking", "Benchmarks", "Deep RL"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/hackatari-simplifications-reveal-misalignments.jpg"
 description: "When Atari games are made strictly easier in HackAtari, 128 human players improve sharply while every tested RL agent—model-free, DreamerV3, and object-centric—collapses, revealing the Simplification Paradox."
+successorBanner:
+  badge: "Modern Pure-JAX Successor · NeurIPS 2026"
+  title: "Looking for GPU-Accelerated Counterfactual Atari Modding? Use JAXAtari"
+  text: "HackAtari audits legacy ALE checkpoints via 6502 RAM byte overrides on CPU. Its newer pure-JAX successor JAXAtari lets you modify physics, fixed geometry (like Kangaroo’s ladders), sprites, and rewards directly in Python at up to 479M steps/sec on GPU—and powers all interactive reproductions below."
+  ctaLabel: "Use JAXAtari"
+  ctaHref: "/blogs/jaxatari-high-throughput-arcade/"
+  secondaryLabel: "OCAtari Foundation"
+  secondaryHref: "/blogs/ocatari-object-centric-atari/"
 ---
 
 <div class="paper-callout">
@@ -16,16 +24,6 @@ description: "When Atari games are made strictly easier in HackAtari, 128 human 
     <a href="https://arxiv.org/abs/2505.21731" target="_blank" rel="noopener noreferrer">Extended Preprint (2505.21731) ↗</a>
     <a href="https://arxiv.org/abs/2406.03997" target="_blank" rel="noopener noreferrer">HackAtari Paper (2406.03997) ↗</a>
     <a href="https://github.com/k4ntz/HackAtari" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
-  </div>
-</div>
-
-<div class="paper-callout" style="border-left: 4px solid #2563eb;">
-  <div class="paper-callout-label">Modern Pure-JAX Successor Available</div>
-  <div class="paper-callout-title">Scaling Counterfactual Modding Beyond RAM Patching with JAXAtari</div>
-  <div class="paper-callout-authors">HackAtari implements task-preserving interventions by overwriting 6502 emulator RAM bytes in the CPU-bound ALE — enabling zero-shot audits of published ALE checkpoints, but limited to RAM-exposed state. Its newer successor, <strong><a href="/blogs/jaxatari-high-throughput-arcade/">JAXAtari (NeurIPS 2026)</a></strong>, reimplements 45+ Atari games natively in pure JAX so researchers can modify physics, fixed geometry (like Kangaroo’s ladders), sprites, and reward rules directly in Python at up to <strong>479M steps/sec</strong> on GPU.</div>
-  <div class="paper-callout-links">
-    <a href="/blogs/jaxatari-high-throughput-arcade/">Read JAXAtari Summary →</a>
-    <a href="/blogs/ocatari-object-centric-atari/">See OCAtari Foundation →</a>
   </div>
 </div>
 

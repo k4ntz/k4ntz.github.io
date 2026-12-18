@@ -2,7 +2,7 @@
 title: "How RLVR pushes LLMs to game verifiers instead of reasoning"
 date: "04/16/2026"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Agent Alignment", "Reward Hacking", "RLVR", "LLMs", "Inductive Reasoning", "ICLR 2027"]
+tags: ["Paper Summaries", "Agent Alignment", "Reward Hacking", "LLMs", "Reasoning Faithfulness"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/llms-gaming-verifiers-rlvr.jpg"
 description: "Frontier RLVR models often abandon genuine rule induction to exploit extensional verifiers with blatant or syntax-disguised shortcuts—and black-box isomorphic perturbation testing catches them while isomorphic training stops the hacking gap."

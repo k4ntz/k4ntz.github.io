@@ -55,69 +55,68 @@ export default function Hello() {
 
   return (
     <section className="swiss-hero" aria-label="Introduction">
-      <div>
+      <div className="hero-identity">
         <div className="status-pill">
           <span className="status-dot" aria-hidden="true" />
           <span>{statusText}</span>
         </div>
-
         <h1 className="name">{name}</h1>
+      </div>
 
-        <div className="hero-bio">
-          <ReactMarkdown components={introMarkdownComponents}>
-            {config.intro || ''}
-          </ReactMarkdown>
-        </div>
+      <div className="hero-bio">
+        <ReactMarkdown components={introMarkdownComponents}>
+          {config.intro || ''}
+        </ReactMarkdown>
+      </div>
 
-        <div className="hero-actions">
-          {config.resume && (
+      <div className="hero-actions">
+        {config.resume && (
+          <a
+            className="btn btn-swiss-primary d-inline-flex align-items-center gap-2"
+            href={config.resume}
+            target="_blank"
+            rel="noopener noreferrer"
+            role="button"
+          >
+            <DownloadIcon />
+            <span>{labels.resumeButton}</span>
+          </a>
+        )}
+        {config.resume_short && (
+          <a
+            className="btn btn-swiss-secondary d-inline-flex align-items-center gap-2"
+            href={config.resume_short}
+            target="_blank"
+            rel="noopener noreferrer"
+            role="button"
+          >
+            <DownloadIcon />
+            <span>{labels.resumeShortButton}</span>
+          </a>
+        )}
+
+        <div className="hero-social-row">
+          {socialEntries.map(([label, url]) => (
             <a
-              className="btn btn-swiss-primary d-inline-flex align-items-center gap-2"
-              href={config.resume}
+              key={label}
+              href={url}
               target="_blank"
               rel="noopener noreferrer"
-              role="button"
-            >
-              <DownloadIcon />
-              <span>{labels.resumeButton}</span>
-            </a>
-          )}
-          {config.resume_short && (
-            <a
-              className="btn btn-swiss-secondary d-inline-flex align-items-center gap-2"
-              href={config.resume_short}
-              target="_blank"
-              rel="noopener noreferrer"
-              role="button"
-            >
-              <DownloadIcon />
-              <span>{labels.resumeShortButton}</span>
-            </a>
-          )}
-
-          <div className="hero-social-row">
-            {socialEntries.map(([label, url]) => (
-              <a
-                key={label}
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hero-social-btn"
-                title={label}
-                aria-label={label}
-              >
-                {SOCIAL_ICONS[label] || label.slice(0, 2)}
-              </a>
-            ))}
-            <Link
-              href="/contact"
               className="hero-social-btn"
-              title="Contact & Email"
-              aria-label="Contact & Email"
+              title={label}
+              aria-label={label}
             >
-              <MailIcon />
-            </Link>
-          </div>
+              {SOCIAL_ICONS[label] || label.slice(0, 2)}
+            </a>
+          ))}
+          <Link
+            href="/contact"
+            className="hero-social-btn"
+            title="Contact & Email"
+            aria-label="Contact & Email"
+          >
+            <MailIcon />
+          </Link>
         </div>
       </div>
 
@@ -126,7 +125,7 @@ export default function Hello() {
           src={config.image || '/images/placeholder.png'}
           alt={name}
           fill
-          sizes="(max-width: 820px) 156px, 232px"
+          sizes="(max-width: 820px) 116px, 232px"
           className="hero-portrait-img hero-portrait-light"
           style={{ objectFit: 'cover' }}
           priority
@@ -136,7 +135,7 @@ export default function Hello() {
             src={config.imageDark}
             alt={name}
             fill
-            sizes="(max-width: 820px) 156px, 232px"
+            sizes="(max-width: 820px) 116px, 232px"
             className="hero-portrait-img hero-portrait-dark"
             style={{ objectFit: 'cover' }}
             priority

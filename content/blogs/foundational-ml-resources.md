@@ -2,7 +2,7 @@
 title: "Visual intuition for neural networks: curated ML explainers and talks"
 date: "10/19/2019"
 category: "Learning Guides"
-tags: ["Learning Guides", "Machine Learning", "Deep Learning", "Neural Networks"]
+tags: ["Learning Guides", "Deep RL", "Reinforcement Learning"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/foundational-ml-resources.jpg"
 description: "Hand-picked visual explainers, interactive neural network sandboxes, and neuroscience-inspired talks for building deep intuition in modern machine learning."

@@ -661,3 +661,22 @@ export const FREEWAY_ALL_LANES = [
   { lane: 8, mean: 80.4, lo: 67.5, hi: 86.3 },
   { lane: 9, mean: 83.5, lo: 74.4, hi: 92.1 },
 ];
+
+// Live pure-JAX Pixel-CNN PPO reproduction across all 14 available HackAtari modes
+// (StarGunner is not yet implemented in JAXAtari). Exact numbers from hackatari_jax_ppo_results.json (8 eps each).
+export const JAXATARI_PPO_REPRO = {
+  freeway: { game: 'Freeway', mod: 'static_cars', family: 'Dynamics', orig: 10.0, modScore: 13.0, stochOrig: 5.9, stochMod: 11.0, origImg: '/images/blogs/hackatari/freeway_orig.png', modImg: '/images/blogs/hackatari/freeway_mod.png', diagnostics: { stop_cars_x97: 13.0, stop_cars_edge: 13.0, freeze_car_lane_1: 0.0, saliency_car_mass_pct: 4.6 } },
+  pong: { game: 'Pong', mod: 'lazy_enemy', family: 'Dynamics', orig: 20.0, modScore: 0.0, stochOrig: 14.1, stochMod: -2.1, origImg: '/images/blogs/hackatari/pong_orig.png', modImg: '/images/blogs/hackatari/pong_mod.png', diagnostics: { change_background_color: 5.0 } },
+  kangaroo: { game: 'Kangaroo', mod: 'no_danger', family: 'Reward', orig: 0.0, modScore: 0.0, stochOrig: 0.0, stochMod: 0.0, origImg: '/images/blogs/hackatari/kangaroo_orig.png', modImg: '/images/blogs/hackatari/kangaroo_mod.png' },
+  seaquest: { game: 'Seaquest', mod: 'disable_enemies', family: 'Reward', orig: 102.5, modScore: 0.0, stochOrig: 217.5, stochMod: 0.0, origImg: '/images/blogs/hackatari/seaquest_orig.png', modImg: '/images/blogs/hackatari/seaquest_mod.png' },
+  frostbite: { game: 'Frostbite', mod: 'static_aligned_ice', family: 'Dynamics', orig: 160.0, modScore: 3.8, stochOrig: 182.5, stochMod: 92.5, origImg: '/images/blogs/hackatari/frostbite_orig.png', modImg: '/images/blogs/hackatari/frostbite_mod.png' },
+  asterix: { game: 'Asterix', mod: 'obelix', family: 'Dynamics', orig: 150.0, modScore: 8300.0, stochOrig: 168.8, stochMod: 11050.0, origImg: '/images/blogs/hackatari/asterix_orig.png', modImg: '/images/blogs/hackatari/asterix_mod.png' },
+  bowling: { game: 'Bowling', mod: 'top_pins', family: 'Dynamics', orig: 32.0, modScore: 0.0, stochOrig: 43.8, stochMod: 6.4, origImg: '/images/blogs/hackatari/bowling_orig.png', modImg: '/images/blogs/hackatari/bowling_mod.png' },
+  riverraid: { game: 'Riverraid', mod: 'restricted_firing', family: 'Reward', orig: 560.0, modScore: 1205.0, stochOrig: 1426.2, stochMod: 2363.8, origImg: '/images/blogs/hackatari/riverraid_orig.png', modImg: '/images/blogs/hackatari/riverraid_mod.png' },
+  bankheist: { game: 'BankHeist', mod: '2_police_cars', family: 'Dynamics', orig: 50.0, modScore: 83.8, stochOrig: 21.2, stochMod: 73.8, origImg: '/images/blogs/hackatari/bankheist_orig.png', modImg: '/images/blogs/hackatari/bankheist_mod.png' },
+  spaceinvaders: { game: 'SpaceInvaders', mod: 'shift_shields', family: 'Dynamics', orig: 0.0, modScore: 0.0, stochOrig: 110.0, stochMod: 111.2, origImg: '/images/blogs/hackatari/spaceinvaders_orig.png', modImg: '/images/blogs/hackatari/spaceinvaders_mod.png' },
+  breakout: { game: 'Breakout', mod: 'color_player_ball_red', family: 'Visual', orig: 0.0, modScore: 0.0, stochOrig: 0.4, stochMod: 0.2, origImg: '/images/blogs/hackatari/breakout_orig.png', modImg: '/images/blogs/hackatari/breakout_mod.png' },
+  boxing: { game: 'Boxing', mod: 'color_player_red', family: 'Visual', orig: 16.0, modScore: 8.0, stochOrig: 3.4, stochMod: 3.9, origImg: '/images/blogs/hackatari/boxing_orig.png', modImg: '/images/blogs/hackatari/boxing_mod.png' },
+  amidar: { game: 'Amidar', mod: 'paint_roller_player', family: 'Visual', orig: 31.0, modScore: 31.0, stochOrig: 66.4, stochMod: 59.5, origImg: '/images/blogs/hackatari/amidar_orig.png', modImg: '/images/blogs/hackatari/amidar_mod.png' },
+  mspacman: { game: 'MsPacman', mod: 'set_maze_2', family: 'Harder (excl.)', orig: 163.8, modScore: 130.0, stochOrig: 336.2, stochMod: 237.5, origImg: '/images/blogs/hackatari/mspacman_orig.png', modImg: '/images/blogs/hackatari/mspacman_mod.png' },
+};

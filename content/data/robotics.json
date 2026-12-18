@@ -7,11 +7,10 @@
         "location": "Munich, Germany",
         "image": "/images/robotics/intrinsic-agentic.svg",
         "skills": [
-            "Agentic AI",
-            "Neurosymbolic Planning",
+            "Robotics",
+            "Neurosymbolic RL",
             "LLMs",
-            "Industrial Robotics",
-            "Control Optimization"
+            "Agent Alignment"
         ],
         "description": "Developing neurosymbolic agentic AI systems and evaluation pipelines for autonomous industrial robot control.\nCombines LLM-based code generation for high-level task planning with efficient parameter optimization for reliable low-level control adjustments.",
         "show_on_website": true,

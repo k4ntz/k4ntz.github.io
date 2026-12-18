@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from 'react-bootstrap';
 import ReactMarkdown from 'react-markdown';
+import ExpandToggle from '@/components/expandToggle';
 import { getLinkMeta, ExternalArrowIcon } from './linkMeta';
 
 const descriptionMarkdownComponents = {
@@ -105,10 +107,15 @@ function VenuePill({ item }) {
 /* --------------------------------------------------------------------------
    1. Swiss Vertical Timeline (Home -> Work Experience)
    -------------------------------------------------------------------------- */
-function TimelineList({ items }) {
+function TimelineList({ items, initialVisibleCount = null, label = 'Work Experience' }) {
+  const [expanded, setExpanded] = useState(false);
+  const canCollapse = initialVisibleCount !== null && items.length > initialVisibleCount;
+  const displayed = canCollapse && !expanded ? items.slice(0, initialVisibleCount) : items;
+
   return (
-    <div className="swiss-timeline">
-      {items.map((exp, idx) => {
+    <>
+      <div className="swiss-timeline">
+        {displayed.map((exp, idx) => {
         const dateStr = formatDateRange(exp);
         const dateMeta = [dateStr, exp.location ? exp.location.split(',')[0] : ''].filter(Boolean).join(' · ');
         const lines = exp.description ? exp.description.split('\n').filter(Boolean) : [];
@@ -146,7 +153,16 @@ function TimelineList({ items }) {
           </article>
         );
       })}
-    </div>
+      </div>
+      {canCollapse && (
+        <ExpandToggle
+          expanded={expanded}
+          onToggle={() => setExpanded((v) => !v)}
+          remainingCount={items.length - initialVisibleCount}
+          label={label}
+        />
+      )}
+    </>
   );
 }
 
@@ -182,20 +198,14 @@ function EditorialSplitCard({ item, featured = false }) {
   );
 
   return (
-    <article className={`editorial-split-card ${featured ? 'is-featured' : ''}`}>
-      {primaryHref ? (
-        <Link href={primaryHref} className="text-decoration-none d-block" aria-label={item.title}>
-          {mediaBox}
-        </Link>
-      ) : (
-        mediaBox
-      )}
+    <article className={`editorial-split-card ${featured ? 'is-featured' : ''} ${primaryHref ? 'has-primary-link' : ''}`}>
+      {mediaBox}
 
       <div className="split-body">
         <VenuePill item={item} />
         <h2 className="split-title">
           {primaryHref ? (
-            <Link href={primaryHref} className="text-decoration-none" style={{ color: 'inherit' }}>
+            <Link href={primaryHref} className="split-card-stretched-link text-decoration-none" style={{ color: 'inherit' }}>
               {item.title}
             </Link>
           ) : (
@@ -217,7 +227,14 @@ function EditorialSplitCard({ item, featured = false }) {
           {item.skills && item.skills.length > 0 && (
             <div className="tl-chips">
               {item.skills.map((skill) => (
-                <span key={skill} className="swiss-chip">{skill}</span>
+                <Link
+                  key={skill}
+                  href={`/blogs/?tag=${encodeURIComponent(skill)}`}
+                  className="swiss-chip swiss-chip-link"
+                  title={`Filter blog posts by ${skill}`}
+                >
+                  {skill}
+                </Link>
               ))}
             </div>
           )}
@@ -305,6 +322,7 @@ export default function Experience({
   sectionIndex,
   isExperience,
   layout,
+  initialVisibleCount = null,
 }) {
   const visibleItems = jsonExperiences.filter((exp) => exp.show_on_website !== false);
   const resolvedLayout = layout || (isExperience ? 'timeline' : 'split');
@@ -327,7 +345,13 @@ export default function Experience({
         </header>
       )}
 
-      {resolvedLayout === 'timeline' && <TimelineList items={visibleItems} />}
+      {resolvedLayout === 'timeline' && (
+        <TimelineList
+          items={visibleItems}
+          initialVisibleCount={initialVisibleCount}
+          label={title || 'Work Experience'}
+        />
+      )}
 
       {resolvedLayout === 'split' && (
         <div className="editorial-split-list">

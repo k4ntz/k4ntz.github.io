@@ -2,7 +2,7 @@
 title: "Testing agent misalignment with counterfactual modding at 479M steps/sec in JAX"
 date: "10/16/2026"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "JAX", "Object-Centric RL", "Agent Alignment", "Benchmarks", "JAXtari"]
+tags: ["Paper Summaries", "JAX", "Object-Centric RL", "Agent Alignment", "Benchmarks"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/jaxatari-high-throughput-arcade.jpg"
 description: "Pure-JAX Atari environments running up to 479M steps/sec with native object states and one-line counterfactual mods—built to expose shortcut learning and reward hacking in RL agents at scale."

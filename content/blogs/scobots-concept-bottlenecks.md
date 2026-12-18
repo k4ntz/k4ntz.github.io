@@ -2,7 +2,7 @@
 title: "Exposing misaligned RL agents and using concept bottlenecks to align them"
 date: "01/11/2024"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Agent Alignment", "Concept Bottlenecks", "Explainable RL", "SCoBots"]
+tags: ["Paper Summaries", "Agent Alignment", "Concept Bottlenecks", "Object-Centric RL", "Explainable RL"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/scobots-concept-bottlenecks.jpg"
 description: "Enforcing an interpretable bottleneck of objects and relations exposes hidden reward hacking—like tracking an enemy paddle instead of the ball—and lets humans realign policies through direct concept guidance."

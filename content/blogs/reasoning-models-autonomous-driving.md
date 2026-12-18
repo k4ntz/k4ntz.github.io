@@ -2,7 +2,7 @@
 title: "Why autonomous driving reasoning models contradict their own chains of thought"
 date: "03/24/2026"
 category: "Paper Summaries"
-tags: ["Paper Summaries", "Agent Alignment", "Reasoning Faithfulness", "Autonomous Driving", "KITScenes LongTail"]
+tags: ["Paper Summaries", "Agent Alignment", "Reasoning Faithfulness", "Autonomous Driving", "LLMs"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/kitscenes-motivation-mismatch.jpg"
 description: "Across 1,000 rare long-tail driving scenarios, reasoning models contradict their own verbalized chains of thought 50–97% of the time—exposing a hidden faithfulness gap that coherence-by-construction fixes."
