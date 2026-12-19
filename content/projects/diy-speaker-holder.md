@@ -21,7 +21,7 @@ Several years ago I bought a pair of **Ministry of Sound** Bluetooth speakers th
 Because printed PLA/PETG is less rigid than cast metal, I added extra gusset reinforcement along the foot while preserving the exact mounting tab dimensions. Measuring and modeling took roughly **20 minutes** in Fusion 360:
 
 <div class="video-embed">
-  <iframe title="3D-Printed Speaker Holder CAD Model" src="https://sketchfab.com/models/db4accd98e6b46b1833fdc63b762744c/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+  <iframe title="3D-Printed Speaker Holder CAD Model" src="https://sketchfab.com/models/db4accd98e6b46b1833fdc63b762744c/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
 </div>
 
 ## Printed Result

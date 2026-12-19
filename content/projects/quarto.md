@@ -20,7 +20,7 @@ The twist: instead of choosing your own piece, your opponent picks which pawn yo
 ## Interactive 3D CAD Model
 
 <div class="video-embed">
-  <iframe title="Quarto 3D-Printed Set Model" src="https://sketchfab.com/models/1dc046bc1683454d8bfa7e73c62e2d99/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+  <iframe title="Quarto 3D-Printed Set Model" src="https://sketchfab.com/models/1dc046bc1683454d8bfa7e73c62e2d99/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
 </div>
 
 ## Embedding Magnets Mid-Print
@@ -36,5 +36,5 @@ I modeled internal cylindrical cavities inside both the board squares and the ba
 If you want to try embedding magnets or nuts in your own 3D prints, this 3D Printing Nerd tutorial walks through the mid-print pause technique clearly:
 
 <div class="video-embed">
-  <iframe title="Embedding Magnets in 3D Prints" src="https://www.youtube.com/embed/oF1SdIR-Kow" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  <iframe title="Embedding Magnets in 3D Prints" src="https://www.youtube.com/embed/oF1SdIR-Kow" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
 </div>

@@ -17,7 +17,7 @@ Three concise introductions to Markov decision processes, RL algorithm families,
 <div class="blog-video-grid">
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="Arxiv Insights — An introduction to Reinforcement Learning" src="https://www.youtube.com/embed/JgvyzIkgxF0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="Arxiv Insights — An introduction to Reinforcement Learning" src="https://www.youtube.com/embed/JgvyzIkgxF0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">An Introduction to Reinforcement Learning</div>
@@ -26,7 +26,7 @@ Three concise introductions to Markov decision processes, RL algorithm families,
   </div>
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="Steve Brunton — Reinforcement Learning Overview of Methods" src="https://www.youtube.com/embed/i7q8bISGwMQ" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="Steve Brunton — Reinforcement Learning Overview of Methods" src="https://www.youtube.com/embed/i7q8bISGwMQ" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">Reinforcement Learning Series: Overview of Methods</div>
@@ -35,7 +35,7 @@ Three concise introductions to Markov decision processes, RL algorithm families,
   </div>
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="Yosh — AI Learns to Drive From Scratch in Trackmania" src="https://www.youtube.com/embed/SX08NT55YhA" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="Yosh — AI Learns to Drive From Scratch in Trackmania" src="https://www.youtube.com/embed/SX08NT55YhA" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">AI Learns to Drive From Scratch in Trackmania</div>

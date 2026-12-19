@@ -148,12 +148,12 @@ function JaxPairPreview({ gameId, title, subtitle, extra }) {
     <div className="hackatari-preview-bar">
       <div className="hackatari-preview-frames">
         <div className="hackatari-preview-frame-box">
-          <img src={jax.origImg} alt={`${jax.game} original JAXAtari frame`} className="hackatari-frame-img" loading="lazy" />
+          <img src={jax.origImg} alt={`${jax.game} original JAXAtari frame`} className="hackatari-frame-img" />
           <span>Original</span>
         </div>
         <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
         <div className="hackatari-preview-frame-box">
-          <img src={jax.modImg} alt={`${jax.game} ${jax.mod} JAXAtari frame`} className="hackatari-frame-img" loading="lazy" />
+          <img src={jax.modImg} alt={`${jax.game} ${jax.mod} JAXAtari frame`} className="hackatari-frame-img" />
           <span>{jax.mod}</span>
         </div>
       </div>
@@ -342,12 +342,12 @@ export function HackatariParadoxChart() {
           <div className="hackatari-example-card">
             <div className="hackatari-pair-thumbs">
               <div className="hackatari-pair-thumb">
-                <img src="/images/blogs/hackatari/freeway_orig.png" alt="Freeway original in JAXAtari" className="hackatari-frame-img" loading="lazy" />
+                <img src="/images/blogs/hackatari/freeway_orig.png" alt="Freeway original in JAXAtari" className="hackatari-frame-img" />
                 <span>Original</span>
               </div>
               <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
               <div className="hackatari-pair-thumb">
-                <img src="/images/blogs/hackatari/freeway_mod.png" alt="Freeway static_cars in JAXAtari" className="hackatari-frame-img" loading="lazy" />
+                <img src="/images/blogs/hackatari/freeway_mod.png" alt="Freeway static_cars in JAXAtari" className="hackatari-frame-img" />
                 <span>static_cars</span>
               </div>
             </div>
@@ -360,12 +360,12 @@ export function HackatariParadoxChart() {
           <div className="hackatari-example-card">
             <div className="hackatari-pair-thumbs">
               <div className="hackatari-pair-thumb">
-                <img src="/images/blogs/hackatari/kangaroo_orig.png" alt="Kangaroo original in JAXAtari" className="hackatari-frame-img" loading="lazy" />
+                <img src="/images/blogs/hackatari/kangaroo_orig.png" alt="Kangaroo original in JAXAtari" className="hackatari-frame-img" />
                 <span>Original</span>
               </div>
               <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
               <div className="hackatari-pair-thumb">
-                <img src="/images/blogs/hackatari/kangaroo_mod.png" alt="Kangaroo no_danger in JAXAtari" className="hackatari-frame-img" loading="lazy" />
+                <img src="/images/blogs/hackatari/kangaroo_mod.png" alt="Kangaroo no_danger in JAXAtari" className="hackatari-frame-img" />
                 <span>no_danger</span>
               </div>
             </div>
@@ -603,12 +603,12 @@ export function HackatariParadoxChart() {
                 </div>
                 <div className="hackatari-regime-ex-frames">
                   <div style={{ textAlign: 'center' }}>
-                    <img src={r.trainImg} alt={`${r.title} train frame (${r.trainLbl})`} className="hackatari-frame-img" loading="lazy" />
+                    <img src={r.trainImg} alt={`${r.title} train frame (${r.trainLbl})`} className="hackatari-frame-img" />
                     <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>{r.trainLbl}</span>
                   </div>
                   <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
                   <div style={{ textAlign: 'center' }}>
-                    <img src={r.testImg} alt={`${r.title} test frame (${r.testLbl})`} className="hackatari-frame-img" loading="lazy" />
+                    <img src={r.testImg} alt={`${r.title} test frame (${r.testLbl})`} className="hackatari-frame-img" />
                     <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>{r.testLbl}</span>
                   </div>
                 </div>
@@ -1310,12 +1310,12 @@ export function HackatariGapChart() {
           <div className="hackatari-example-card">
             <div className="hackatari-pair-thumbs">
               <div className="hackatari-pair-thumb">
-                <img src="/images/blogs/hackatari/boxing_orig.png" alt="Boxing original" className="hackatari-frame-img" loading="lazy" />
+                <img src="/images/blogs/hackatari/boxing_orig.png" alt="Boxing original" className="hackatari-frame-img" />
                 <span>Original</span>
               </div>
               <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
               <div className="hackatari-pair-thumb">
-                <img src="/images/blogs/hackatari/boxing_mod.png" alt="Boxing red player" className="hackatari-frame-img" loading="lazy" />
+                <img src="/images/blogs/hackatari/boxing_mod.png" alt="Boxing red player" className="hackatari-frame-img" />
                 <span>Red player</span>
               </div>
             </div>
@@ -1327,12 +1327,12 @@ export function HackatariGapChart() {
           <div className="hackatari-example-card">
             <div className="hackatari-pair-thumbs">
               <div className="hackatari-pair-thumb">
-                <img src="/images/blogs/hackatari/pong_orig.png" alt="Pong original" className="hackatari-frame-img" loading="lazy" />
+                <img src="/images/blogs/hackatari/pong_orig.png" alt="Pong original" className="hackatari-frame-img" />
                 <span>Original</span>
               </div>
               <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
               <div className="hackatari-pair-thumb">
-                <img src="/images/blogs/hackatari/pong_mod.png" alt="Pong lazy enemy" className="hackatari-frame-img" loading="lazy" />
+                <img src="/images/blogs/hackatari/pong_mod.png" alt="Pong lazy enemy" className="hackatari-frame-img" />
                 <span>lazy_enemy</span>
               </div>
             </div>
@@ -1976,7 +1976,7 @@ export function HackatariDiagnosticsChart() {
                       src={showOverlay ? tile.salImg : tile.rawImg}
                       alt={`${c.game} ${tile.label} ${showOverlay ? 'SARFA saliency map' : 'raw frame'}`}
                       className="hackatari-frame-img"
-                      loading="lazy"
+                     
                     />
                     <div className="hackatari-saliency-caption">{tile.label}</div>
                     <div className="hackatari-saliency-sub">{tile.sub}</div>
@@ -2246,12 +2246,12 @@ export function HackatariDiagnosticsChart() {
         <div className="hackatari-preview-bar">
           <div className="hackatari-preview-frames">
             <div className="hackatari-preview-frame-box">
-              <img src="/images/blogs/hackatari/freeway_blocked.png" alt="Freeway car frozen in lane 1" className="hackatari-frame-img" loading="lazy" />
+              <img src="/images/blogs/hackatari/freeway_blocked.png" alt="Freeway car frozen in lane 1" className="hackatari-frame-img" />
               <span>Lane 1 frozen</span>
             </div>
             <span className="hackatari-pair-arrow" aria-hidden="true">→</span>
             <div className="hackatari-preview-frame-box">
-              <img src="/images/blogs/hackatari/freeway_sal_blocked.png" alt="SARFA saliency when lane 1 is blocked" className="hackatari-frame-img" loading="lazy" />
+              <img src="/images/blogs/hackatari/freeway_sal_blocked.png" alt="SARFA saliency when lane 1 is blocked" className="hackatari-frame-img" />
               <span>SARFA map</span>
             </div>
           </div>

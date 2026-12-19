@@ -17,7 +17,7 @@ When I arrived in Germany for my 6-month ERASMUS exchange in 2018, I wanted to t
 Before cutting any wood, we modeled the table in **Fusion 360** — both to align on proportions and to include built-in storage compartments inside the table so no chess pieces ever get lost:
 
 <div class="video-embed">
-  <iframe title="DIY Chess Table 3D Model" src="https://sketchfab.com/models/1dba4faab67641238035429debcf832f/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+  <iframe title="DIY Chess Table 3D Model" src="https://sketchfab.com/models/1dba4faab67641238035429debcf832f/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
 </div>
 
 ## Woodworking & Assembly

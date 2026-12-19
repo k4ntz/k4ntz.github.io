@@ -2,6 +2,8 @@ import 'bootstrap/dist/css/bootstrap.css';
 import '@/styles/globals.css'
 import Layout from '@/components/layout';
 import Head from 'next/head';
+import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 import { SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_IMAGE, SITE_URL } from '@/components/seo';
 import config, { features, theme, themeCss } from '@/lib/content';
 const customThemeCss = themeCss();
@@ -9,6 +11,38 @@ const customThemeCss = themeCss();
 const themeFontCss = `:root{--font-heading:${JSON.stringify(theme.headingFont).replace(/</g, '\\3c ')};}`;
 
 export default function App({ Component, pageProps }) {
+  const router = useRouter();
+
+  // Recover gracefully when an open tab has a stale Next.js buildId after a fresh static deploy.
+  useEffect(() => {
+    const handleRouteChangeError = (err, url) => {
+      if (err?.cancelled || typeof window === 'undefined' || !url) return;
+      try {
+        const key = `stale-nav-retry:${url}`;
+        if (!window.sessionStorage.getItem(key)) {
+          window.sessionStorage.setItem(key, '1');
+          window.location.assign(url);
+        }
+      } catch {
+        window.location.assign(url);
+      }
+    };
+    const handleRouteChangeComplete = (url) => {
+      if (typeof window === 'undefined' || !url) return;
+      try {
+        window.sessionStorage.removeItem(`stale-nav-retry:${url}`);
+      } catch {
+        // ignore storage restrictions
+      }
+    };
+    router.events.on('routeChangeError', handleRouteChangeError);
+    router.events.on('routeChangeComplete', handleRouteChangeComplete);
+    return () => {
+      router.events.off('routeChangeError', handleRouteChangeError);
+      router.events.off('routeChangeComplete', handleRouteChangeComplete);
+    };
+  }, [router.events]);
+
   return (
     <>
       <Head>

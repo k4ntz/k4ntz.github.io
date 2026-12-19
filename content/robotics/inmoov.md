@@ -14,7 +14,7 @@ description: "3D printing and assembling the actuated forearm and tendon-driven 
 One of the main inspirations that pushed me to get a 3D printer and dive into hands-on hardware was the [InMoov Project](https://inmoov.fr/). Its French creator, **Gaël Langevin**, started by designing an open-source 3D-printable prosthetic hand — which also sparked the global [E-NABLE](https://enablingthefuture.org/) community building affordable, customizable prosthetics for children — before expanding the design into a life-size humanoid robot.
 
 <div class="video-embed">
-  <iframe title="Gaël Langevin TED Talk — InMoov" src="https://www.youtube.com/embed/-xVsPtqvPNE" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  <iframe title="Gaël Langevin TED Talk — InMoov" src="https://www.youtube.com/embed/-xVsPtqvPNE" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
 </div>
 
 ![Full InMoov humanoid robot reference](/images/robotics/17252332374_141cb616f4_b.jpg)
@@ -38,5 +38,5 @@ Building the mechanism firsthand highlighted practical mechatronics trade-offs �
 A longer-term goal for humanoid platforms like InMoov is functional locomotion — which directly motivated my ERASMUS research project on [Human Locomotion & Prosthetic Legs](/robotics/human-locomotion/). Hybrid wheel-leg designs (such as Boston Dynamics' Handle) offer a compelling energy-efficiency trade-off compared to purely biological gaits, a topic explored nicely in this DirtyBiology video on why wheels rarely evolve in nature:
 
 <div class="video-embed">
-  <iframe title="DirtyBiology — Why don't we observe wheels in Nature?" src="https://www.youtube.com/embed/LUWkaZkosY0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  <iframe title="DirtyBiology — Why don't we observe wheels in Nature?" src="https://www.youtube.com/embed/LUWkaZkosY0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
 </div>

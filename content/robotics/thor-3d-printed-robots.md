@@ -58,7 +58,7 @@ Using insights from the first robot, we corrected minor mechanical play, built t
 Below is the interactive 3D model of the improved Thor mechanical design (created by Sepio in Fusion 360):
 
 <div class="video-embed">
-  <iframe title="Thor Robotic Arm 3D Model" src="https://sketchfab.com/models/44387321f3b6439183c55c9a662361fb/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+  <iframe title="Thor Robotic Arm 3D Model" src="https://sketchfab.com/models/44387321f3b6439183c55c9a662361fb/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
 </div>
 
 ## Research & ROS Integration

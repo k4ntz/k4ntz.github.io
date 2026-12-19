@@ -84,12 +84,12 @@ export default function Topbar() {
 
   const navItems = [
     { href: '/', label: 'Home', enabled: true },
-    { href: '/alignment', label: 'Alignment', enabled: features.alignment },
-    { href: '/robotics', label: 'Robotics', enabled: features.robotics },
-    { href: '/projects', label: 'Projects', enabled: features.projects },
-    { href: '/publications', label: 'Publications', enabled: features.publications },
-    { href: '/blogs', label: 'Blog', enabled: features.blogs },
-    { href: '/contact', label: 'Contact', enabled: features.contact },
+    { href: '/alignment/', label: 'Alignment', enabled: features.alignment },
+    { href: '/robotics/', label: 'Robotics', enabled: features.robotics },
+    { href: '/projects/', label: 'Projects', enabled: features.projects },
+    { href: '/publications/', label: 'Publications', enabled: features.publications },
+    { href: '/blogs/', label: 'Blog', enabled: features.blogs },
+    { href: '/contact/', label: 'Contact', enabled: features.contact },
   ].filter((item) => item.enabled);
 
   const themeTitle = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';

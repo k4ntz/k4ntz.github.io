@@ -40,7 +40,7 @@ const HIGHLIGHTS = [
 const RESEARCH_TRACKS = [
   {
     num: '01',
-    href: '/alignment',
+    href: '/alignment/',
     eyebrow: 'Agent Alignment',
     title: 'Alignment & Neurosymbolic RL',
     description: 'Concept bottlenecks, logical policies, reasoning faithfulness, reward hacking diagnostics, and object-centric RL benchmarks (SCoBots, NUDGE, BlendRL, OCAtari, JAXAtari).',
@@ -48,7 +48,7 @@ const RESEARCH_TRACKS = [
   },
   {
     num: '02',
-    href: '/robotics',
+    href: '/robotics/',
     eyebrow: 'Embodied Control',
     title: 'Robotics & Manipulation',
     description: 'Neurosymbolic agentic AI for industrial robots at Google Intrinsic, intrinsically motivated grasping on 3D-printed arms (Thor, InMoov), and manipulation systems.',
@@ -56,7 +56,7 @@ const RESEARCH_TRACKS = [
   },
   {
     num: '03',
-    href: '/projects',
+    href: '/projects/',
     eyebrow: 'Hardware & Making',
     title: 'DIY & Maker Projects',
     description: 'Hands-on hardware and fabrication builds: HAIML-9000 talking lab replica, 3D-printed TerraForming Mars & magnetic Quarto boards, DIY chess table, and 3D scanners.',
@@ -79,7 +79,7 @@ export default function Home() {
         {/* Latest Highlights Strip */}
         <section className="news-strip" aria-label="Latest Highlights">
           {HIGHLIGHTS.map((item) => (
-            <Link key={item.title} href={item.href} className="news-card">
+            <Link key={item.title} href={item.href} prefetch={false} className="news-card">
               <div className="news-meta">
                 <span className={`editorial-pill editorial-pill-${item.pillKind}`}>
                   {item.pill}
@@ -138,7 +138,7 @@ export default function Home() {
               initialVisibleCount={1}
             />
             <div className="text-center mt-4">
-              <Link href="/publications" className="btn btn-swiss-secondary d-inline-flex align-items-center gap-2 px-4">
+              <Link href="/publications/" prefetch={false} className="btn btn-swiss-secondary d-inline-flex align-items-center gap-2 px-4">
                 <span>View All Publications &amp; Topic Graph</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
                   <path fillRule="evenodd" d="M4 8a.5.5 0 0 1 .5-.5h5.793L8.146 5.354a.5.5 0 1 1 .708-.708l3 3a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708-.708L10.293 8.5H4.5A.5.5 0 0 1 4 8z" />

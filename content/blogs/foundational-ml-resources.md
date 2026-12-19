@@ -17,7 +17,7 @@ Start with these four visual explainers covering perceptrons, internal represent
 <div class="blog-video-grid">
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="3Blue1Brown — But what is a neural network?" src="https://www.youtube.com/embed/aircAruvnKk" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="3Blue1Brown — But what is a neural network?" src="https://www.youtube.com/embed/aircAruvnKk" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">But what is a neural network?</div>
@@ -26,7 +26,7 @@ Start with these four visual explainers covering perceptrons, internal represent
   </div>
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="vcubingx — What happens inside a neural network?" src="https://www.youtube.com/embed/-at7SLoVK_I" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="vcubingx — What happens inside a neural network?" src="https://www.youtube.com/embed/-at7SLoVK_I" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">What happens inside a neural network?</div>
@@ -35,7 +35,7 @@ Start with these four visual explainers covering perceptrons, internal represent
   </div>
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="The AI Hacker — Illustrated Guide to Transformers" src="https://www.youtube.com/embed/4Bdc55j80l8" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="The AI Hacker — Illustrated Guide to Transformers" src="https://www.youtube.com/embed/4Bdc55j80l8" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">Illustrated Guide to Transformers Neural Network</div>
@@ -44,7 +44,7 @@ Start with these four visual explainers covering perceptrons, internal represent
   </div>
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="Emergent Garden — Why Neural Networks can learn almost anything" src="https://www.youtube.com/embed/0QczhVg5HaI" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="Emergent Garden — Why Neural Networks can learn almost anything" src="https://www.youtube.com/embed/0QczhVg5HaI" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">Why Neural Networks can learn (almost) anything</div>
@@ -62,7 +62,7 @@ How do artificial neural networks compare to biological neurons, associative mem
 <div class="blog-video-grid">
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="Artem Kirsanov — Dendrites: Why Biological Neurons Are Deep Neural Networks" src="https://www.youtube.com/embed/hmtQPrH-gC4" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="Artem Kirsanov — Dendrites: Why Biological Neurons Are Deep Neural Networks" src="https://www.youtube.com/embed/hmtQPrH-gC4" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">Dendrites: Why Biological Neurons Are Deep Neural Networks</div>
@@ -71,7 +71,7 @@ How do artificial neural networks compare to biological neurons, associative mem
   </div>
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="Layerwise Lectures — Hopfield Networks" src="https://www.youtube.com/embed/piF6D6CQxUw" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="Layerwise Lectures — Hopfield Networks" src="https://www.youtube.com/embed/piF6D6CQxUw" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">Hopfield Networks: How Memories Are Stored</div>
@@ -80,7 +80,7 @@ How do artificial neural networks compare to biological neurons, associative mem
   </div>
   <div class="blog-video-card">
     <div class="video-embed">
-      <iframe title="Artem Kirsanov — How Your Brain Organizes Information" src="https://www.youtube.com/embed/9qOaII_PzGY" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+      <iframe title="Artem Kirsanov — How Your Brain Organizes Information" src="https://www.youtube.com/embed/9qOaII_PzGY" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" loading="lazy"></iframe>
     </div>
     <div class="blog-video-meta">
       <div class="blog-video-title">How Your Brain Organizes Information</div>

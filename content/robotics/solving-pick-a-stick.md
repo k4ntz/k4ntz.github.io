@@ -17,13 +17,13 @@ My role focused on three pillars: designing robot-graspable 3D-printed sticks, b
 Standard store-bought Mikado sticks are too thin and slick for robotic grippers. Instead, we 3D-printed custom oversized sticks using wood-composite filament. Digital fabrication allowed rapid design iteration — including tiny surface micro-cavities inspired by gecko adhesion to increase friction against the soft pads of the **SAKE gripper**.
 
 <div class="video-embed">
-  <iframe title="Gecko Adhesion Bio-Inspiration" src="https://www.youtube.com/embed/gzm7yD-JuyM" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  <iframe title="Gecko Adhesion Bio-Inspiration" src="https://www.youtube.com/embed/gzm7yD-JuyM" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
 </div>
 
 Interactive 3D model of the custom printed Mikado stick components prior to assembly:
 
 <div class="video-embed">
-  <iframe title="3D-Printed Mikado Stick Parts" src="https://sketchfab.com/models/408c4b63e61549fd8d95de912c303557/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+  <iframe title="3D-Printed Mikado Stick Parts" src="https://sketchfab.com/models/408c4b63e61549fd8d95de912c303557/embed?autostart=0&preload=0" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
 </div>
 
 ## Simulation Environment & RealSense Perception
