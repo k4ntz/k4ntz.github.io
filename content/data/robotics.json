@@ -18,6 +18,28 @@
         "show_in_resume_short": false
     },
     {
+        "title": "Small-VLA Architectures & Robustness Benchmark",
+        "organization": "Independent Robotics Research · Pure LeRobot / Apple Silicon",
+        "start": "2026",
+        "end": "Present",
+        "location": "Munich, Germany",
+        "image": "/images/blogs/small-vla-architectures.jpg",
+        "skills": [
+            "VLAs",
+            "Flow Matching",
+            "Robotics",
+            "LeRobot",
+            "Agent Alignment"
+        ],
+        "links": {
+            "Part 1: Architecture Guide": "/blogs/small-vla-architectures/"
+        },
+        "description": "Two-part deep-dive and empirical stress-test comparing compact Vision-Language-Action policies (SmolVLA, X-VLA, π₀.₅) against non-VLA visuomotor controls (ACT, Diffusion Policy) on LIBERO and Meta-World.\nPart 1 dissects the exact token bottlenecks, attention masks, Knowledge Insulation, and flow-matching action heads; Part 2 benchmarks language grounding, MuJoCo counterfactual robustness, chunking horizons, and few-shot transfer locally on Apple Silicon.",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
         "title": "Intrinsically Motivated Grasping on Thor",
         "organization": "TU Darmstadt (IAS Lab) · IROS 2019 Workshop",
         "start": "2019",

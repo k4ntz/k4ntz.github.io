@@ -86,6 +86,13 @@ import {
   HackatariMatrixChart,
   HackatariDiagnosticsChart,
 } from '@/components/charts/hackatariCharts';
+import {
+  SmallVlaTaxonomyChart,
+  SmallVlaPipelineExplorer,
+  SmallVlaAttentionInspector,
+  SmallVlaActionStepper,
+  SmallVlaBridgePreview,
+} from '@/components/charts/smallVlaCharts';
 
 function SharedJax15ScobotsCard() {
   return <SharedNeurosymbolicBenchmarkCard currentPost="scobots" />;
@@ -297,6 +304,11 @@ export const SCIENTIFIC_CHARTS = {
   'hackatari-gap': HackatariGapChart,
   'hackatari-matrix': HackatariMatrixChart,
   'hackatari-diagnostics': HackatariDiagnosticsChart,
+  'small-vla-taxonomy': SmallVlaTaxonomyChart,
+  'small-vla-pipeline': SmallVlaPipelineExplorer,
+  'small-vla-attention': SmallVlaAttentionInspector,
+  'small-vla-action-gen': SmallVlaActionStepper,
+  'small-vla-bridge': SmallVlaBridgePreview,
 };
 
 export function ScientificChartByName({ name }) {
@@ -427,6 +439,16 @@ export function ScientificChartByName({ name }) {
       return <HackatariMatrixChart />;
     case 'hackatari-diagnostics':
       return <HackatariDiagnosticsChart />;
+    case 'small-vla-taxonomy':
+      return <SmallVlaTaxonomyChart />;
+    case 'small-vla-pipeline':
+      return <SmallVlaPipelineExplorer />;
+    case 'small-vla-attention':
+      return <SmallVlaAttentionInspector />;
+    case 'small-vla-action-gen':
+      return <SmallVlaActionStepper />;
+    case 'small-vla-bridge':
+      return <SmallVlaBridgePreview />;
     default:
       return null;
   }
