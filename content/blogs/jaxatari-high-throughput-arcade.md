@@ -1,5 +1,5 @@
 ---
-title: "Testing agent misalignment with counterfactual modding at 479M steps/sec in JAX"
+title: "Testing agent misalignment with counterfactual modding"
 date: "10/16/2026"
 category: "Paper Summaries"
 tags: ["Paper Summaries", "JAX", "Object-Centric RL", "Agent Alignment", "Benchmarks"]

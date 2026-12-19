@@ -6,7 +6,7 @@ export const ALIGNMENT_THREAD = [
     slug: 'jaxatari-high-throughput-arcade',
     short: 'JAXAtari',
     role: 'Counterfactual modding',
-    title: 'Testing agent misalignment with counterfactual modding at 479M steps/sec in JAX',
+    title: 'Testing agent misalignment with counterfactual modding',
   },
   {
     slug: 'moc-object-representation-learning',

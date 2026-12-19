@@ -40,6 +40,7 @@ export async function getStaticProps({ params }) {
 
 export default function BlogPostPage({ post, prevPost, nextPost }) {
   const showToc = Array.isArray(post.headings) && post.headings.length >= 3;
+  const figCount = post.figureCount || 0;
 
   return (
     <Container className="robotics-detail blog-detail swiss-container mt-4 mb-5">
@@ -54,34 +55,45 @@ export default function BlogPostPage({ post, prevPost, nextPost }) {
         tags={post.tags}
       />
 
-      <div className="mb-4">
-        <Link href="/blogs" className="btn btn-outline-secondary btn-sm action-pill-btn d-inline-flex align-items-center">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" className="me-1" viewBox="0 0 16 16" aria-hidden="true">
-            <path fillRule="evenodd" d="M12 8a.5.5 0 0 1-.5.5H5.707l2.147 2.146a.5.5 0 0 1-.708.708l-3-3a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L5.707 7.5H11.5a.5.5 0 0 1 .5.5z" />
-          </svg>
-          Back to Blog
-        </Link>
-      </div>
-
       <article className="robotics-article mx-auto" style={{ maxWidth: '860px' }}>
-        <header className="mb-4">
-          <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-            {post.category && (
+        <nav className="editorial-breadcrumb mb-3" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span className="editorial-breadcrumb-sep" aria-hidden="true">›</span>
+          <Link href="/blogs/">Blog</Link>
+          {post.category && (
+            <>
+              <span className="editorial-breadcrumb-sep" aria-hidden="true">›</span>
               <Link
                 href={`/blogs/?category=${encodeURIComponent(post.category)}`}
-                className="editorial-pill editorial-pill-venue text-decoration-none"
+                className="editorial-breadcrumb-current"
                 title={`Filter blog posts by ${post.category}`}
               >
                 {post.category}
               </Link>
-            )}
-            <span className="font-mono-meta small" style={{ color: 'var(--text-subtle)' }}>
-              {post.formattedDate}
-              {post.readingTime ? ` · ${post.readingTime} min read` : ''}
-            </span>
-          </div>
+            </>
+          )}
+        </nav>
 
-          <h1 className="mb-3">{post.title}</h1>
+        <header className="mb-4">
+          <div className="blog-detail-head-row mb-3">
+            <h1 className="mb-0">{post.title}</h1>
+            <div className="blog-detail-inline-meta">
+              {post.formattedDate && <span>{post.formattedDate}</span>}
+              {post.formattedDate && post.readingTime && <span aria-hidden="true">·</span>}
+              {post.readingTime && <span>{post.readingTime} min read</span>}
+              {figCount > 0 && (
+                <span
+                  className="blog-card-figs-cue"
+                  title="Charts and diagrams below respond to hover, tabs, and controls"
+                >
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                  </svg>
+                  <span>{figCount} interactive {figCount === 1 ? 'figure' : 'figures'}</span>
+                </span>
+              )}
+            </div>
+          </div>
 
           {post.description && (
             <p className="lead mb-3" style={{ color: 'var(--text-muted)', fontSize: '1.08rem', lineHeight: 1.65 }}>

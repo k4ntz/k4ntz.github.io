@@ -8,7 +8,7 @@
   "scripts": {
     "setup": "node scripts/setup.js",
     "validate": "node scripts/validate-content.js",
-    "generate": "node scripts/generate_llms_txt.js && node scripts/generate_rss.js",
+    "generate": "node scripts/generate_llms_txt.js && node scripts/generate_rss.js && node scripts/generate_footer_data.js",
     "predev": "node scripts/setup.js --ensure && npm run generate",
     "dev": "LAST_UPDATED=$(date) next dev",
     "prebuild": "node scripts/setup.js --ensure && npm run validate && npm run generate",

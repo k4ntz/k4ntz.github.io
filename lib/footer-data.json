@@ -1,0 +1,38 @@
+{
+  "counts": {
+    "posts": 18,
+    "figures": 66,
+    "publications": 32,
+    "robotics": 7,
+    "projects": 6
+  },
+  "latestPosts": [
+    {
+      "slug": "small-vla-architectures",
+      "title": "How modern small VLAs turn pixels and language into continuous robot motion",
+      "formattedDate": "Dec 19, 2026",
+      "category": "Learning Guides",
+      "image": "/images/blogs/small-vla-architectures.jpg",
+      "readingTime": "10",
+      "figureCount": 5
+    },
+    {
+      "slug": "jaxatari-high-throughput-arcade",
+      "title": "Testing agent misalignment with counterfactual modding",
+      "formattedDate": "Oct 16, 2026",
+      "category": "Paper Summaries",
+      "image": "/images/blogs/jaxatari-high-throughput-arcade.jpg",
+      "readingTime": "5",
+      "figureCount": 6
+    },
+    {
+      "slug": "llms-gaming-verifiers-rlvr",
+      "title": "How RLVR pushes LLMs to game verifiers instead of reasoning",
+      "formattedDate": "Apr 16, 2026",
+      "category": "Paper Summaries",
+      "image": "/images/blogs/llms-gaming-verifiers-rlvr.jpg",
+      "readingTime": "7",
+      "figureCount": 6
+    }
+  ]
+}
