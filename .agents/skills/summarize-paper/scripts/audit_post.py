@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Audit a built blog post in out/ for raw Markdown leaks, broken images, and capture Chrome screenshots.
+"""Audit a built blog post in out/ for raw Markdown leaks, console errors, broken images,
+horizontal overflow, and capture Desktop (Light + Dark) and Mobile Chrome screenshots.
 
 Usage:
   python3 audit_post.py --slug reasoning-models-autonomous-driving --shots /path/to/scratch/shots
@@ -13,11 +14,13 @@ import http.server
 import json
 import os
 import re
+import shutil
 import socket
 import socketserver
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -48,8 +51,9 @@ def audit_markdown_html(out_dir: str) -> int:
     return total_hits
 
 
-def capture_post(out_dir: str, slug: str, shots_dir: str):
+def capture_post(out_dir: str, slug: str, shots_dir: str, check_mobile: bool = True):
     os.makedirs(shots_dir, exist_ok=True)
+    profile_dir = tempfile.mkdtemp(prefix="agy_chrome_audit_")
 
     class QuietHandler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **kw):
@@ -73,6 +77,7 @@ def capture_post(out_dir: str, slug: str, shots_dir: str):
             "--headless=new",
             "--disable-gpu",
             "--no-sandbox",
+            f"--user-data-dir={profile_dir}",
             f"--remote-debugging-port={cdp_port}",
             "--window-size=1280,980",
             "about:blank",
@@ -85,7 +90,7 @@ def capture_post(out_dir: str, slug: str, shots_dir: str):
         ws_url = None
         for _ in range(50):
             try:
-                tabs = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{cdp_port}/json").read().decode())
+                tabs = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{cdp_port}/json/list").read().decode())
                 for tab in tabs:
                     if tab.get("type") == "page" and tab.get("webSocketDebuggerUrl"):
                         ws_url = tab["webSocketDebuggerUrl"]
@@ -116,6 +121,7 @@ def capture_post(out_dir: str, slug: str, shots_dir: str):
             resp += ws.recv(4096)
 
         buf = bytearray()
+        console_errors = []
 
         def ws_recv():
             while True:
@@ -159,6 +165,13 @@ def capture_post(out_dir: str, slug: str, shots_dir: str):
             ws.sendall(bytes(header) + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
             while True:
                 msg = ws_recv()
+                if msg.get("method") == "Runtime.exceptionThrown":
+                    details = msg.get("params", {}).get("exceptionDetails", {})
+                    console_errors.append(details.get("text") or str(details))
+                elif msg.get("method") == "Log.entryAdded":
+                    entry = msg.get("params", {}).get("entry", {})
+                    if entry.get("level") == "error":
+                        console_errors.append(entry.get("text") or str(entry))
                 if msg.get("id") == mid:
                     return msg.get("result", {})
 
@@ -172,10 +185,27 @@ def capture_post(out_dir: str, slug: str, shots_dir: str):
                 f.write(base64.b64decode(r["data"]))
             print(f"SAVED {out_path}")
 
+        def set_theme(mode):
+            eval_js(f"document.documentElement.setAttribute('data-bs-theme', '{mode}')")
+            time.sleep(0.35)
+
         cdp("Page.enable")
+        cdp("Runtime.enable")
+        cdp("Log.enable")
         cdp("Emulation.setDeviceMetricsOverride", {"width": 1280, "height": 980, "deviceScaleFactor": 2, "mobile": False})
         cdp("Page.navigate", {"url": f"http://127.0.0.1:{port}/blogs/{slug}/"})
         time.sleep(2.2)
+        set_theme("light")
+
+        # Scroll down once so lazy-loaded images decode before verification
+        eval_js(
+            """(() => {
+              const h = document.documentElement.scrollHeight;
+              for (let y = 0; y <= h; y += 700) window.scrollTo(0, y);
+              window.scrollTo(0, 0);
+            })()"""
+        )
+        time.sleep(0.6)
 
         info = eval_js(
             """(() => {
@@ -190,7 +220,15 @@ def capture_post(out_dir: str, slug: str, shots_dir: str):
                 title: c.querySelector('.sci-chart-title')?.textContent || '',
                 tabs: [...c.querySelectorAll('.sci-chart-tab')].map(t => t.textContent)
               }));
-              return { imgs, chartCount: charts.length, charts };
+              const overflowDesktop = document.documentElement.scrollWidth > window.innerWidth + 2;
+              return {
+                imgs,
+                chartCount: charts.length,
+                charts,
+                overflowDesktop,
+                scrollW: document.documentElement.scrollWidth,
+                innerW: window.innerWidth
+              };
             })()"""
         )
         print("DOM_INFO:", json.dumps(info, indent=2))
@@ -198,42 +236,59 @@ def capture_post(out_dir: str, slug: str, shots_dir: str):
         broken = [im for im in info["imgs"] if not im["ok"]]
         if broken:
             raise RuntimeError(f"Broken images detected: {broken}")
+        if info["overflowDesktop"]:
+            raise RuntimeError(f"Desktop horizontal overflow: scrollW={info['scrollW']} > innerW={info['innerW']}")
 
-        # Capture Motivation / first blog figure
-        eval_js(
-            """(() => {
-              const fig = document.querySelector('figure.blog-figure') || document.querySelector('article h2');
-              if (fig) window.scrollTo(0, fig.getBoundingClientRect().top + window.scrollY - 220);
-            })()"""
-        )
-        time.sleep(0.35)
-        snap("00_motivation.png")
+        # Capture top / hero section in Light mode
+        eval_js("window.scrollTo(0, 0)")
+        time.sleep(0.3)
+        snap("00_hero_light.png")
 
         # Capture every interactive chart in Light mode
         for idx in range(info["chartCount"]):
             eval_js(
                 f"""(() => {{
                   const c = document.querySelectorAll('.sci-chart-card')[{idx}];
-                  if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 140);
+                  if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 80);
                 }})()"""
             )
             time.sleep(0.35)
             snap(f"chart_{idx:02d}_light.png")
 
-        # Toggle Dark mode and capture the last chart for contrast check
+        # Switch to Dark mode via data-bs-theme="dark" and capture first & last charts
+        set_theme("dark")
         if info["chartCount"] > 0:
-            eval_js(
-                """(() => {
-                  const btn = document.querySelector('button[aria-label*="theme" i], button[aria-label*="mode" i], .theme-toggle-btn');
-                  if (btn) btn.click();
-                  else document.documentElement.classList.add('dark');
-                })()"""
+            for dark_idx in sorted({0, info["chartCount"] - 1}):
+                eval_js(
+                    f"""(() => {{
+                      const c = document.querySelectorAll('.sci-chart-card')[{dark_idx}];
+                      if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 80);
+                    }})()"""
+                )
+                time.sleep(0.35)
+                snap(f"chart_{dark_idx:02d}_dark.png")
+
+        # Mobile viewport audit (390x844)
+        if check_mobile:
+            set_theme("light")
+            cdp("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True})
+            time.sleep(0.5)
+            eval_js("window.scrollTo(0, 0)")
+            time.sleep(0.3)
+            mob = eval_js(
+                "({ overflow: document.documentElement.scrollWidth > window.innerWidth + 2, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth })"
             )
-            time.sleep(0.4)
-            snap(f"chart_{info['chartCount'] - 1:02d}_dark.png")
+            print("MOBILE_CHECK:", json.dumps(mob))
+            snap("mobile_top_light.png")
+            if mob["overflow"]:
+                raise RuntimeError(f"Mobile horizontal overflow: scrollW={mob['scrollW']} > innerW={mob['innerW']}")
+
+        if console_errors:
+            raise RuntimeError(f"Console errors detected ({len(console_errors)}): {console_errors[:5]}")
     finally:
         proc.terminate()
         httpd.shutdown()
+        shutil.rmtree(profile_dir, ignore_errors=True)
 
 
 def main():
@@ -241,13 +296,14 @@ def main():
     parser.add_argument("--slug", required=True, help="Blog post slug under /blogs/<slug>/")
     parser.add_argument("--shots", required=True, help="Directory to write PNG screenshots")
     parser.add_argument("--repo", default=DEFAULT_REPO, help="Path to k4ntz.github.io repo root")
+    parser.add_argument("--no-mobile", action="store_true", help="Skip 390x844 mobile viewport check")
     args = parser.parse_args()
 
     out_dir = os.path.join(args.repo, "out")
     hits = audit_markdown_html(out_dir)
     if hits > 0:
         sys.exit(f"FAIL: Found {hits} raw Markdown artifacts in built blog HTML.")
-    capture_post(out_dir, args.slug, args.shots)
+    capture_post(out_dir, args.slug, args.shots, check_mobile=not args.no_mobile)
     print("AUDIT_PASSED")
 
 
