@@ -1,47 +1,32 @@
-import Seo from '@/components/seo';
-import config, { features, labels } from '@/lib/content';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Container from 'react-bootstrap/Container';
 import Link from 'next/link';
 import Image from 'next/image';
+import Seo from '@/components/seo';
 import Hello from '@/components/hello';
-import Experience from '@/components/experience';
-import Education from '@/components/education';
-import Publication from '@/components/publication';
+import config, { features, labels } from '@/lib/content';
 import workExperience from '@/content/data/work-experience.json';
+import educationData from '@/content/data/education.json';
 import skills from '@/content/data/skills.json';
 import publications from '@/content/data/publications.json';
 import roboticsData from '@/content/data/robotics.json';
 import projectsData from '@/content/data/projects.json';
 
-const onHomepage = (entry) => entry.show_on_homepage !== false;
-const workExperienceFiltered = workExperience.filter(onHomepage);
+const workExperienceVisible = workExperience.filter(
+  (entry) => entry && entry.show_on_homepage !== false && entry.show_on_website !== false
+);
+const educationVisible = educationData.filter(
+  (entry) => entry && entry.show_on_website !== false
+);
+const publicationsVisible = publications.filter(
+  (pub) => pub && pub.show_on_website !== false
+);
+const selectedPublications = (() => {
+  const highlighted = publicationsVisible.filter((p) => p.selected || p.show_on_homepage);
+  return (highlighted.length > 0 ? highlighted : publicationsVisible).slice(0, 8);
+})();
 
-const HIGHLIGHTS = [
-  {
-    href: '/blogs/reasoning-models-autonomous-driving/',
-    pill: 'Preprint · 2026',
-    pillKind: 'new',
-    meta: 'Nature Machine Intelligence',
-    title: 'Reasoning Models Do Not Yet Follow Their Reasoning (KITScenes LongTail)',
-  },
-  {
-    href: '/blogs/jaxatari-high-throughput-arcade/',
-    pill: 'NeurIPS 2026',
-    pillKind: 'venue',
-    meta: 'Accepted',
-    title: 'JAXAtari: High-Throughput & Modifiable Arcade Environments',
-  },
-  {
-    href: '/robotics/',
-    pill: '2026 · Munich',
-    pillKind: 'venue',
-    meta: 'New Role',
-    title: 'Joined Google Intrinsic as Research Scientist (Agentic Robotics)',
-  },
-];
-
-// Curated cohesive Swiss Editorial white-grid illustrations for the zero-gap visual wall
+// Curated cohesive Swiss Editorial white-grid illustrations for the 4x2 visual explainers card
 const SWISS_WALL_SLUGS = [
   'jaxatari-high-throughput-arcade',
   'llms-gaming-verifiers-rlvr',
@@ -52,6 +37,40 @@ const SWISS_WALL_SLUGS = [
   'moc-object-representation-learning',
   'nudge-differentiable-logic-policies',
 ];
+
+const RAIL_SECTIONS = [
+  { id: 'pane-1', label: '01 · Intro' },
+  { id: 'pane-2', label: '02 · Visuals' },
+  { id: 'pane-3', label: '03 · Areas' },
+  { id: 'pane-4', label: '04 · CV' },
+  { id: 'site-footer', label: '05 · Footer' },
+];
+
+function firstDescriptionLine(desc) {
+  if (!desc) return '';
+  if (Array.isArray(desc)) return desc[0] || '';
+  return String(desc).split('\n')[0] || '';
+}
+
+function formatDateRange(start, end) {
+  if (start && end) return `${start} – ${end}`;
+  return start || end || '';
+}
+
+function getPublicationAction(pub) {
+  const entries = Object.entries(pub.links || {});
+  const blogEntry = entries.find(
+    ([k, v]) => k.toLowerCase().includes('summary') || String(v).startsWith('/blogs/')
+  );
+  if (blogEntry) {
+    return { href: blogEntry[1], label: 'Paper Summary →', external: false };
+  }
+  const extEntry = entries.find(([, v]) => String(v).startsWith('http'));
+  if (extEntry) {
+    return { href: extEntry[1], label: 'Paper ↗', external: true };
+  }
+  return null;
+}
 
 export async function getStaticProps() {
   const { readAllBlogs } = await import('@/lib/blogs');
@@ -77,7 +96,7 @@ export async function getStaticProps() {
     .slice(0, 8);
 
   const visiblePubs = publications.filter((p) => p && p.show_on_website !== false);
-  const visibleRobotics = roboticsData.filter((p) => p && p.show_on_website !== false);
+  const visibleRobotics = roboticsData.filter((r) => r && r.show_on_website !== false);
   const visibleProjects = projectsData.filter((p) => p && p.show_on_website !== false);
 
   const countByTags = (needles) =>
@@ -163,6 +182,62 @@ export async function getStaticProps() {
 }
 
 export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex }) {
+  const [activePane, setActivePane] = useState('pane-1');
+  const [openGroups, setOpenGroups] = useState({ exp: false, edu: false, pub: false });
+
+  useEffect(() => {
+    document.documentElement.classList.add('home-snap-enabled');
+
+    const updateActive = () => {
+      const nearBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
+      if (nearBottom) {
+        setActivePane('site-footer');
+        return;
+      }
+      const probeY = 64 + (window.innerHeight - 64) * 0.42;
+      let current = 'pane-1';
+      for (const sec of RAIL_SECTIONS) {
+        const el = document.getElementById(sec.id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= probeY && rect.bottom > probeY) {
+          current = sec.id;
+          break;
+        }
+      }
+      setActivePane(current);
+    };
+
+    window.addEventListener('scroll', updateActive, { passive: true });
+    window.addEventListener('resize', updateActive, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', updateActive);
+      window.removeEventListener('resize', updateActive);
+      document.documentElement.classList.remove('home-snap-enabled', 'has-expanded-cv');
+    };
+  }, []);
+
+  useEffect(() => {
+    const anyOpen = openGroups.exp || openGroups.edu || openGroups.pub;
+    document.documentElement.classList.toggle('has-expanded-cv', anyOpen);
+  }, [openGroups]);
+
+  const jumpTo = (id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({
+        behavior: 'smooth',
+        block: id === 'site-footer' ? 'end' : 'start',
+      });
+    }
+  };
+
+  const toggleGroup = (key) => {
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   const researchTracks = [
     {
       num: '01',
@@ -193,82 +268,74 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
     },
   ];
 
+  const expList = openGroups.exp ? workExperienceVisible : workExperienceVisible.slice(0, 1);
+  const eduList = openGroups.edu ? educationVisible : educationVisible.slice(0, 1);
+  const pubList = openGroups.pub ? selectedPublications : selectedPublications.slice(0, 1);
+
   return (
-    <Container className="home swiss-container">
+    <div className="home home-snap-page">
       <Seo
         path="/"
         noTitleSuffix
         title={config.homepageTitle || (config.title ? `${config.name} — ${config.title}` : config.name)}
       />
 
-      <Hello />
+      {/* Right-Edge Minimal Swiss Section Progress Rail */}
+      <nav className="snap-rail" aria-label="Homepage sections">
+        {RAIL_SECTIONS.map((sec) => (
+          <button
+            key={sec.id}
+            type="button"
+            className={`snap-rail-item${activePane === sec.id ? ' is-active' : ''}`}
+            onClick={() => jumpTo(sec.id)}
+            aria-label={`Jump to ${sec.label}`}
+          >
+            <span className="snap-rail-label">{sec.label}</span>
+            <span className="snap-rail-tick" aria-hidden="true" />
+          </button>
+        ))}
+      </nav>
 
-      <div className="content">
-        {/* Count-Driven Archive Quick Strip */}
-        <section className="home-count-strip" aria-label="Archive overview">
-          <Link href="/blogs/" prefetch={false} className="home-count-pill">
-            <span className="home-count-num">{counts.posts}</span>
-            <span>Interactive Articles</span>
-            <span className="home-count-sub">({counts.figures} figs)</span>
-            <span className="home-count-chev" aria-hidden="true">›</span>
-          </Link>
-          <Link href="/publications/" prefetch={false} className="home-count-pill">
-            <span className="home-count-num">{counts.publications}</span>
-            <span>Publications</span>
-            <span className="home-count-chev" aria-hidden="true">›</span>
-          </Link>
-          <Link href="/robotics/" prefetch={false} className="home-count-pill">
-            <span className="home-count-num">{counts.robotics}</span>
-            <span>Robotics Projects</span>
-            <span className="home-count-chev" aria-hidden="true">›</span>
-          </Link>
-          <Link href="/projects/" prefetch={false} className="home-count-pill">
-            <span className="home-count-num">{counts.projects}</span>
-            <span>DIY Hardware Builds</span>
-            <span className="home-count-chev" aria-hidden="true">›</span>
-          </Link>
-        </section>
+      {/* PANE 1 · Identity & Archive Overview */}
+      <section id="pane-1" className="snap-pane" aria-label="Introduction">
+        <Container className="swiss-container">
+          <Hello />
 
-        {/* Latest Highlights Strip */}
-        <section className="news-strip" aria-label="Latest Highlights">
-          {HIGHLIGHTS.map((item) => (
-            <Link key={item.title} href={item.href} prefetch={false} className="news-card">
-              <div className="news-meta">
-                <span className={`editorial-pill editorial-pill-${item.pillKind}`}>
-                  {item.pill}
-                </span>
-                <span>{item.meta}</span>
-              </div>
-              <div className="news-title">{item.title}</div>
+          <div className="home-count-strip" aria-label="Archive overview">
+            <Link href="/blogs/" prefetch={false} className="home-count-pill">
+              <span className="home-count-num">{counts.posts}</span>
+              <span>Interactive Articles</span>
+              <span className="home-count-sub">({counts.figures} figs)</span>
+              <span className="home-count-chev" aria-hidden="true">›</span>
             </Link>
-          ))}
-        </section>
+            <Link href="/publications/" prefetch={false} className="home-count-pill">
+              <span className="home-count-num">{counts.publications}</span>
+              <span>Publications</span>
+              <span className="home-count-chev" aria-hidden="true">›</span>
+            </Link>
+            <Link href="/robotics/" prefetch={false} className="home-count-pill">
+              <span className="home-count-num">{counts.robotics}</span>
+              <span>Robotics Projects</span>
+              <span className="home-count-chev" aria-hidden="true">›</span>
+            </Link>
+            <Link href="/projects/" prefetch={false} className="home-count-pill">
+              <span className="home-count-num">{counts.projects}</span>
+              <span>DIY Hardware Builds</span>
+              <span className="home-count-chev" aria-hidden="true">›</span>
+            </Link>
+          </div>
+        </Container>
 
-        {/* Three Research & Maker Pillars */}
-        {(features.alignment || features.robotics || features.projects) && (
-          <section className="tracks-grid" aria-label="Core Areas">
-            {researchTracks.map((track) => (
-              <Link href={track.href} key={track.href} className="track-card">
-                <div className="track-top">
-                  <span className="track-eyebrow">{track.eyebrow}</span>
-                  <span className="track-num">{track.num}</span>
-                </div>
-                <h2 className="track-title">{track.title}</h2>
-                <p className="track-desc">{track.description}</p>
-                <span className="track-cta">
-                  {track.cta}
-                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" className="track-arrow" viewBox="0 0 16 16" aria-hidden="true">
-                    <path fillRule="evenodd" d="M4 8a.5.5 0 0 1 .5-.5h5.793L8.146 5.354a.5.5 0 1 1 .708-.708l3 3a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708-.708L10.293 8.5H4.5A.5.5 0 0 1 4 8z" />
-                  </svg>
-                </span>
-              </Link>
-            ))}
-          </section>
-        )}
+        <button type="button" className="snap-cue-btn" onClick={() => jumpTo('pane-2')}>
+          <span>02 · Interactive Research</span>
+          <span aria-hidden="true">↓</span>
+        </button>
+      </section>
 
-        {/* Featured Visual Spotlight + Zero-Gap Swiss Editorial Wall */}
-        {spotlightPost && (
-          <section className="home-visual-section mt-5" aria-label="Featured Interactive Research">
+      {/* PANE 2 · Featured Visual Spotlight + White-Framed 4x2 Swiss Visual Explainers */}
+      {spotlightPost && (
+        <section id="pane-2" className="snap-pane is-alt" aria-label="Interactive Research and Visual Explainers">
+          <Container className="swiss-container">
             <div className="editorial-section-head">
               <h2>Interactive Research &amp; Visual Explainers</h2>
               <Link href="/blogs/" className="editorial-section-link">
@@ -307,7 +374,7 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                     src={spotlightPost.image}
                     alt={spotlightPost.title}
                     fill
-                    sizes="(max-width: 820px) 100vw, 520px"
+                    sizes="(max-width: 820px) 100vw, 480px"
                     style={{ objectFit: 'cover' }}
                   />
                 </div>
@@ -315,7 +382,7 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
             </article>
 
             {swissWallPosts.length > 0 && (
-              <div className="home-swiss-wall-wrap">
+              <div className="home-swiss-wall-card">
                 <div className="home-swiss-wall-head">
                   <span>Selected Visual Explainers</span>
                   <span>Hover or tap any illustration to open</span>
@@ -332,7 +399,7 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                         src={post.image}
                         alt={post.title}
                         fill
-                        sizes="(max-width: 640px) 50vw, 25vw"
+                        sizes="(max-width: 820px) 50vw, 25vw"
                         style={{ objectFit: 'cover' }}
                       />
                       <div className="home-swiss-tile-overlay">
@@ -347,78 +414,230 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                 </div>
               </div>
             )}
-          </section>
-        )}
+          </Container>
 
-        {/* Compact 4×2 Research Stack & Topic Index Grid */}
-        {topicIndex && topicIndex.length > 0 && (
-          <section className="home-topics-section mt-5" aria-label="Research Topics and Stacks">
-            <div className="editorial-section-head">
-              <h2>Explore by Research Topic</h2>
-              <span className="editorial-section-index">Index · {topicIndex.length} Themes</span>
-            </div>
-            <div className="home-topic-grid">
-              {topicIndex.map((topic) => (
-                <Link key={topic.name} href={topic.href} prefetch={false} className="home-topic-tile">
-                  <div className="home-topic-top">
-                    <span className="home-topic-name">{topic.name}</span>
-                    <span className="home-topic-arrow" aria-hidden="true">→</span>
+          <button type="button" className="snap-cue-btn" onClick={() => jumpTo('pane-3')}>
+            <span>03 · Core Areas &amp; Topics</span>
+            <span aria-hidden="true">↓</span>
+          </button>
+        </section>
+      )}
+
+      {/* PANE 3 · Core Research & Maker Pillars + 4x2 Research Topic Index */}
+      <section id="pane-3" className="snap-pane" aria-label="Core Areas and Research Topics">
+        <Container className="swiss-container">
+          {(features.alignment || features.robotics || features.projects) && (
+            <>
+              <div className="editorial-section-head">
+                <h2>Core Research &amp; Maker Areas</h2>
+                <span className="editorial-section-index">03 · Three Pillars</span>
+              </div>
+              <div className="tracks-grid">
+                {researchTracks.map((track) => (
+                  <Link href={track.href} key={track.href} className="track-card">
+                    <div className="track-top">
+                      <span className="track-eyebrow">{track.eyebrow}</span>
+                      <span className="track-num">{track.num}</span>
+                    </div>
+                    <h3 className="track-title">{track.title}</h3>
+                    <p className="track-desc">{track.description}</p>
+                    <span className="track-cta">
+                      {track.cta}
+                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" className="track-arrow" viewBox="0 0 16 16" aria-hidden="true">
+                        <path fillRule="evenodd" d="M4 8a.5.5 0 0 1 .5-.5h5.793L8.146 5.354a.5.5 0 1 1 .708-.708l3 3a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708-.708L10.293 8.5H4.5A.5.5 0 0 1 4 8z" />
+                      </svg>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+
+          {topicIndex && topicIndex.length > 0 && (
+            <>
+              <div className="editorial-section-head" style={{ marginTop: '0.5rem' }}>
+                <h2 style={{ fontSize: '1.35rem' }}>Explore by Research Topic</h2>
+                <span className="editorial-section-index">Index · {topicIndex.length} Themes</span>
+              </div>
+              <div className="home-topic-grid">
+                {topicIndex.map((topic) => (
+                  <Link key={topic.name} href={topic.href} prefetch={false} className="home-topic-tile">
+                    <div className="home-topic-top">
+                      <span className="home-topic-name">{topic.name}</span>
+                      <span className="home-topic-arrow" aria-hidden="true">→</span>
+                    </div>
+                    <div className="home-topic-count">{topic.count}</div>
+                    <div className="home-topic-sub">{topic.sub}</div>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+        </Container>
+
+        <button type="button" className="snap-cue-btn" onClick={() => jumpTo('pane-4')}>
+          <span>04 · Curriculum Vitae</span>
+          <span aria-hidden="true">↓</span>
+        </button>
+      </section>
+
+      {/* PANE 4 · Compact Expandable CV Dossier (Experience, Education, Publications, Skills) */}
+      <section id="pane-4" className="snap-pane is-alt is-cv" aria-label="Curriculum Vitae and Selected Papers">
+        <Container className="swiss-container">
+          <div className="editorial-section-head">
+            <h2>Curriculum Vitae &amp; Selected Papers</h2>
+            <Link href="/publications/" prefetch={false} className="editorial-section-link">
+              View all {counts.publications} publications →
+            </Link>
+          </div>
+
+          <div className="snap-cv-two">
+            {features.experience && (
+              <div className="snap-cv-card">
+                <div className="snap-cv-card-head">
+                  <h3>{labels.experienceTitle || 'Work Experience'}</h3>
+                  <span className="snap-cv-card-kicker">{workExperienceVisible.length} Roles</span>
+                </div>
+                {expList.map((entry, idx) => {
+                  const firstLine = firstDescriptionLine(entry.description);
+                  const dates = formatDateRange(entry.start, entry.end);
+                  return (
+                    <div key={`${entry.title}-${idx}`} className="snap-cv-item">
+                      <div className="snap-cv-row">
+                        <strong className="snap-cv-role">{entry.title}</strong>
+                        {dates && <span className="snap-cv-dates">{dates}</span>}
+                      </div>
+                      <div className="snap-cv-org">
+                        {entry.organization}
+                        {entry.location ? ` · ${entry.location}` : ''}
+                      </div>
+                      {firstLine && <p className="snap-cv-desc">{firstLine}</p>}
+                    </div>
+                  );
+                })}
+                {workExperienceVisible.length > 1 && (
+                  <button
+                    type="button"
+                    className="snap-expand-btn"
+                    onClick={() => toggleGroup('exp')}
+                    aria-expanded={openGroups.exp}
+                  >
+                    {openGroups.exp
+                      ? 'Collapse ▴'
+                      : `Expand +${workExperienceVisible.length - 1} ▾`}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {features.education && (
+              <div className="snap-cv-card">
+                <div className="snap-cv-card-head">
+                  <h3>Education</h3>
+                  <span className="snap-cv-card-kicker">{educationVisible.length} Degrees</span>
+                </div>
+                {eduList.map((entry, idx) => {
+                  const firstLine = firstDescriptionLine(entry.description);
+                  const dates = formatDateRange(entry.start, entry.end);
+                  const uni = entry.university || entry.organization || '';
+                  const deg = entry.degree || entry.title || '';
+                  return (
+                    <div key={`${uni}-${idx}`} className="snap-cv-item">
+                      <div className="snap-cv-row">
+                        <strong className="snap-cv-role">{uni}</strong>
+                        {dates && <span className="snap-cv-dates">{dates}</span>}
+                      </div>
+                      {deg && <div className="snap-cv-org">{deg}</div>}
+                      {firstLine && <p className="snap-cv-desc">{firstLine}</p>}
+                    </div>
+                  );
+                })}
+                {educationVisible.length > 1 && (
+                  <button
+                    type="button"
+                    className="snap-expand-btn"
+                    onClick={() => toggleGroup('edu')}
+                    aria-expanded={openGroups.edu}
+                  >
+                    {openGroups.edu
+                      ? 'Collapse ▴'
+                      : `Expand +${educationVisible.length - 1} ▾`}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {features.publications && selectedPublications.length > 0 && (
+            <div className="snap-cv-card">
+              <div className="snap-cv-card-head">
+                <h3>Selected Publications</h3>
+                <span className="snap-cv-card-kicker">
+                  Featured Highlights · {counts.publications} Total
+                </span>
+              </div>
+              {pubList.map((pub, idx) => {
+                const venue = pub.venue || pub.conference || pub.journal || '';
+                const year = String(pub.date || pub.year || '');
+                const meta =
+                  year && !venue.includes(year) ? `${venue}${venue ? ' · ' : ''}${year}` : venue;
+                const action = getPublicationAction(pub);
+                return (
+                  <div key={`${pub.title}-${idx}`} className="snap-pub-item">
+                    <div>
+                      <div className="snap-pub-title">{pub.title}</div>
+                      {meta && <div className="snap-pub-meta">{meta}</div>}
+                    </div>
+                    {action &&
+                      (action.external ? (
+                        <a
+                          href={action.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="snap-pub-link"
+                        >
+                          {action.label}
+                        </a>
+                      ) : (
+                        <Link href={action.href} className="snap-pub-link">
+                          {action.label}
+                        </Link>
+                      ))}
                   </div>
-                  <div className="home-topic-count">{topic.count}</div>
-                  <div className="home-topic-sub">{topic.sub}</div>
-                </Link>
-              ))}
+                );
+              })}
+              {selectedPublications.length > 1 && (
+                <button
+                  type="button"
+                  className="snap-expand-btn"
+                  onClick={() => toggleGroup('pub')}
+                  aria-expanded={openGroups.pub}
+                >
+                  {openGroups.pub
+                    ? 'Collapse ▴'
+                    : `Expand +${selectedPublications.length - 1} ▾`}
+                </button>
+              )}
             </div>
-          </section>
-        )}
+          )}
 
-        {/* Work Experience — Swiss Vertical Timeline */}
-        {features.experience && (
-          <Experience
-            jsonExperiences={workExperienceFiltered}
-            title={labels.experienceTitle}
-            sectionIndex="Timeline · Selected Roles"
-            layout="timeline"
-            initialVisibleCount={1}
-          />
-        )}
-
-        {/* Education — Swiss Vertical Timeline */}
-        {features.education && <Education initialVisibleCount={1} />}
-
-        {/* Selected Publications */}
-        {features.publications && (
-          <section className="mt-5">
-            <Publication
-              hideGraph
-              selectedOnly
-              defaultType="conference"
-              heading="Selected Publications"
-              initialVisibleCount={1}
-            />
-            <div className="text-center mt-4">
-              <Link href="/publications/" prefetch={false} className="btn btn-swiss-secondary d-inline-flex align-items-center gap-2 px-4">
-                <span>View All {counts.publications} Publications &amp; Topic Graph</span>
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                  <path fillRule="evenodd" d="M4 8a.5.5 0 0 1 .5-.5h5.793L8.146 5.354a.5.5 0 1 1 .708-.708l3 3a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708-.708L10.293 8.5H4.5A.5.5 0 0 1 4 8z" />
-                </svg>
-              </Link>
+          {features.skills && skills && (
+            <div className="snap-skills-card">
+              <div className="snap-cv-card-head" style={{ marginBottom: '0.5rem' }}>
+                <h3 id="skills">Skills &amp; Languages</h3>
+                <span className="snap-cv-card-kicker">Technical Stack</span>
+              </div>
+              <Skills skills={skills} />
             </div>
-          </section>
-        )}
+          )}
+        </Container>
 
-        {/* Skills & Languages */}
-        {features.skills && skills && (
-          <section className="mt-5">
-            <div className="editorial-section-head">
-              <h2 id="skills">Skills &amp; Languages</h2>
-              <span className="editorial-section-index">Technical Stack</span>
-            </div>
-            <Skills skills={skills} />
-          </section>
-        )}
-      </div>
-    </Container>
+        <button type="button" className="snap-cue-btn" onClick={() => jumpTo('site-footer')}>
+          <span>05 · Footer &amp; Links</span>
+          <span aria-hidden="true">↓</span>
+        </button>
+      </section>
+    </div>
   );
 }
 

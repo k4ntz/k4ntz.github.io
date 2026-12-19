@@ -14,7 +14,7 @@
     "imageDark": "/images/quentin-delfosse-dark.jpg",
     "favicon": "/images/favicon.svg",
     "bio": "Quentin Delfosse is a Research Scientist at Google Intrinsic in Munich working on neurosymbolic agentic AI for industrial robot control. He conducted his doctoral research in Computer Science at TU Darmstadt on agent alignment and interpretable reinforcement learning.",
-    "intro": "I am a **Research Scientist** at **Google Intrinsic** in Munich, working on neurosymbolic agentic AI and evaluation systems for industrial robot control.\n\nPreviously, I conducted **doctoral research** at the [AIML](https://ml-research.github.io/) & [IAS](https://www.ias.informatik.tu-darmstadt.de/) labs of **TU Darmstadt**, advised by Prof. Dr. Kristian Kersting, focusing on detecting and mitigating misalignments of autonomous agents through interpretable and neurosymbolic policy design.",
+    "intro": "I am a **Research Scientist** at **Google Intrinsic** in Munich, working on neurosymbolic agentic AI and evaluation systems for industrial robot control.\n\nPreviously, I conducted **doctoral research** at **TU Darmstadt** ([AIML](https://ml-research.github.io/) & [IAS](https://www.ias.informatik.tu-darmstadt.de/), advised by Prof. Kristian Kersting) on interpretable and neurosymbolic agent alignment.",
     "knowsAbout": [
         "Agent Alignment",
         "Neurosymbolic Reinforcement Learning",

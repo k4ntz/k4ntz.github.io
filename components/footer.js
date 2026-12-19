@@ -31,7 +31,7 @@ export default function Footer() {
   ].filter(Boolean);
 
   return (
-    <footer className="swiss-footer swiss-footer-editorial">
+    <footer id="site-footer" className="swiss-footer swiss-footer-editorial">
       <Container className="swiss-container">
         <div className="swiss-footer-grid">
           {/* Column 1: Identity, Archive Tally & CV Downloads */}
