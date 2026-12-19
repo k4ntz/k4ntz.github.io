@@ -155,7 +155,7 @@ const TAXONOMY_MODELS = [
     sub: '55B',
     col: 'discrete',
     x: 351,
-    y: 66,
+    y: 80,
     color: PAL.amber,
     evaluated: false,
     year: '2023',
@@ -170,8 +170,8 @@ const TAXONOMY_MODELS = [
     name: 'OpenVLA',
     sub: '7B',
     col: 'discrete',
-    x: 312,
-    y: 120,
+    x: 316,
+    y: 132,
     color: PAL.amber,
     evaluated: false,
     year: '2024',
@@ -186,8 +186,8 @@ const TAXONOMY_MODELS = [
     name: 'OpenVLA-OFT',
     sub: '7B',
     col: 'discrete',
-    x: 396,
-    y: 156,
+    x: 388,
+    y: 178,
     color: PAL.orange,
     evaluated: false,
     year: '2025',
@@ -203,7 +203,7 @@ const TAXONOMY_MODELS = [
     sub: '3.0B',
     col: 'discrete',
     x: 351,
-    y: 214,
+    y: 230,
     color: PAL.orange,
     evaluated: false,
     year: '2025',
@@ -325,11 +325,11 @@ export function SmallVlaTaxonomyChart() {
   ];
 
   const yTicks = [
-    { label: '50B+', y: 66 },
-    { label: '7B', y: 126 },
-    { label: '3B', y: 164 },
-    { label: '1B', y: 212 },
-    { label: '500M', y: 266 },
+    { label: '50B+', y: 80 },
+    { label: '7B', y: 132 },
+    { label: '3B', y: 174 },
+    { label: '1B', y: 218 },
+    { label: '500M', y: 268 },
     { label: '50M', y: 316 },
   ];
 
@@ -432,20 +432,22 @@ export function SmallVlaTaxonomyChart() {
           </text>
 
           {/* Evolutionary transition arrows */}
-          <g opacity={filterCol === 'all' ? 0.8 : 0.2}>
+          <g opacity={filterCol === 'all' ? 0.88 : 0.2}>
             {/* OpenVLA -> OpenVLA-OFT */}
-            <path d="M 355 128 Q 376 135 385 144" fill="none" stroke={PAL.orange} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#vla-tax-arrow)" />
+            <path d="M 358 144 Q 374 152 380 158" fill="none" stroke={PAL.orange} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#vla-tax-arrow)" />
             {/* pi0-FAST -> pi0.5 (training supervision) */}
-            <path d="M 412 206 Q 456 172 492 142" fill="none" stroke={PAL.orange} strokeWidth="1.6" strokeDasharray="4 3" markerEnd="url(#vla-tax-arrow)" />
-            <text x={450} y={180} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '8.5px', fill: PAL.orange, fontWeight: 600 }}>
+            <path d="M 412 222 Q 454 186 492 144" fill="none" stroke={PAL.orange} strokeWidth="1.6" strokeDasharray="4 3" markerEnd="url(#vla-tax-arrow)" />
+            <rect x={426} y={176} width={58} height={15} rx="3" fill="var(--bg-elevated)" stroke={PAL.orange} strokeWidth="0.8" />
+            <text x={455} y={186.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '8.2px', fill: PAL.orange, fontWeight: 700 }}>
               FAST train
             </text>
-            {/* Diffusion -> SmolVLA / X-VLA (chunking + continuous flow) */}
+            {/* Diffusion -> SmolVLA (chunking + continuous flow) */}
             <path d="M 225 262 Q 360 284 488 288" fill="none" stroke={PAL.cobalt} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#vla-tax-arrow-blue)" />
-            <text x={352} y={295} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '8.5px', fill: PAL.cobalt, fontWeight: 600 }}>
+            <rect x={282} y={286} width={160} height={15} rx="3" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeOpacity="0.45" strokeWidth="0.8" />
+            <text x={362} y={296.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '8.2px', fill: PAL.cobalt, fontWeight: 600 }}>
               continuous chunks + VLM priors
             </text>
-            {/* pi0.5 -> GR00T / Helix */}
+            {/* pi0.5 -> GR00T */}
             <path d="M 628 132 Q 666 124 700 120" fill="none" stroke={PAL.cobalt} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#vla-tax-arrow-blue)" />
           </g>
 
@@ -657,7 +659,7 @@ const MODEL_PIPELINES = {
       {
         id: 'out',
         title: '5. Action Chunk',
-        short: '30-Step Absolute EE6D',
+        short: '30-Step Abs. EE6D',
         sub: 'Exec 30 → ~58 Hz MPS',
         badge: '3.28 GB VRAM',
         color: PAL.emerald,
@@ -979,9 +981,9 @@ export function SmallVlaPipelineExplorer() {
                 markerEnd="url(#vla-pipe-arr-accent)"
               />
               <rect
-                x={370}
+                x={344}
                 y={176}
-                width={262}
+                width={314}
                 height={18}
                 rx="3"
                 fill="var(--bg-elevated)"
@@ -1581,12 +1583,12 @@ export function SmallVlaAttentionInspector() {
           )}
 
           {/* Matrix bottom caption */}
-          <text x={gridX + 4 * cellSz} y={356} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', fill: 'var(--text-muted)' }}>
+          <text x={208} y={356} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', fill: 'var(--text-muted)' }}>
             {modelId === 'smolvla' && subMode === 'odd' && 'Odd expert layers read cached VLM K/V only'}
-            {modelId === 'smolvla' && subMode === 'even' && 'Even expert layers: strictly causal lower triangle on a₁…a₅₀'}
-            {modelId === 'xvla' && 'Zero mask: Action + VLM + Wrist + 32 Soft Prompts mix globally'}
-            {modelId === 'pi05' && subMode === 'train' && '✕∇ = VLM K/V detached (forward OK, zero action gradient into VLM)'}
-            {modelId === 'pi05' && subMode === 'eval' && 'Block-causal: BiDi action block reads 1× cached PaliGemma KV'}
+            {modelId === 'smolvla' && subMode === 'even' && 'Even layers: causal lower triangle on a₁…a₅₀'}
+            {modelId === 'xvla' && 'Unmasked: Action + VLM + Wrist + 32 Soft Prompts'}
+            {modelId === 'pi05' && subMode === 'train' && '✕∇ = VLM K/V detached (forward OK, stop-grad)'}
+            {modelId === 'pi05' && subMode === 'eval' && 'Block-causal: BiDi actions read cached VLM KV'}
           </text>
 
           {/* RIGHT PANEL: Architectural Block Wiring & Conditioning Card */}
@@ -2005,7 +2007,7 @@ export function SmallVlaActionStepper() {
 
           <div className="sci-chart-stage">
             <svg
-              viewBox="0 0 880 264"
+              viewBox="0 0 880 280"
               className="sci-chart-svg"
               role="img"
               aria-label="Comparison of CVAE one-shot chunking, DDIM Diffusion denoising, and Flow Matching ODE transport"
@@ -2016,7 +2018,7 @@ export function SmallVlaActionStepper() {
                   id: 'act',
                   x: 18,
                   title: '1. ACT (CVAE One-Shot)',
-                  badge: '1 forward pass · z = 0',
+                  badge: '1 forward pass · latent z = 0',
                   color: PAL.slate,
                   pts: actPts,
                   showNoise: false,
@@ -2032,7 +2034,7 @@ export function SmallVlaActionStepper() {
                   id: 'ddim',
                   x: 306,
                   title: '2. Diffusion Policy (DDIM)',
-                  badge: 'Curved score denoising',
+                  badge: 'Curved iterative score denoising',
                   color: PAL.orange,
                   pts: ddimPts,
                   showNoise: true,
@@ -2047,8 +2049,8 @@ export function SmallVlaActionStepper() {
                 {
                   id: 'flow',
                   x: 594,
-                  title: '3. Flow Matching (Smol/X/π₀.₅)',
-                  badge: 'Straight ODE · 10 steps',
+                  title: '3. Flow Matching (Smol / X / π₀.₅)',
+                  badge: 'Straight ODE transport · 10 Euler steps',
                   color: PAL.cobalt,
                   pts: flowPts,
                   showNoise: true,
@@ -2058,24 +2060,24 @@ export function SmallVlaActionStepper() {
                       x<tspan dy="2.5" fontSize="7">t</tspan><tspan dy="-2.5"> = t·ε + (1−t)·a  |  x ← x + Δt·v</tspan><tspan dy="2.5" fontSize="7">θ</tspan>
                     </>
                   ),
-                  note: 'Linear vector field straightens noise directly to clean mode',
+                  note: 'Linear vector field straightens noise to one clean mode',
                 },
               ].map((panel) => (
                 <g key={panel.id} transform={`translate(${panel.x}, 10)`}>
-                  <rect x={0} y={0} width={268} height={244} rx="4" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1" />
+                  <rect x={0} y={0} width={268} height={260} rx="4" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1" />
                   <rect x={0} y={0} width={268} height={3.5} rx="2" fill={panel.color} />
 
                   <text x={12} y={20} style={{ fontFamily: 'var(--font-sans)', fontSize: '11.5px', fontWeight: 700, fill: 'var(--text)' }}>
                     {panel.title}
                   </text>
-                  <text x={256} y={20} textAnchor="end" style={{ fontFamily: 'var(--font-mono)', fontSize: '8.8px', fill: panel.color, fontWeight: 600 }}>
+                  <text x={12} y={34} style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', fill: panel.color, fontWeight: 600 }}>
                     {panel.badge}
                   </text>
 
                   {/* 2D Workspace Canvas */}
-                  <rect x={12} y={28} width={244} height={154} rx="3" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="0.9" />
+                  <rect x={12} y={42} width={244} height={154} rx="3" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="0.9" />
 
-                  <g transform="translate(10, 26)">
+                  <g transform="translate(10, 40)">
                     {/* Expert demonstration ghost paths */}
                     <path d={pointsToSvgPath(UPPER_PATH)} fill="none" stroke="var(--text-subtle)" strokeWidth="1.6" strokeDasharray="3 3" opacity={0.55} />
                     {bimodal && (
@@ -2150,17 +2152,17 @@ export function SmallVlaActionStepper() {
                   </g>
 
                   {/* Equation & Bottom caption */}
-                  <rect x={12} y={190} width={244} height={22} rx="3" fill="var(--bg-elevated)" stroke="var(--border)" />
-                  <text x={134} y={204.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', fontWeight: 600, fill: 'var(--text)' }}>
+                  <rect x={12} y={204} width={244} height={22} rx="3" fill="var(--bg-elevated)" stroke="var(--border)" />
+                  <text x={134} y={218.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', fontWeight: 600, fill: 'var(--text)' }}>
                     {panel.eqNodes}
                   </text>
                   <text
                     x={134}
-                    y={230}
+                    y={244}
                     textAnchor="middle"
                     style={{
                       fontFamily: 'var(--font-sans)',
-                      fontSize: '9.8px',
+                      fontSize: '9.5px',
                       fontWeight: panel.collision ? 600 : 500,
                       fill: panel.collision ? PAL.rose : 'var(--text-muted)',
                     }}
@@ -2520,7 +2522,6 @@ export function SmallVlaBridgePreview() {
                 <img
                   src={cam.src}
                   alt={cam.alt}
-                  loading="lazy"
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', margin: 0, borderRadius: 0 }}
                 />
               </div>
