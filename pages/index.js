@@ -21,9 +21,25 @@ const educationVisible = educationData.filter(
 const publicationsVisible = publications.filter(
   (pub) => pub && pub.show_on_website !== false
 );
+const FEATURED_PUB_PREFIXES = [
+  'JAXAtari:',
+  'Reasoning Models Do Not Yet Follow Their Reasoning',
+  'BlendRL:',
+];
+
 const selectedPublications = (() => {
   const highlighted = publicationsVisible.filter((p) => p.selected || p.show_on_homepage);
-  return (highlighted.length > 0 ? highlighted : publicationsVisible).slice(0, 8);
+  const pool = highlighted.length > 0 ? highlighted : publicationsVisible;
+  const pinned = [];
+  const rest = [];
+  for (const prefix of FEATURED_PUB_PREFIXES) {
+    const match = pool.find((p) => p.title && p.title.startsWith(prefix));
+    if (match && !pinned.includes(match)) pinned.push(match);
+  }
+  for (const pub of pool) {
+    if (!pinned.includes(pub)) rest.push(pub);
+  }
+  return [...pinned, ...rest];
 })();
 
 // Curated cohesive Swiss Editorial white-grid illustrations for the 4x2 visual explainers card
@@ -270,7 +286,7 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
 
   const expList = openGroups.exp ? workExperienceVisible : workExperienceVisible.slice(0, 1);
   const eduList = openGroups.edu ? educationVisible : educationVisible.slice(0, 1);
-  const pubList = openGroups.pub ? selectedPublications : selectedPublications.slice(0, 1);
+  const pubList = openGroups.pub ? selectedPublications : selectedPublications.slice(0, 3);
 
   return (
     <div className="home home-snap-page">
@@ -606,7 +622,7 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                   </div>
                 );
               })}
-              {selectedPublications.length > 1 && (
+              {selectedPublications.length > 3 && (
                 <button
                   type="button"
                   className="snap-expand-btn"
@@ -615,7 +631,7 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                 >
                   {openGroups.pub
                     ? 'Collapse ▴'
-                    : `Expand +${selectedPublications.length - 1} ▾`}
+                    : `Expand +${selectedPublications.length - 3} ▾`}
                 </button>
               )}
             </div>

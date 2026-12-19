@@ -7944,8 +7944,13 @@ html.home-snap-enabled .swiss-footer-editorial {
 
 .snap-pane.is-cv {
   justify-content: center;
-  padding-top: 1.5rem;
-  padding-bottom: 2.55rem;
+  padding-top: 1.15rem;
+  padding-bottom: 2.3rem;
+}
+
+.snap-pane.is-cv .editorial-section-head {
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.35rem;
 }
 
 html.has-expanded-cv .snap-pane.is-cv {
@@ -8066,8 +8071,8 @@ html.has-expanded-cv .snap-pane.is-cv {
 .snap-cv-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 0.95rem;
+  gap: 0.85rem;
+  margin-bottom: 0.7rem;
 }
 
 @media (max-width: 820px) {
@@ -8080,7 +8085,7 @@ html.has-expanded-cv .snap-pane.is-cv {
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--bg-elevated);
-  padding: 0.85rem 1.05rem;
+  padding: 0.7rem 1rem;
 }
 
 .snap-cv-card-head {
@@ -8088,14 +8093,14 @@ html.has-expanded-cv .snap-pane.is-cv {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-bottom: 0.42rem;
-  margin-bottom: 0.5rem;
+  padding-bottom: 0.34rem;
+  margin-bottom: 0.4rem;
   border-bottom: 1px solid var(--border);
 }
 
 .snap-cv-card-head h3 {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 500;
   margin: 0;
   color: var(--text);
@@ -8103,14 +8108,14 @@ html.has-expanded-cv .snap-pane.is-cv {
 
 .snap-cv-card-kicker {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.65rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-subtle);
 }
 
 .snap-cv-item {
-  padding: 0.45rem 0;
+  padding: 0.3rem 0;
   border-bottom: 1px dashed var(--border);
 }
 
@@ -8127,28 +8132,28 @@ html.has-expanded-cv .snap-pane.is-cv {
 }
 
 .snap-cv-role {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--text);
 }
 
 .snap-cv-dates {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.69rem;
   color: var(--text-subtle);
 }
 
 .snap-cv-org {
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   color: var(--accent);
   font-weight: 500;
-  margin-top: 0.12rem;
+  margin-top: 0.08rem;
 }
 
 .snap-cv-desc {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
-  margin: 0.25rem 0 0;
-  line-height: 1.45;
+  margin: 0.2rem 0 0;
+  line-height: 1.4;
 }
 
 .snap-pub-item {
@@ -8156,7 +8161,7 @@ html.has-expanded-cv .snap-pane.is-cv {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.55rem 0;
+  padding: 0.36rem 0;
   border-bottom: 1px dashed var(--border);
 }
 
@@ -8165,27 +8170,27 @@ html.has-expanded-cv .snap-pane.is-cv {
 }
 
 .snap-pub-title {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--text);
-  line-height: 1.3;
+  line-height: 1.28;
 }
 
 .snap-pub-meta {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-subtle);
-  margin-top: 0.12rem;
+  margin-top: 0.08rem;
 }
 
 .snap-pub-link {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
   color: var(--accent);
   text-decoration: none;
-  padding: 0.22rem 0.55rem;
+  padding: 0.18rem 0.5rem;
   border-radius: 3px;
   border: 1px solid var(--accent-border);
   background: var(--accent-soft);
@@ -8205,15 +8210,15 @@ html.has-expanded-cv .snap-pane.is-cv {
 }
 
 .snap-expand-btn {
-  margin-top: 0.55rem;
+  margin-top: 0.38rem;
   appearance: none;
-  padding: 0.26rem 0.62rem;
+  padding: 0.2rem 0.56rem;
   border-radius: 3px;
   border: 1px solid var(--border-strong);
   background: var(--bg-subtle);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 0.71rem;
+  font-size: 0.69rem;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
@@ -8226,16 +8231,21 @@ html.has-expanded-cv .snap-pane.is-cv {
 }
 
 .snap-skills-card {
-  margin-top: 0.95rem;
+  margin-top: 0.7rem;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--bg-elevated);
-  padding: 0.8rem 1.05rem;
+  padding: 0.66rem 1rem;
 }
 
 .snap-skills-card .skills-grid {
   margin: 0;
-  row-gap: 0.42rem;
+  row-gap: 0.3rem;
+}
+
+.snap-skills-card .swiss-chip {
+  padding: 0.14rem 0.48rem;
+  font-size: 0.74rem;
 }
 
 /* Quiet Bottom Pane Scroll Cue */
