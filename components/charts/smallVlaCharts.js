@@ -186,7 +186,7 @@ const TAXONOMY_MODELS = [
     name: 'OpenVLA-OFT',
     sub: '7B',
     col: 'discrete',
-    x: 388,
+    x: 372,
     y: 178,
     color: PAL.orange,
     evaluated: false,
@@ -437,8 +437,8 @@ export function SmallVlaTaxonomyChart() {
             <path d="M 358 144 Q 374 152 380 158" fill="none" stroke={PAL.orange} strokeWidth="1.5" strokeDasharray="4 3" markerEnd="url(#vla-tax-arrow)" />
             {/* pi0-FAST -> pi0.5 (training supervision) */}
             <path d="M 412 222 Q 454 186 492 144" fill="none" stroke={PAL.orange} strokeWidth="1.6" strokeDasharray="4 3" markerEnd="url(#vla-tax-arrow)" />
-            <rect x={426} y={176} width={58} height={15} rx="3" fill="var(--bg-elevated)" stroke={PAL.orange} strokeWidth="0.8" />
-            <text x={455} y={186.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '8.2px', fill: PAL.orange, fontWeight: 700 }}>
+            <rect x={442} y={176} width={58} height={15} rx="3" fill="var(--bg-elevated)" stroke={PAL.orange} strokeWidth="0.8" />
+            <text x={471} y={186.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '8.2px', fill: PAL.orange, fontWeight: 700 }}>
               FAST train
             </text>
             {/* Diffusion -> SmolVLA (chunking + continuous flow) */}
@@ -1609,8 +1609,8 @@ export function SmallVlaAttentionInspector() {
                   VLM PREFIX (16L SmolLM2)
                 </text>
                 <rect x={10} y={28} width={176} height={24} rx="3" fill={PAL.sky} fillOpacity="0.14" stroke={PAL.sky} strokeWidth="0.9" />
-                <text x={98} y={43.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', fill: 'var(--text)' }}>
-                  Img (64/cam) + Lang (48) + State
+                <text x={98} y={43.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '8.8px', fill: 'var(--text)' }}>
+                  Img (64/v) + Lang (48) + State
                 </text>
                 <rect x={10} y={62} width={176} height={40} rx="3" fill="var(--bg-subtle)" stroke="var(--border-strong)" />
                 <text x={98} y={78} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', fontWeight: 700, fill: 'var(--text)' }}>
