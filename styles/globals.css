@@ -8812,13 +8812,19 @@ html[data-bs-theme="dark"] .vla-node-popover-badge {
   line-height: 1.25;
 }
 
+.vla-node-popover-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
 .vla-node-popover-badge {
   flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: 0.58rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   padding: 0.08rem 0.3rem;
   border-radius: 3px;
   border: 1px solid var(--tip-accent, var(--border-strong));

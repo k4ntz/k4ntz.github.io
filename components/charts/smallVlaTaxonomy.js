@@ -1734,7 +1734,7 @@ const DIAGRAM_SPECS = {
       { d: 'M 142 238 C 156 238, 156 176, 170 176', color: PAL.violet },
       { d: 'M 247 96 L 247 112', color: PAL.sky },
       { d: 'M 247 206 L 247 190', color: PAL.orange, dashed: true },
-      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.rose, label: '⊘ grad', lx: 340, ly: 86 },
+      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.rose, label: '⊘ grad', lx: 340, ly: 103 },
       { d: 'M 437 94 L 437 112', color: PAL.violet },
       { d: 'M 437 206 L 437 190', color: PAL.teal, dashed: true },
       { d: 'M 518 151 L 548 151', color: PAL.violet },
@@ -2839,18 +2839,22 @@ function ParadigmArchitectureSvg({ spec, specKey, isVisible }) {
               <span className="vla-node-popover-mech">{fmtHtml(activeTip.mech)}</span>
             )}
           </div>
-          {activeTip.badge && (
-            <span className="vla-node-popover-badge">{activeTip.badge}</span>
-          )}
-          {isTipPinned && (
-            <button
-              type="button"
-              className="vla-node-popover-close"
-              aria-label="Close block details"
-              onClick={() => setTip(null)}
-            >
-              ×
-            </button>
+          {(activeTip.badge || isTipPinned) && (
+            <div className="vla-node-popover-actions">
+              {activeTip.badge && (
+                <span className="vla-node-popover-badge">{activeTip.badge}</span>
+              )}
+              {isTipPinned && (
+                <button
+                  type="button"
+                  className="vla-node-popover-close"
+                  aria-label="Close block details"
+                  onClick={() => setTip(null)}
+                >
+                  ×
+                </button>
+              )}
+            </div>
           )}
         </div>
         <p className="vla-node-popover-body">{fmtHtml(activeTip.detail)}</p>
@@ -3291,7 +3295,7 @@ function ParadigmArchitectureSvg({ spec, specKey, isVisible }) {
         <text x={307} y={39.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '6.6px', fontWeight: 700, fill: '#ffffff' }}>DIFF</text>
         <text x={325} y={40} className="vla-legend-txt">Differs from base</text>
 
-        <text x={422} y={40} className="vla-legend-txt">↻ = loop</text>
+        <text x={436} y={40} className="vla-legend-txt">↻ = loop</text>
 
         <circle cx={506} cy={37} r={2.2} fill="none" stroke={spec.accent} strokeWidth="1.15" />
         <text x={513} y={40} className="vla-legend-txt" style={{ fill: 'var(--text-muted)' }}>
