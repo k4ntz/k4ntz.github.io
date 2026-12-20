@@ -30,5 +30,5 @@ Starting from reclaimed wood and fresh lumber, we cut, sanded, painted the check
   <img src="/images/projects/IMG_20180720_194754.jpg" alt="Finished painted chess coffee table top" />
   <img src="/images/projects/IMG_20180720_194750.jpg" alt="Side angle of finished chess coffee table" />
   <img src="/images/projects/IMG_20180720_194744.jpg" alt="Chess coffee table with built-in storage" />
-  <img src="/images/projects/1.jpg" alt="Chess table in use" />
+  <img src="/images/projects/IMG_20180723_103814.jpg" alt="Chess pieces stored inside the glass-covered side compartment" />
 </div>

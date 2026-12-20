@@ -2080,6 +2080,10 @@ html[data-bs-theme="dark"] .hero-portrait-wrap.has-dark-variant .hero-portrait-d
   border-radius: var(--radius-md);
 }
 
+.robotics-gallery img[src$="/IMG_20180723_103814.jpg"] {
+  object-position: center 85%;
+}
+
 /* Reusable ExpandableGallery (even-spaced highlights + FLIP bloom fill-in) */
 .expandable-gallery-wrap {
   margin: 1.5rem 0;
