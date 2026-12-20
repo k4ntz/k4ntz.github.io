@@ -683,7 +683,30 @@ html[data-bs-theme="dark"] .swiss-nav.is-scrolled {
 }
 
 .hero-see-cv-btn {
-  min-width: 148px;
+  --bs-btn-color: var(--text);
+  --bs-btn-border-color: var(--border);
+  --bs-btn-bg: var(--bg-elevated);
+  --bs-btn-hover-color: var(--accent);
+  --bs-btn-hover-border-color: var(--accent-border);
+  --bs-btn-hover-bg: var(--accent-soft);
+  --bs-btn-active-color: var(--accent);
+  --bs-btn-active-border-color: var(--accent-border);
+  --bs-btn-active-bg: var(--accent-soft);
+  min-width: 0;
+  height: 36px;
+  padding: 0 0.95rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text);
+  border-color: var(--border);
+  background-color: var(--bg-elevated);
+}
+
+.hero-see-cv-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background-color: var(--accent-soft);
 }
 
 .name {
@@ -858,6 +881,10 @@ html[data-bs-theme="dark"] .hero-portrait-wrap.has-dark-variant .hero-portrait-d
     width: 100%;
     min-width: 0;
     justify-content: center;
+  }
+
+  .hero-see-cv-btn {
+    height: 40px;
   }
 
   .hero-social-row {

@@ -90,7 +90,7 @@ export default function Hello({ onSeeCv }) {
       <div className="hero-actions">
         <button
           type="button"
-          className="btn btn-swiss-primary hero-cv-btn hero-see-cv-btn d-inline-flex align-items-center justify-content-center gap-2"
+          className="btn btn-swiss-secondary hero-cv-btn hero-see-cv-btn d-inline-flex align-items-center justify-content-center gap-2"
           onClick={handleSeeCv}
         >
           <span>See CV</span>
