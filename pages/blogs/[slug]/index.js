@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import remarkGfm from 'remark-gfm';
@@ -13,6 +13,8 @@ import { features } from '@/lib/content';
 import { markdownComponents } from '@/lib/markdown';
 import ArticleLightboxProvider from '@/components/photoLightbox';
 import AlignmentThreadStepper from '@/components/alignmentThreadStepper';
+import BlogReferences from '@/components/blogReferences';
+import { BlogCitationsContext } from '@/lib/citationsContext';
 
 export async function getStaticPaths() {
   if (!features.blogs) {
@@ -30,17 +32,112 @@ export async function getStaticProps({ params }) {
     return { notFound: true };
   }
   const { readAllBlogs, readBlog } = await import('@/lib/blogs');
+  const { loadBlogReferences } = await import('@/lib/bib');
   const all = readAllBlogs();
-  const post = readBlog(params.slug);
+  const rawPost = readBlog(params.slug);
+  const bib = loadBlogReferences(params.slug, rawPost.content);
+  const headings =
+    bib.references.length > 0 && !rawPost.headings.some((h) => h.id === 'references')
+      ? [...rawPost.headings, { text: 'References', id: 'references' }]
+      : rawPost.headings;
+  const post = { ...rawPost, content: bib.content, headings };
   const idx = all.findIndex((p) => p.slug === params.slug);
   const prevPost = idx < all.length - 1 ? { slug: all[idx + 1].slug, title: all[idx + 1].title } : null;
   const nextPost = idx > 0 ? { slug: all[idx - 1].slug, title: all[idx - 1].title } : null;
-  return { props: { post, prevPost, nextPost } };
+  return {
+    props: {
+      post,
+      prevPost,
+      nextPost,
+      references: bib.references,
+      citationMap: bib.citationMap,
+      bibUrl: bib.bibUrl,
+      rawBib: bib.rawBib,
+    },
+  };
 }
 
-export default function BlogPostPage({ post, prevPost, nextPost }) {
+const EMPTY_REFERENCES = [];
+const EMPTY_CITATION_MAP = {};
+
+export default function BlogPostPage({
+  post,
+  prevPost,
+  nextPost,
+  references = EMPTY_REFERENCES,
+  citationMap = EMPTY_CITATION_MAP,
+  bibUrl = null,
+  rawBib = '',
+}) {
   const showToc = Array.isArray(post.headings) && post.headings.length >= 3;
   const figCount = post.figureCount || 0;
+  const [refsOpen, setRefsOpen] = useState(false);
+  const [highlightedRef, setHighlightedRef] = useState(null);
+  const highlightTimerRef = useRef(null);
+
+  const openReference = useCallback((key) => {
+    setRefsOpen(true);
+    setHighlightedRef(key || null);
+    if (highlightTimerRef.current) {
+      window.clearTimeout(highlightTimerRef.current);
+    }
+    if (key) {
+      highlightTimerRef.current = window.setTimeout(() => {
+        setHighlightedRef(null);
+      }, 2800);
+    }
+    const targetId = key ? `ref-${key}` : 'references';
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: key ? 'center' : 'start' });
+        }
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', `#${targetId}`);
+        }
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const h = window.location.hash || '';
+      if (h === '#references') {
+        openReference(null);
+      } else if (h.startsWith('#ref-')) {
+        openReference(h.slice(5));
+      }
+    };
+    let initTimer = null;
+    const initHash = window.location.hash || '';
+    if (initHash === '#references' || initHash.startsWith('#ref-')) {
+      initTimer = window.setTimeout(onHashChange, 0);
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      if (initTimer) {
+        window.clearTimeout(initTimer);
+      }
+      if (highlightTimerRef.current) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, [openReference]);
+
+  const handleMarkdownClick = (e) => {
+    const link = e.target && e.target.closest ? e.target.closest('a.cite-link[data-cite-key]') : null;
+    if (!link) return;
+    e.preventDefault();
+    const key = link.getAttribute('data-cite-key');
+    if (key) openReference(key);
+  };
+
+  const citationsCtx = useMemo(
+    () => ({ citationMap, openReference }),
+    [citationMap, openReference]
+  );
 
   return (
     <Container className="robotics-detail blog-detail swiss-container mt-4 mb-5">
@@ -164,24 +261,47 @@ export default function BlogPostPage({ post, prevPost, nextPost }) {
             <ol className="blog-toc-list">
               {post.headings.map((h) => (
                 <li key={h.id}>
-                  <a href={`#${h.id}`}>{h.text}</a>
+                  <a
+                    href={`#${h.id}`}
+                    onClick={
+                      h.id === 'references'
+                        ? (e) => {
+                            e.preventDefault();
+                            openReference(null);
+                          }
+                        : undefined
+                    }
+                  >
+                    {h.text}
+                  </a>
                 </li>
               ))}
             </ol>
           </nav>
         )}
 
-        <ArticleLightboxProvider showFilmstrip>
-          <div className="markdown-body robotics-markdown blog-markdown">
-            <ReactMarkdown
-              remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkFrontmatter]}
-              rehypePlugins={[[rehypeHighlight, { ignoreMissing: true }], rehypeSlug, rehypeRaw]}
-              components={markdownComponents}
-            >
-              {post.content}
-            </ReactMarkdown>
-          </div>
-        </ArticleLightboxProvider>
+        <BlogCitationsContext.Provider value={citationsCtx}>
+          <ArticleLightboxProvider showFilmstrip>
+            <div className="markdown-body robotics-markdown blog-markdown" onClick={handleMarkdownClick}>
+              <ReactMarkdown
+                remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkFrontmatter]}
+                rehypePlugins={[[rehypeHighlight, { ignoreMissing: true }], rehypeSlug, rehypeRaw]}
+                components={markdownComponents}
+              >
+                {post.content}
+              </ReactMarkdown>
+            </div>
+          </ArticleLightboxProvider>
+        </BlogCitationsContext.Provider>
+
+        <BlogReferences
+          references={references}
+          bibUrl={bibUrl}
+          rawBib={rawBib}
+          isOpen={refsOpen}
+          onToggle={setRefsOpen}
+          highlightedKey={highlightedRef}
+        />
 
         <AlignmentThreadStepper currentSlug={post.slug} />
 

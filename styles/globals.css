@@ -8841,3 +8841,253 @@ html.has-expanded-cv .snap-pane.is-cv {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Blog Inline Citations ([1], [2, 3]) & Collapsible BibTeX References
+   ========================================================================== */
+
+.cite-group {
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  vertical-align: baseline;
+  margin-left: 0.12em;
+}
+
+.cite-link,
+.robotics-markdown a.cite-link,
+.blog-markdown a.cite-link {
+  color: var(--accent);
+  text-decoration: none;
+  padding: 0 0.08em;
+  border-radius: 2px;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.cite-link:hover,
+.cite-link:focus-visible,
+.robotics-markdown a.cite-link:hover,
+.blog-markdown a.cite-link:hover {
+  background: var(--accent);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.vla-head-cites {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  margin-left: 0.15rem;
+}
+
+.vla-source-btn {
+  appearance: none;
+  cursor: pointer;
+}
+
+.vla-source-code {
+  color: var(--text-muted);
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+}
+
+.vla-source-code:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+  background: var(--bg-elevated);
+}
+
+.blog-refs-section {
+  scroll-margin-top: 84px;
+}
+
+.blog-refs-details {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.blog-refs-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.15rem;
+  cursor: pointer;
+  user-select: none;
+  background: var(--bg-subtle);
+  transition: background-color 0.15s ease;
+}
+
+.blog-refs-summary::-webkit-details-marker {
+  display: none;
+}
+
+.blog-refs-summary:hover {
+  background: var(--bg-elevated-hover);
+}
+
+.blog-refs-summary-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.blog-refs-chevron {
+  display: inline-block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  transition: transform 0.18s ease, color 0.15s ease;
+}
+
+.blog-refs-chevron.is-open {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+.blog-refs-heading {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: -0.015em;
+}
+
+.blog-refs-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-subtle);
+  padding: 0.12rem 0.45rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.blog-refs-toggle-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.blog-refs-body {
+  border-top: 1px solid var(--border);
+}
+
+.blog-refs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.85rem;
+  padding: 0.6rem 1.15rem;
+  border-bottom: 1px dashed var(--border);
+  background: var(--bg-subtle);
+}
+
+.blog-refs-toolbar-note {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--text-subtle);
+}
+
+.blog-refs-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.blog-refs-action-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  padding: 0.2rem 0.52rem;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.blog-refs-action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+
+.blog-refs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.45rem 0;
+}
+
+.blog-ref-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  padding: 0.48rem 1.15rem;
+  border-left: 3px solid transparent;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  scroll-margin-top: 96px;
+  transition: background-color 0.35s ease, border-left-color 0.35s ease;
+}
+
+.blog-ref-item + .blog-ref-item {
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.blog-ref-item.is-highlighted {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+
+.blog-ref-num {
+  flex: 0 0 2.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: right;
+}
+
+.blog-ref-content {
+  min-width: 0;
+}
+
+.blog-ref-authors {
+  color: var(--text-muted);
+}
+
+.blog-ref-title {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--accent-border);
+  text-underline-offset: 2.5px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+a.blog-ref-title:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.blog-ref-venue {
+  color: var(--text-subtle);
+  font-style: italic;
+}

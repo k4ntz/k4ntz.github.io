@@ -1,6 +1,55 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useBlogCitations } from '@/lib/citationsContext';
+
+const URL_TO_CITE_KEY = {
+  'https://arxiv.org/abs/2506.01844': 'shukor2025smolvla',
+  'https://arxiv.org/abs/2510.10274': 'zheng2025xvla',
+  'https://arxiv.org/abs/2307.15818': 'brohan2023rt2',
+  'https://arxiv.org/abs/2406.09246': 'kim2024openvla',
+  'https://arxiv.org/abs/2502.19645': 'kim2025oft',
+  'https://arxiv.org/abs/2501.09747': 'pertsch2025fast',
+  'https://arxiv.org/abs/2504.16054': 'intelligence2025pi05',
+  'https://arxiv.org/abs/2505.23705': 'driess2025ki',
+  'https://arxiv.org/abs/2304.13705': 'zhao2023act',
+  'https://arxiv.org/abs/2303.04137': 'chi2023diffusion',
+  'https://arxiv.org/abs/2503.14734': 'nvidia2025groot',
+  'https://www.figure.ai/news/helix': 'figure2025helix',
+  'https://arxiv.org/abs/2503.20020': 'gemini2025robotics',
+  'https://arxiv.org/abs/2410.11758': 'ye2024lapa',
+  'https://arxiv.org/abs/2505.06111': 'bu2025univla',
+};
+
+function InlineCiteGroup({ keys, citationMap, openReference, className = '' }) {
+  const entries = keys
+    .map((k) => citationMap && citationMap[k])
+    .filter(Boolean)
+    .sort((a, b) => a.num - b.num);
+  if (entries.length === 0) return null;
+  return (
+    <span className={`cite-group ${className}`.trim()}>
+      [
+      {entries.map((ref, idx) => (
+        <React.Fragment key={ref.key}>
+          {idx > 0 && ', '}
+          <a
+            href={`#ref-${ref.key}`}
+            className="cite-link"
+            title={`${ref.shortAuthor} (${ref.year}) — ${ref.title}`}
+            onClick={(e) => {
+              e.preventDefault();
+              openReference(ref.key);
+            }}
+          >
+            {ref.num}
+          </a>
+        </React.Fragment>
+      ))}
+      ]
+    </span>
+  );
+}
 
 /* ==========================================================================
    Figure 1 · The Vision-Language-Action Paradigm Map (2023–2026)
@@ -1650,6 +1699,7 @@ function ParadigmArchitectureSvg({ spec }) {
 }
 
 export function SmallVlaTaxonomyChart({ ChartCard }) {
+  const { citationMap, openReference } = useBlogCitations();
   const [filterCol, setFilterCol] = useState('all');
   const [hoveredId, setHoveredId] = useState('smolvla');
   /* null when viewing a paradigm's shared overview; model.id when viewing a method */
@@ -1688,6 +1738,13 @@ export function SmallVlaTaxonomyChart({ ChartCard }) {
     ? resolveSpecKey(activeModel, filterCol)
     : resolveSpecKey(previewModel, previewModel.col);
   const currentSpec = DIAGRAM_SPECS[currentSpecKey] || DIAGRAM_SPECS['overview:flow'];
+  const currentCiteKeys = Array.from(
+    new Set(
+      currentSpec.sources
+        .map((s) => URL_TO_CITE_KEY[s.href])
+        .filter((k) => Boolean(k && citationMap && citationMap[k]))
+    )
+  );
 
   const tabs = [
     { id: 'all', label: 'Timeline' },
@@ -1738,6 +1795,12 @@ export function SmallVlaTaxonomyChart({ ChartCard }) {
               </strong>{' '}
               {!isFocused && `(${previewModel.sub} · ${previewModel.year})`}
               {isFocused && activeModel && `(${activeModel.sub} · ${activeModel.year})`}
+              {' '}
+              <InlineCiteGroup
+                keys={currentCiteKeys}
+                citationMap={citationMap}
+                openReference={openReference}
+              />
             </span>
             <span className="sci-readout-pill">
               Backbone: <strong>{currentSpec.backboneLabel}</strong>
@@ -1748,18 +1811,38 @@ export function SmallVlaTaxonomyChart({ ChartCard }) {
           </div>
           <div className="sci-readout-region">{fmtHtml(currentSpec.diffSummary)}</div>
           <div className="vla-source-row">
-            <span className="vla-source-label">Sources:</span>
-            {currentSpec.sources.map((src) => (
-              <a
-                key={src.href}
-                href={src.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="vla-source-link"
-              >
-                {src.label} ↗
-              </a>
-            ))}
+            <span className="vla-source-label">References:</span>
+            {currentSpec.sources.map((src) => {
+              const citeKey = URL_TO_CITE_KEY[src.href];
+              const ref = citeKey && citationMap ? citationMap[citeKey] : null;
+              if (ref) {
+                return (
+                  <a
+                    key={ref.key}
+                    href={`#ref-${ref.key}`}
+                    className="vla-source-link vla-source-btn"
+                    title={`Jump to [${ref.num}] ${ref.title}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      openReference(ref.key);
+                    }}
+                  >
+                    [{ref.num}] {ref.shortAuthor} ({ref.year}) ↓
+                  </a>
+                );
+              }
+              return (
+                <a
+                  key={src.href}
+                  href={src.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="vla-source-link vla-source-code"
+                >
+                  {src.label} ↗
+                </a>
+              );
+            })}
           </div>
         </div>
       }
@@ -2113,6 +2196,14 @@ export function SmallVlaTaxonomyChart({ ChartCard }) {
                   {currentSpec.kind}
                 </span>
                 <span className="vla-diagram-title">{currentSpec.title}</span>
+                {activeModel && (
+                  <InlineCiteGroup
+                    keys={currentCiteKeys}
+                    citationMap={citationMap}
+                    openReference={openReference}
+                    className="vla-head-cites"
+                  />
+                )}
               </div>
 
               <div className="vla-diagram-controls">
