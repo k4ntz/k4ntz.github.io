@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useBlogCitations } from '@/lib/citationsContext';
 
 const URL_TO_CITE_KEY = {
@@ -338,9 +339,13 @@ const DIAGRAM_SPECS = {
     compactObs: false,
     outputMode: 'oneshot',
     outputTitle: 'Action Chunk',
-    outputSub: 'a₁ … a_K (1 task)',
+    outputSub: 'K continuous steps',
+    outputDetail:
+      'Executes a short sequence of K continuous motor commands (or its first slice) before re-observing, keeping tiny single-step errors from snowballing.',
     clockTitle: 'Single-Task Loop',
     clockSub: 'No VLM · 50–80M',
+    clockDetail:
+      'Compact single-task policies (~50–80M parameters) with no VLM backbone. Fast to run locally and strong baselines on small demonstration sets.',
     exampleLine:
       'Universal 4-stage loop: pixels + joints → compact encoder → action chunk → robot. No language input.',
     diffSummary:
@@ -349,13 +354,68 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'Small CNN + Proprio (no VLM)',
     headLabel: 'Chunk Decoder (CVAE or Diffusion)',
     nodes: {
-      cam_main: { title: 'RGB Camera', sub: 'Tabletop frame', color: PAL.sky, badge: 'SHARED', scene: true },
-      lang: { title: 'No Language', sub: 'Fixed to 1 task', color: PAL.slate, muted: true, badge: 'ABSENT' },
-      proprio: { title: 'Robot State q', sub: 'Joint angles / EEF', color: PAL.slate, badge: 'SHARED' },
-      enc_vis: { title: 'Vision Encoder', sub: 'Compact CNN (ResNet)', color: PAL.sky },
-      backbone: { title: 'Feature Fusion', sub: 'Visual + joint state', sub2: 'Trained from scratch', color: PAL.slate },
-      head: { title: 'Policy Head', sub: 'Predicts K-step chunk', sub2: 'Compounds less error', color: PAL.teal },
-      noise: { title: 'Latent / Noise', sub: 'Handles multimodal', sub2: 'human demos', color: PAL.slate, dashed: true },
+      cam_main: {
+        title: 'RGB Camera',
+        sub: 'Current scene frame',
+        color: PAL.sky,
+        badge: 'SHARED',
+        scene: true,
+        detail:
+          'Raw RGB image(s) from the robot workspace. Without a VLM, visuomotor policies map pixels straight to actions with no pretrained language grounding.',
+      },
+      lang: {
+        title: 'No Language',
+        sub: 'Fixed to one task',
+        color: PAL.slate,
+        muted: true,
+        badge: 'ABSENT',
+        detail:
+          'Trained on demonstrations of a single fixed task. There is no text encoder, so switching goals requires training a separate policy.',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Joints or gripper pose',
+        color: PAL.slate,
+        badge: 'SHARED',
+        detail:
+          'Low-dimensional proprioception giving the current arm and gripper configuration, fused with visual features so the policy knows where it sits.',
+        specs: ['q (joints / EEF)'],
+      },
+      enc_vis: {
+        title: 'Vision Encoder',
+        sub: 'Extracts visual features',
+        color: PAL.sky,
+        mech: 'Compact CNN',
+        detail:
+          'A compact convolutional backbone (typically ImageNet-pretrained ResNet-18) converting raw frames into spatial feature maps or 2D keypoints.',
+        specs: ['ResNet-18'],
+      },
+      backbone: {
+        title: 'State Fusion',
+        sub: 'Combines vision & state',
+        sub2: 'Trained from scratch',
+        color: PAL.slate,
+        detail:
+          'Merges visual features with current robot proprioception into a task-specific conditioning representation, without web-scale pretraining.',
+      },
+      head: {
+        title: 'Policy Head',
+        sub: 'Outputs action chunk',
+        sub2: 'Cuts compounding error',
+        color: PAL.teal,
+        detail:
+          'Predicts the next K actions together rather than one step at a time, reducing covariate-shift drift and producing smoother motion.',
+        specs: ['K-step chunk'],
+      },
+      noise: {
+        title: 'Latent or Noise',
+        sub: 'Handles multiple valid',
+        sub2: 'human trajectories',
+        color: PAL.slate,
+        dashed: true,
+        detail:
+          'Stochastic input used by generative heads (a CVAE latent or Gaussian noise) so demonstrations going left or right around an obstacle are not blurred together.',
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -379,9 +439,13 @@ const DIAGRAM_SPECS = {
     compactObs: false,
     outputMode: 'oneshot',
     outputTitle: 'One-Shot Chunk',
-    outputSub: 'K steps + temp. ens.',
+    outputSub: 'All K steps at once',
+    outputDetail:
+      'Predicts all K steps together (20 on our 4-DoF Sawyer benchmark). Optionally blends overlapping chunks with temporal ensembling (weights wᵢ = exp(−m·i)).',
     clockTitle: '1 Forward Pass',
-    clockSub: 'L₁ + β·D_KL · z = 0',
+    clockSub: '~50M · z = 0 at test',
+    clockDetail:
+      '~50M parameters (under 0.4 GB FP32 on Apple Silicon MPS). Single forward pass with no denoising loop; trained with L₁ reconstruction plus β·D_KL.',
     exampleLine:
       'ResNet-18 map + z = 0 runs once through the decoder to emit K steps; can blur 2 equal paths.',
     diffSummary:
@@ -390,15 +454,92 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'ResNet-18 + 2D sinusoidal pos. emb.',
     headLabel: '4L Enc + 7L Cross-Attn Dec (CVAE)',
     nodes: {
-      cam_main: { title: 'RGB Camera', sub: 'Image(s) per step', color: PAL.sky, scene: true },
-      lang: { title: 'No Language', sub: 'Single-task policy', color: PAL.slate, muted: true },
-      proprio: { title: 'Robot State q', sub: 'Linear projection', color: PAL.slate },
-      enc_vis: { title: 'ResNet-18 Map', sub: '+ 2D pos. embeddings', color: PAL.sky, badge: 'DIFF', highlight: true },
-      backbone: { title: 'Transformer Enc', sub: '4 layers · fuses', sub2: 'patches, q, and z', color: PAL.slate },
-      aux_mod: { title: 'CVAE Encoder', sub: 'q(z | a, q) → 32-D z', sub2: 'Dropped at test time', color: PAL.amber, dashed: true, badge: 'TRAIN' },
-      bridge: { title: 'K Query Tokens', sub: 'Learned pos. slots', color: PAL.slate },
-      head: { title: 'Transformer Dec', sub: '7L cross-attention', sub2: 'Single-pass L₁ head', color: PAL.slate, badge: 'DIFF', highlight: true },
-      noise: { title: 'Latent Style z', sub: 'Fixed to z = 0 at test', sub2: 'Fast, unimodal prior', color: PAL.amber, badge: 'TEST=0' },
+      cam_main: {
+        title: 'RGB Camera',
+        sub: 'Multi-view per step',
+        color: PAL.sky,
+        scene: true,
+        detail:
+          'One or more RGB frames captured at the current control step; each view is encoded independently by the same ResNet-18 backbone.',
+      },
+      lang: {
+        title: 'No Language',
+        sub: 'One policy per task',
+        color: PAL.slate,
+        muted: true,
+        detail:
+          'ACT has no language input and trains a dedicated specialist policy for each task (one per Meta-World task in our benchmark).',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Projected state token',
+        color: PAL.slate,
+        detail:
+          'Linearly projects the robot’s current joint angles and gripper state into a single token appended alongside the visual tokens.',
+      },
+      enc_vis: {
+        title: 'ResNet-18 Map',
+        sub: 'Spatial grid + positions',
+        color: PAL.sky,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'CNN + 2D pos. emb.',
+        detail:
+          'Keeps the full 2D convolutional feature map (instead of collapsing to keypoints) and adds 2D sinusoidal positional embeddings before flattening into tokens.',
+      },
+      backbone: {
+        title: 'Scene Encoder',
+        sub: 'Fuses image tokens,',
+        sub2: 'state & style latent',
+        color: PAL.slate,
+        mech: '4L Transformer Enc',
+        detail:
+          'A 4-layer bidirectional Transformer encoder mixes flattened visual tokens, the proprioception token, and the style latent into a shared scene memory.',
+        specs: ['4 layers', 'd = 512', '8 heads'],
+      },
+      aux_mod: {
+        title: 'Style Encoder',
+        sub: 'Captures demo variance',
+        sub2: 'Dropped at test time',
+        color: PAL.amber,
+        dashed: true,
+        badge: 'TRAIN',
+        mech: 'CVAE encoder',
+        detail:
+          'During training only, a 4-layer bidirectional CVAE encoder reads [CLS], robot state, and the ground-truth action chunk to infer latent style q_ϕ(z | a, q).',
+        specs: ['32-D latent z', 'Train only'],
+      },
+      bridge: {
+        title: 'Action Queries',
+        sub: 'One slot per future step',
+        color: PAL.slate,
+        mech: 'DETR-style queries',
+        detail:
+          'A bank of K learned positional query embeddings—one per future timestep in the chunk—that probe the scene encoder via cross-attention.',
+      },
+      head: {
+        title: 'Chunk Decoder',
+        sub: 'Predicts all steps at once',
+        sub2: 'in one forward pass',
+        color: PAL.slate,
+        badge: 'DIFF',
+        highlight: true,
+        mech: '7L Cross-Attn Dec',
+        detail:
+          'A 7-layer DETR-style Transformer decoder cross-attends from the K query slots into encoder memory, emitting the entire chunk without an iterative loop.',
+        specs: ['7 layers', 'L₁ + β·D_KL'],
+      },
+      noise: {
+        title: 'Style Latent',
+        sub: 'Zeroed at test time',
+        sub2: 'Fast, single mode',
+        color: PAL.amber,
+        badge: 'TEST=0',
+        mech: 'CVAE latent z',
+        detail:
+          'Regularized toward 𝒩(0, I) during training. At inference the CVAE encoder is dropped and z = 0, giving fast deterministic decoding—though conflicting modes can still blur.',
+        specs: ['Prior 𝒩(0, I)', 'z = 0 eval'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -424,25 +565,98 @@ const DIAGRAM_SPECS = {
     compactObs: false,
     outputMode: 'diffusion',
     outputTitle: 'Sharp Mode Arc',
-    outputSub: 'Left OR right (no avg)',
-    clockTitle: 'Iterative DDPM/DDIM',
+    outputSub: 'Left or right (no avg)',
+    outputDetail:
+      'Generates a 16-step trajectory horizon and executes 8 steps (receding-horizon control) before re-observing, staying committed to one crisp path.',
+    clockTitle: 'Iterative Denoise',
     clockSub: 'Horizon 16 · exec 8',
+    clockDetail:
+      '~80M parameters (under 0.5 GB FP32 on MPS). DDPM/DDIM reverse sampling follows curved score trajectories, so it typically takes more steps than straight-line flow matching.',
     exampleLine:
-      'SpatialSoftmax extracts 2D keypoints; FiLM-conditioned 1D U-Net iteratively denoises one sharp arc.',
+      'Extracts 2D keypoints; a conditioned 1D U-Net iteratively denoises one sharp arc around the bowl.',
     diffSummary:
       'Differs from ACT in principle: replaces one-shot regression with iterative denoising (predicting ε_θ) inside a 1D U-Net conditioned via FiLM. Avoids averaging conflicting left/right paths around the bowl.',
     roleLabel: 'Standard generative baseline (~80M)',
     backboneLabel: 'ResNet-18 + SpatialSoftmax keypoints',
     headLabel: '1D Conditional U-Net (DDPM/DDIM)',
     nodes: {
-      cam_main: { title: 'RGB Camera', sub: 'Obs. window frames', color: PAL.sky, scene: true },
-      lang: { title: 'No Language', sub: 'Single-task policy', color: PAL.slate, muted: true },
-      proprio: { title: 'Robot State q', sub: 'Stacked with obs.', color: PAL.slate },
-      enc_vis: { title: 'SpatialSoftmax', sub: 'ResNet → 2D keypoints', color: PAL.teal, badge: 'DIFF', highlight: true },
-      backbone: { title: 'Flat global_cond', sub: 'Concat keypoints + q', sub2: 'No transformer trunk', color: PAL.teal },
-      bridge: { title: 'FiLM Modulation', sub: 'Scale γ, shift β / blk', color: PAL.teal, badge: 'DIFF', highlight: true },
-      head: { title: '1D Cond. U-Net', sub: 'Predicts noise ε_θ', sub2: '↻ K curved denoise steps', color: PAL.teal, badge: 'LOOP ↻', highlight: true },
-      noise: { title: 'Noisy Chunk x_K', sub: 'Gaussian + step emb k', sub2: 'Stochastic commit', color: PAL.orange, dashed: true },
+      cam_main: {
+        title: 'RGB Camera',
+        sub: 'Short frame history',
+        color: PAL.sky,
+        scene: true,
+        detail:
+          'Stacks a short window of recent RGB frames (n_obs_steps) so the policy can sense velocity and motion direction without recurrence.',
+      },
+      lang: {
+        title: 'No Language',
+        sub: 'One policy per task',
+        color: PAL.slate,
+        muted: true,
+        detail:
+          'No text encoder—each task gets its own specialist policy, isolating generative multimodal decoding from pretrained VLMs.',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Stacked state history',
+        color: PAL.slate,
+        detail:
+          'Concatenates recent robot joint or end-effector states across the same observation window alongside the extracted visual keypoints.',
+      },
+      enc_vis: {
+        title: 'Keypoint Extractor',
+        sub: 'Finds 2D visual points',
+        color: PAL.teal,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'ResNet-18 + SpatialSoftmax',
+        detail:
+          'Applies SpatialSoftmax across each ResNet-18 feature channel to extract its expected 2D (x, y) coordinate—a compact geometric bottleneck instead of a dense patch grid.',
+      },
+      backbone: {
+        title: 'Conditioning Vec',
+        sub: 'Packs keypoints & state',
+        sub2: 'No transformer trunk',
+        color: PAL.teal,
+        mech: 'Flat global_cond',
+        detail:
+          'Flattens and concatenates the 2D keypoints and proprioception across n_obs_steps into one flat conditioning vector shared by every U-Net block.',
+        specs: ['global_cond', 'n_obs_steps'],
+      },
+      bridge: {
+        title: 'FiLM Conditioning',
+        sub: 'Steers every U-Net layer',
+        color: PAL.teal,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'Feature-wise Linear Mod.',
+        detail:
+          'Injects the observation vector and sinusoidal diffusion step k into every 1D U-Net residual block by predicting per-channel scale γ and shift β (h′ = γ·h + β).',
+        specs: ['h′ = γ·h + β', 'Every ResBlock'],
+      },
+      head: {
+        title: '1D Denoising U-Net',
+        sub: 'Refines trajectory over',
+        sub2: '↻ K denoising steps',
+        color: PAL.teal,
+        badge: 'LOOP ↻',
+        highlight: true,
+        mech: 'DDPM / DDIM',
+        detail:
+          'Multi-scale 1D temporal convolutional U-Net with skip connections. At each step k, it predicts the injected Gaussian noise ε_θ(x_k, k | obs) to subtract out.',
+        specs: ['Predicts ε_θ', '1D temp. conv'],
+      },
+      noise: {
+        title: 'Noisy Trajectory',
+        sub: 'Random start + step',
+        sub2: 'Commits to one mode',
+        color: PAL.orange,
+        dashed: true,
+        mech: 'Gaussian x_K + sin(k)',
+        detail:
+          'Starts from pure Gaussian noise of shape [16 × action_dim]. Stochastic reverse sampling commits to one valid arc (left or right) rather than averaging both.',
+        specs: ['16 × action_dim', 'No mode avg.'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -468,9 +682,13 @@ const DIAGRAM_SPECS = {
     compactObs: false,
     outputMode: 'ar_step',
     outputTitle: 'Tokenized Actions',
-    outputSub: '[142] [089] [201] …',
+    outputSub: 'Discrete IDs → floats',
+    outputDetail:
+      'Emits discrete integer token IDs (e.g., [142] [089] [201]) and detokenizes them back into continuous robot commands—or regresses floats directly in OpenVLA-OFT.',
     clockTitle: 'Single VLM Trunk',
     clockSub: 'No separate expert',
+    clockDetail:
+      'One unified transformer handles both scene understanding and motor decoding, so every autoregressive action token pays the full cost of the VLM backbone.',
     exampleLine:
       'Adds a pretrained VLM so “pick up red mug” maps directly to discrete action tokens inside the LLM.',
     diffSummary:
@@ -479,14 +697,72 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'Pretrained Vision-Language Model',
     headLabel: 'LLM Output Vocab (or Parallel MLP)',
     nodes: {
-      cam_main: { title: 'RGB Camera', sub: 'Patch grid tokens', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: 'Text prompt tokens', color: PAL.amber, badge: 'NEW', highlight: true },
-      proprio: { title: 'State q (opt.)', sub: 'Omitted in RT-2/OVLA', color: PAL.slate, muted: true },
-      enc_vis: { title: 'Pretrained ViT', sub: 'Aligned to LLM space', color: PAL.sky },
-      backbone: { title: 'Pretrained VLM', sub: 'Web semantic priors', sub2: 'Processes img + text', color: PAL.amber, badge: 'NEW', highlight: true },
-      bridge: { title: 'Causal Mask', sub: 'Next-token prediction', color: PAL.amber },
-      head: { title: 'AR Token Loop', sub: '1 token / LLM pass', sub2: '↻ Slow (~1–5 Hz)', color: PAL.orange, badge: 'LOOP ↻' },
-      noise: { title: 'Action Tokenizer', sub: 'Bins or DCT+BPE', sub2: 'Reuses LLM vocab', color: PAL.amber },
+      cam_main: {
+        title: 'RGB Camera',
+        sub: 'Visual patch tokens',
+        color: PAL.sky,
+        scene: true,
+        detail:
+          'Splits the camera image into patches fed to a pretrained vision encoder, putting pixels into the same token stream as language.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Natural-language goal',
+        color: PAL.amber,
+        badge: 'NEW',
+        highlight: true,
+        detail:
+          'Core upgrade over visuomotor baselines: accepts free-form text instructions so one policy can generalize across many tasks and phrasings.',
+      },
+      proprio: {
+        title: 'Robot State (opt.)',
+        sub: 'Often omitted here',
+        color: PAL.slate,
+        muted: true,
+        detail:
+          'Early discrete VLAs (RT-2 and base OpenVLA) omit robot proprioception and act purely from pixels; OpenVLA-OFT and π₀-FAST add it back.',
+      },
+      enc_vis: {
+        title: 'Pretrained ViT',
+        sub: 'Maps pixels to LLM space',
+        color: PAL.sky,
+        detail:
+          'A web-pretrained Vision Transformer paired with a projection adapter translating image patches into embeddings the language model can read.',
+      },
+      backbone: {
+        title: 'Pretrained VLM',
+        sub: 'Brings web semantics',
+        sub2: 'Reads image & text',
+        color: PAL.amber,
+        badge: 'NEW',
+        highlight: true,
+        detail:
+          'Replaces the small from-scratch fusion module with a 3B–55B Vision-Language Model, transferring object semantics and instruction following from web pretraining.',
+      },
+      bridge: {
+        title: 'Causal Mask',
+        sub: 'Next-token prediction',
+        color: PAL.amber,
+        detail:
+          'Standard autoregressive LLM masking: each action token attends to the prompt, image patches, and earlier action tokens (OpenVLA-OFT flips this to bidirectional).',
+      },
+      head: {
+        title: 'Token Decoder',
+        sub: 'Emits 1 token per pass',
+        sub2: '↻ Slow (~1–5 Hz)',
+        color: PAL.orange,
+        badge: 'LOOP ↻',
+        detail:
+          'Reuses the LLM output head to emit one action token per full forward pass. Running a multi-billion-parameter transformer 7–8 times per step caps control around 1–5 Hz.',
+      },
+      noise: {
+        title: 'Action Tokenizer',
+        sub: 'Maps floats to token IDs',
+        sub2: 'Reuses LLM vocab',
+        color: PAL.amber,
+        detail:
+          'Converts continuous motor commands into integer bins (or DCT+BPE codes in FAST) mapped onto the LLM vocabulary so plain cross-entropy training applies.',
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -512,10 +788,14 @@ const DIAGRAM_SPECS = {
     col: 'discrete',
     compactObs: false,
     outputMode: 'ar_step',
-    outputTitle: '1-Step Action Δa₁',
-    outputSub: '8 tokens: term+6D+grip',
+    outputTitle: 'Single-Step Action',
+    outputSub: '1 tiny step (8 tokens)',
+    outputDetail:
+      'Outputs just one delta step (termination + 6-DoF pose delta + gripper) per cycle, with no multi-step action chunking.',
     clockTitle: '↻ 1–3 Hz (55B)',
     clockSub: 'No chunking · 8 passes',
+    clockDetail:
+      'Running a 55B transformer sequentially for 8 tokens limits closed-loop control to ~1–3 Hz, motivating later chunking and smaller action heads.',
     exampleLine:
       'Co-fine-tuned PaLI-X outputs “1 128 91 241…” one text token per pass — 1 tiny step toward the mug.',
     diffSummary:
@@ -524,15 +804,82 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'PaLI-X (55B) or PaLM-E (12B)',
     headLabel: '256 uniform bins → text string tokens',
     nodes: {
-      cam_main: { title: 'RGB Camera', sub: 'Single third-person', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: 'Prompt + web VQA', color: PAL.amber },
-      proprio: { title: 'No Proprio q', sub: 'Omitted from input', color: PAL.slate, muted: true },
-      enc_vis: { title: 'Single ViT', sub: 'PaLI-X / PaLM-E ViT', color: PAL.sky },
-      backbone: { title: 'PaLI-X / PaLM-E', sub: 'Up to 55B params', sub2: 'Same weights for web', color: PAL.amber },
-      aux_mod: { title: 'Web Co-Fine-Tune', sub: 'VQA + captioning', sub2: 'Preserves semantics', color: PAL.amber, dashed: true, badge: 'TRAIN', highlight: true },
-      bridge: { title: 'Causal AR Mask', sub: 'Constrained to bins', color: PAL.amber },
-      head: { title: 'Text Token Decode', sub: '“1 128 91 241…”', sub2: '↻ 8 sequential passes', color: PAL.orange, badge: 'LOOP ↻' },
-      noise: { title: '256 Uniform Bins', sub: 'Equal-width per DoF', sub2: '0…255 / rare tokens', color: PAL.amber },
+      cam_main: {
+        title: 'RGB Camera',
+        sub: 'Single third-person view',
+        color: PAL.sky,
+        scene: true,
+        detail: 'Consumes a single third-person RGB camera frame per timestep, with no wrist camera.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Task + web VQA prompts',
+        color: PAL.amber,
+        detail:
+          'Formats robot instructions and web vision-language questions identically as plain sequence-to-sequence text prompts.',
+      },
+      proprio: {
+        title: 'No Robot State',
+        sub: 'Vision-only input',
+        color: PAL.slate,
+        muted: true,
+        detail:
+          'RT-2 omits joint-angle and end-effector proprioception; the VLM infers gripper pose purely from the RGB image.',
+      },
+      enc_vis: {
+        title: 'Pretrained ViT',
+        sub: 'Encodes single frame',
+        color: PAL.sky,
+        mech: 'PaLI-X / PaLM-E ViT',
+        detail: 'Uses the single Vision Transformer built into the underlying PaLI-X or PaLM-E backbone.',
+      },
+      backbone: {
+        title: 'PaLI-X / PaLM-E',
+        sub: 'Shared 12B–55B trunk',
+        sub2: 'Web & robot weights',
+        color: PAL.amber,
+        detail:
+          'Up to 55B parameters (PaLI-X) or 12B (PaLM-E). One shared set of weights serves both web vision-language queries and robot control.',
+        specs: ['Up to 55B', 'Shared weights'],
+      },
+      aux_mod: {
+        title: 'Web Co-Fine-Tune',
+        sub: 'Mixes VQA & captions',
+        sub2: 'Preserves semantics',
+        color: PAL.amber,
+        dashed: true,
+        badge: 'TRAIN',
+        highlight: true,
+        detail:
+          'Trains jointly on web VQA/captioning and robot trajectories instead of robot data alone, preventing forgetting and unlocking emergent generalization to unseen concepts.',
+        specs: ['Train only'],
+      },
+      bridge: {
+        title: 'Causal AR Mask',
+        sub: 'Restricted to bin tokens',
+        color: PAL.amber,
+        detail:
+          'Generates tokens autoregressively with output logits constrained to valid action-bin tokens so every step decodes cleanly.',
+      },
+      head: {
+        title: 'Text-Token Decode',
+        sub: 'Predicts 8 bin tokens',
+        sub2: '↻ 8 passes per step',
+        color: PAL.orange,
+        badge: 'LOOP ↻',
+        detail:
+          'Emits one action as text integers (e.g., “1 128 91 241…”): 1 termination token, 6-DoF end-effector delta, and 1 gripper token—one full pass each.',
+        specs: ['8 tokens / step', 'No chunking'],
+      },
+      noise: {
+        title: 'Uniform 256 Bins',
+        sub: 'Equal-width per axis',
+        sub2: 'Stored as text tokens',
+        color: PAL.amber,
+        detail:
+          'Splits each continuous degree of freedom into 256 equal-width bins mapped onto integers 0…255 (PaLI-X) or the least-used vocabulary tokens (PaLM-E).',
+        specs: ['256 bins / DoF', 'Uniform width'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -556,10 +903,14 @@ const DIAGRAM_SPECS = {
     col: 'discrete',
     compactObs: false,
     outputMode: 'ar_step',
-    outputTitle: '1-Step Action Δa₁',
+    outputTitle: 'Single-Step Action',
     outputSub: '7-DoF (no chunking)',
+    outputDetail:
+      'Detokenizes 7 discrete bins into one 7-DoF end-effector delta (3D position, 3D rotation, gripper) per control cycle.',
     clockTitle: '↻ ~3–5 Hz (7B)',
     clockSub: 'Same AR loop as RT-2',
+    clockDetail:
+      'Roughly 8× smaller than PaLI-X 55B, yet sequential 7-token decoding through a 7B transformer still caps control around 3–5 Hz.',
     exampleLine:
       'Same 1-by-1 AR loop as RT-2, but fuses SigLIP (semantics) + DINOv2 (geometry) with quantile bins.',
     diffSummary:
@@ -568,14 +919,78 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'Prismatic (SigLIP + DINOv2 + Llama-2)',
     headLabel: '256 quantile bins (1st–99th pct, AR)',
     nodes: {
-      cam_main: { title: 'RGB Camera', sub: '224×224 single view', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: 'Llama-2 BPE prompt', color: PAL.amber },
-      proprio: { title: 'No Proprio q', sub: 'Omitted in base 7B', color: PAL.slate, muted: true },
-      enc_vis: { title: 'SigLIP + DINOv2', sub: 'Channel-concat + MLP', color: PAL.sky, badge: 'DIFF', highlight: true },
-      backbone: { title: 'Llama-2 (7B)', sub: 'Open-weight Prismatic', sub2: '970k Open-X demos', color: PAL.amber },
-      bridge: { title: 'Causal AR Mask', sub: 'Same loop as RT-2', color: PAL.slate, badge: 'SAME' },
-      head: { title: 'AR Token Decode', sub: '7 tokens / control step', sub2: '↻ ~3–5 Hz cap', color: PAL.orange, badge: 'LOOP ↻' },
-      noise: { title: 'Quantile 256 Bins', sub: '1st–99th pct clipped', sub2: 'Least-used vocab IDs', color: PAL.amber, badge: 'DIFF', highlight: true },
+      cam_main: {
+        title: 'RGB Camera',
+        sub: 'Single 224×224 view',
+        color: PAL.sky,
+        scene: true,
+        detail: 'Single third-person RGB frame resized to 224×224; no wrist view in the base OpenVLA-7B release.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Text instruction prompt',
+        color: PAL.amber,
+        mech: 'Llama-2 BPE',
+        detail: 'Tokenized with Llama-2’s BPE tokenizer and combined with the projected visual patch tokens.',
+      },
+      proprio: {
+        title: 'No Robot State',
+        sub: 'Omitted in base 7B',
+        color: PAL.slate,
+        muted: true,
+        detail: 'Like RT-2, base OpenVLA omits proprioceptive joint state and predicts deltas from pixels and text alone.',
+      },
+      enc_vis: {
+        title: 'Dual Vision Enc.',
+        sub: 'Semantics + geometry',
+        color: PAL.sky,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'SigLIP + DINOv2',
+        detail:
+          'Fuses SigLIP (semantic alignment with language) and DINOv2 (fine-grained spatial geometry) by channel-concatenating their patch features and projecting through an MLP into Llama-2.',
+        specs: ['SigLIP + DINOv2', 'Channel-concat'],
+      },
+      backbone: {
+        title: 'Llama-2 (7B)',
+        sub: 'Open-weight VLM trunk',
+        sub2: 'Trained on 970k demos',
+        color: PAL.amber,
+        mech: 'Prismatic VLM',
+        detail:
+          'Built on the open-weight Prismatic-7B VLM and trained on ~970k real-world manipulation episodes from Open X-Embodiment.',
+        specs: ['7B params', '970k Open-X'],
+      },
+      bridge: {
+        title: 'Causal AR Mask',
+        sub: 'Same loop as RT-2',
+        color: PAL.slate,
+        badge: 'SAME',
+        detail:
+          'Keeps the exact same autoregressive next-token masking as RT-2—gains come from dual vision encoders, quantile binning, and open-weight scale.',
+      },
+      head: {
+        title: 'Token Decoder',
+        sub: '7 tokens per step',
+        sub2: '↻ Caps rate at ~3–5 Hz',
+        color: PAL.orange,
+        badge: 'LOOP ↻',
+        detail:
+          'Generates 7 discrete action-bin tokens sequentially (one full 7B pass per token) with no action chunking.',
+        specs: ['7 tokens / step', 'No chunking'],
+      },
+      noise: {
+        title: 'Quantile 256 Bins',
+        sub: 'Clips outliers, keeps',
+        sub2: 'detail near the center',
+        color: PAL.amber,
+        badge: 'DIFF',
+        highlight: true,
+        mech: '1st–99th pct bins',
+        detail:
+          'Spans the 1st–99th percentile of each action axis instead of min/max, preventing rare outlier demos from wasting resolution. Overwrites the 256 least-used Llama-2 vocab IDs.',
+        specs: ['1st–99th pct', '256 vocab IDs'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -599,27 +1014,114 @@ const DIAGRAM_SPECS = {
     compactObs: true,
     outputMode: 'parallel_l1',
     outputTitle: 'Continuous Chunk',
-    outputSub: 'All K×D in 1 pass',
+    outputSub: 'All K steps in 1 pass',
+    outputDetail:
+      'Outputs all K × D continuous floats simultaneously with no binning or autoregressive decoding loop.',
     clockTitle: '1 Pass (~26× faster)',
     clockSub: 'No bins · no AR loop',
+    clockDetail:
+      'Combining parallel decoding, action chunking, and a continuous L₁ MLP head delivers roughly a 26× speedup over autoregressive OpenVLA on the paper’s fine-tuned setup.',
     exampleLine:
-      'Drops AR loop & binning: empty [□] slots pass once with bidirectional attn → MLP outputs K steps.',
+      'Drops AR loop & binning: empty slots pass once with bidirectional attn → MLP outputs K steps.',
     diffSummary:
       'Major structural shift from OpenVLA: swaps causal AR decoding for parallel decoding of empty [□] action placeholders under bidirectional attention, replaces 256-bin tokens with a continuous L₁ MLP head, adds wrist cam + proprio MLP, and optionally uses FiLM (language → vision).',
     roleLabel: 'Active fine-tuning recipe (~26× speedup)',
     backboneLabel: 'OpenVLA-7B + Proprio MLP + FiLM',
     headLabel: 'Parallel BiDi MLP (continuous L₁)',
     nodes: {
-      cam_main: { title: 'Main Camera', sub: 'SigLIP + DINOv2', color: PAL.sky, scene: true },
-      cam_aux: { title: 'Wrist Camera', sub: 'Multi-view support', color: PAL.sky, badge: 'NEW', highlight: true },
-      lang: { title: '“pick up red mug”', sub: 'Also drives FiLM', color: PAL.amber },
-      proprio: { title: 'Robot State q', sub: 'Projected via MLP', color: PAL.teal, badge: 'NEW', highlight: true },
-      enc_vis: { title: 'SigLIP + DINOv2', sub: 'Modulated by FiLM', color: PAL.sky },
-      backbone: { title: 'Llama-2 (7B)', sub: 'Single forward pass', sub2: 'Same weights + LoRA', color: PAL.orange },
-      aux_mod: { title: 'FiLM (OFT+ opt.)', sub: 'Language → vision', sub2: 'Sharper grounding', color: PAL.amber, dashed: true, badge: 'NEW', highlight: true },
-      bridge: { title: 'Bidirectional Mask', sub: 'Replaces causal AR!', color: PAL.orange, badge: 'DIFF', highlight: true },
-      head: { title: 'Continuous MLP', sub: 'Maps hidden → floats', sub2: 'L₁ regression loss', color: PAL.orange, badge: '1 PASS', highlight: true },
-      noise: { title: 'Empty [□]×K Slots', sub: 'Zero placeholder embs', sub2: 'Decoded in parallel', color: PAL.teal, badge: 'DIFF', highlight: true },
+      cam_main: {
+        title: 'Main Camera',
+        sub: 'Third-person view',
+        color: PAL.sky,
+        scene: true,
+        detail: 'Primary third-person RGB view encoded with the same fused SigLIP + DINOv2 vision tower as OpenVLA.',
+      },
+      cam_aux: {
+        title: 'Wrist Camera',
+        sub: 'Adds close-up view',
+        color: PAL.sky,
+        badge: 'NEW',
+        highlight: true,
+        detail: 'Extends OpenVLA to multi-view input by adding wrist-mounted camera frames for close-up grasping feedback.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Prompt + steers vision',
+        color: PAL.amber,
+        detail:
+          'Enters Llama-2 as text tokens and can also modulate visual features directly through optional FiLM conditioning (OFT+).',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Added via small MLP',
+        color: PAL.teal,
+        badge: 'NEW',
+        highlight: true,
+        detail:
+          'Re-introduces continuous robot proprioception by projecting the state vector through a lightweight MLP into the VLM input sequence.',
+      },
+      enc_vis: {
+        title: 'SigLIP + DINOv2',
+        sub: 'Dual vision features',
+        color: PAL.sky,
+        detail:
+          'Same fused semantic (SigLIP) and geometric (DINOv2) encoder as OpenVLA, optionally modulated channel-wise by language embeddings via FiLM.',
+      },
+      backbone: {
+        title: 'Llama-2 (7B)',
+        sub: 'Single forward pass',
+        sub2: 'Fine-tuned with LoRA',
+        color: PAL.orange,
+        detail:
+          'Keeps the pretrained OpenVLA-7B weights (adapted via LoRA) and runs just once per chunk instead of once per action token.',
+        specs: ['LoRA adapted', '1 pass / chunk'],
+      },
+      aux_mod: {
+        title: 'Lang. Modulation',
+        sub: 'Steers vision features',
+        sub2: 'Optional FiLM layer',
+        color: PAL.amber,
+        dashed: true,
+        badge: 'NEW',
+        highlight: true,
+        mech: 'Optional FiLM',
+        detail:
+          'Uses Feature-wise Linear Modulation (FiLM) driven by the language embedding to scale and shift visual patch features before the LLM—sharpening focus on the target object.',
+        specs: ['Optional', 'Lang → Vision'],
+      },
+      bridge: {
+        title: 'Bidirectional Mask',
+        sub: 'Replaces causal AR',
+        color: PAL.orange,
+        badge: 'DIFF',
+        highlight: true,
+        detail:
+          'Swaps causal autoregressive masking for bidirectional attention across the action slots so every future step in the chunk can coordinate simultaneously.',
+      },
+      head: {
+        title: 'Continuous MLP',
+        sub: 'Maps hidden states to',
+        sub2: 'floats directly',
+        color: PAL.orange,
+        badge: '1 PASS',
+        highlight: true,
+        mech: 'L₁ regression head',
+        detail:
+          'Replaces the 256-bin discrete vocabulary head with a continuous MLP trained via L₁ regression, removing quantization error.',
+        specs: ['Continuous L₁', 'No binning'],
+      },
+      noise: {
+        title: 'Action Slots',
+        sub: 'Empty placeholders filled',
+        sub2: 'all in parallel',
+        color: PAL.teal,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'Zero [□] × K slots',
+        detail:
+          'Appends K empty (zero-initialized) placeholder embeddings to the sequence; Llama-2 fills all K action representations in one parallel pass.',
+        specs: ['Parallel K slots'],
+      },
     },
     wires: [
       { d: 'M 142 66 L 170 66', color: PAL.sky },
@@ -647,9 +1149,13 @@ const DIAGRAM_SPECS = {
     compactObs: false,
     outputMode: 'dct_chunk',
     outputTitle: 'Decoded Chunk',
-    outputSub: 'Smooth via IDCT',
+    outputSub: 'Smooth via inverse DCT',
+    outputDetail:
+      'Reconstructs a smooth multi-step continuous action chunk from a handful of frequency coefficients—now widely reused as a training-time VLM target (e.g., inside π₀.₅).',
     clockTitle: 'AR (Compressed)',
     clockSub: '5× faster to train',
+    clockDetail:
+      'Trains ~5× faster than continuous flow matching in the FAST paper, though autoregressive token decoding remains slower at inference than a dedicated 10-step flow expert.',
     exampleLine:
       'Compresses an entire smooth mug-reach curve into DCT cosine frequencies + BPE tokens, then IDCT.',
     diffSummary:
@@ -658,14 +1164,71 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'PaliGemma-3B (SigLIP + Gemma-2B)',
     headLabel: 'AR over DCT+BPE → Inv-BPE + IDCT',
     nodes: {
-      cam_main: { title: 'RGB Camera', sub: 'SigLIP 224² patches', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: 'Prompt + proprio text', color: PAL.amber },
-      proprio: { title: 'Robot State q', sub: 'Discretized in text', color: PAL.teal, badge: 'TEXT' },
-      enc_vis: { title: 'SigLIP Vision', sub: 'PaliGemma encoder', color: PAL.sky },
-      backbone: { title: 'PaliGemma-3B', sub: 'Gemma-2B trunk', sub2: 'Cross-entropy loss', color: PAL.orange },
-      bridge: { title: 'Causal AR Mask', sub: 'Variable-len seq.', color: PAL.amber },
-      head: { title: 'AR + IDCT Decode', sub: 'Predicts [c₁, c₄, …]', sub2: 'Inv-BPE → Inverse DCT', color: PAL.orange, badge: 'DIFF', highlight: true },
-      noise: { title: 'FAST: DCT + BPE', sub: 'Chunk → cosine freqs', sub2: 'Compressed tokens', color: PAL.amber, badge: 'NEW', highlight: true },
+      cam_main: {
+        title: 'RGB Camera',
+        sub: '224×224 view(s)',
+        color: PAL.sky,
+        scene: true,
+        detail: 'Camera observations resized to 224×224 and fed into PaliGemma’s SigLIP vision encoder.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Prompt + state text',
+        color: PAL.amber,
+        detail: 'Natural-language command paired with discretized proprioception inside the same PaliGemma text prompt.',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Written inside prompt',
+        color: PAL.teal,
+        badge: 'TEXT',
+        detail: 'Discretizes continuous robot state into integer bins formatted directly as text tokens inside the prompt.',
+      },
+      enc_vis: {
+        title: 'SigLIP Vision',
+        sub: 'PaliGemma patch enc.',
+        color: PAL.sky,
+        detail: 'Encodes each 224×224 camera frame into visual patch tokens aligned to Gemma-2B’s embedding space.',
+      },
+      backbone: {
+        title: 'PaliGemma-3B',
+        sub: 'Gemma-2B backbone',
+        sub2: 'Cross-entropy training',
+        color: PAL.orange,
+        detail:
+          'Standard 3B vision-language model trained with plain next-token cross-entropy loss—no separate diffusion or flow expert.',
+        specs: ['3.0B params', 'Cross-entropy'],
+      },
+      bridge: {
+        title: 'Causal AR Mask',
+        sub: 'Variable-length sequence',
+        color: PAL.amber,
+        detail:
+          'Keeps standard causal autoregressive masking; because smooth chunks compress tightly, each chunk takes far fewer tokens than naive per-step binning.',
+      },
+      head: {
+        title: 'AR + Inverse DCT',
+        sub: 'Predicts freq. tokens',
+        sub2: 'Inverts back to motion',
+        color: PAL.orange,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'AR → Inv-BPE → IDCT',
+        detail:
+          'Autoregressively predicts a compact sequence of frequency tokens [c₁, c₄, …], applies inverse BPE, and runs an Inverse Discrete Cosine Transform (IDCT) to recover a smooth chunk.',
+      },
+      noise: {
+        title: 'Freq. Tokenizer',
+        sub: 'Compresses smooth',
+        sub2: 'chunks into tokens',
+        color: PAL.amber,
+        badge: 'NEW',
+        highlight: true,
+        mech: 'FAST: DCT + BPE',
+        detail:
+          'At high control rates, adjacent actions are strongly correlated. FAST converts each chunk into cosine frequency coefficients via DCT and merges common patterns with BPE.',
+        specs: ['DCT + BPE', 'Chunk-level'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -693,8 +1256,12 @@ const DIAGRAM_SPECS = {
     outputMode: 'flow_v',
     outputTitle: 'Continuous Chunk',
     outputSub: '30–50 smooth steps',
+    outputDetail:
+      'Outputs a 30- to 50-step continuous action chunk with neither quantization error nor mode-averaging.',
     clockTitle: '10 Straight Steps',
     clockSub: 't = 1 (noise) → 0',
+    clockDetail:
+      'Prefilling the VLM once and running a compact flow expert for 10 steps amortizes latency across the executed chunk (typically 10–30 steps at ~50+ effective Hz).',
     exampleLine:
       'VLM runs ONCE per chunk to cache KV; a smaller flow expert pushes noise along straight paths to the mug.',
     diffSummary:
@@ -703,14 +1270,70 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'Pretrained VLM (cached once / chunk)',
     headLabel: 'Continuous Flow-Matching Expert',
     nodes: {
-      cam_main: { title: 'RGB Camera(s)', sub: 'Multi-view patches', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: 'Language prompt', color: PAL.amber },
-      proprio: { title: 'Robot State q', sub: 'Continuous or text', color: PAL.teal },
-      enc_vis: { title: 'Vision Encoder', sub: 'SigLIP / DaViT', color: PAL.sky },
-      backbone: { title: 'VLM Backbone', sub: 'Runs 1× per chunk', sub2: 'Caches KV prefix', color: PAL.cobalt },
-      bridge: { title: 'VLM → Expert Link', sub: 'Joint / Cross / BiDi', color: PAL.cobalt, badge: 'KEY VAR' },
-      head: { title: 'Flow Expert', sub: 'Denoises full chunk', sub2: '↻ 10 straight steps', color: PAL.cobalt, badge: 'NEW', highlight: true },
-      noise: { title: 'Noisy Chunk x_t', sub: 'x_1 ~ N(0, I) + time t', sub2: 'Straight-line ODE', color: PAL.teal, dashed: true },
+      cam_main: {
+        title: 'RGB Camera(s)',
+        sub: 'Multi-view frames',
+        color: PAL.sky,
+        scene: true,
+        detail: 'One or more RGB camera feeds (typically third-person plus wrist view) captured once per action chunk.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Language instruction',
+        color: PAL.amber,
+        detail: 'Natural-language goal encoded once per chunk alongside the camera images.',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Continuous or as text',
+        color: PAL.teal,
+        detail: 'Passed either as a continuous projected vector (SmolVLA, X-VLA) or discretized inside the text prompt (π₀.₅).',
+      },
+      enc_vis: {
+        title: 'Vision Encoder',
+        sub: 'Extracts patch tokens',
+        color: PAL.sky,
+        mech: 'SigLIP / DaViT',
+        detail: 'Pretrained vision backbone (SigLIP in SmolVLA and π₀.₅; hierarchical DaViT in X-VLA) turning images into visual tokens.',
+      },
+      backbone: {
+        title: 'VLM Backbone',
+        sub: 'Runs once per chunk',
+        sub2: 'Caches KV context',
+        color: PAL.cobalt,
+        detail:
+          'Reads images and language once per chunk (prefill) and caches its key/value features, so the denoising loop never reruns the heavy VLM.',
+      },
+      bridge: {
+        title: 'VLM-to-Expert Link',
+        sub: 'Passes cached context',
+        color: PAL.cobalt,
+        badge: 'KEY VAR',
+        detail:
+          'The main wiring difference across flow VLAs: alternating cross-attention (SmolVLA), unmasked full self-attention (X-VLA), or joint block-causal MoE attention with stop-grad (π₀.₅).',
+      },
+      head: {
+        title: 'Flow Expert',
+        sub: 'Denoises full chunk',
+        sub2: '↻ 10 straight steps',
+        color: PAL.cobalt,
+        badge: 'NEW',
+        highlight: true,
+        detail:
+          'A smaller transformer dedicated to continuous motor control. Repeatedly pushes a noisy action chunk along near-straight paths conditioned on the cached VLM context.',
+        specs: ['10 ODE steps', 'Continuous'],
+      },
+      noise: {
+        title: 'Noisy Action Chunk',
+        sub: 'Linear path from noise',
+        sub2: 'to clean trajectory',
+        color: PAL.teal,
+        dashed: true,
+        mech: 'x_t = t·ε + (1−t)·a',
+        detail:
+          'Under LeRobot’s FlowConvention.NOISE_AT_ONE, t = 1 is Gaussian noise ε ~ 𝒩(0, I) and t = 0 is the clean chunk a. Low curvature lets ~10 Euler steps suffice.',
+        specs: ['t = 1 → 0', 'No quantization'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -737,25 +1360,100 @@ const DIAGRAM_SPECS = {
     compactObs: false,
     outputMode: 'flow_v',
     outputTitle: '50-Step ΔEEF',
-    outputSub: 'Exec 10 · replan',
+    outputSub: 'Exec 10, then replan',
+    outputDetail:
+      'Outputs 50 relative end-effector deltas (Δx, Δy, Δz, Δrot, gripper) and executes the first 10 (n_action_steps = 10) before re-observing, keeping the blind window short.',
     clockTitle: '10 Euler · ~56 Hz',
-    clockSub: '0.86 GB MPS · v_θ',
+    clockSub: '0.86 GB MPS · ~450M',
+    clockDetail:
+      'Measured on Apple M4 Pro: ~180 ms per chunk (5.5 Hz replanning, ~55.6 effective Hz executing 10 steps) in 0.86 GB MPS memory.',
     exampleLine:
-      'PixelShuffle shrinks each view to 64 tokens; 16L SmolLM2 feeds interleaved causal/cross-attn expert.',
+      'PixelShuffle shrinks each view to 64 tokens; 16L SmolLM2 feeds an alternating-attn flow expert.',
     diffSummary:
       'Differs from Flow VLA base & π₀.₅: (1) PixelShuffle compresses 512² frames to 64 tok/cam; (2) cuts top layers of SmolVLM2 (keeps 16L); (3) separate 0.75× expert alternates even causal self-attn & odd cross-attn into cached KV (strictly causal across action steps).',
     roleLabel: 'Edge-first compact VLA (~450M · Eval)',
     backboneLabel: 'SmolVLM2-500M (16L truncated)',
     headLabel: '16L 0.75× Interleaved Flow Expert (v_θ)',
     nodes: {
-      cam_main: { title: 'RGB Cameras', sub: '512² padded views', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: 'BiDi w/ image prefix', color: PAL.amber },
-      proprio: { title: '1 State Token q', sub: 'Continuous projection', color: PAL.teal },
-      enc_vis: { title: 'SigLIP+PixShuffle', sub: '64 tokens / camera!', color: PAL.sky, badge: 'DIFF', highlight: true },
-      backbone: { title: 'SmolLM2 (16L Cut)', sub: 'Upper layers dropped', sub2: 'KV cached 1× / chunk', color: PAL.cobalt, badge: 'SKIP', highlight: true },
-      bridge: { title: 'Interleaved Attn', sub: 'Even: self · Odd: cross', color: PAL.cobalt, badge: 'DIFF', highlight: true },
-      head: { title: '0.75× Flow Expert', sub: 'Causal action mask', sub2: 'Predicts velocity v_θ', color: PAL.cobalt },
-      noise: { title: 'Noisy Chunk x_t', sub: 'MLP fuses [x_t, time]', sub2: '10 Euler (t: 1 → 0)', color: PAL.teal, dashed: true },
+      cam_main: {
+        title: 'RGB Cameras',
+        sub: 'Padded 512×512 views',
+        color: PAL.sky,
+        scene: true,
+        detail: 'Resizes dual 256×256 camera streams with padding to 512×512 before visual encoding.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Shared image-text prefix',
+        color: PAL.amber,
+        mech: 'SmolLM2 BPE',
+        detail:
+          'Tokenizes the instruction into up to 48 tokens. Image and text attend bidirectionally inside the prefix (att_mask = 0), but neither sees robot state or actions.',
+        specs: ['max 48 tokens', 'BiDi prefix'],
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: '1 continuous token',
+        color: PAL.teal,
+        detail:
+          'Pads proprioception (8-D → 32-D) and projects it to 1 continuous token appended after the prefix with att_mask = 1 so vision and text cannot attend forward to state.',
+        specs: ['1 state token', 'att_mask = 1'],
+      },
+      enc_vis: {
+        title: 'SigLIP + Shuffle',
+        sub: 'Shrinks to 64 tok / cam',
+        color: PAL.sky,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'PixelShuffle compression',
+        detail:
+          'Encodes 512×512 frames with SigLIP, then folds neighboring spatial tokens into channels via PixelShuffle—cutting each view down to ~64 tokens (4× fewer than π₀.₅).',
+        specs: ['64 tok / cam', 'Frozen vision'],
+      },
+      backbone: {
+        title: 'SmolLM2 (16L Cut)',
+        sub: 'Drops upper layers',
+        sub2: 'Caches KV once / chunk',
+        color: PAL.cobalt,
+        badge: 'SKIP',
+        highlight: true,
+        mech: 'Layer truncation',
+        detail:
+          'Drops the upper layers of SmolVLM2-500M and keeps only the first 16 (num_vlm_layers = 16), roughly halving prefill latency while keeping grounded mid-level features.',
+        specs: ['16L kept', '~57% params'],
+      },
+      bridge: {
+        title: 'Alternating Attn',
+        sub: 'Reads cached VLM prefix',
+        color: PAL.cobalt,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'Even self · Odd cross',
+        detail:
+          'Alternates attention roles across expert layers: even layers (0, 2, …, 14) run causal self-attention over noisy actions; odd layers (1, 3, …, 15) cross-attend into the cached VLM K/V.',
+        specs: ['Even: causal self', 'Odd: cross-attn'],
+      },
+      head: {
+        title: 'Flow Expert',
+        sub: 'Narrower 0.75× width',
+        sub2: 'Causal across steps',
+        color: PAL.cobalt,
+        mech: '16L velocity field v_θ',
+        detail:
+          '16-layer expert at 0.75× VLM width (~22% of params). Sets att_masks += [1]*50 so action step a_k attends only to earlier steps a₁…a_k, never future ones. Predicts velocity v_θ.',
+        specs: ['16L · 0.75× width', 'Predicts v_θ'],
+      },
+      noise: {
+        title: 'Noisy Action Chunk',
+        sub: 'Fuses noise & flow time',
+        sub2: '10 Euler steps',
+        color: PAL.teal,
+        dashed: true,
+        mech: 'action_time_mlp',
+        detail:
+          'Starts from x₁ ~ 𝒩(0, I) across 50 slots. Concatenates noisy action embeddings with timestep t and fuses them through a 2-layer SiLU MLP, then steps t = 1 → 0 (Δt = −0.1).',
+        specs: ['2L SiLU MLP', '10 Euler steps'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -780,10 +1478,14 @@ const DIAGRAM_SPECS = {
     col: 'flow',
     compactObs: true,
     outputMode: 'flow_x0',
-    outputTitle: '30-Step EE6D',
-    outputSub: 'Abs. 6D · exec all 30',
-    clockTitle: '10 Steps (â₀ pred)',
-    clockSub: '3.28 GB · direct x₀',
+    outputTitle: '30-Step Abs. Pose',
+    outputSub: '6D rot · exec all 30',
+    outputDetail:
+      'Predicts 30 absolute end-effector poses in continuous 6D rotation (EE6D: 3D pos + 6D rot + gripper logit) to avoid Euler gimbal discontinuities, executing all 30 steps open-loop by default.',
+    clockTitle: '10 Steps · ~58 Hz',
+    clockSub: '3.28 GB MPS · ~879M',
+    clockDetail:
+      'Measured on Apple M4 Pro: ~518 ms per chunk (~1.9 Hz replanning, ~58.0 effective Hz when executing all 30 steps open-loop) in 3.28 GB MPS memory.',
     exampleLine:
       'Wrist cam skips BART straight to 24L BiDi DiT; 32 soft prompts adapt robot body & predict clean â₀.',
     diffSummary:
@@ -792,16 +1494,105 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'Florence-2 DaViT + BART Enc (no dec)',
     headLabel: '24L Full-BiDi Policy DiT (direct â₀)',
     nodes: {
-      cam_main: { title: 'Main Camera', sub: 'Into Florence-2', color: PAL.sky, scene: true },
-      cam_aux: { title: 'Wrist Camera', sub: 'DaViT → skips BART!', color: PAL.teal, badge: 'BYPASS', highlight: true },
-      lang: { title: '“pick up red mug”', sub: 'Into BART encoder', color: PAL.amber },
-      proprio: { title: 'Robot State q', sub: 'DomainAwareLinear', color: PAL.teal },
-      enc_vis: { title: 'Florence-2 DaViT', sub: 'Hierarchical vision', color: PAL.sky },
-      backbone: { title: 'BART Enc Only', sub: 'Text decoder deleted!', sub2: 'Bidirectional mix', color: PAL.teal, badge: 'CUT', highlight: true },
-      aux_mod: { title: '32 Soft Prompts', sub: 'Per robot domain_id', sub2: '+ DomainAwareLinear', color: PAL.amber, badge: 'NEW', highlight: true },
-      bridge: { title: 'Zero Mask (BiDi)', sub: 'Every token attends all', color: PAL.teal, badge: 'DIFF', highlight: true },
-      head: { title: '24L Policy DiT', sub: 'Concat all + 1st 30 out', sub2: 'Predicts clean â₀', color: PAL.teal, badge: 'â₀ (x₀)', highlight: true },
-      noise: { title: 'Noisy [x_t, q, t]', sub: 'Re-interpolated down', sub2: '10 steps (1.0 → 0.1)', color: PAL.teal, dashed: true },
+      cam_main: {
+        title: 'Main Camera',
+        sub: 'Enters Florence-2',
+        color: PAL.sky,
+        scene: true,
+        detail:
+          'Only the primary third-person camera joins the language instruction inside Florence-2’s multimodal encoder.',
+      },
+      cam_aux: {
+        title: 'Wrist Camera',
+        sub: 'Skips language enc.',
+        color: PAL.teal,
+        badge: 'BYPASS',
+        highlight: true,
+        mech: 'aux_visual_inputs',
+        detail:
+          'Encoded by Florence-2’s DaViT vision tower, then routed straight into the 24-layer policy transformer—bypassing BART so close-up geometry arrives directly.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Enters BART encoder',
+        color: PAL.amber,
+        mech: 'BART tokenizer',
+        detail:
+          'Tokenized into up to 64 tokens and mixed bidirectionally with the primary camera inside Florence-2’s BART encoder.',
+        specs: ['max 64 tokens'],
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Per-robot projection',
+        color: PAL.teal,
+        mech: 'DomainAwareLinear',
+        detail:
+          'Concatenated feature-wise with each noisy action token and timestep t, then projected through weights selected by the robot’s domain_id.',
+      },
+      enc_vis: {
+        title: 'Florence-2 DaViT',
+        sub: 'Hierarchical vision enc.',
+        color: PAL.sky,
+        detail:
+          'Florence-2’s dual-attention vision backbone (DaViT) extracts multi-scale visual tokens for both the primary and auxiliary wrist cameras.',
+      },
+      backbone: {
+        title: 'BART Enc. Only',
+        sub: 'Text decoder removed',
+        sub2: 'Bidirectional fusion',
+        color: PAL.teal,
+        badge: 'CUT',
+        highlight: true,
+        mech: 'Florence-2 encoder',
+        detail:
+          'Deletes Florence-2’s autoregressive text decoder and keeps only the bidirectional BART encoder to fuse primary-camera tokens with text (~41% of params with DaViT).',
+        specs: ['No text decoder', 'Full BiDi'],
+      },
+      aux_mod: {
+        title: 'Embodiment Prompts',
+        sub: '32 learned robot tokens',
+        sub2: 'Adapts to each arm',
+        color: PAL.amber,
+        badge: 'NEW',
+        highlight: true,
+        mech: 'soft_prompt_hub',
+        detail:
+          'Looks up 32 learnable soft-prompt vectors for the target robot domain (30 domains; domain_id = 3 for LIBERO), paired with DomainAwareLinear input/output layers (~5% of params).',
+        specs: ['32 soft prompts', '30 domains'],
+      },
+      bridge: {
+        title: 'Unmasked Attn',
+        sub: 'Every token sees all',
+        color: PAL.teal,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'Zero attn mask',
+        detail:
+          'Uses no attention mask at all inside soft_transformer.py: noisy actions, Florence-2 features, wrist tokens, and soft prompts attend fully bidirectionally across every layer.',
+      },
+      head: {
+        title: 'Policy Transformer',
+        sub: 'Mixes all streams',
+        sub2: 'Predicts clean action',
+        color: PAL.teal,
+        badge: 'CLEAN â₀',
+        highlight: true,
+        mech: '24L BiDi DiT',
+        detail:
+          '24-layer standard pre-LN Transformer (d = 1024, 16 heads, ~54% of params) over [Actions (30) | VLM | Wrist | 32 Soft Prompts]. Decodes the first 30 positions straight to clean â₀.',
+        specs: ['24L · d = 1024', '16 heads', 'Direct â₀'],
+      },
+      noise: {
+        title: 'Noisy Action Input',
+        sub: 'Packs noise, state & time',
+        sub2: 'Re-interpolated down',
+        color: PAL.teal,
+        dashed: true,
+        mech: '[x_t, q, sin(t)]',
+        detail:
+          'At each of 10 steps (t = 1.0 → 0.1), takes the clean estimate â₀ and re-interpolates x_t′ = t′·x₁ + (1 − t′)·â₀ instead of adding a velocity step.',
+        specs: ['10 steps', 't: 1.0 → 0.1'],
+      },
     },
     wires: [
       { d: 'M 142 66 L 170 66', color: PAL.sky },
@@ -831,8 +1622,12 @@ const DIAGRAM_SPECS = {
     outputMode: 'flow_ki',
     outputTitle: '50-Step ΔEEF',
     outputSub: 'BiDi chunk · exec 10',
-    clockTitle: '10 Euler · v_θ',
-    clockSub: 'adaRMSNorm(t) · 3B',
+    outputDetail:
+      'Predicts 50 relative end-effector deltas and executes 10 steps per chunk (official LeRobot LIBERO setting).',
+    clockTitle: '10 Euler · ~3.0B',
+    clockSub: '~6.5 GB MPS (BF16)',
+    clockDetail:
+      'Serves as our 6.5× parameter scaling reference against SmolVLA (~450M) and X-VLA (~879M).',
     exampleLine:
       'Gemma-2B & 300M merge in 1 joint attention; stop-grad blocks noisy flow gradients from harming VLM.',
     diffSummary:
@@ -841,15 +1636,97 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'PaliGemma-3B (18L Gemma-2B + SigLIP)',
     headLabel: '18L Gemma-300M Joint MoE + adaRMSNorm',
     nodes: {
-      cam_main: { title: 'RGB Cameras', sub: 'SigLIP 224² (256 tok)', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: '+ subtask reasoning', color: PAL.amber },
-      proprio: { title: 'State q (Text)', sub: 'Discretized text bins', color: PAL.violet, badge: 'TEXT', highlight: true },
-      enc_vis: { title: 'SigLIP-400M', sub: '256 tok / camera', color: PAL.sky },
-      backbone: { title: 'Gemma-2B (18L)', sub: '8Q/1KV · d_head=256', sub2: 'Same attn geometry', color: PAL.violet },
-      aux_mod: { title: 'FAST + Subtasks', sub: '“reach red mug” + DCT', sub2: 'Trains VLM cleanly', color: PAL.orange, dashed: true, badge: 'TRAIN', highlight: true },
-      bridge: { title: 'Joint MoE SDPA', sub: 'Block-causal · ⊘ detach', color: PAL.rose, badge: 'STOP-GRAD', highlight: true },
-      head: { title: 'Gemma-300M (18L)', sub: 'BiDi across 50 actions', sub2: 'Predicts velocity v_θ', color: PAL.violet, badge: 'DIFF', highlight: true },
-      noise: { title: 'adaRMSNorm(t)', sub: 'Modulates norm & gate', sub2: 'Noisy x_t · 10 Euler', color: PAL.teal, badge: 'DIFF', highlight: true },
+      cam_main: {
+        title: 'RGB Cameras',
+        sub: '224×224 multi-view',
+        color: PAL.sky,
+        scene: true,
+        detail:
+          'Camera views resized to 224×224 and encoded into 256 tokens per camera (4× higher spatial token density than SmolVLA).',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Prompt + subtask plan',
+        color: PAL.amber,
+        detail:
+          'Accepts high-level instructions (up to 200 tokens). Co-training lets the VLM reason about intermediate semantic subtasks before motor decoding.',
+        specs: ['max 200 tokens'],
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Written as text bins',
+        color: PAL.violet,
+        badge: 'TEXT',
+        highlight: true,
+        detail:
+          'Unlike SmolVLA or X-VLA, π₀.₅ discretizes proprioception into integer bins embedded right inside the text prompt instead of a separate continuous suffix token.',
+      },
+      enc_vis: {
+        title: 'SigLIP-400M',
+        sub: 'Dense visual patch grid',
+        color: PAL.sky,
+        detail:
+          '400M-parameter SigLIP encoder (~13% of params) outputting 256 tokens per camera view with no PixelShuffle compression.',
+        specs: ['256 tok / cam', '~13% params'],
+      },
+      backbone: {
+        title: 'Gemma-2B (18L)',
+        sub: 'Reads scene & task',
+        sub2: 'Shared head layout',
+        color: PAL.violet,
+        mech: 'PaliGemma-3B trunk',
+        detail:
+          '18-layer Gemma-2B (width 2048, ~77% of params) with 8 query heads, 1 KV head, and head_dim = 256—matching the action expert so both merge inside one attention call.',
+        specs: ['d = 2048', '8Q/1KV · d=256'],
+      },
+      aux_mod: {
+        title: 'FAST + Subtasks',
+        sub: 'Trains VLM cleanly',
+        sub2: 'Web, text & freq. tokens',
+        color: PAL.orange,
+        dashed: true,
+        badge: 'TRAIN',
+        highlight: true,
+        mech: 'Co-training targets',
+        detail:
+          'Because flow gradients are blocked from the VLM, the VLM is supervised via discrete FAST action tokens, semantic subtask text (“reach red mug”), and web VQA/bounding boxes.',
+        specs: ['Train only', 'Discrete targets'],
+      },
+      bridge: {
+        title: 'Joint Attention',
+        sub: 'Blocks grads to VLM',
+        color: PAL.rose,
+        badge: 'STOP-GRAD',
+        highlight: true,
+        mech: 'Knowledge Insulation',
+        detail:
+          'Merges Gemma-2B and Gemma-300M Q/K/V inside one block-causal joint MoE SDPA call. During training, detaches prefix K/V so noisy continuous flow gradients cannot overwrite VLM semantics.',
+        specs: ['Joint MoE SDPA', 'KV .detach()'],
+      },
+      head: {
+        title: 'Gemma-300M (18L)',
+        sub: 'Bidirectional 50-step',
+        sub2: 'action expert',
+        color: PAL.violet,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'Velocity field v_θ',
+        detail:
+          '18-layer expert (width 1024, ~10% of params) sharing 8Q/1KV head geometry. Sets att_masks = [1] + [0]*49 so all 50 actions attend bidirectionally to each other and read one-way from cached KV.',
+        specs: ['d = 1024', 'BiDi 50 actions', 'Predicts v_θ'],
+      },
+      noise: {
+        title: 'Timestep & Noise',
+        sub: 'Adaptive norm injects',
+        sub2: 'flow time at each layer',
+        color: PAL.teal,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'adaRMSNorm(t)',
+        detail:
+          'Starts from noisy chunk x_t and modulates every action-expert layer norm and gated residual with flow time t via adaptive RMSNorm (adarms_cond), stepping 10 Euler steps from t = 1 → 0.',
+        specs: ['adaRMSNorm(t)', '10 Euler steps'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -857,7 +1734,7 @@ const DIAGRAM_SPECS = {
       { d: 'M 142 238 C 156 238, 156 176, 170 176', color: PAL.violet },
       { d: 'M 247 96 L 247 112', color: PAL.sky },
       { d: 'M 247 206 L 247 190', color: PAL.orange, dashed: true },
-      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.rose, label: '⊘ KI', lx: 340, ly: 86 },
+      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.rose, label: '⊘ grad', lx: 340, ly: 86 },
       { d: 'M 437 94 L 437 112', color: PAL.violet },
       { d: 'M 437 206 L 437 190', color: PAL.teal, dashed: true },
       { d: 'M 518 151 L 548 151', color: PAL.violet },
@@ -879,8 +1756,12 @@ const DIAGRAM_SPECS = {
     outputMode: 'async_200',
     outputTitle: 'Fast Motor Loop',
     outputSub: '50–200 Hz reactive',
+    outputDetail:
+      'Delivers smooth, reactive high-rate control (or embodiment-adapted chunks from video latents) while keeping semantic reasoning intact.',
     clockTitle: 'Two Clocks / Latents',
     clockSub: 'Slow S2 · Fast S1',
+    clockDetail:
+      'Breaks the speed wall by decoupling slow VLM reasoning from fast motor execution, or breaks the data wall by pretraining on unlabeled videos.',
     exampleLine:
       'Decouples slow semantic reasoning (System 2) from ultra-fast control (System 1) — or learns from video.',
     diffSummary:
@@ -889,14 +1770,62 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'Slow VLM (Sys 2) or Video-Pretrained VLM',
     headLabel: 'Fast Motor Head (Sys 1) or Latent Decoder',
     nodes: {
-      cam_main: { title: 'RGB Camera(s)', sub: 'Live or raw video', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: 'High-level goal', color: PAL.amber },
-      proprio: { title: 'Robot State q', sub: 'Read at fast S1 rate', color: PAL.teal },
-      enc_vis: { title: 'Visual Frontend', sub: 'VLM + opt. fast ViT', color: PAL.sky },
-      backbone: { title: 'System 2 (Slow)', sub: 'Semantic reasoning', sub2: 'Minutes/Hz budget', color: PAL.violet, badge: 'SLOW' },
-      bridge: { title: 'Latent / Async Link', sub: 'Embeddings or tokens', color: PAL.rose, badge: 'DECOUPLED' },
-      head: { title: 'System 1 (Fast)', sub: 'Continuous motor head', sub2: 'or latent decoder', color: PAL.emerald, badge: 'FAST' },
-      noise: { title: 'Embodiment / Video', sub: 'Robot adapter or', sub2: 'unlabeled video prior', color: PAL.emerald, dashed: true },
+      cam_main: {
+        title: 'RGB Camera(s)',
+        sub: 'Live or raw video',
+        color: PAL.sky,
+        scene: true,
+        detail: 'Live camera streams in dual-system robots, or unlabeled human/robot video clips during latent-action pretraining.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'High-level goal',
+        color: PAL.amber,
+        detail: 'Interpreted by the slow semantic VLM (or used to isolate task-relevant video motion in UniVLA).',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Read at fast S1 rate',
+        color: PAL.teal,
+        detail: 'Fed straight into the fast motor loop so feedback stays fresh even when the slow VLM ticks much less often.',
+      },
+      enc_vis: {
+        title: 'Visual Frontend',
+        sub: 'VLM + opt. fast ViT',
+        color: PAL.sky,
+        detail: 'Encodes scene semantics for System 2; fully async designs like Helix also give System 1 its own lightweight vision encoder.',
+      },
+      backbone: {
+        title: 'System 2 (Slow)',
+        sub: 'High-level semantic',
+        sub2: 'reasoning backbone',
+        color: PAL.violet,
+        badge: 'SLOW',
+        detail: 'Large VLM deciding what to do and which object to target, running at a few hertz (or in the cloud) without stalling motor control.',
+      },
+      bridge: {
+        title: 'Async / Latent Link',
+        sub: 'Decouples slow & fast',
+        color: PAL.rose,
+        badge: 'DECOUPLED',
+        detail: 'Passes either continuous semantic embeddings (dual-system) or discrete learned latent action tokens (video-pretrained VLAs) across the boundary.',
+      },
+      head: {
+        title: 'System 1 (Fast)',
+        sub: 'Reactive motor policy',
+        sub2: 'or latent decoder',
+        color: PAL.emerald,
+        badge: 'FAST',
+        detail: 'Compact low-latency controller translating high-level intent into smooth, contact-rich continuous actions at 50–200 Hz.',
+      },
+      noise: {
+        title: 'Body / Video Prior',
+        sub: 'Robot adapters or',
+        sub2: 'unlabeled video learning',
+        color: PAL.emerald,
+        dashed: true,
+        detail: 'Dual-system models attach robot-specific adapters; latent-action models pretrain on unlabeled video before adapting with few robot demos.',
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -926,8 +1855,12 @@ const DIAGRAM_SPECS = {
     outputMode: 'flow_v',
     outputTitle: '16-Step Chunk',
     outputSub: 'Per-robot decoder MLP',
+    outputDetail:
+      'Projected back into the active robot’s native action dimensions by its dedicated embodiment MLP decoder.',
     clockTitle: '4 Denoise Steps',
-    clockSub: 'GR00T-N1-2B (joint)',
+    clockSub: '~2.2B · joint train',
+    clockDetail:
+      'Unlike Helix’s separate async clocks, GR00T-N1-2B couples Eagle-2 and the 4-step Flow DiT inside one jointly trained open-weight model.',
     exampleLine:
       'Eagle-2 layer 12 guides an alternating cross/self-attn Flow DiT; robot-specific MLPs adapt body DoF.',
     diffSummary:
@@ -936,15 +1869,81 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'Eagle-2 VLM (layer 12 features · Sys 2)',
     headLabel: 'Flow-Matching DiT (Sys 1 · 4 steps)',
     nodes: {
-      cam_main: { title: 'RGB Camera(s)', sub: 'Real + sim + video', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: 'Instruction tokens', color: PAL.amber },
-      proprio: { title: 'Robot State q', sub: 'Varies by robot DoF', color: PAL.teal },
-      enc_vis: { title: 'Eagle-2 Vision', sub: 'Sys 2 visual encoder', color: PAL.sky },
-      backbone: { title: 'Eagle-2 (Layer 12)', sub: 'System 2 VLM trunk', sub2: 'Co-trained data pyramid', color: PAL.violet, badge: 'L12', highlight: true },
-      aux_mod: { title: 'Emb. MLP Encoder', sub: 'Unique MLP / robot_id', sub2: 'State + action proj.', color: PAL.amber, badge: 'DIFF', highlight: true },
-      bridge: { title: 'Alt. Cross / Self', sub: 'DiT reads L12 tokens', color: PAL.violet },
-      head: { title: 'Flow DiT (Sys 1)', sub: '4 denoising steps', sub2: '→ Emb. MLP Decoder', color: PAL.violet, badge: '4 STEPS', highlight: true },
-      noise: { title: 'Noisy Chunk x_t', sub: '16-step horizon', sub2: 'Flow-matching loss', color: PAL.teal, dashed: true },
+      cam_main: {
+        title: 'RGB Camera(s)',
+        sub: 'Real, sim & video data',
+        color: PAL.sky,
+        scene: true,
+        detail: 'Trained on a data pyramid mixing unlabeled video, synthetic simulation, and real-robot teleoperation.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Instruction prompt',
+        color: PAL.amber,
+        detail: 'Task instruction encoded jointly with camera frames inside the Eagle-2 VLM.',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Varies by robot body',
+        color: PAL.teal,
+        detail: 'Accepts heterogeneous joint and end-effector dimensions across different arms and humanoids via per-robot encoders.',
+      },
+      enc_vis: {
+        title: 'Eagle-2 Vision',
+        sub: 'System 2 visual enc.',
+        color: PAL.sky,
+        detail: 'Encodes RGB observations into visual tokens for the Eagle-2 VLM.',
+      },
+      backbone: {
+        title: 'Eagle-2 (Layer 12)',
+        sub: 'System 2 VLM trunk',
+        sub2: 'Mid-layer embeddings',
+        color: PAL.violet,
+        badge: 'L12',
+        highlight: true,
+        detail:
+          'Rather than reading the final layer, GR00T-N1-2B (~2.2B total) taps intermediate layer-12 representations from Eagle-2, trained jointly end to end with System 1.',
+        specs: ['Layer 12 tap', 'GR00T-N1-2B'],
+      },
+      aux_mod: {
+        title: 'Embodiment MLPs',
+        sub: 'Separate MLP per robot',
+        sub2: 'Maps state & actions',
+        color: PAL.amber,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'Per-robot_id encoder',
+        detail:
+          'Each robot morphology gets its own small MLP encoder (and matching decoder) keyed by robot_id, projecting arbitrary DoF counts into one shared DiT latent width.',
+      },
+      bridge: {
+        title: 'Alt. Cross / Self',
+        sub: 'DiT reads L12 tokens',
+        color: PAL.violet,
+        detail:
+          'Alternates cross-attention into the Eagle-2 layer-12 vision-language tokens with self-attention over the noisy action chunk.',
+      },
+      head: {
+        title: 'Flow DiT (Sys 1)',
+        sub: 'Denoises action chunk',
+        sub2: '→ robot decoder MLP',
+        color: PAL.violet,
+        badge: '4 STEPS',
+        highlight: true,
+        mech: 'Flow-matching DiT',
+        detail:
+          'Diffusion Transformer action head trained with flow matching. Runs just 4 denoising steps at inference, then projects out through the per-robot MLP decoder.',
+        specs: ['4 denoise steps', 'Jointly trained'],
+      },
+      noise: {
+        title: 'Noisy Action Chunk',
+        sub: '16-step horizon',
+        sub2: 'Flow-matching loss',
+        color: PAL.teal,
+        dashed: true,
+        detail: 'Starts from Gaussian noise over a 16-step action chunk and transports it to clean continuous robot commands.',
+        specs: ['16-step chunk'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -972,8 +1971,12 @@ const DIAGRAM_SPECS = {
     outputMode: 'async_200',
     outputTitle: '200 Hz Continuous',
     outputSub: '35-DoF upper body',
+    outputDetail:
+      'Drives continuous 35-DoF upper-body control—including coordinated arms and individual fingers—at 200 Hz closed loop.',
     clockTitle: '7–9 Hz → 200 Hz',
     clockSub: 'All onboard · async',
+    clockDetail:
+      'Both System 2 (7B) and System 1 (80M) run onboard the robot on decoupled asynchronous clocks.',
     exampleLine:
       'S2 distills “red mug” into 1 latent vector at 7–9 Hz; S1 uses its own fast vision at 200 Hz.',
     diffSummary:
@@ -982,16 +1985,89 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'S2: 7B VLM @ 7–9 Hz (1 latent vec)',
     headLabel: 'S1: 80M Cross-Attn Enc-Dec @ 200 Hz',
     nodes: {
-      cam_main: { title: 'Slow Camera', sub: 'Read at 7–9 Hz', color: PAL.sky, scene: true },
-      cam_aux: { title: 'Fast Cam Feed', sub: 'Read directly by S1!', color: PAL.rose, badge: '200 Hz', highlight: true },
-      lang: { title: '“pick up red mug”', sub: 'Into S2 VLM', color: PAL.amber },
-      proprio: { title: 'Robot State q', sub: '35-DoF @ 200 Hz', color: PAL.teal },
-      enc_vis: { title: 'S2 Vision Enc', sub: 'Semantic parsing', color: PAL.sky },
-      backbone: { title: 'System 2 (7B VLM)', sub: 'Runs @ 7–9 Hz onboard', sub2: 'Scene + prompt intent', color: PAL.rose, badge: '7–9 Hz', highlight: true },
-      aux_mod: { title: '1 Latent Vector', sub: 'Continuous semantic', sub2: 'Compressed bottleneck', color: PAL.amber, badge: 'DIFF', highlight: true },
-      bridge: { title: 'Async Cross-Attn', sub: 'Projects S2 vec → S1', color: PAL.rose, badge: 'ASYNC', highlight: true },
-      head: { title: 'System 1 (80M)', sub: 'Enc-Dec Transformer', sub2: 'Closed-loop @ 200 Hz', color: PAL.emerald, badge: '200 Hz', highlight: true },
-      noise: { title: 'S1 Own Vision', sub: 'Fast multi-scale ViT', sub2: '+ fresh proprio q', color: PAL.teal, badge: 'DIFF', highlight: true },
+      cam_main: {
+        title: 'Slow Camera',
+        sub: 'Read at 7–9 Hz',
+        color: PAL.sky,
+        scene: true,
+        detail: 'Scene frames fed into the 7B System 2 VLM at 7–9 Hz for high-level semantic grounding.',
+      },
+      cam_aux: {
+        title: 'Fast Camera Feed',
+        sub: 'Read straight by S1',
+        color: PAL.rose,
+        badge: '200 Hz',
+        highlight: true,
+        detail: 'Gives System 1 its own live visual stream so hands react immediately to slips without waiting for System 2.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Into System 2 VLM',
+        color: PAL.amber,
+        detail: 'Interpreted by the 7B VLM so the humanoid can handle novel objects from natural language.',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: '35-DoF @ 200 Hz',
+        color: PAL.teal,
+        detail: 'High-rate upper-body proprioception spanning arms, wrists, torso, head, and dexterous fingers.',
+        specs: ['35-DoF'],
+      },
+      enc_vis: {
+        title: 'S2 Vision Enc.',
+        sub: 'Semantic scene parsing',
+        color: PAL.sky,
+        detail: 'Visual frontend of the 7B VLM, focused on object identity and scene context rather than millisecond reflexes.',
+      },
+      backbone: {
+        title: 'System 2 (7B VLM)',
+        sub: 'Slow semantic planner',
+        sub2: 'Onboard @ 7–9 Hz',
+        color: PAL.rose,
+        badge: '7–9 Hz',
+        highlight: true,
+        detail: '7B VLM running completely onboard the robot, turning images and prompts into continuous task intent several times per second.',
+        specs: ['7B VLM', '7–9 Hz', 'Onboard'],
+      },
+      aux_mod: {
+        title: 'Intent Bottleneck',
+        sub: 'Single latent vector',
+        sub2: 'Compresses S2 intent',
+        color: PAL.amber,
+        badge: 'DIFF',
+        highlight: true,
+        detail: 'Instead of sharing a large KV cache, System 2 distills the instruction and scene context into one continuous latent vector passed to System 1.',
+        specs: ['1 latent vector'],
+      },
+      bridge: {
+        title: 'Async Cross-Attn',
+        sub: 'Links 7–9 Hz to 200 Hz',
+        color: PAL.rose,
+        badge: 'ASYNC',
+        highlight: true,
+        detail: 'System 1 reads the latest available System 2 latent vector without blocking, keeping both clocks strictly asynchronous.',
+      },
+      head: {
+        title: 'System 1 (80M)',
+        sub: 'Fast visuomotor policy',
+        sub2: 'Closed-loop @ 200 Hz',
+        color: PAL.emerald,
+        badge: '200 Hz',
+        highlight: true,
+        mech: 'Cross-Attn Enc-Dec',
+        detail: 'Compact 80M-parameter encoder-decoder transformer conditioned on System 2’s latent vector, emitting continuous 35-DoF targets at 200 Hz.',
+        specs: ['80M params', '200 Hz'],
+      },
+      noise: {
+        title: 'S1 Fast Vision',
+        sub: 'Dedicated visual stream',
+        sub2: '+ fresh robot state',
+        color: PAL.teal,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'Multi-scale ViT',
+        detail: 'System 1 runs its own lightweight multi-scale visual encoder paired with fresh 200 Hz proprioception for tight eye-hand coordination.',
+      },
     },
     wires: [
       { d: 'M 142 66 L 170 66', color: PAL.sky },
@@ -1020,8 +2096,12 @@ const DIAGRAM_SPECS = {
     outputMode: 'cloud_50',
     outputTitle: '50 Hz Rolling Chunk',
     outputSub: 'Masks network delay',
+    outputDetail:
+      'Smooth 50 Hz control stream produced locally while waiting for the next cloud backbone update.',
     clockTitle: '<160 ms + Local',
     clockSub: '~250 ms e2e · 50 Hz',
+    clockDetail:
+      'Hybrid cloud + edge topology: under 160 ms backbone latency, ~250 ms end-to-end cycle, and 50 Hz onboard execution.',
     exampleLine:
       'Cloud Gemini VLA interprets “red mug” (<160 ms); lightweight onboard decoder streams 50 Hz chunks.',
     diffSummary:
@@ -1030,14 +2110,69 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'Cloud Gemini VLA Backbone (<160 ms)',
     headLabel: 'Local Onboard Action Decoder (50 Hz)',
     nodes: {
-      cam_main: { title: 'RGB / Video Feed', sub: 'Streamed to backbone', color: PAL.sky, scene: true },
-      lang: { title: '“pick up red mug”', sub: 'Long-horizon prompt', color: PAL.amber },
-      proprio: { title: 'Robot State q', sub: 'Local pose / jaw', color: PAL.teal },
-      enc_vis: { title: 'Gemini Multimodal', sub: 'Spatial-temporal enc', color: PAL.sky },
-      backbone: { title: 'Cloud Gemini VLA', sub: 'Built on Gemini ER', sub2: '<160 ms query latency', color: PAL.rose, badge: 'CLOUD', highlight: true },
-      bridge: { title: 'Network → Onboard', sub: 'High-level features', color: PAL.amber, dashed: true, badge: 'HYBRID', highlight: true },
-      head: { title: 'Local Action Dec.', sub: 'Lightweight onboard', sub2: 'Emits rolling chunks', color: PAL.emerald, badge: 'ONBOARD', highlight: true },
-      noise: { title: 'Chunk Buffering', sub: 'Hides transit latency', sub2: '~250 ms e2e cycle', color: PAL.teal, dashed: true },
+      cam_main: {
+        title: 'RGB / Video Feed',
+        sub: 'Streamed to backbone',
+        color: PAL.sky,
+        scene: true,
+        detail: 'Live visual stream sent to the cloud-hosted Gemini backbone for embodied perception and reasoning.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Long-horizon prompt',
+        color: PAL.amber,
+        detail: 'Supports complex, open-ended instructions powered by Gemini’s multimodal reasoning.',
+      },
+      proprio: {
+        title: 'Robot State',
+        sub: 'Local pose & gripper',
+        color: PAL.teal,
+        detail: 'Read locally onboard so the fast action decoder tracks exact current arm pose and jaw opening.',
+      },
+      enc_vis: {
+        title: 'Gemini Multimodal',
+        sub: 'Spatial-temporal enc.',
+        color: PAL.sky,
+        detail: 'Native multimodal encoder feeding spatial-temporal context into the Gemini Robotics backbone.',
+      },
+      backbone: {
+        title: 'Cloud Gemini VLA',
+        sub: 'Built on Gemini ER',
+        sub2: 'High-level reasoning',
+        color: PAL.rose,
+        badge: 'CLOUD',
+        highlight: true,
+        mech: 'Gemini ER backbone',
+        detail: 'Large cloud-hosted VLA built on Gemini Robotics-ER (Embodied Reasoning), reporting under 160 ms query latency.',
+        specs: ['Cloud-hosted', '<160 ms query'],
+      },
+      bridge: {
+        title: 'Cloud-to-Robot Link',
+        sub: 'Streams high-level feats',
+        color: PAL.amber,
+        dashed: true,
+        badge: 'HYBRID',
+        highlight: true,
+        detail: 'Sends compact representations from the cloud backbone down to the robot over the network, splitting compute across cloud and edge.',
+      },
+      head: {
+        title: 'Local Action Dec.',
+        sub: 'Lightweight onboard',
+        sub2: 'Streams rolling chunks',
+        color: PAL.emerald,
+        badge: 'ONBOARD',
+        highlight: true,
+        detail: 'Compact decoder running directly onboard translates incoming backbone features and local state into continuous commands at 50 Hz.',
+      },
+      noise: {
+        title: 'Latency Buffer',
+        sub: 'Overlaps chunks to hide',
+        sub2: 'network round-trip',
+        color: PAL.teal,
+        dashed: true,
+        detail: 'Buffers overlapping predicted action chunks so the robot keeps moving smoothly across ~250 ms end-to-end cloud round-trips.',
+        specs: ['~250 ms e2e', '50 Hz output'],
+      },
     },
     wires: [
       { d: 'M 142 74 C 156 74, 156 68, 170 68', color: PAL.sky },
@@ -1062,9 +2197,13 @@ const DIAGRAM_SPECS = {
     compactObs: true,
     outputMode: 'latent_replace',
     outputTitle: 'Robot ΔEEF Action',
-    outputSub: 'After fine-tuning',
+    outputSub: 'After stage-3 fine-tune',
+    outputDetail:
+      'Physical robot end-effector commands produced after discarding the latent head and fine-tuning on a small labeled dataset.',
     clockTitle: '3-Stage Pipeline',
     clockSub: '0 action labels (pre)',
+    clockDetail:
+      'Stage 1: learn discrete video latents (LAM). Stage 2: pretrain VLM to predict latents. Stage 3: replace head and fine-tune on real robot demos.',
     exampleLine:
       'C-ViViT + NSVQ learns discrete latent actions from raw human videos; head is swapped for robot fine-tune.',
     diffSummary:
@@ -1073,16 +2212,90 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'VLM + C-ViViT / NSVQ Video LAM',
     headLabel: 'Latent Head Discarded → Robot Head',
     nodes: {
-      cam_main: { title: 'Live Frame', sub: 'Deploy time I_t', color: PAL.sky, scene: true },
-      cam_aux: { title: 'Video (I_t, I_t+H)', sub: 'Unlabeled human/bot', color: PAL.emerald, dashed: true, badge: 'PRETRAIN', highlight: true },
-      lang: { title: '“pick up red mug”', sub: 'Video/task caption', color: PAL.amber },
-      proprio: { title: 'No Labels (Pre)', sub: 'Tiny teleop in stage 3', color: PAL.slate, muted: true },
-      enc_vis: { title: 'C-ViViT (Stage 1)', sub: 'Inverse-dynamics enc', color: PAL.emerald, dashed: true, badge: 'PRETRAIN', highlight: true },
-      backbone: { title: 'Pretrained VLM', sub: 'Stage 2: predicts', sub2: 'latent action tokens', color: PAL.emerald },
-      aux_mod: { title: 'NSVQ Codebook', sub: 'Discrete video latents', sub2: 'Prevents collapse', color: PAL.amber, dashed: true, badge: 'DIFF', highlight: true },
-      bridge: { title: 'Discard Latent Head', sub: 'Stage 3 fine-tuning', color: PAL.orange, dashed: true, badge: 'REPLACED', highlight: true },
-      head: { title: 'Robot Action Head', sub: 'Maps to real ΔEEF', sub2: 'Small labeled dataset', color: PAL.emerald },
-      noise: { title: 'Pixel-Space LAM', sub: 'Reconstructs I_t+H', sub2: 'From I_t + latent', color: PAL.slate, dashed: true },
+      cam_main: {
+        title: 'Live Frame',
+        sub: 'Current view only',
+        color: PAL.sky,
+        scene: true,
+        detail: 'At deployment time, the policy only sees the current RGB frame I_t—no future frame is needed.',
+      },
+      cam_aux: {
+        title: 'Raw Video Pairs',
+        sub: 'Unlabeled human/bot',
+        color: PAL.emerald,
+        dashed: true,
+        badge: 'PRETRAIN',
+        highlight: true,
+        mech: 'Pairs (I_t, I_{t+H})',
+        detail: 'Stage 1 pretraining samples frame pairs separated by horizon H from unlabeled human and robot videos—requiring zero action labels.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Video or task caption',
+        color: PAL.amber,
+        detail: 'Short captions or task prompts paired with video clips during Stage 2 pretraining and Stage 3 fine-tuning.',
+      },
+      proprio: {
+        title: 'No Action Labels',
+        sub: 'Tiny teleop in stage 3',
+        color: PAL.slate,
+        muted: true,
+        detail: 'Stages 1–2 need zero robot action labels; only a small labeled teleoperation dataset is used in Stage 3 to adapt to a real arm.',
+      },
+      enc_vis: {
+        title: 'Video Motion Enc.',
+        sub: 'Infers change in video',
+        color: PAL.emerald,
+        dashed: true,
+        badge: 'PRETRAIN',
+        highlight: true,
+        mech: 'Stage 1 · C-ViViT',
+        detail: 'An inverse-dynamics encoder built on C-ViViT compares (I_t, I_{t+H}) and extracts what motion caused the change between frames. Used only in pretraining.',
+      },
+      backbone: {
+        title: 'Pretrained VLM',
+        sub: 'Stage 2: predicts',
+        sub2: 'latent action tokens',
+        color: PAL.emerald,
+        detail: 'Pretrained to predict the discrete latent action tokens given only I_t and the caption, learning embodiment-agnostic manipulation priors from raw video.',
+      },
+      aux_mod: {
+        title: 'Latent Codebook',
+        sub: 'Discrete motion IDs',
+        sub2: 'Prevents collapse',
+        color: PAL.amber,
+        dashed: true,
+        badge: 'DIFF',
+        highlight: true,
+        mech: 'NSVQ quantization',
+        detail: 'Quantizes inferred video motion into discrete tokens via Noise Substitution in Vector Quantization (NSVQ), which helps prevent codebook collapse.',
+      },
+      bridge: {
+        title: 'Swap Output Head',
+        sub: 'Drops latent head',
+        color: PAL.orange,
+        dashed: true,
+        badge: 'REPLACED',
+        highlight: true,
+        mech: 'Stage 3 fine-tuning',
+        detail: 'Key difference from UniVLA: during Stage 3 fine-tuning, LAPA discards the latent-action head and replaces it with a new robot-specific action head.',
+      },
+      head: {
+        title: 'Robot Action Head',
+        sub: 'Outputs real ΔEEF',
+        sub2: 'From small demo set',
+        color: PAL.emerald,
+        detail: 'Fine-tuned on a small labeled robot dataset to emit physical end-effector commands.',
+      },
+      noise: {
+        title: 'Future-Frame Dec.',
+        sub: 'Reconstructs next frame',
+        sub2: 'from I_t + latent',
+        color: PAL.slate,
+        dashed: true,
+        mech: 'Pixel-space LAM',
+        detail: 'Trains the Stage 1 Latent Action Model (LAM) in raw pixel space by reconstructing I_{t+H} from I_t and the quantized latent—so background motion can leak into latents.',
+      },
     },
     wires: [
       { d: 'M 142 66 C 156 66, 156 142, 170 142', color: PAL.sky },
@@ -1108,9 +2321,13 @@ const DIAGRAM_SPECS = {
     compactObs: true,
     outputMode: 'latent_decode',
     outputTitle: 'Continuous Chunk',
-    outputSub: '7-DoF via 12M dec',
+    outputSub: '7-DoF via 12M decoder',
+    outputDetail:
+      'Continuous multi-step action chunk decoded from the retained task-centric latent tokens.',
     clockTitle: 'Keep Latents + LoRA',
     clockSub: '~12M action decoder',
+    clockDetail:
+      'Avoids discarding the pretrained latent head; adapts cheaply to a new robot via LoRA plus the ~12M attention-pooling decoder.',
     exampleLine:
       'Builds latents in DINOv2 feature space to ignore background motion; keeps latents for 12M decoder.',
     diffSummary:
@@ -1119,16 +2336,91 @@ const DIAGRAM_SPECS = {
     backboneLabel: 'VLM + DINOv2 Task-Centric LAM',
     headLabel: '~12M Multi-Head Attn-Pooling Decoder',
     nodes: {
-      cam_main: { title: 'Live Frame', sub: 'Deploy time I_t', color: PAL.sky, scene: true },
-      cam_aux: { title: 'Video (I_t, I_t+H)', sub: 'Cross-embodiment', color: PAL.emerald, dashed: true, badge: 'PRETRAIN' },
-      lang: { title: '“pick up red mug”', sub: 'Filters task motion!', color: PAL.amber, badge: 'GUIDES' },
-      proprio: { title: 'Few Robot Demos', sub: 'Trains LoRA + 12M dec', color: PAL.teal, muted: true },
-      enc_vis: { title: 'Frozen DINOv2', sub: 'Feature space (no px!)', color: PAL.sky, badge: 'DIFF', highlight: true },
-      backbone: { title: 'Latent VLA + LoRA', sub: 'Predicts task-centric', sub2: 'latent action tokens', color: PAL.emerald },
-      aux_mod: { title: '2-Stage Task LAM', sub: 'Drops bg/light noise', sub2: 'Keeps mug-only change', color: PAL.amber, dashed: true, badge: 'DIFF', highlight: true },
-      bridge: { title: 'Keep Latent Tokens', sub: 'Embs + visual feats', color: PAL.emerald, badge: 'DIFF', highlight: true },
-      head: { title: '~12M Action Dec.', sub: 'Multi-head attn pool', sub2: '→ continuous chunks', color: PAL.emerald, badge: '12M DEC', highlight: true },
-      noise: { title: 'Task Latents z_task', sub: 'Embodiment-agnostic', sub2: 'Reusable across bots', color: PAL.teal, dashed: true },
+      cam_main: {
+        title: 'Live Frame',
+        sub: 'Current view only',
+        color: PAL.sky,
+        scene: true,
+        detail: 'At deployment time, receives only the current RGB frame I_t.',
+      },
+      cam_aux: {
+        title: 'Raw Video Pairs',
+        sub: 'Cross-embodiment',
+        color: PAL.emerald,
+        dashed: true,
+        badge: 'PRETRAIN',
+        mech: 'Pairs (I_t, I_{t+H})',
+        detail: 'Cross-embodiment and human video frame pairs used during pretraining without ground-truth action labels.',
+      },
+      lang: {
+        title: '“pick up red mug”',
+        sub: 'Filters task motion',
+        color: PAL.amber,
+        badge: 'GUIDES',
+        detail: 'Guides both the policy and the 2-stage latent model so the codebook focuses on mug-related edits rather than unrelated background motion.',
+      },
+      proprio: {
+        title: 'Few Robot Demos',
+        sub: 'Trains LoRA + decoder',
+        color: PAL.teal,
+        muted: true,
+        detail: 'Only a small labeled robot dataset is needed at adaptation time to train LoRA adapters and the ~12M action decoder.',
+      },
+      enc_vis: {
+        title: 'Frozen DINOv2',
+        sub: 'Feature space, not pixels',
+        color: PAL.sky,
+        badge: 'DIFF',
+        highlight: true,
+        detail: 'Moves latent-action discovery out of raw pixel space (unlike LAPA) into frozen DINOv2 features—naturally ignoring low-level texture and lighting noise.',
+      },
+      backbone: {
+        title: 'Latent VLA + LoRA',
+        sub: 'Predicts task-centric',
+        sub2: 'latent action tokens',
+        color: PAL.emerald,
+        detail: 'Pretrained VLM adapted with LoRA that continues predicting discrete task-centric latent action tokens at deployment time.',
+      },
+      aux_mod: {
+        title: 'Task-Centric LAM',
+        sub: 'Ignores background',
+        sub2: 'Keeps mug-only change',
+        color: PAL.amber,
+        dashed: true,
+        badge: 'DIFF',
+        highlight: true,
+        mech: '2-stage latent model',
+        detail: 'A 2-stage language-conditioned Latent Action Model in DINOv2 space separates task-irrelevant background or camera drift from task-relevant object motion.',
+        specs: ['2-stage LAM', 'Pretrain only'],
+      },
+      bridge: {
+        title: 'Keep Latent Tokens',
+        sub: 'Passes tokens + vision',
+        color: PAL.emerald,
+        badge: 'DIFF',
+        highlight: true,
+        detail: 'Unlike LAPA, UniVLA keeps its latent-action predictions at deploy time and feeds those embeddings alongside visual features into a tiny decoder.',
+      },
+      head: {
+        title: 'Action Decoder',
+        sub: 'Pools latents & vision',
+        sub2: '→ continuous chunks',
+        color: PAL.emerald,
+        badge: '12M DEC',
+        highlight: true,
+        mech: 'Multi-head attn pooling',
+        detail: 'Lightweight ~12M-parameter action decoder using multi-head attention pooling converts embodiment-agnostic latent tokens into continuous robot action chunks.',
+        specs: ['~12M params', 'Attn pooling'],
+      },
+      noise: {
+        title: 'Task Latents',
+        sub: 'Embodiment-agnostic',
+        sub2: 'Reusable across bots',
+        color: PAL.teal,
+        dashed: true,
+        mech: 'z_task tokens',
+        detail: 'Compact discrete latent tokens (z_task) encoding what changed for the task rather than any single robot’s joints, so they transfer across embodiments.',
+      },
     },
     wires: [
       { d: 'M 142 66 C 156 66, 156 142, 170 142', color: PAL.sky },
@@ -1148,7 +2440,7 @@ const DIAGRAM_SPECS = {
   }),
 };
 
-const MATH_SUB_RE = /(I_\{t\+H\}|I_t\+H|I_t|v_θ|ε_θ|x_t|x_K|x_1|a_K|z_task|D_KL)/;
+const MATH_SUB_RE = /(I_\{t\+H\}|I_t\+H|I_t|v_θ|ε_θ|q_ϕ|x_t|x_K|x_k|x_1|a_K|a_k|z_task|D_KL)/;
 
 function fmtSvg(text) {
   if (!text || !text.includes('_')) return text;
@@ -1370,8 +2662,135 @@ function OutputTrajectoryGlyph({ mode, accent }) {
   );
 }
 
+function resolveTipContent(spec, id) {
+  if (!spec || !id) return null;
+  if (id === 'output' && spec.outputDetail) {
+    return {
+      title: spec.outputTitle,
+      mech: spec.outputSub,
+      badge: 'OUTPUT',
+      color: spec.accent,
+      detail: spec.outputDetail,
+      specs: null,
+    };
+  }
+  if (id === 'clock' && spec.clockDetail) {
+    return {
+      title: spec.clockTitle,
+      mech: spec.clockSub,
+      badge: 'COST / RATE',
+      color: spec.accent,
+      detail: spec.clockDetail,
+      specs: null,
+    };
+  }
+  const node = spec.nodes[id];
+  if (!node || !node.detail) return null;
+  return {
+    title: node.title,
+    mech: node.mech || null,
+    badge: node.badge || null,
+    color: node.muted ? PAL.slate : node.color,
+    detail: node.detail,
+    specs: node.specs || null,
+  };
+}
+
+function measureAnchorRect(el) {
+  const target = el.querySelector('.vla-morph-rect') || el;
+  const r = target.getBoundingClientRect();
+  return {
+    left: r.left,
+    top: r.top,
+    right: r.right,
+    bottom: r.bottom,
+    width: r.width,
+    height: r.height,
+    vw: window.innerWidth,
+    vh: window.innerHeight,
+  };
+}
+
 /* Unified Persistent-Node Morphing Architecture SVG (688 × 346) */
-function ParadigmArchitectureSvg({ spec }) {
+function ParadigmArchitectureSvg({ spec, specKey, isVisible }) {
+  const [tip, setTip] = useState(null);
+
+  const activeTipId = isVisible && tip && tip.specKey === specKey ? tip.id : null;
+  const activeTip = activeTipId ? resolveTipContent(spec, activeTipId) : null;
+  const isTipOpen = Boolean(activeTip);
+  const isTipPinned = Boolean(isTipOpen && tip && tip.pinned);
+
+  useEffect(() => {
+    if (!isTipOpen) return undefined;
+    const dismiss = () => setTip(null);
+    const onKey = (e) => {
+      if (e.key === 'Escape') dismiss();
+    };
+    const onPointerDown = (e) => {
+      const t = e.target;
+      if (!t || !t.closest || (!t.closest('[data-vla-tip]') && !t.closest('.vla-node-popover'))) {
+        dismiss();
+      }
+    };
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('resize', dismiss);
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', dismiss);
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [isTipOpen]);
+
+  const makeTipHandlers = (id, enabled, label) => {
+    if (!enabled) return {};
+    return {
+      'data-vla-tip': id,
+      role: 'button',
+      tabIndex: isVisible ? 0 : -1,
+      'aria-label': label ? `${label} — inspect technical details` : undefined,
+      'aria-describedby': activeTipId === id ? 'vla-active-node-popover' : undefined,
+      onPointerEnter: (e) => {
+        if (!isVisible || e.pointerType === 'touch') return;
+        setTip({ specKey, id, rect: measureAnchorRect(e.currentTarget), pinned: false });
+      },
+      onPointerLeave: (e) => {
+        if (e.pointerType === 'touch') return;
+        setTip((prev) => (prev && prev.specKey === specKey && prev.id === id && !prev.pinned ? null : prev));
+      },
+      onFocus: (e) => {
+        if (!isVisible) return;
+        setTip({ specKey, id, rect: measureAnchorRect(e.currentTarget), pinned: false });
+      },
+      onBlur: () => {
+        setTip((prev) => (prev && prev.specKey === specKey && prev.id === id && !prev.pinned ? null : prev));
+      },
+      onClick: (e) => {
+        if (!isVisible) return;
+        e.stopPropagation();
+        const rect = measureAnchorRect(e.currentTarget);
+        setTip((prev) =>
+          prev && prev.specKey === specKey && prev.id === id && prev.pinned
+            ? null
+            : { specKey, id, rect, pinned: true }
+        );
+      },
+      onKeyDown: (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const rect = measureAnchorRect(e.currentTarget);
+          setTip((prev) =>
+            prev && prev.specKey === specKey && prev.id === id && prev.pinned
+              ? null
+              : { specKey, id, rect, pinned: true }
+          );
+        }
+      },
+    };
+  };
+
   const getRect = (id) => {
     if (id === 'cam_main') return spec.compactObs ? SLOT_RECTS.cam_main_compact : SLOT_RECTS.cam_main_tall;
     if (id === 'lang') return spec.compactObs ? SLOT_RECTS.lang_compact : SLOT_RECTS.lang_tall;
@@ -1388,13 +2807,107 @@ function ParadigmArchitectureSvg({ spec }) {
 
   const markerColors = [PAL.sky, PAL.slate, PAL.teal, PAL.amber, PAL.orange, PAL.cobalt, PAL.violet, PAL.rose, PAL.emerald];
 
+  const renderPopover = () => {
+    if (!activeTip || !tip || typeof document === 'undefined') return null;
+    const { vw, vh } = tip.rect;
+    const popW = Math.min(272, vw - 24);
+    const anchorX = tip.rect.left + tip.rect.width / 2;
+    const left = Math.max(12, Math.min(anchorX - popW / 2, vw - popW - 12));
+    const caretLeft = Math.max(14, Math.min(anchorX - left, popW - 14));
+    const spaceAbove = tip.rect.top - 72;
+    const spaceBelow = vh - tip.rect.bottom - 12;
+    const place = spaceAbove >= 150 || spaceAbove >= spaceBelow ? 'top' : 'bottom';
+    const gap = 10;
+    const top = place === 'top' ? tip.rect.top - gap : tip.rect.bottom + gap;
+
+    return createPortal(
+      <div
+        id="vla-active-node-popover"
+        role="tooltip"
+        className={`vla-node-popover is-${place} ${isTipPinned ? 'is-pinned' : ''}`}
+        style={{
+          left: `${left}px`,
+          top: `${top}px`,
+          width: `${popW}px`,
+          '--tip-accent': activeTip.color,
+        }}
+      >
+        <div className="vla-node-popover-head">
+          <div className="vla-node-popover-titles">
+            <span className="vla-node-popover-title">{fmtHtml(activeTip.title)}</span>
+            {activeTip.mech && (
+              <span className="vla-node-popover-mech">{fmtHtml(activeTip.mech)}</span>
+            )}
+          </div>
+          {activeTip.badge && (
+            <span className="vla-node-popover-badge">{activeTip.badge}</span>
+          )}
+          {isTipPinned && (
+            <button
+              type="button"
+              className="vla-node-popover-close"
+              aria-label="Close block details"
+              onClick={() => setTip(null)}
+            >
+              ×
+            </button>
+          )}
+        </div>
+        <p className="vla-node-popover-body">{fmtHtml(activeTip.detail)}</p>
+        {activeTip.specs && activeTip.specs.length > 0 && (
+          <div className="vla-node-popover-specs">
+            {activeTip.specs.map((item) => (
+              <span key={item} className="vla-node-popover-spec">
+                {fmtHtml(item)}
+              </span>
+            ))}
+          </div>
+        )}
+        <svg
+          width="14"
+          height="8"
+          viewBox="0 0 14 8"
+          aria-hidden="true"
+          className="vla-node-popover-caret"
+          style={{ left: `${caretLeft}px` }}
+        >
+          {place === 'top' ? (
+            <>
+              <polygon points="0,0 14,0 7,7.5" fill="var(--bg-elevated)" />
+              <polyline
+                points="0.6,0 7,6.8 13.4,0"
+                fill="none"
+                stroke={activeTip.color}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </>
+          ) : (
+            <>
+              <polygon points="0,8 14,8 7,0.5" fill="var(--bg-elevated)" />
+              <polyline
+                points="0.6,8 7,1.2 13.4,8"
+                fill="none"
+                stroke={activeTip.color}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </>
+          )}
+        </svg>
+      </div>,
+      document.body
+    );
+  };
+
   return (
-    <svg
-      viewBox="0 0 688 346"
-      className="vla-arch-svg"
-      role="img"
-      aria-label={`${spec.title} architecture diagram using the red mug running example`}
-    >
+    <>
+      <svg
+        viewBox="0 0 688 346"
+        className="vla-arch-svg"
+        role="img"
+        aria-label={`${spec.title} architecture diagram using the red mug running example`}
+      >
       <defs>
         {markerColors.map((col, idx) => (
           <marker
@@ -1501,29 +3014,32 @@ function ParadigmArchitectureSvg({ spec }) {
         const isHighlight = Boolean(node && node.highlight);
         const isCompactScene = Boolean(node && node.scene && spec.compactObs);
         const isTallScene = Boolean(node && node.scene && !spec.compactObs);
+        const hasDetail = Boolean(visible && node.detail);
+        const isHovered = activeTipId === id;
 
         return (
           <g
             key={id}
-            className="vla-morph-node"
+            className={`vla-morph-node ${hasDetail ? 'is-inspectable' : ''} ${isHovered ? 'is-hovered' : ''}`}
             style={{
               transform: `translate(${r.x}px, ${r.y}px)`,
-              opacity: visible ? (isMuted ? 0.56 : 1) : 0,
+              opacity: visible ? (isMuted && !isHovered ? 0.56 : 1) : 0,
               pointerEvents: visible ? 'auto' : 'none',
             }}
+            {...makeTipHandlers(id, hasDetail, node ? node.title : '')}
           >
-            {/* Soft highlight halo when a node differs from the paradigm overview */}
-            {isHighlight && (
+            {/* Soft highlight halo when a node differs from the paradigm overview or is hovered */}
+            {(isHighlight || isHovered) && (
               <rect
-                x={-2.5}
-                y={-2.5}
-                width={r.w + 5}
-                height={r.h + 5}
-                rx="5.5"
+                x={isHovered ? -3 : -2.5}
+                y={isHovered ? -3 : -2.5}
+                width={r.w + (isHovered ? 6 : 5)}
+                height={r.h + (isHovered ? 6 : 5)}
+                rx="6"
                 fill="none"
-                stroke={color}
-                strokeOpacity="0.32"
-                strokeWidth="2.5"
+                stroke={isMuted ? PAL.slate : color}
+                strokeOpacity={isHovered ? 0.42 : 0.32}
+                strokeWidth={isHovered ? 3.5 : 2.5}
               />
             )}
             <rect
@@ -1533,8 +3049,8 @@ function ParadigmArchitectureSvg({ spec }) {
               height={r.h}
               rx="4"
               fill="var(--bg-elevated)"
-              stroke={isMuted ? 'var(--border-strong)' : color}
-              strokeWidth={isHighlight ? 1.8 : 1.2}
+              stroke={isMuted && !isHovered ? 'var(--border-strong)' : color}
+              strokeWidth={isHovered ? 2.1 : isHighlight ? 1.8 : 1.2}
               strokeDasharray={node && node.dashed ? '4 2.5' : 'none'}
               className="vla-morph-rect"
             />
@@ -1599,6 +3115,20 @@ function ParadigmArchitectureSvg({ spec }) {
               )
             )}
 
+            {/* Subtle bottom-right dot indicating hover/tap detail popup */}
+            {hasDetail && (
+              <circle
+                cx={r.w - 6.5}
+                cy={r.h - 6.5}
+                r={isHovered ? 2.4 : 1.8}
+                fill={isHovered ? color : 'none'}
+                stroke={color}
+                strokeWidth="1.05"
+                opacity={isHovered ? 1 : isMuted ? 0.45 : 0.65}
+                className="vla-tip-dot"
+              />
+            )}
+
             {/* Small straddling top-right pill badge (never overlaps title) */}
             {node && node.badge && (
               <g transform={`translate(${r.w - 4}, -1)`}>
@@ -1632,7 +3162,24 @@ function ParadigmArchitectureSvg({ spec }) {
       })}
 
       {/* Stage 4 · Output trajectory card (persistent) */}
-      <g transform="translate(548, 40)">
+      <g
+        transform="translate(548, 40)"
+        className={`vla-static-node ${spec.outputDetail ? 'is-inspectable' : ''} ${activeTipId === 'output' ? 'is-hovered' : ''}`}
+        {...makeTipHandlers('output', Boolean(spec.outputDetail), spec.outputTitle)}
+      >
+        {activeTipId === 'output' && (
+          <rect
+            x={-3}
+            y={-3}
+            width={128}
+            height={176}
+            rx="6"
+            fill="none"
+            stroke={spec.accent}
+            strokeOpacity="0.42"
+            strokeWidth="3.5"
+          />
+        )}
         <rect
           x={0}
           y={0}
@@ -1641,7 +3188,8 @@ function ParadigmArchitectureSvg({ spec }) {
           rx="4"
           fill="var(--bg-elevated)"
           stroke={spec.accent}
-          strokeWidth="1.5"
+          strokeWidth={activeTipId === 'output' ? 2.1 : 1.5}
+          className="vla-morph-rect"
         />
         <rect x={0} y={0} width={122} height={3} rx="1.5" fill={spec.accent} />
         <text x={61} y={20} textAnchor="middle" className="vla-node-title">
@@ -1657,17 +3205,68 @@ function ParadigmArchitectureSvg({ spec }) {
         <text x={61} y={156} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '7.4px', fill: PAL.sky }}>
           (blue bowl obstacle)
         </text>
+        {spec.outputDetail && (
+          <circle
+            cx={115.5}
+            cy={163.5}
+            r={activeTipId === 'output' ? 2.4 : 1.8}
+            fill={activeTipId === 'output' ? spec.accent : 'none'}
+            stroke={spec.accent}
+            strokeWidth="1.05"
+            opacity={activeTipId === 'output' ? 1 : 0.65}
+            className="vla-tip-dot"
+          />
+        )}
       </g>
 
       {/* Stage 4 · Rate / cost pill */}
-      <g transform="translate(548, 220)">
-        <rect x={0} y={0} width={122} height={46} rx="4" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="1" />
+      <g
+        transform="translate(548, 220)"
+        className={`vla-static-node ${spec.clockDetail ? 'is-inspectable' : ''} ${activeTipId === 'clock' ? 'is-hovered' : ''}`}
+        {...makeTipHandlers('clock', Boolean(spec.clockDetail), spec.clockTitle)}
+      >
+        {activeTipId === 'clock' && (
+          <rect
+            x={-3}
+            y={-3}
+            width={128}
+            height={52}
+            rx="6"
+            fill="none"
+            stroke={spec.accent}
+            strokeOpacity="0.42"
+            strokeWidth="3.5"
+          />
+        )}
+        <rect
+          x={0}
+          y={0}
+          width={122}
+          height={46}
+          rx="4"
+          fill="var(--bg-elevated)"
+          stroke={activeTipId === 'clock' ? spec.accent : 'var(--border-strong)'}
+          strokeWidth={activeTipId === 'clock' ? 2 : 1}
+          className="vla-morph-rect"
+        />
         <text x={61} y={20} textAnchor="middle" className="vla-node-title-sm" style={{ fill: spec.accent }}>
           {fmtSvg(spec.clockTitle)}
         </text>
         <text x={61} y={34} textAnchor="middle" className="vla-node-sub-sm">
           {fmtSvg(spec.clockSub)}
         </text>
+        {spec.clockDetail && (
+          <circle
+            cx={115.5}
+            cy={39.5}
+            r={activeTipId === 'clock' ? 2.4 : 1.8}
+            fill={activeTipId === 'clock' ? spec.accent : 'none'}
+            stroke={spec.accent}
+            strokeWidth="1.05"
+            opacity={activeTipId === 'clock' ? 1 : 0.65}
+            className="vla-tip-dot"
+          />
+        )}
       </g>
 
       {/* Bottom running-example summary + inline legend strip */}
@@ -1682,19 +3281,26 @@ function ParadigmArchitectureSvg({ spec }) {
         </text>
 
         {/* Legend row */}
-        <line x1={12} y1={37} x2={30} y2={37} stroke={PAL.cobalt} strokeWidth="1.6" />
-        <text x={35} y={40} className="vla-legend-txt">Inference flow</text>
+        <line x1={12} y1={37} x2={28} y2={37} stroke={PAL.cobalt} strokeWidth="1.6" />
+        <text x={33} y={40} className="vla-legend-txt">Inference flow</text>
 
-        <line x1={116} y1={37} x2={134} y2={37} stroke={PAL.amber} strokeWidth="1.5" strokeDasharray="3.5 2.5" />
-        <text x={139} y={40} className="vla-legend-txt">Train-only / pretrain / async / noise</text>
+        <line x1={114} y1={37} x2={130} y2={37} stroke={PAL.amber} strokeWidth="1.5" strokeDasharray="3.5 2.5" />
+        <text x={135} y={40} className="vla-legend-txt">Train / pretrain / async / noise</text>
 
-        <rect x={324} y={31.5} width={28} height={11} rx="2" fill={spec.accent} />
-        <text x={338} y={39.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '6.6px', fontWeight: 700, fill: '#ffffff' }}>DIFF</text>
-        <text x={357} y={40} className="vla-legend-txt">Key structural change vs. base paradigm</text>
+        <rect x={294} y={31.5} width={26} height={11} rx="2" fill={spec.accent} />
+        <text x={307} y={39.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '6.6px', fontWeight: 700, fill: '#ffffff' }}>DIFF</text>
+        <text x={325} y={40} className="vla-legend-txt">Differs from base</text>
 
-        <text x={652} y={40} textAnchor="end" className="vla-legend-txt">↻ = iterative loop</text>
+        <text x={422} y={40} className="vla-legend-txt">↻ = loop</text>
+
+        <circle cx={506} cy={37} r={2.2} fill="none" stroke={spec.accent} strokeWidth="1.15" />
+        <text x={513} y={40} className="vla-legend-txt" style={{ fill: 'var(--text-muted)' }}>
+          Hover / tap block for details
+        </text>
       </g>
     </svg>
+    {renderPopover()}
+    </>
   );
 }
 
@@ -1768,7 +3374,7 @@ export function SmallVlaTaxonomyChart({ ChartCard }) {
       title="Figure 1 · The Vision-Language-Action Paradigm Map (2023–2026)"
       subtitle={
         isFocused
-          ? 'Click any method on the left to morph the shared paradigm diagram into its exact architecture, or click Timeline to zoom back out.'
+          ? 'Hover or tap any block for technical details. Click a method on the left to morph the diagram, or Timeline to zoom back out.'
           : 'Select a paradigm tab (or click any column or model card) to slide it left and inspect how it turns “pick up the red mug” into robot motion.'
       }
       takeaway="Every VLA shares the same 4-stage Visuomotor control loop (Observe → Encode → Act → Execute). Industry moved from slow autoregressive discrete bins (RT-2, OpenVLA) to cached-VLM Flow-Matching experts and decoupled Dual-System / Latent-Action stacks."
@@ -2241,7 +3847,7 @@ export function SmallVlaTaxonomyChart({ ChartCard }) {
 
             <div className="vla-mobile-swipe-hint">← swipe diagram horizontally to inspect all 4 stages →</div>
             <div className="vla-arch-scroll">
-              <ParadigmArchitectureSvg spec={currentSpec} />
+              <ParadigmArchitectureSvg spec={currentSpec} specKey={currentSpecKey} isVisible={isFocused} />
             </div>
           </div>
         </div>

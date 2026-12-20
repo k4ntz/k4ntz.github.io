@@ -8495,6 +8495,17 @@ html.has-expanded-cv .snap-pane.is-cv {
   transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
 }
 
+.vla-morph-node.is-inspectable,
+.vla-static-node.is-inspectable {
+  cursor: pointer;
+  outline: none;
+}
+
+.vla-tip-dot {
+  transition: opacity 0.16s ease;
+  pointer-events: none;
+}
+
 .vla-morph-rect {
   transition: stroke 0.26s ease, fill 0.26s ease, width 0.38s ease, height 0.38s ease;
 }
@@ -8674,8 +8685,8 @@ html.has-expanded-cv .snap-pane.is-cv {
 }
 
 .vla-node-sub {
-  font-family: var(--font-mono);
-  font-size: 8.3px;
+  font-family: var(--font-body);
+  font-size: 8.5px;
   fill: var(--text-muted);
 }
 
@@ -8687,8 +8698,8 @@ html.has-expanded-cv .snap-pane.is-cv {
 }
 
 .vla-node-sub-sm {
-  font-family: var(--font-mono);
-  font-size: 7.4px;
+  font-family: var(--font-body);
+  font-size: 7.7px;
   fill: var(--text-muted);
 }
 
@@ -8703,6 +8714,170 @@ html.has-expanded-cv .snap-pane.is-cv {
   font-family: var(--font-mono);
   font-size: 7.8px;
   fill: var(--text-subtle);
+}
+
+/* Anchored technical-detail popover for Figure 1 architecture blocks */
+.vla-node-popover {
+  position: fixed;
+  z-index: 1030;
+  background: var(--bg-elevated);
+  border: 1.25px solid var(--tip-accent, var(--border-strong));
+  border-radius: 4px;
+  padding: 0.56rem 0.7rem 0.6rem;
+  color: var(--text);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+  pointer-events: none;
+  animation: vlaTipIn 0.14s ease-out both;
+}
+
+html[data-bs-theme="dark"] .vla-node-popover {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.vla-node-popover.is-top {
+  transform: translateY(-100%);
+  box-shadow: inset 0 2.5px 0 var(--tip-accent, var(--accent)), 0 10px 26px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.vla-node-popover.is-bottom {
+  box-shadow: inset 0 -2.5px 0 var(--tip-accent, var(--accent)), 0 10px 26px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+html[data-bs-theme="dark"] .vla-node-popover.is-top {
+  box-shadow: inset 0 2.5px 0 var(--tip-accent, var(--accent)), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+html[data-bs-theme="dark"] .vla-node-popover.is-bottom {
+  box-shadow: inset 0 -2.5px 0 var(--tip-accent, var(--accent)), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+html[data-bs-theme="dark"] .vla-node-popover-mech,
+html[data-bs-theme="dark"] .vla-node-popover-badge {
+  color: color-mix(in srgb, var(--tip-accent, #94a3b8) 55%, #ffffff);
+}
+
+@keyframes vlaTipIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.vla-node-popover-caret {
+  position: absolute;
+  transform: translateX(-50%);
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.vla-node-popover.is-top .vla-node-popover-caret {
+  bottom: -7px;
+}
+
+.vla-node-popover.is-bottom .vla-node-popover-caret {
+  top: -7px;
+}
+
+.vla-node-popover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.3rem;
+}
+
+.vla-node-popover-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vla-node-popover-title {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.vla-node-popover-mech {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--tip-accent, var(--text-muted));
+  margin-top: 0.08rem;
+  line-height: 1.25;
+}
+
+.vla-node-popover-badge {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.08rem 0.3rem;
+  border-radius: 3px;
+  border: 1px solid var(--tip-accent, var(--border-strong));
+  color: var(--tip-accent, var(--text-muted));
+  background: var(--bg-subtle);
+  line-height: 1.25;
+}
+
+.vla-node-popover-close {
+  flex-shrink: 0;
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vla-node-popover-close:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.vla-node-popover-body {
+  font-family: var(--font-body);
+  font-size: 0.73rem;
+  line-height: 1.46;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.vla-node-popover-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.42rem;
+  padding-top: 0.36rem;
+  border-top: 1px dashed var(--border);
+}
+
+.vla-node-popover-spec {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.06rem 0.32rem;
+  line-height: 1.3;
 }
 
 .vla-source-row {
@@ -8837,7 +9012,8 @@ html.has-expanded-cv .snap-pane.is-cv {
     transition-duration: 0.28s;
   }
 
-  .vla-flow-dash {
+  .vla-flow-dash,
+  .vla-node-popover {
     animation: none;
   }
 }
