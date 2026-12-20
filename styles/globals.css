@@ -8378,3 +8378,372 @@ html.has-expanded-cv .snap-pane.is-cv {
   width: 22px;
   background: var(--accent);
 }
+
+/* ==========================================================================
+   Small VLA Figure 1 · Interactive Timeline + Morphing Paradigm Diagram
+   ========================================================================== */
+
+.vla-fig1-shell {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.vla-timeline-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: default;
+  touch-action: pan-y pinch-zoom;
+}
+
+.vla-lane-group {
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.vla-model-node {
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.vla-fade-layer {
+  transition: opacity 0.28s ease;
+}
+
+.vla-morph-node {
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.vla-morph-rect {
+  transition: stroke 0.26s ease, fill 0.26s ease, width 0.38s ease, height 0.38s ease;
+}
+
+.vla-wire-fade {
+  animation: vlaWireIn 0.32s ease both;
+}
+
+@keyframes vlaWireIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.vla-flow-dash {
+  animation: vlaFlowDash 1.9s linear infinite;
+}
+
+@keyframes vlaFlowDash {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.vla-diagram-panel {
+  position: absolute;
+  left: 22.8%;
+  top: 2.9%;
+  width: 76.2%;
+  height: 93.7%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(22px);
+  pointer-events: none;
+  transition: opacity 0.32s ease, transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vla-diagram-panel.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.vla-diagram-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.38rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+  min-height: 33px;
+  flex-shrink: 0;
+}
+
+.vla-diagram-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
+.vla-diagram-badge {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.1rem 0.36rem;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.vla-diagram-title {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vla-diagram-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.vla-variant-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+}
+
+.vla-variant-btn {
+  appearance: none;
+  border: none;
+  border-right: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 0.16rem 0.44rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vla-variant-btn:last-child {
+  border-right: none;
+}
+
+.vla-variant-btn.is-active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.vla-reset-btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  font-weight: 600;
+  padding: 0.16rem 0.42rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.vla-reset-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.vla-arch-scroll {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+}
+
+.vla-arch-svg {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  display: block;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+
+.vla-node-title {
+  font-family: var(--font-body);
+  font-size: 10.6px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.vla-node-sub {
+  font-family: var(--font-mono);
+  font-size: 8.3px;
+  fill: var(--text-muted);
+}
+
+.vla-node-title-sm {
+  font-family: var(--font-body);
+  font-size: 9.2px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.vla-node-sub-sm {
+  font-family: var(--font-mono);
+  font-size: 7.4px;
+  fill: var(--text-muted);
+}
+
+.vla-glyph-cap {
+  font-family: var(--font-mono);
+  font-size: 7.1px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.vla-legend-txt {
+  font-family: var(--font-mono);
+  font-size: 7.8px;
+  fill: var(--text-subtle);
+}
+
+.vla-source-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--border);
+}
+
+.vla-source-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-subtle);
+}
+
+.vla-source-link {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 0.1rem 0.38rem;
+  border-radius: 3px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vla-source-link:hover {
+  background: var(--accent);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.vla-mobile-picker {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .vla-mobile-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .vla-mobile-pill {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 0.24rem 0.5rem;
+    cursor: pointer;
+  }
+
+  .vla-mobile-pill.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  .vla-fig1-shell.is-focused .vla-timeline-svg {
+    display: none;
+  }
+
+  .vla-diagram-panel {
+    display: none;
+    position: static;
+    width: 100%;
+    height: auto;
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+    overflow: hidden;
+  }
+
+  .vla-arch-scroll {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
+  .vla-diagram-panel.is-visible {
+    display: flex;
+  }
+
+  .vla-diagram-head {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.42rem 0.55rem;
+  }
+
+  .vla-diagram-title {
+    white-space: normal;
+    font-size: 0.76rem;
+    line-height: 1.25;
+  }
+
+  .vla-arch-svg {
+    min-width: 520px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vla-lane-group,
+  .vla-model-node,
+  .vla-morph-node,
+  .vla-diagram-panel {
+    transition-duration: 0.28s;
+  }
+
+  .vla-flow-dash {
+    animation: none;
+  }
+}
