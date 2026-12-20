@@ -239,7 +239,6 @@ a:hover {
   color: var(--text-muted);
   font-size: 1.05rem;
   line-height: 1.65;
-  max-width: 740px;
   margin: 0;
 }
 
