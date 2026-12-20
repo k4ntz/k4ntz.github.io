@@ -216,8 +216,8 @@ const TAXONOMY_MODELS = [
     evaluated: false,
     year: '2025–26',
     variants: [
-      { id: 'helix', label: 'Helix (Figure)' },
-      { id: 'gemini_rob', label: 'Gemini Robotics' },
+      { id: 'helix', label: 'Helix' },
+      { id: 'gemini_rob', label: 'Gemini Rob.' },
     ],
     backbone: 'Decoupled Slow VLM (Sys 2)',
     actionHead: 'Fast Onboard Motor Policy (Sys 1)',
@@ -578,6 +578,7 @@ const DIAGRAM_SPECS = {
       { d: 'M 142 185 C 156 185, 156 164, 170 164', color: PAL.amber },
       { d: 'M 142 243 C 156 243, 156 178, 170 178', color: PAL.teal },
       { d: 'M 142 185 C 158 185, 154 236, 170 236', color: PAL.amber, dashed: true },
+      { d: 'M 170 222 C 158 185, 158 118, 170 86', color: PAL.amber, dashed: true },
       { d: 'M 247 96 L 247 112', color: PAL.sky },
       { d: 'M 324 151 L 356 151', color: PAL.orange },
       { d: 'M 437 94 L 437 112', color: PAL.orange },
@@ -712,7 +713,7 @@ const DIAGRAM_SPECS = {
       { d: 'M 142 168 L 170 168', color: PAL.amber },
       { d: 'M 142 238 C 156 238, 156 176, 170 176', color: PAL.teal },
       { d: 'M 247 96 L 247 112', color: PAL.sky },
-      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.cobalt, label: 'KV' },
+      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.cobalt, label: 'KV', lx: 342, ly: 86 },
       { d: 'M 437 94 L 437 112', color: PAL.cobalt },
       { d: 'M 437 206 L 437 190', color: PAL.teal, dashed: true },
       { d: 'M 518 151 L 548 151', color: PAL.cobalt },
@@ -807,7 +808,7 @@ const DIAGRAM_SPECS = {
       { d: 'M 142 238 C 156 238, 156 176, 170 176', color: PAL.violet },
       { d: 'M 247 96 L 247 112', color: PAL.sky },
       { d: 'M 247 206 L 247 190', color: PAL.orange, dashed: true },
-      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.rose, label: '⊘ KI', lx: 340, ly: 102 },
+      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.rose, label: '⊘ KI', lx: 340, ly: 86 },
       { d: 'M 437 94 L 437 112', color: PAL.violet },
       { d: 'M 437 206 L 437 190', color: PAL.teal, dashed: true },
       { d: 'M 518 151 L 548 151', color: PAL.violet },
@@ -914,8 +915,8 @@ const DIAGRAM_SPECS = {
   }),
 
   helix: makeDiagram({
-    title: 'Helix · Async Onboard 7–9 Hz S2 → 200 Hz S1',
-    kind: 'VARIANT · 1 OF 2',
+    title: 'Helix · 7–9 Hz S2 → 200 Hz S1',
+    kind: '1 / 2',
     accent: PAL.rose,
     col: 'frontier',
     compactObs: true,
@@ -962,8 +963,8 @@ const DIAGRAM_SPECS = {
   }),
 
   gemini_rob: makeDiagram({
-    title: 'Gemini Robotics · Cloud Backbone + Local Decoder',
-    kind: 'VARIANT · 2 OF 2',
+    title: 'Gemini Robotics · Cloud + Local',
+    kind: '2 / 2',
     accent: PAL.rose,
     col: 'frontier',
     compactObs: false,
@@ -1005,8 +1006,8 @@ const DIAGRAM_SPECS = {
   }),
 
   lapa: makeDiagram({
-    title: 'LAPA · Latent Action Pretraining from Videos',
-    kind: 'VARIANT · 1 OF 2',
+    title: 'LAPA · Video Latent Pretraining',
+    kind: '1 / 2',
     accent: PAL.emerald,
     col: 'frontier',
     compactObs: true,
@@ -1037,6 +1038,7 @@ const DIAGRAM_SPECS = {
     wires: [
       { d: 'M 142 66 C 156 66, 156 142, 170 142', color: PAL.sky },
       { d: 'M 142 124 C 156 124, 156 68, 170 68', color: PAL.emerald, dashed: true },
+      { d: 'M 324 68 C 334 68, 334 226, 324 226', color: PAL.emerald, dashed: true },
       { d: 'M 142 185 C 156 185, 156 164, 170 164', color: PAL.amber },
       { d: 'M 247 206 L 247 190', color: PAL.amber, dashed: true },
       { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.orange, dashed: true },
@@ -1050,8 +1052,8 @@ const DIAGRAM_SPECS = {
   }),
 
   univla: makeDiagram({
-    title: 'UniVLA · Task-Centric DINOv2 Latents + 12M Dec',
-    kind: 'VARIANT · 2 OF 2',
+    title: 'UniVLA · DINOv2 Latents + 12M Dec',
+    kind: '2 / 2',
     accent: PAL.emerald,
     col: 'frontier',
     compactObs: true,
@@ -1082,6 +1084,7 @@ const DIAGRAM_SPECS = {
     wires: [
       { d: 'M 142 66 C 156 66, 156 142, 170 142', color: PAL.sky },
       { d: 'M 142 124 C 156 124, 156 68, 170 68', color: PAL.sky, dashed: true },
+      { d: 'M 324 68 C 334 68, 334 226, 324 226', color: PAL.sky, dashed: true },
       { d: 'M 142 185 C 156 185, 156 164, 170 164', color: PAL.amber },
       { d: 'M 142 185 C 158 185, 154 236, 170 236', color: PAL.amber, dashed: true },
       { d: 'M 247 206 L 247 190', color: PAL.amber, dashed: true },
@@ -1095,6 +1098,43 @@ const DIAGRAM_SPECS = {
     ],
   }),
 };
+
+const MATH_SUB_RE = /(I_\{t\+H\}|I_t\+H|I_t|v_θ|ε_θ|x_t|x_K|x_1|a_K|z_task|D_KL)/;
+
+function fmtSvg(text) {
+  if (!text || !text.includes('_')) return text;
+  const parts = text.split(MATH_SUB_RE);
+  if (parts.length === 1) return text;
+  return parts.map((part, idx) => {
+    if (idx % 2 === 0) return part;
+    const [base, rawSub] = part.split('_');
+    const sub = rawSub.replace(/[{}]/g, '');
+    return (
+      <React.Fragment key={idx}>
+        {base}
+        <tspan dy="2" fontSize="0.74em">{sub}</tspan>
+        <tspan dy="-2">{'\u200B'}</tspan>
+      </React.Fragment>
+    );
+  });
+}
+
+function fmtHtml(text) {
+  if (!text || !text.includes('_')) return text;
+  const parts = text.split(MATH_SUB_RE);
+  if (parts.length === 1) return text;
+  return parts.map((part, idx) => {
+    if (idx % 2 === 0) return part;
+    const [base, rawSub] = part.split('_');
+    const sub = rawSub.replace(/[{}]/g, '');
+    return (
+      <React.Fragment key={idx}>
+        {base}
+        <sub>{sub}</sub>
+      </React.Fragment>
+    );
+  });
+}
 
 /* Crisp miniature tabletop camera thumbnail ("red mug + blue bowl + gripper") */
 function MiniMugScene({ compact }) {
@@ -1468,19 +1508,19 @@ function ParadigmArchitectureSvg({ spec }) {
               isTallScene ? (
                 <g>
                   <text x={r.w / 2} y={67} textAnchor="middle" className="vla-node-title">
-                    {node.title}
+                    {fmtSvg(node.title)}
                   </text>
                   <text x={r.w / 2} y={79} textAnchor="middle" className="vla-node-sub">
-                    {node.sub}
+                    {fmtSvg(node.sub)}
                   </text>
                 </g>
               ) : isCompactScene ? (
                 <g>
                   <text x={44} y={28} textAnchor="start" className="vla-node-title-sm">
-                    {node.title}
+                    {fmtSvg(node.title)}
                   </text>
                   <text x={44} y={40} textAnchor="start" className="vla-node-sub-sm">
-                    {node.sub}
+                    {fmtSvg(node.sub)}
                   </text>
                 </g>
               ) : (
@@ -1491,7 +1531,7 @@ function ParadigmArchitectureSvg({ spec }) {
                     textAnchor="middle"
                     className="vla-node-title"
                   >
-                    {node.title}
+                    {fmtSvg(node.title)}
                   </text>
                   <text
                     x={r.w / 2}
@@ -1499,11 +1539,11 @@ function ParadigmArchitectureSvg({ spec }) {
                     textAnchor="middle"
                     className="vla-node-sub"
                   >
-                    {node.sub}
+                    {fmtSvg(node.sub)}
                   </text>
                   {node.sub2 && (
                     <text x={r.w / 2} y={r.h / 2 + 17} textAnchor="middle" className="vla-node-sub">
-                      {node.sub2}
+                      {fmtSvg(node.sub2)}
                     </text>
                   )}
                 </g>
@@ -1559,7 +1599,7 @@ function ParadigmArchitectureSvg({ spec }) {
           {spec.outputTitle}
         </text>
         <text x={61} y={33} textAnchor="middle" className="vla-node-sub">
-          {spec.outputSub}
+          {fmtSvg(spec.outputSub)}
         </text>
         <OutputTrajectoryGlyph mode={spec.outputMode} accent={spec.accent} />
         <text x={61} y={144} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '7.8px', fill: 'var(--text-muted)' }}>
@@ -1574,10 +1614,10 @@ function ParadigmArchitectureSvg({ spec }) {
       <g transform="translate(548, 220)">
         <rect x={0} y={0} width={122} height={46} rx="4" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="1" />
         <text x={61} y={20} textAnchor="middle" className="vla-node-title-sm" style={{ fill: spec.accent }}>
-          {spec.clockTitle}
+          {fmtSvg(spec.clockTitle)}
         </text>
         <text x={61} y={34} textAnchor="middle" className="vla-node-sub-sm">
-          {spec.clockSub}
+          {fmtSvg(spec.clockSub)}
         </text>
       </g>
 
@@ -1589,7 +1629,7 @@ function ParadigmArchitectureSvg({ spec }) {
           RED MUG:
         </text>
         <text x={78} y={20} style={{ fontFamily: 'var(--font-body)', fontSize: '9.6px', fill: 'var(--text-muted)' }}>
-          {spec.exampleLine}
+          {fmtSvg(spec.exampleLine)}
         </text>
 
         {/* Legend row */}
@@ -1703,10 +1743,10 @@ export function SmallVlaTaxonomyChart({ ChartCard }) {
               Backbone: <strong>{currentSpec.backboneLabel}</strong>
             </span>
             <span className="sci-readout-pill">
-              Action Head: <strong>{currentSpec.headLabel}</strong>
+              Action Head: <strong>{fmtHtml(currentSpec.headLabel)}</strong>
             </span>
           </div>
-          <div className="sci-readout-region">{currentSpec.diffSummary}</div>
+          <div className="sci-readout-region">{fmtHtml(currentSpec.diffSummary)}</div>
           <div className="vla-source-row">
             <span className="vla-source-label">Sources:</span>
             {currentSpec.sources.map((src) => (
@@ -2108,6 +2148,7 @@ export function SmallVlaTaxonomyChart({ ChartCard }) {
               </div>
             </div>
 
+            <div className="vla-mobile-swipe-hint">← swipe diagram horizontally to inspect all 4 stages →</div>
             <div className="vla-arch-scroll">
               <ParadigmArchitectureSvg spec={currentSpec} />
             </div>

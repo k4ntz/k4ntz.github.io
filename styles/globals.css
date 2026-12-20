@@ -8661,7 +8661,8 @@ html.has-expanded-cv .snap-pane.is-cv {
   text-decoration: none;
 }
 
-.vla-mobile-picker {
+.vla-mobile-picker,
+.vla-mobile-swipe-hint {
   display: none;
 }
 
@@ -8705,6 +8706,17 @@ html.has-expanded-cv .snap-pane.is-cv {
     opacity: 1;
     pointer-events: auto;
     overflow: hidden;
+  }
+
+  .vla-mobile-swipe-hint {
+    display: block;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-subtle);
+    padding: 0.22rem 0.4rem;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
   }
 
   .vla-arch-scroll {
