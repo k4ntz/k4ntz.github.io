@@ -1,11 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
-import config, { labels } from '@/lib/content';
+import config from '@/lib/content';
 
-const DownloadIcon = () => (
+const ArrowDownIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    <path d="M12 4v16m0 0-5-5m5 5 5-5" />
   </svg>
 );
 
@@ -41,7 +41,7 @@ const introMarkdownComponents = {
   ),
 };
 
-export default function Hello() {
+export default function Hello({ onSeeCv }) {
   const name = config.name || '';
   const statusParts = [
     'Research Scientist',
@@ -50,6 +50,17 @@ export default function Hello() {
   ].filter(Boolean);
 
   const socialEntries = Object.entries(config.footerLinks || {});
+
+  const handleSeeCv = () => {
+    if (typeof onSeeCv === 'function') {
+      onSeeCv();
+      return;
+    }
+    const target = document.getElementById('pane-4');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <section className="swiss-hero" aria-label="Introduction">
@@ -77,30 +88,14 @@ export default function Hello() {
       </div>
 
       <div className="hero-actions">
-        {config.resume && (
-          <a
-            className="btn btn-swiss-primary hero-cv-btn d-inline-flex align-items-center justify-content-center gap-2"
-            href={config.resume}
-            target="_blank"
-            rel="noopener noreferrer"
-            role="button"
-          >
-            <DownloadIcon />
-            <span>{labels.resumeButton}</span>
-          </a>
-        )}
-        {config.resume_short && (
-          <a
-            className="btn btn-swiss-secondary hero-cv-btn d-inline-flex align-items-center justify-content-center gap-2"
-            href={config.resume_short}
-            target="_blank"
-            rel="noopener noreferrer"
-            role="button"
-          >
-            <DownloadIcon />
-            <span>{labels.resumeShortButton}</span>
-          </a>
-        )}
+        <button
+          type="button"
+          className="btn btn-swiss-primary hero-cv-btn hero-see-cv-btn d-inline-flex align-items-center justify-content-center gap-2"
+          onClick={handleSeeCv}
+        >
+          <span>See CV</span>
+          <ArrowDownIcon />
+        </button>
 
         <div className="hero-social-row">
           {socialEntries.map(([label, url]) => (

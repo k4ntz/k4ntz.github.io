@@ -62,6 +62,12 @@ const RAIL_SECTIONS = [
   { id: 'site-footer', label: '05 · Footer' },
 ];
 
+const DownloadIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  </svg>
+);
+
 function firstDescriptionLine(desc) {
   if (!desc) return '';
   if (Array.isArray(desc)) return desc[0] || '';
@@ -318,7 +324,7 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
       {/* PANE 1 · Identity & Archive Overview */}
       <section id="pane-1" className="snap-pane" aria-label="Introduction">
         <Container className="swiss-container">
-          <Hello />
+          <Hello onSeeCv={() => jumpTo('pane-4')} />
 
           <div className="home-count-strip" aria-label="Archive overview">
             <Link href="/blogs/" prefetch={false} className="home-count-pill">
@@ -509,10 +515,40 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
       </section>
 
       {/* PANE 4 · Compact Expandable CV Dossier (Experience, Education, Publications, Skills) */}
-      <section id="pane-4" className="snap-pane is-alt is-cv" aria-label="Curriculum Vitae and Selected Papers">
+      <section id="pane-4" className="snap-pane is-alt is-cv" aria-label="Curriculum Vitae">
         <Container className="swiss-container">
-          <div className="editorial-section-head">
-            <h2>Curriculum Vitae &amp; Selected Papers</h2>
+          <div className="editorial-section-head snap-cv-header">
+            <div className="snap-cv-header-main">
+              <h2>Curriculum Vitae</h2>
+              {(config.resume || config.resume_short) && (
+                <div className="snap-cv-pdf-actions" aria-label="Download CV PDF versions">
+                  {config.resume && (
+                    <a
+                      className="btn btn-swiss-primary snap-cv-pdf-btn d-inline-flex align-items-center justify-content-center gap-2"
+                      href={config.resume}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      role="button"
+                    >
+                      <DownloadIcon />
+                      <span>Full CV (PDF version)</span>
+                    </a>
+                  )}
+                  {config.resume_short && (
+                    <a
+                      className="btn btn-swiss-secondary snap-cv-pdf-btn d-inline-flex align-items-center justify-content-center gap-2"
+                      href={config.resume_short}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      role="button"
+                    >
+                      <DownloadIcon />
+                      <span>1-Page Resume (PDF version)</span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
             <Link href="/publications/" prefetch={false} className="editorial-section-link">
               View all {counts.publications} publications →
             </Link>

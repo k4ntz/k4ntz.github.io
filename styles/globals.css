@@ -682,6 +682,10 @@ html[data-bs-theme="dark"] .swiss-nav.is-scrolled {
   min-width: 224px;
 }
 
+.hero-see-cv-btn {
+  min-width: 148px;
+}
+
 .name {
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 5.2vw, 4.2rem);
@@ -7969,7 +7973,33 @@ html.home-snap-enabled .swiss-footer-editorial {
 
 .snap-pane.is-cv .editorial-section-head {
   margin-bottom: 0.65rem;
-  padding-bottom: 0.35rem;
+  padding-bottom: 0.4rem;
+}
+
+.snap-pane.is-cv .editorial-section-head.snap-cv-header {
+  align-items: center;
+  gap: 0.55rem 1rem;
+}
+
+.snap-cv-header-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem 1.05rem;
+}
+
+.snap-cv-pdf-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.snap-cv-pdf-btn {
+  padding: 0.34rem 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 html.has-expanded-cv .snap-pane.is-cv {
@@ -7984,6 +8014,27 @@ html.has-expanded-cv .snap-pane.is-cv {
     min-height: auto;
     justify-content: flex-start;
     padding: 2rem 0 2.25rem;
+  }
+
+  .snap-cv-header-main {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  .snap-cv-pdf-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .snap-cv-pdf-btn {
+    width: 100%;
+    padding: 0.48rem 0.9rem;
+    font-size: 0.84rem;
   }
 }
 
