@@ -260,8 +260,9 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
       href: '/alignment/',
       eyebrow: 'Agent Alignment',
       title: 'Alignment & Neurosymbolic RL',
-      description:
-        'Concept bottlenecks, logical policies, reasoning faithfulness, reward hacking diagnostics, and object-centric RL benchmarks (SCoBots, NUDGE, BlendRL, OCAtari, JAXAtari).',
+      image: '/images/home/pillar-alignment.jpg',
+      imageAlt:
+        'Isometric Swiss technical diagram of a frosted-glass symbolic decision-tree plate blocking a misaligned orange shortcut while guiding an aligned cobalt-blue path to its target beacon.',
       cta: `Explore Alignment (${counts.alignmentPosts} articles)`,
     },
     {
@@ -269,8 +270,9 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
       href: '/robotics/',
       eyebrow: 'Embodied Control',
       title: 'Robotics & Manipulation',
-      description:
-        'Neurosymbolic agentic AI for industrial robots at Google Intrinsic, compact VLA architectures, intrinsically motivated grasping on 3D-printed arms (Thor, InMoov), and manipulation.',
+      image: '/images/home/pillar-robotics.jpg',
+      imageAlt:
+        'Isometric Swiss technical diagram of a 6-DOF robotic arm grasping a cobalt-blue cube along a curved pick-and-place trajectory arc toward a recessed workbench slot.',
       cta: `Explore Robotics (${counts.robotics} projects)`,
     },
     {
@@ -278,8 +280,9 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
       href: '/projects/',
       eyebrow: 'Hardware & Making',
       title: 'DIY & Maker Projects',
-      description:
-        'Hands-on hardware and fabrication builds: HAIML-9000 talking lab replica, 3D-printed TerraForming Mars & magnetic Quarto boards, DIY chess table, and 3D scanners.',
+      image: '/images/home/pillar-diy.jpg',
+      imageAlt:
+        'Isometric Swiss technical diagram of a desktop 3D printer, interlocking hexagonal board-game tiles, minimalist chess pieces, and a compact optical-lens smart speaker console.',
       cta: `Explore Projects (${counts.projects} builds)`,
     },
   ];
@@ -350,10 +353,10 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
 
       {/* PANE 2 · Featured Visual Spotlight + White-Framed 4x2 Swiss Visual Explainers */}
       {spotlightPost && (
-        <section id="pane-2" className="snap-pane is-alt" aria-label="Interactive Research and Visual Explainers">
+        <section id="pane-2" className="snap-pane is-alt" aria-label="Interactive Research Articles">
           <Container className="swiss-container">
             <div className="editorial-section-head">
-              <h2>Interactive Research &amp; Visual Explainers</h2>
+              <h2>Interactive Research Articles</h2>
               <Link href="/blogs/" className="editorial-section-link">
                 Browse all {counts.posts} articles →
               </Link>
@@ -433,19 +436,19 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
           </Container>
 
           <button type="button" className="snap-cue-btn" onClick={() => jumpTo('pane-3')}>
-            <span>03 · Core Areas &amp; Topics</span>
+            <span>03 · Research &amp; Maker Areas</span>
             <span aria-hidden="true">↓</span>
           </button>
         </section>
       )}
 
-      {/* PANE 3 · Core Research & Maker Pillars + 4x2 Research Topic Index */}
-      <section id="pane-3" className="snap-pane" aria-label="Core Areas and Research Topics">
+      {/* PANE 3 · Research & Maker Areas + 4x2 Research Topic Index */}
+      <section id="pane-3" className="snap-pane" aria-label="Research and Maker Areas">
         <Container className="swiss-container">
           {(features.alignment || features.robotics || features.projects) && (
             <>
               <div className="editorial-section-head">
-                <h2>Core Research &amp; Maker Areas</h2>
+                <h2>Research &amp; Maker Areas</h2>
                 <span className="editorial-section-index">03 · Three Pillars</span>
               </div>
               <div className="tracks-grid">
@@ -456,7 +459,15 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                       <span className="track-num">{track.num}</span>
                     </div>
                     <h3 className="track-title">{track.title}</h3>
-                    <p className="track-desc">{track.description}</p>
+                    <div className="track-media">
+                      <Image
+                        src={track.image}
+                        alt={track.imageAlt}
+                        fill
+                        sizes="(max-width: 900px) 100vw, 33vw"
+                        style={{ objectFit: 'cover' }}
+                      />
+                    </div>
                     <span className="track-cta">
                       {track.cta}
                       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" className="track-arrow" viewBox="0 0 16 16" aria-hidden="true">
