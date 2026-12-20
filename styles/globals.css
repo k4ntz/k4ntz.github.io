@@ -7934,39 +7934,40 @@ html[data-bs-theme="dark"] .blog-successor-cta:hover {
   color: var(--text-subtle);
 }
 
-/* ==========================================================================
-   Homepage Full-Viewport CSS Scroll-Snap Architecture (Scoped to "/")
-   ========================================================================== */
-
-html.home-snap-enabled {
-  scroll-padding-top: 64px;
-  scroll-behavior: smooth;
-  scroll-snap-type: y mandatory;
-}
-
-html.home-snap-enabled.has-expanded-cv {
-  scroll-snap-type: y proximity;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.home-snap-enabled {
+/* Keep route transitions instant even when Bootstrap 5 enables smooth scrolling on :root.
+   Explicit in-page jumps (homepage rail/cues, See CV, ScrollToTop) opt into smooth behavior. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
     scroll-behavior: auto;
   }
 }
 
+/* ==========================================================================
+   Homepage Full-Viewport CSS Scroll-Snap Architecture (Scoped to "/")
+   ========================================================================== */
+
+html.home-snap-enabled:has(.home-snap-page) {
+  scroll-padding-top: 64px;
+  scroll-snap-type: y mandatory;
+}
+
+html.home-snap-enabled.has-expanded-cv:has(.home-snap-page) {
+  scroll-snap-type: y proximity;
+}
+
 @media (max-width: 900px) {
-  html.home-snap-enabled {
+  html.home-snap-enabled:has(.home-snap-page) {
     scroll-snap-type: none;
   }
 }
 
 @media (min-width: 901px) and (max-height: 680px) {
-  html.home-snap-enabled {
+  html.home-snap-enabled:has(.home-snap-page) {
     scroll-snap-type: y proximity;
   }
 }
 
-html.home-snap-enabled .swiss-footer-editorial {
+html.home-snap-enabled:has(.home-snap-page) .swiss-footer-editorial {
   scroll-snap-align: end;
   margin-top: 0;
   border-top: none;

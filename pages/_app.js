@@ -2,7 +2,7 @@ import 'bootstrap/dist/css/bootstrap.css';
 import '@/styles/globals.css'
 import Layout from '@/components/layout';
 import Head from 'next/head';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_IMAGE, SITE_URL } from '@/components/seo';
 import config, { features, theme, themeCss } from '@/lib/content';
@@ -12,11 +12,41 @@ const themeFontCss = `:root{--font-heading:${JSON.stringify(theme.headingFont).r
 
 export default function App({ Component, pageProps }) {
   const router = useRouter();
+  const isPopStateRef = useRef(false);
 
-  // Recover gracefully when an open tab has a stale Next.js buildId after a fresh static deploy.
   useEffect(() => {
+    router.beforePopState(() => {
+      isPopStateRef.current = true;
+      return true;
+    });
+    return () => {
+      router.beforePopState(() => true);
+    };
+  }, [router]);
+
+  // Clear homepage scroll-snap before route transitions, reset scroll to top on forward
+  // navigations, and recover gracefully when an open tab has a stale Next.js buildId.
+  useEffect(() => {
+    const handleRouteChangeStart = (url, { shallow } = {}) => {
+      if (shallow || typeof window === 'undefined' || typeof document === 'undefined') return;
+      const nextPath = (url || '').split('#')[0].split('?')[0] || '/';
+      if (nextPath === '/' && window.location.pathname === '/') return;
+      document.documentElement.classList.remove('home-snap-enabled', 'has-expanded-cv');
+    };
     const handleRouteChangeError = (err, url) => {
-      if (err?.cancelled || typeof window === 'undefined' || !url) return;
+      isPopStateRef.current = false;
+      if (typeof window === 'undefined') return;
+      if (err?.cancelled) {
+        if (typeof document !== 'undefined' && document.querySelector('.home-snap-page')) {
+          document.documentElement.classList.add('home-snap-enabled');
+          const hasExpanded = Boolean(
+            document.querySelector('#pane-4 .snap-expand-btn[aria-expanded="true"]')
+          );
+          document.documentElement.classList.toggle('has-expanded-cv', hasExpanded);
+        }
+        return;
+      }
+      if (!url) return;
       try {
         const key = `stale-nav-retry:${url}`;
         if (!window.sessionStorage.getItem(key)) {
@@ -27,17 +57,24 @@ export default function App({ Component, pageProps }) {
         window.location.assign(url);
       }
     };
-    const handleRouteChangeComplete = (url) => {
+    const handleRouteChangeComplete = (url, { shallow } = {}) => {
+      const wasPopState = isPopStateRef.current;
+      isPopStateRef.current = false;
       if (typeof window === 'undefined' || !url) return;
+      if (!shallow && !wasPopState && !url.includes('#')) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      }
       try {
         window.sessionStorage.removeItem(`stale-nav-retry:${url}`);
       } catch {
         // ignore storage restrictions
       }
     };
+    router.events.on('routeChangeStart', handleRouteChangeStart);
     router.events.on('routeChangeError', handleRouteChangeError);
     router.events.on('routeChangeComplete', handleRouteChangeComplete);
     return () => {
+      router.events.off('routeChangeStart', handleRouteChangeStart);
       router.events.off('routeChangeError', handleRouteChangeError);
       router.events.off('routeChangeComplete', handleRouteChangeComplete);
     };

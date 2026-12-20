@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import Container from 'react-bootstrap/Container';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -203,13 +203,20 @@ export async function getStaticProps() {
   };
 }
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex }) {
   const [activePane, setActivePane] = useState('pane-1');
   const [openGroups, setOpenGroups] = useState({ exp: false, edu: false, pub: false });
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     document.documentElement.classList.add('home-snap-enabled');
+    return () => {
+      document.documentElement.classList.remove('home-snap-enabled', 'has-expanded-cv');
+    };
+  }, []);
 
+  useEffect(() => {
     const updateActive = () => {
       const nearBottom =
         window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
@@ -237,7 +244,6 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
     return () => {
       window.removeEventListener('scroll', updateActive);
       window.removeEventListener('resize', updateActive);
-      document.documentElement.classList.remove('home-snap-enabled', 'has-expanded-cv');
     };
   }, []);
 
@@ -249,8 +255,11 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
   const jumpTo = (id) => {
     const el = document.getElementById(id);
     if (el) {
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       el.scrollIntoView({
-        behavior: 'smooth',
+        behavior: prefersReduced ? 'auto' : 'smooth',
         block: id === 'site-footer' ? 'end' : 'start',
       });
     }
