@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 /* ==========================================================================
    Part 1 · Intuitive VLA Primer Interactive Figures (Illustrative Schematics)
@@ -589,6 +589,48 @@ export function VlaPrimerTokensChart() {
    ========================================================================== */
 
 const GROUPS = ['Images', 'Text', 'State', 'Actions'];
+const VLM_COST = 6;
+const ACT_COST = 1;
+const MAX_DENOISE_STEPS = 20;
+const MAX_TRACE_UNITS = MAX_DENOISE_STEPS * (VLM_COST + ACT_COST);
+
+const STEP_PRESETS = [
+  { k: 1, label: '1 · one-shot' },
+  { k: 4, label: '4 · few-step' },
+  { k: 10, label: '10 · flow' },
+  { k: 20, label: '20 · diffusion' },
+];
+
+function buildSparklinePaths(k) {
+  const n = 24;
+  const x0 = 16;
+  const x1 = 264;
+  const targetPts = [];
+  const predPts = [];
+  const amp = k <= 1 ? 26 : 18 / Math.pow(k, 0.9);
+  const bias = k <= 1 ? 10 : 7 / k;
+  for (let i = 0; i <= n; i += 1) {
+    const u = i / n;
+    const x = x0 + (x1 - x0) * u;
+    const smooth = 1 / (1 + Math.exp(-8 * (u - 0.5)));
+    const ty = 90 - smooth * 48;
+    const wave =
+      0.52 * Math.sin(i * 1.9 + 0.4) +
+      0.34 * Math.cos(i * 3.1 - 0.7) +
+      0.24 * Math.sin(i * 4.7 + 1.1);
+    const py = Math.max(30, Math.min(100, ty + wave * amp + bias * u));
+    targetPts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${ty.toFixed(1)}`);
+    predPts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${py.toFixed(1)}`);
+  }
+  return { target: targetPts.join(' '), pred: predPts.join(' ') };
+}
+
+function getRegimeTag(k) {
+  if (k <= 1) return { label: 'Coarse · 1-shot jump', color: PAL.rose };
+  if (k <= 4) return { label: 'Rough · visible wobble', color: PAL.amber };
+  if (k <= 12) return { label: 'Sweet spot · flow matching', color: PAL.emerald };
+  return { label: 'Diminishing returns', color: PAL.slate };
+}
 
 function canAttend(maskMode, r, c) {
   if (maskMode === 'bidi') return true;
@@ -623,10 +665,68 @@ export function VlaPrimerWiringChart() {
   const [maskMode, setMaskMode] = useState('prefix');
   const [stopGrad, setStopGrad] = useState(true);
   const [step, setStep] = useState(10);
+  const [playing, setPlaying] = useState(false);
+  const [playStep, setPlayStep] = useState(10);
   const [hoverCell, setHoverCell] = useState(null);
+
+  useEffect(() => {
+    if (!playing) return undefined;
+    const delay = step > 12 ? 130 : 210;
+    let cur = 1;
+    const timer = window.setInterval(() => {
+      if (cur >= step) {
+        window.clearInterval(timer);
+        setPlaying(false);
+        return;
+      }
+      cur += 1;
+      setPlayStep(cur);
+    }, delay);
+    return () => window.clearInterval(timer);
+  }, [playing, step]);
+
+  const setStepsAndStop = (nextK) => {
+    setPlaying(false);
+    setStep(nextK);
+    setPlayStep(nextK);
+  };
+
+  const togglePlay = () => {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    setPlayStep(1);
+    setPlaying(true);
+  };
 
   const meta = MASK_INFO[maskMode];
   const vlmRuns = meta.cacheable ? 1 : step;
+  const cachedCost = VLM_COST + step * ACT_COST;
+  const uncachedCost = step * (VLM_COST + ACT_COST);
+  const ratio = (uncachedCost / cachedCost).toFixed(1);
+  const vlmSavedPct = Math.round(((step - 1) / step) * 100);
+  const displayStep = playing ? Math.min(playStep, step) : step;
+  const regime = getRegimeTag(displayStep);
+  const spark = buildSparklinePaths(displayStep);
+
+  const trackX = 88;
+  const trackW = 412;
+  const pxPerUnit = trackW / MAX_TRACE_UNITS;
+  const cachedEndX = trackX + cachedCost * pxPerUnit;
+  const uncachedEndX = trackX + uncachedCost * pxPerUnit;
+  const savedSpanW = Math.max(0, uncachedEndX - cachedEndX);
+  const vlmBoxW = VLM_COST * pxPerUnit;
+
+  const stepInsight =
+    step <= 1
+      ? 'At K = 1 (like one-shot ACT or OpenVLA-OFT), the VLM runs once either way, so KV caching saves nothing (1.0×) — while an iterative denoiser gets only one coarse jump.'
+      : step <= 4
+      ? `At K = ${step}, caching already drops VLM passes from ${step} to 1 (${vlmSavedPct}% fewer; ${ratio}× less total illustrative work), though a flow/diffusion chunk still retains noticeable roughness.`
+      : step <= 12
+      ? `At K = ${step} (typical flow matching), KV caching cuts VLM runs from ${step} to 1 (${vlmSavedPct}% fewer) and shrinks illustrative total work from ${uncachedCost}u to ${cachedCost}u (${ratio}× less) while yielding a smooth chunk.`
+      : `At K = ${step} (typical few-step diffusion), smoothness barely improves beyond K ≈ 10, yet uncached work balloons to ${uncachedCost}u while cached work stays compact at ${cachedCost}u (${ratio}× less).`;
+
   const readoutText = hoverCell
     ? (() => {
         const [r, c] = hoverCell;
@@ -636,31 +736,48 @@ export function VlaPrimerWiringChart() {
         }
         return `${GROUPS[r]} CANNOT read ${GROUPS[c]} (masked out). Keeping this cell blocked prevents later blocks from altering ${GROUPS[r]}’s cached Keys and Values.`;
       })()
-    : meta.summary;
+    : `${stepInsight} ${meta.summary}`;
+
+  const vlmActiveNow = playing && (displayStep === 1 || !meta.cacheable);
+  const vlmBadgeText = playing
+    ? meta.cacheable
+      ? displayStep === 1
+        ? 'Running pass 1…'
+        : 'Cached ✓ (skipped)'
+      : `Re-running #${displayStep}/${step}`
+    : `Runs ${vlmRuns}× ${meta.cacheable ? '(cached!)' : '(no cache)'}`;
 
   return (
     <PrimerCard
       title="Figure 2 · Attention Masks, KV Caching &amp; Stopping Gradients"
-      subtitle="Switch the mask, hover any (Query, Key) square, and toggle Knowledge Insulation (stop-gradient) during training."
-      takeaway="Blocking just the “prefix looks at actions” cells locks the VLM prefix in place: at test time, run the big VLM once and reuse its KV cache across all 10 fast denoising steps."
+      subtitle="Switch the mask, hover any (Query, Key) cell, and drag K to see why KV caching matters as denoising steps grow."
+      takeaway="KV caching is irrelevant for 1-shot heads (K = 1), yet essential at K = 10–20: blocking “prefix looks at actions” lets the big VLM run once while the tiny action head loops K times to smooth the trajectory."
       tabs={[
         { id: 'prefix', label: 'Block-Causal' },
         { id: 'causal', label: 'Causal' },
         { id: 'bidi', label: 'Bidirectional' },
       ]}
       activeTab={maskMode}
-      onTabChange={setMaskMode}
+      onTabChange={(id) => {
+        setPlaying(false);
+        setMaskMode(id);
+      }}
       readout={
         <div>
           <div className="sci-readout-pills">
             <span className="sci-readout-pill">
-              VLM prefix runs: <strong>{vlmRuns}×</strong>
+              VLM runs: <strong>{vlmRuns}×</strong> ({meta.cacheable ? `−${vlmSavedPct}%` : 'no cache'})
             </span>
             <span className="sci-readout-pill">
-              Action head runs: <strong>{step}×</strong>
+              Action runs: <strong>{step}×</strong>
             </span>
             <span className="sci-readout-pill">
-              Backward flow grad to VLM:{' '}
+              Illustrative cost:{' '}
+              <strong>{meta.cacheable ? `${cachedCost}u` : `${uncachedCost}u`}</strong>
+              {step > 1 && meta.cacheable ? ` (${ratio}× less)` : ''}
+            </span>
+            <span className="sci-readout-pill">
+              Flow grad to VLM:{' '}
               <strong style={{ color: stopGrad ? PAL.rose : PAL.emerald }}>
                 {stopGrad ? 'Blocked (detach)' : 'Open'}
               </strong>
@@ -669,19 +786,43 @@ export function VlaPrimerWiringChart() {
           <div className="sci-readout-region">{readoutText}</div>
         </div>
       }
-      footerNote="Conceptual 4-block schematic. In X-VLA, the Florence-2 encoder itself runs once before the 24-layer unmasked policy transformer iterates over noisy actions."
+      footerNote="Illustrative schematic (not measured ms). The trace assumes 1 VLM pass = 6u and 1 action-head pass = 1u (roughly echoing ~2B vs. ~300M weights); the chunk sparkline is a toy curve showing diminishing refinement error as K grows. In X-VLA, Florence-2 runs once before the 24-layer unmasked policy transformer iterates."
     >
       <div className="vla-primer-controls">
+        <span className="vla-primer-ctrl-label">Inference:</span>
         <label className="vla-primer-slider-label">
-          <span>Denoising steps: {step}</span>
+          <span>
+            Denoising steps <i>K</i> = {step}
+          </span>
           <input
             type="range"
             min="1"
-            max="10"
+            max={MAX_DENOISE_STEPS}
             value={step}
-            onChange={(e) => setStep(Number(e.target.value))}
+            onChange={(e) => setStepsAndStop(Number(e.target.value))}
           />
         </label>
+        {STEP_PRESETS.map((p) => (
+          <button
+            key={p.k}
+            type="button"
+            className={`vla-primer-pill ${step === p.k ? 'is-active' : ''}`}
+            onClick={() => setStepsAndStop(p.k)}
+          >
+            {p.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`vla-primer-pill ${playing ? 'is-active' : ''}`}
+          onClick={togglePlay}
+        >
+          {playing ? `■ Stop (${displayStep}/${step})` : '▶ Play trace'}
+        </button>
+      </div>
+
+      <div className="vla-primer-controls vla-primer-controls-sub">
+        <span className="vla-primer-ctrl-label">Training:</span>
         <button
           type="button"
           className={`vla-primer-pill ${stopGrad ? 'is-active is-rose' : ''}`}
@@ -791,9 +932,10 @@ export function VlaPrimerWiringChart() {
             width="148"
             height="156"
             rx="4"
-            fill="var(--bg-elevated)"
+            fill={vlmActiveNow ? PAL.cobalt : 'var(--bg-elevated)'}
+            fillOpacity={vlmActiveNow ? 0.14 : 1}
             stroke={PAL.cobalt}
-            strokeWidth="1.6"
+            strokeWidth={vlmActiveNow ? 2.6 : 1.6}
           />
           <text x="88" y="64" textAnchor="middle" fontSize="12" fontWeight="700" fill={PAL.cobalt}>
             Pretrained VLM
@@ -801,9 +943,9 @@ export function VlaPrimerWiringChart() {
           <text x="88" y="82" textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
             Images + Text (+ State)
           </text>
-          <rect x="30" y="98" width="116" height="30" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
-          <text x="88" y="117" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text)">
-            Runs {vlmRuns}× {meta.cacheable ? '(cached!)' : '(no cache)'}
+          <rect x="26" y="98" width="124" height="30" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
+          <text x="88" y="117" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">
+            {vlmBadgeText}
           </text>
           <text x="88" y="152" textAnchor="middle" fontSize="9.3" fill="var(--text-subtle)">
             Big brain · semantic
@@ -857,9 +999,10 @@ export function VlaPrimerWiringChart() {
             width="146"
             height="128"
             rx="4"
-            fill="var(--bg-elevated)"
+            fill={playing ? PAL.violet : 'var(--bg-elevated)'}
+            fillOpacity={playing ? 0.1 : 1}
             stroke={PAL.violet}
-            strokeWidth="1.6"
+            strokeWidth={playing ? 2.2 : 1.6}
           />
           <text x="353" y="76" textAnchor="middle" fontSize="12" fontWeight="700" fill={PAL.violet}>
             Action Expert
@@ -867,14 +1010,211 @@ export function VlaPrimerWiringChart() {
           <text x="353" y="94" textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
             Denoises noisy chunk
           </text>
-          <rect x="296" y="108" width="114" height="28" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
-          <text x="353" y="126" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text)">
-            Loops {step}× (fast)
+          <rect x="296" y="106" width="114" height="26" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
+          <text x="353" y="123" textAnchor="middle" fontSize="10.2" fontWeight="700" fill="var(--text)">
+            {playing ? `Step ${displayStep} of ${step}` : `Loops ${step}× (fast)`}
           </text>
-          <text x="353" y="156" textAnchor="middle" fontSize="9.3" fill="var(--text-subtle)">
+          {/* K mini pass ticks */}
+          {Array.from({ length: step }).map((_, i) => {
+            const slotW = 114 / MAX_DENOISE_STEPS;
+            const totalW = step * slotW;
+            const startX = 353 - totalW / 2;
+            const done = !playing || i < displayStep;
+            const cur = playing && i === displayStep - 1;
+            return (
+              <rect
+                key={`at-${i}`}
+                x={startX + i * slotW + 0.5}
+                y={cur ? 139 : 141}
+                width={Math.max(2.5, slotW - 1.2)}
+                height={cur ? 10 : 7}
+                rx="1"
+                fill={PAL.violet}
+                fillOpacity={done ? (cur ? 1 : 0.78) : 0.2}
+              />
+            );
+          })}
+          <text x="353" y="164" textAnchor="middle" fontSize="9" fill="var(--text-subtle)">
             Small, nimble · outputs H steps
           </text>
         </svg>
+      </div>
+
+      {/* Bottom strip: live proportional compute trace + toy chunk smoothness */}
+      <div className="vla-primer-trace-grid">
+        <div className="vla-primer-trace-panel">
+          <div className="vla-primer-panel-head">
+            <span>Compute per chunk (illustrative trace)</span>
+            <span className="vla-primer-panel-legend">
+              <span>
+                <i style={{ background: PAL.cobalt }} />
+                VLM (6u)
+              </span>
+              <span>
+                <i style={{ background: PAL.violet }} />
+                Action (1u)
+              </span>
+            </span>
+          </div>
+          <svg
+            viewBox="0 0 580 112"
+            width="100%"
+            role="img"
+            aria-label="Illustrative compute trace comparing cached KV reuse against running the VLM on every denoising step"
+            style={{ touchAction: 'pan-y', display: 'block' }}
+          >
+            {/* Subtle track gridlines */}
+            {[0, 70, 140].map((u) => {
+              const gx = trackX + u * pxPerUnit;
+              return (
+                <g key={`gl-${u}`}>
+                  <line x1={gx} y1="12" x2={gx} y2="90" stroke="var(--border)" strokeDasharray="2 3" />
+                  <text x={gx} y="104" textAnchor="middle" fontSize="8.8" fill="var(--text-subtle)">
+                    {u}u
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Row A: With KV cache */}
+            <g opacity={meta.cacheable ? 1 : 0.42}>
+              <text x="80" y="29" textAnchor="end" fontSize="10" fontWeight="700" fill={meta.cacheable ? 'var(--text)' : 'var(--text-muted)'}>
+                KV cached
+              </text>
+              <text x="80" y="41" textAnchor="end" fontSize="8.4" fill="var(--text-subtle)">
+                {meta.cacheable ? 'active mask' : 'comparison'}
+              </text>
+              <rect x={trackX} y="19" width={trackW} height="26" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.8" />
+              {/* Saved compute shaded span */}
+              {savedSpanW > 2 && (
+                <g>
+                  <rect
+                    x={cachedEndX}
+                    y="19"
+                    width={savedSpanW}
+                    height="26"
+                    fill={PAL.teal}
+                    fillOpacity="0.14"
+                    stroke={PAL.teal}
+                    strokeWidth="0.9"
+                    strokeDasharray="3 2"
+                  />
+                  {savedSpanW >= 96 && (
+                    <text
+                      x={cachedEndX + savedSpanW / 2}
+                      y="35"
+                      textAnchor="middle"
+                      fontSize="9"
+                      fontWeight="700"
+                      fill={PAL.teal}
+                    >
+                      saved ({ratio}× less)
+                    </text>
+                  )}
+                </g>
+              )}
+              {/* Single VLM block */}
+              <rect
+                x={trackX + 0.5}
+                y="20"
+                width={Math.max(4, vlmBoxW - 0.8)}
+                height="24"
+                rx="2"
+                fill={PAL.cobalt}
+                stroke={playing && meta.cacheable && displayStep === 1 ? 'var(--text)' : 'none'}
+                strokeWidth="1.4"
+              />
+              {/* K action-head ticks */}
+              {Array.from({ length: step }).map((_, i) => {
+                const ax = trackX + vlmBoxW + i * pxPerUnit;
+                const active = !playing || !meta.cacheable || i < displayStep;
+                const cur = playing && meta.cacheable && i === displayStep - 1;
+                return (
+                  <rect
+                    key={`ca-${i}`}
+                    x={ax + 0.25}
+                    y={cur ? 18 : 20}
+                    width={Math.max(1.5, pxPerUnit - 0.5)}
+                    height={cur ? 28 : 24}
+                    rx="0.8"
+                    fill={PAL.violet}
+                    fillOpacity={active ? 0.95 : 0.22}
+                  />
+                );
+              })}
+              <text x="572" y="36" textAnchor="end" fontSize="10.5" fontWeight="700" fill={PAL.teal}>
+                {cachedCost}u
+              </text>
+            </g>
+
+            {/* Row B: Without KV cache */}
+            <g opacity={!meta.cacheable ? 1 : 0.62}>
+              <text x="80" y="67" textAnchor="end" fontSize="10" fontWeight="700" fill={!meta.cacheable ? 'var(--text)' : 'var(--text-muted)'}>
+                No cache
+              </text>
+              <text x="80" y="79" textAnchor="end" fontSize="8.4" fill="var(--text-subtle)">
+                {!meta.cacheable ? 'active mask' : 'if uncached'}
+              </text>
+              <rect x={trackX} y="57" width={trackW} height="26" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.8" />
+              {Array.from({ length: step }).map((_, i) => {
+                const bx = trackX + i * (VLM_COST + ACT_COST) * pxPerUnit;
+                const active = !playing || meta.cacheable || i < displayStep;
+                const cur = playing && !meta.cacheable && i === displayStep - 1;
+                return (
+                  <g key={`ua-${i}`} opacity={active ? 1 : 0.24}>
+                    <rect
+                      x={bx + 0.4}
+                      y={cur ? 55 : 58}
+                      width={Math.max(4, vlmBoxW - 0.8)}
+                      height={cur ? 30 : 24}
+                      rx="1.5"
+                      fill={PAL.cobalt}
+                      fillOpacity="0.88"
+                    />
+                    <rect
+                      x={bx + vlmBoxW + 0.2}
+                      y={cur ? 55 : 58}
+                      width={Math.max(1.5, pxPerUnit - 0.4)}
+                      height={cur ? 30 : 24}
+                      rx="0.6"
+                      fill={PAL.violet}
+                    />
+                  </g>
+                );
+              })}
+              <text x="572" y="74" textAnchor="end" fontSize="10.5" fontWeight="700" fill={!meta.cacheable ? PAL.rose : 'var(--text-muted)'}>
+                {uncachedCost}u
+              </text>
+            </g>
+
+          </svg>
+        </div>
+
+        <div className="vla-primer-trace-panel">
+          <div className="vla-primer-panel-head">
+            <span>Why raise K? (toy chunk)</span>
+            <span className="vla-primer-regime" style={{ color: regime.color }}>
+              {regime.label}
+            </span>
+          </div>
+          <svg
+            viewBox="0 0 280 112"
+            width="100%"
+            role="img"
+            aria-label="Illustrative 1D action chunk becoming smoother as denoising steps increase"
+            style={{ touchAction: 'pan-y', display: 'block' }}
+          >
+            <rect x="8" y="14" width="264" height="82" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.8" />
+            <text x="16" y="27" fontSize="8.4" fill="var(--text-subtle)">
+              dashed = clean target · solid = after {displayStep} {displayStep === 1 ? 'step' : 'steps'}
+            </text>
+            <path d={spark.target} fill="none" stroke={PAL.emerald} strokeWidth="1.6" strokeDasharray="4 3" />
+            <path d={spark.pred} fill="none" stroke={PAL.violet} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+            <text x="140" y="107" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+              action chunk horizon (1 → H)
+            </text>
+          </svg>
+        </div>
       </div>
     </PrimerCard>
   );

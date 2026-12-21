@@ -10337,8 +10337,67 @@ html[data-bs-theme="dark"] .vla-primer-pill.is-active.is-rose {
   padding: 0.65rem;
 }
 
+.vla-primer-controls-sub {
+  margin-top: -0.35rem;
+}
+
+.vla-primer-trace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+  gap: 0.7rem;
+  margin-top: 0.7rem;
+}
+
+.vla-primer-trace-panel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.55rem 0.7rem 0.45rem;
+}
+
+.vla-primer-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.vla-primer-panel-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 600;
+  font-size: 0.63rem;
+  color: var(--text-subtle);
+}
+
+.vla-primer-panel-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+}
+
+.vla-primer-panel-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 1.5px;
+}
+
+.vla-primer-regime {
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
 @media (max-width: 720px) {
-  .vla-primer-split {
+  .vla-primer-split,
+  .vla-primer-trace-grid {
     grid-template-columns: 1fr;
   }
 }
