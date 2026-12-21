@@ -8755,7 +8755,7 @@ html.has-expanded-cv .snap-pane.is-cv {
 /* Anchored technical-detail popover for Figure 1 architecture blocks */
 .vla-node-popover {
   position: fixed;
-  z-index: 1030;
+  z-index: 1120;
   background: var(--bg-elevated);
   border: 1.25px solid var(--tip-accent, var(--border-strong));
   border-radius: 4px;
@@ -10156,7 +10156,7 @@ html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
 
 .term-tip-popover {
   pointer-events: auto;
-  z-index: 1055;
+  z-index: 1125;
   font-family: var(--font-body);
   text-align: left;
   text-transform: none;
@@ -10399,5 +10399,125 @@ html[data-bs-theme="dark"] .vla-primer-pill.is-active.is-rose {
   .vla-primer-split,
   .vla-primer-trace-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Full-screen expand control for interactive figures */
+.sci-figure-anchor {
+  margin: 1.75rem 0;
+}
+
+.sci-figure-shell {
+  position: relative;
+}
+
+.sci-figure-frame {
+  position: relative;
+  width: 100%;
+}
+
+.sci-figure-frame > .sci-chart-card {
+  margin: 0;
+}
+
+.sci-figure-frame > .sci-chart-card > .sci-chart-header,
+.sci-figure-frame > .sci-chart-card > .sci-chart-head {
+  padding-right: 3.15rem;
+}
+
+.sci-figure-expand-btn {
+  appearance: none;
+  position: absolute;
+  top: 0.78rem;
+  right: 0.82rem;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  color: var(--text-subtle);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.sci-figure-expand-btn:hover,
+.sci-figure-expand-btn:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.sci-figure-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1089;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+html[data-bs-theme="dark"] .sci-figure-backdrop {
+  background: rgba(2, 6, 23, 0.82);
+}
+
+.sci-figure-shell.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1090;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 1.15rem 1.4rem;
+}
+
+.sci-figure-shell.is-fullscreen > .sci-figure-frame {
+  width: min(1480px, 100%);
+  margin: auto;
+}
+
+.sci-figure-shell.is-fullscreen > .sci-figure-frame > .sci-chart-card {
+  border-color: var(--border-strong);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.36);
+}
+
+.sci-figure-shell.is-fullscreen .cad-mv-stage {
+  max-height: 76vh;
+}
+
+.sci-figure-shell.is-fullscreen .sci-figure-expand-btn {
+  color: var(--text);
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.sci-figure-shell.is-fullscreen .sci-figure-expand-btn:hover,
+.sci-figure-shell.is-fullscreen .sci-figure-expand-btn:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 680px) {
+  .sci-figure-frame > .sci-chart-card > .sci-chart-header,
+  .sci-figure-frame > .sci-chart-card > .sci-chart-head {
+    padding-right: 2.75rem;
+  }
+
+  .sci-figure-expand-btn {
+    top: 0.62rem;
+    right: 0.62rem;
+    width: 1.65rem;
+    height: 1.65rem;
+  }
+
+  .sci-figure-shell.is-fullscreen {
+    padding: 0.45rem;
   }
 }
