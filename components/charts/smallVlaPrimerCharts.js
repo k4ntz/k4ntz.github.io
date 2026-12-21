@@ -19,7 +19,6 @@ const PAL = {
 };
 
 function PrimerCard({
-  kicker = 'Interactive · Hover or click to explore',
   title,
   subtitle,
   takeaway,
@@ -31,11 +30,10 @@ function PrimerCard({
   footerNote,
 }) {
   return (
-    <figure className="sci-chart-card">
+    <figure className="sci-chart-card vla-primer-card">
       <div className="sci-chart-header">
         <div className="sci-chart-title-row">
           <div>
-            {kicker && <div className="vla-primer-kicker">{kicker}</div>}
             <figcaption className="sci-chart-title">{title}</figcaption>
             {subtitle && <p className="sci-chart-subtitle">{subtitle}</p>}
           </div>
@@ -843,8 +841,13 @@ export function VlaPrimerWiringChart() {
               </text>
             </g>
           )}
-          <text x="219" y="176" textAnchor="middle" fontSize="9.2" fontWeight="600" fill={PAL.rose}>
-            {stopGrad ? 'detach() blocks flow grad' : 'flow grad updates VLM'}
+          <text x="219" y="171" textAnchor="middle" fontSize="8.8" fontWeight="600" fill={PAL.rose}>
+            <tspan x="219" dy="0">
+              {stopGrad ? 'detach() blocks' : 'flow grad updates'}
+            </tspan>
+            <tspan x="219" dy="11">
+              {stopGrad ? 'flow gradients' : 'VLM weights'}
+            </tspan>
           </text>
 
           {/* Action Expert box */}
@@ -904,8 +907,8 @@ function diffusionPoint(seed, u) {
   const tgt = seed.mode === 'top' ? TARGET_TOP : TARGET_BOT;
   const sign = seed.mode === 'top' ? -1 : 1;
   const p0 = { x: seed.x1, y: seed.y1 };
-  const p1 = { x: seed.x1 + 190, y: seed.y1 - sign * 88 };
-  const p2 = { x: tgt.x - 170, y: tgt.y + sign * 82 };
+  const p1 = { x: seed.x1 + 185, y: seed.y1 - sign * 118 };
+  const p2 = { x: tgt.x - 165, y: tgt.y + sign * 96 };
   const p3 = tgt;
   const m = 1 - u;
   return {
@@ -958,9 +961,6 @@ export function VlaPrimerFlowChart() {
 
   const showFlow = view === 'flow' || view === 'both';
   const showDiff = view === 'diff' || view === 'both';
-
-  const curFlow = eulerFlow[clampedProg];
-  const curDiff = eulerDiff[clampedProg];
 
   return (
     <PrimerCard
@@ -1046,6 +1046,22 @@ export function VlaPrimerFlowChart() {
           aria-label="Toy 2D plot comparing curved diffusion Euler steps, straight flow matching steps, and MSE mode averaging into an obstacle"
           style={{ touchAction: 'pan-y', display: 'block' }}
         >
+          {/* Top inline legend */}
+          <g fontSize="9.5" fontWeight="600">
+            <line x1="170" y1="18" x2="192" y2="18" stroke={PAL.cobalt} strokeWidth="2.6" />
+            <text x="198" y="21" fill="var(--text-muted)">Flow matching (Euler)</text>
+            <line x1="332" y1="18" x2="354" y2="18" stroke={PAL.orange} strokeWidth="2.4" />
+            <text x="360" y="21" fill="var(--text-muted)">Diffusion (Euler)</text>
+            <line x1="468" y1="18" x2="490" y2="18" stroke="var(--text-subtle)" strokeWidth="1.4" strokeDasharray="4 3" />
+            <text x="496" y="21" fill="var(--text-muted)">Exact curve</text>
+            {showMse && (
+              <>
+                <line x1="576" y1="18" x2="598" y2="18" stroke={PAL.rose} strokeWidth="1.6" strokeDasharray="5 3" />
+                <text x="604" y="21" fill={PAL.rose}>MSE mean</text>
+              </>
+            )}
+          </g>
+
           {/* Time axis backdrop */}
           <line x1="88" y1="234" x2="716" y2="234" stroke="var(--border-strong)" strokeWidth="1" />
           <text x="88" y="250" textAnchor="middle" fontSize="9.8" fontWeight="600" fill="var(--text-subtle)">
@@ -1124,9 +1140,6 @@ export function VlaPrimerFlowChart() {
                 strokeOpacity="0.8"
               />
               <circle cx="716" cy="130" r="4.5" fill={PAL.rose} />
-              <text x="580" y="122" fontSize="9.2" fontWeight="600" fill={PAL.rose}>
-                MSE average →
-              </text>
             </g>
           )}
 
@@ -1150,11 +1163,6 @@ export function VlaPrimerFlowChart() {
               {eulerDiff.slice(0, clampedProg + 1).map((p, i) => (
                 <circle key={`ed-${i}`} cx={p.x} cy={p.y} r={i === clampedProg ? 5 : 2.8} fill={PAL.orange} />
               ))}
-              {curDiff && (
-                <text x={Math.min(770, curDiff.x + 10)} y={curDiff.y - 9} fontSize="9.5" fontWeight="700" fill={PAL.orange}>
-                  Diffusion
-                </text>
-              )}
             </g>
           )}
 
@@ -1178,11 +1186,6 @@ export function VlaPrimerFlowChart() {
               {eulerFlow.slice(0, clampedProg + 1).map((p, i) => (
                 <circle key={`ef-${i}`} cx={p.x} cy={p.y} r={i === clampedProg ? 5.5 : 3} fill={PAL.cobalt} />
               ))}
-              {curFlow && (
-                <text x={Math.min(755, curFlow.x - 18)} y={curFlow.y + 18} fontSize="9.5" fontWeight="700" fill={PAL.cobalt}>
-                  Flow
-                </text>
-              )}
             </g>
           )}
         </svg>

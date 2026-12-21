@@ -10233,14 +10233,21 @@ html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
   text-decoration: underline;
 }
 
-.vla-primer-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--accent);
-  margin-bottom: 0.2rem;
+.vla-primer-card .sci-chart-body {
+  padding: 0.85rem 1.3rem 1.05rem;
+}
+
+.vla-primer-card .sci-chart-takeaway {
+  margin: 0 0 0.85rem;
+  border: 1px solid var(--accent-border);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+}
+
+@media (max-width: 680px) {
+  .vla-primer-card .sci-chart-body {
+    padding: 0.7rem 0.85rem 0.85rem;
+  }
 }
 
 .vla-primer-controls {
