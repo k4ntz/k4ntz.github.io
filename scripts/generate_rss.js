@@ -6,7 +6,7 @@ const { ROOT_DIR: ROOT, BLOG_DIR, loadConfig } = require('../lib/content-paths')
 const { resolveFeatures } = require('../lib/features');
 
 const config = loadConfig();
-const SITE_URL = config.siteUrl || config.resume_contact?.website_url || '';
+const SITE_URL = (config.siteUrl || config.resume_contact?.website_url || '').replace(/\/+$/, '');
 const name = config.name || '';
 const blogDesc = config.blogDescription || (name ? `Posts by ${name}.` : 'Blog posts.');
 const OUT = path.join(ROOT, 'public', 'rss.xml');
@@ -34,8 +34,8 @@ const posts = fs.readdirSync(BLOG_DIR).filter((f) => f.endsWith('.md')).map((f) 
 
 const items = posts.map((p) => `    <item>
       <title>${esc(p.title)}</title>
-      <link>${SITE_URL}/blogs/${p.name}</link>
-      <guid isPermaLink="true">${SITE_URL}/blogs/${p.name}</guid>
+      <link>${SITE_URL}/blogs/${p.name}/</link>
+      <guid isPermaLink="true">${SITE_URL}/blogs/${p.name}/</guid>
       <pubDate>${p.date.toUTCString()}</pubDate>
       <description>${esc(p.description)}</description>
 ${p.authors.map((a) => `      <dc:creator>${esc(a)}</dc:creator>`).join('\n')}
@@ -46,7 +46,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>${esc(name)} — Blog</title>
-    <link>${SITE_URL}/blogs</link>
+    <link>${SITE_URL}/blogs/</link>
     <description>${esc(blogDesc)}</description>
     <language>en-us</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>

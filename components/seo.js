@@ -17,8 +17,10 @@ export const DEFAULT_IMAGE = config.image
 export default function Seo({ title, description, path = '/', image, type = 'website', publishedTime, authors, tags, noTitleSuffix = false }) {
     const fullTitle = !title ? SITE_NAME : noTitleSuffix ? title : `${title} | ${SITE_NAME}`;
     const desc = description || DEFAULT_DESCRIPTION;
+    const baseUrl = SITE_URL.replace(/\/+$/, '');
     const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-    const url = SITE_URL + (normalizedPath === '/' ? '/' : normalizedPath.replace(/\/$/, ''));
+    const cleanPath = normalizedPath.replace(/\/+$/, '');
+    const url = `${baseUrl}${cleanPath}/`;
     const img = image
         ? (image.startsWith('http') ? image : `${SITE_URL}${image.startsWith('/') ? image : `/${image}`}`)
         : DEFAULT_IMAGE;
