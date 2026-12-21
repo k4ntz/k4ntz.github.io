@@ -30,6 +30,7 @@ function shortCategoryLabel(cat) {
   if (cat === 'Learning Guides') return 'Guide';
   if (cat === 'Tutorials') return 'Tutorial';
   if (cat === 'Paper Summaries') return 'Paper';
+  if (cat === 'Case Studies') return 'Case Study';
   return cat || 'Article';
 }
 

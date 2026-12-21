@@ -258,6 +258,7 @@ export default function ArticleLightboxProvider({
   const handleContainerClick = (e) => {
     const target = e.target;
     if (!target || target.tagName !== 'IMG') return;
+    if (target.closest && target.closest('[data-no-lightbox="true"]')) return;
     if (!containerRef.current) return;
 
     const matched = Array.from(containerRef.current.querySelectorAll(selector));
@@ -277,6 +278,7 @@ export default function ArticleLightboxProvider({
     // Walk DOM images in document order; when an image belongs to an ExpandableGallery
     // with `data-gallery-all`, include its complete photo library even while collapsed.
     matched.forEach((imgEl) => {
+      if (imgEl.closest && imgEl.closest('[data-no-lightbox="true"]')) return;
       const galleryEl = imgEl.closest('[data-gallery-all]');
       if (galleryEl && !visitedGalleries.has(galleryEl)) {
         visitedGalleries.add(galleryEl);

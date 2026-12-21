@@ -93,6 +93,13 @@ import {
   SmallVlaActionStepper,
   SmallVlaBridgePreview,
 } from '@/components/charts/smallVlaCharts';
+import {
+  CadHouseViewer,
+  CadFigureViewer,
+  CadHouseSlider,
+  CadEyesSlider,
+  CadPaintingPipeline,
+} from '@/components/charts/cadAsterixCharts';
 
 function SharedJax15ScobotsCard() {
   return <SharedNeurosymbolicBenchmarkCard currentPost="scobots" />;
@@ -309,6 +316,11 @@ export const SCIENTIFIC_CHARTS = {
   'small-vla-attention': SmallVlaAttentionInspector,
   'small-vla-action-gen': SmallVlaActionStepper,
   'small-vla-bridge': SmallVlaBridgePreview,
+  'cad-house-viewer': CadHouseViewer,
+  'cad-figure-viewer': CadFigureViewer,
+  'cad-house-slider': CadHouseSlider,
+  'cad-eyes-slider': CadEyesSlider,
+  'cad-painting-pipeline': CadPaintingPipeline,
 };
 
 export function ScientificChartByName({ name }) {
@@ -449,6 +461,16 @@ export function ScientificChartByName({ name }) {
       return <SmallVlaActionStepper />;
     case 'small-vla-bridge':
       return <SmallVlaBridgePreview />;
+    case 'cad-house-viewer':
+      return <CadHouseViewer />;
+    case 'cad-figure-viewer':
+      return <CadFigureViewer />;
+    case 'cad-house-slider':
+      return <CadHouseSlider />;
+    case 'cad-eyes-slider':
+      return <CadEyesSlider />;
+    case 'cad-painting-pipeline':
+      return <CadPaintingPipeline />;
     default:
       return null;
   }
