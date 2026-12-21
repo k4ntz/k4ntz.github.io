@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { SmallVlaTaxonomyChart as SmallVlaTaxonomyImpl } from './smallVlaTaxonomy';
 
 /* ==========================================================================
-   Small VLA Architectural Guide (Part 1 of small-vla-bench)
+   Small VLA Architectural Guide (Part 2 of small-vla-bench)
    Interactive Swiss Editorial figures grounded in LeRobot v0.7.1 internals
    ========================================================================== */
 
@@ -1978,7 +1978,7 @@ export function SmallVlaActionStepper() {
 }
 
 /* ==========================================================================
-   Figure 5 · Closing Bridge: Real MuJoCo Observations → Part 2 RQ1–RQ5 Map
+   Figure 5 · Closing Bridge: Real MuJoCo Observations → Part 3 RQ1–RQ5 Map
    ========================================================================== */
 
 const BRIDGE_RQS = [
@@ -2035,9 +2035,9 @@ export function SmallVlaBridgePreview() {
 
   return (
     <ChartCard
-      title="Figure 5 · From Architectural Choices to Stress-Tests (Part 2 Preview)"
+      title="Figure 5 · From Architectural Choices to Stress-Tests (Part 3 Preview)"
       subtitle="Real MuJoCo camera observations captured in small-vla-bench on macOS, paired with the five research questions isolating each architectural difference."
-      takeaway="Part 2 turns every architectural distinction from Part 1 — token compression, wrist-camera routing, soft prompts, action coordinates, and chunk horizons — into a controlled empirical ablation."
+      takeaway="Part 3 turns every architectural distinction from Part 2 — token compression, wrist-camera routing, soft prompts, action coordinates, and chunk horizons — into a controlled empirical ablation."
       tabs={BRIDGE_RQS.map((r) => ({ id: r.id, label: r.label }))}
       activeTab={rqId}
       onTabChange={setRqId}

@@ -94,6 +94,11 @@ import {
   SmallVlaBridgePreview,
 } from '@/components/charts/smallVlaCharts';
 import {
+  VlaPrimerTokensChart,
+  VlaPrimerWiringChart,
+  VlaPrimerFlowChart,
+} from '@/components/charts/smallVlaPrimerCharts';
+import {
   CadHouseViewer,
   CadFigureViewer,
   CadHouseSlider,
@@ -311,6 +316,9 @@ export const SCIENTIFIC_CHARTS = {
   'hackatari-gap': HackatariGapChart,
   'hackatari-matrix': HackatariMatrixChart,
   'hackatari-diagnostics': HackatariDiagnosticsChart,
+  'vla-primer-tokens': VlaPrimerTokensChart,
+  'vla-primer-wiring': VlaPrimerWiringChart,
+  'vla-primer-flow': VlaPrimerFlowChart,
   'small-vla-taxonomy': SmallVlaTaxonomyChart,
   'small-vla-pipeline': SmallVlaPipelineExplorer,
   'small-vla-attention': SmallVlaAttentionInspector,
@@ -451,6 +459,12 @@ export function ScientificChartByName({ name }) {
       return <HackatariMatrixChart />;
     case 'hackatari-diagnostics':
       return <HackatariDiagnosticsChart />;
+    case 'vla-primer-tokens':
+      return <VlaPrimerTokensChart />;
+    case 'vla-primer-wiring':
+      return <VlaPrimerWiringChart />;
+    case 'vla-primer-flow':
+      return <VlaPrimerFlowChart />;
     case 'small-vla-taxonomy':
       return <SmallVlaTaxonomyChart />;
     case 'small-vla-pipeline':

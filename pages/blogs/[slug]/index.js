@@ -13,6 +13,7 @@ import { features } from '@/lib/content';
 import { markdownComponents } from '@/lib/markdown';
 import ArticleLightboxProvider from '@/components/photoLightbox';
 import AlignmentThreadStepper from '@/components/alignmentThreadStepper';
+import SmallVlaSeriesStepper from '@/components/smallVlaSeriesStepper';
 import CiteThisPaper from '@/components/citeThisPaper';
 import BlogReferences from '@/components/blogReferences';
 import { BlogCitationsContext } from '@/lib/citationsContext';
@@ -313,6 +314,7 @@ export default function BlogPostPage({
           compactTop={citePapers.length > 0}
         />
 
+        <SmallVlaSeriesStepper currentSlug={post.slug} />
         <AlignmentThreadStepper currentSlug={post.slug} />
 
         {(prevPost || nextPost) && (
