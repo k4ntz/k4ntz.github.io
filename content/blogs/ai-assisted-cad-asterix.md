@@ -88,7 +88,7 @@ Both generative pipelines started from the exact same two studio reference views
 
 ### Four-Pipeline Comparison (`n = 1` for ML runtimes)
 
-| Pipeline | Model / Method | Weights | Runtime (`n = 1`) | Astérix STL (tris) | Obélix STL (tris) | Output formats | Colors |
+| Pipeline | Model / Method | Weights | Runtime (n = 1) | Astérix STL (tris) | Obélix STL (tris) | Output formats | Colors |
 | :--- | :--- | :---: | :--- | :---: | :---: | :--- | :--- |
 | **1. Primitives** | Scripted Blender `bmesh` | — | Seconds (CPU, untimed) | 38,912 | 41,722 | STL, 3MF | 12 (A) / 10 (O) |
 | **2. Clay v2** | Per-material voxel remesh + smooth | — | Tens of s (CPU, untimed) | 120,812 | 99,036 | STL, 3MF | 13 (A) / 11 (O) |

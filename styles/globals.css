@@ -2656,6 +2656,20 @@ html[data-bs-theme="dark"] .hero-portrait-wrap.has-dark-variant .hero-portrait-d
   margin-bottom: 0;
 }
 
+.blog-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+.blog-markdown .blog-table-wrap {
+  margin: 1.35rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
 .blog-markdown table {
   width: 100%;
   border-collapse: collapse;
@@ -2664,6 +2678,13 @@ html[data-bs-theme="dark"] .hero-portrait-wrap.has-dark-variant .hero-portrait-d
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
+}
+
+.blog-markdown .blog-table-wrap > table {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
 }
 
 .blog-markdown th {
@@ -10014,6 +10035,19 @@ html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
 
   .cad-mv-stage {
     min-height: 260px;
+  }
+
+  .cad-mv-poster-hint {
+    bottom: 0.42rem;
+    right: 0.48rem;
+    font-size: 0.58rem;
+    gap: 0.24rem;
+    padding: 0.06rem 0.2rem;
+  }
+
+  .cad-mv-poster-hint svg {
+    width: 11px;
+    height: 11px;
   }
 }
 
