@@ -9397,6 +9397,32 @@ a.blog-ref-title:hover {
   flex-shrink: 0;
 }
 
+.cad-mv-card .sci-chart-title-row,
+.cad-ba-card .sci-chart-title-row,
+.cad-pipe-card .sci-chart-title-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+}
+
+.cad-mv-card .sci-chart-title-row > div:first-child,
+.cad-ba-card .sci-chart-title-row > div:first-child,
+.cad-pipe-card .sci-chart-title-row > div:first-child {
+  min-width: 0;
+}
+
+.cad-mv-card .sci-chart-tabs,
+.cad-ba-card .sci-chart-tabs,
+.cad-pipe-card .sci-chart-tabs {
+  flex-shrink: 0;
+}
+
+.cad-mv-body,
+.cad-ba-body,
+.cad-pipe-card .sci-chart-body {
+  padding: 0.9rem 1.3rem 1rem;
+}
+
 .cad-mv-tab-rows {
   display: flex;
   flex-direction: column;
@@ -9917,6 +9943,18 @@ html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
 }
 
 @media (max-width: 680px) {
+  .cad-mv-card .sci-chart-title-row,
+  .cad-ba-card .sci-chart-title-row,
+  .cad-pipe-card .sci-chart-title-row {
+    flex-wrap: wrap;
+  }
+
+  .cad-mv-body,
+  .cad-ba-body,
+  .cad-pipe-card .sci-chart-body {
+    padding: 0.75rem 0.85rem 0.85rem;
+  }
+
   .cad-pipe-svg-wrap {
     display: none;
   }

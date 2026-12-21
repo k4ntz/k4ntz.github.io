@@ -336,7 +336,8 @@ export default function ModelViewerCard({
             src={isRevealed ? activeModel.url : undefined}
             poster={activeModel.posterUrl}
             alt={activeModel.alt}
-            reveal="interaction"
+            reveal={isRevealed ? 'auto' : 'interaction'}
+            loading={isRevealed ? 'eager' : 'lazy'}
             camera-controls=""
             interaction-prompt="none"
             touch-action="pan-y"
@@ -355,7 +356,7 @@ export default function ModelViewerCard({
                 src={activeModel.posterUrl}
                 alt={activeModel.alt}
                 className="cad-mv-poster-img"
-                loading="lazy"
+                loading="eager"
                 draggable={false}
               />
               {!isRevealed && (
