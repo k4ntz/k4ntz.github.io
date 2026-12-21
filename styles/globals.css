@@ -9476,14 +9476,28 @@ html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
   --progress-bar-height: 2px;
 }
 
+.cad-mv-stage:not(.is-revealed):hover {
+  border-color: var(--accent-border);
+}
+
 .cad-mv-poster {
+  appearance: none;
   position: relative;
   width: 100%;
   height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: #c4c5c7;
+  cursor: pointer;
+}
+
+.cad-mv-poster:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .cad-mv-poster-img {
@@ -9493,34 +9507,47 @@ html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
   display: block;
   background-color: #c4c5c7;
   user-select: none;
+  transition: transform 0.25s ease;
 }
 
-.cad-mv-poster-btn {
+.cad-mv-poster:hover .cad-mv-poster-img {
+  transform: scale(1.012);
+}
+
+.cad-mv-poster-hint {
   position: absolute;
-  bottom: 0.9rem;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 0.7rem;
+  right: 0.85rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #0f172a;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(15, 23, 42, 0.24);
-  border-radius: 4px;
-  padding: 0.46rem 0.9rem;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
-  cursor: pointer;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(15, 23, 42, 0.74);
+  background: rgba(196, 197, 199, 0.72);
+  backdrop-filter: blur(2px);
+  border-radius: 2px;
+  padding: 0.14rem 0.36rem;
+  pointer-events: none;
   white-space: nowrap;
-  transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  transition: color 0.16s ease;
 }
 
-.cad-mv-poster-btn:hover {
-  color: #2563eb;
-  border-color: #2563eb;
-  transform: translateX(-50%) translateY(-1px);
+.cad-mv-poster:hover .cad-mv-poster-hint,
+.cad-mv-poster:focus-visible .cad-mv-poster-hint {
+  color: #0f172a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cad-mv-poster-img {
+    transition: none;
+  }
+
+  .cad-mv-poster:hover .cad-mv-poster-img {
+    transform: none;
+  }
 }
 
 .cad-mv-hidden-progress {

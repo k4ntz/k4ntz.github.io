@@ -64,6 +64,11 @@ export default function ModelViewerCard({
 
   const currentPreset =
     presets.find((p) => p.id === activePresetId) || presets[0] || null;
+  const currentPresetRef = useRef(currentPreset);
+
+  useEffect(() => {
+    currentPresetRef.current = currentPreset;
+  }, [currentPreset]);
 
   // Load the self-hosted @google/model-viewer module only when this card mounts.
   // GLBs stay unrequested until the reader explicitly clicks to interact.
@@ -151,6 +156,14 @@ export default function ModelViewerCard({
 
     const handlePosterDismissed = () => {
       if (!isRevealed) {
+        const preset = currentPresetRef.current;
+        if (preset) {
+          pendingCameraRef.current = {
+            orbit: preset.cameraOrbit,
+            target: preset.cameraTarget,
+          };
+        }
+        setErrorMsg(null);
         setIsRevealed(true);
         setIsLoadingModel(true);
       }
@@ -336,7 +349,7 @@ export default function ModelViewerCard({
             src={isRevealed ? activeModel.url : undefined}
             poster={activeModel.posterUrl}
             alt={activeModel.alt}
-            reveal={isRevealed ? 'auto' : 'interaction'}
+            reveal={isRevealed ? 'auto' : 'manual'}
             loading={isRevealed ? 'eager' : 'lazy'}
             camera-controls=""
             interaction-prompt="none"
@@ -351,26 +364,29 @@ export default function ModelViewerCard({
             min-camera-orbit={minCameraOrbit}
             max-camera-orbit={maxCameraOrbit}
           >
-            <div slot="poster" className="cad-mv-poster">
+            <button
+              type="button"
+              slot="poster"
+              className="cad-mv-poster"
+              aria-label={`Click to view ${activeModel.alt} in 3D (${activeModel.sizeLabel})`}
+              tabIndex={isRevealed ? -1 : 0}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!isRevealed) startReveal();
+              }}
+            >
               <img
                 src={activeModel.posterUrl}
-                alt={activeModel.alt}
+                alt=""
                 className="cad-mv-poster-img"
                 loading="eager"
                 draggable={false}
               />
               {!isRevealed && (
-                <button
-                  type="button"
-                  className="cad-mv-poster-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    startReveal();
-                  }}
-                >
+                <span className="cad-mv-poster-hint" aria-hidden="true">
                   <svg
-                    width="15"
-                    height="15"
+                    width="13"
+                    height="13"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -383,10 +399,10 @@ export default function ModelViewerCard({
                     <path d="M3 7l9 5 9-5" />
                     <path d="M12 22V12" />
                   </svg>
-                  <span>Interact in 3D · {activeModel.sizeLabel}</span>
-                </button>
+                  <span>Click to view in 3D</span>
+                </span>
               )}
-            </div>
+            </button>
             <div slot="progress-bar" className="cad-mv-hidden-progress" />
           </model-viewer>
 

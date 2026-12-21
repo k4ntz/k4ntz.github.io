@@ -201,13 +201,17 @@ To embed all 12 previews without bloating the page, each mesh was compressed wit
 
 ### The Staged Diorama
 
-The final eye-fixed painted `TripoSG` figurines placed inside the v2 Blender cutaway (click any render to open the lightbox filmstrip):
+The final eye-fixed painted `TripoSG` figurines placed inside the v2 Blender cutaway, across duo, solo, and full-labyrinth views (click any render to open the lightbox filmstrip):
 
-<div class="robotics-gallery cad-gallery-2x2" data-initial-count="4">
+<div class="robotics-gallery cad-gallery-2x2" data-initial-count="8">
   <img src="/images/blogs/ai-assisted-cad-asterix/staged-entrance.jpg" alt="Astérix and Obélix (eye-fixed painted TripoSG) standing beneath the S·P·Q·R entrance portico of the v2 Blender house" loading="lazy" />
   <img src="/images/blogs/ai-assisted-cad-asterix/staged-guichets.jpg" alt="Astérix and Obélix facing the walnut guichet counters inside the cutaway" loading="lazy" />
   <img src="/images/blogs/ai-assisted-cad-asterix/staged-stairs.jpg" alt="Astérix and Obélix crossing the multi-level stair atrium with 101 verified steps across 12 flights" loading="lazy" />
   <img src="/images/blogs/ai-assisted-cad-asterix/staged-plan.jpg" alt="Astérix and Obélix near the upper-level PLAN directory board" loading="lazy" />
+  <img src="/images/blogs/ai-assisted-cad-asterix/staged-prefect.jpg" alt="Astérix alone in the second-floor prefect's gallery beside the walnut desk stacked with scrolls and colored forms, Roman bust, and arched diamond-lattice windows" loading="lazy" />
+  <img src="/images/blogs/ai-assisted-cad-asterix/staged-a38-swing.jpg" alt="Astérix alone on the first floor holding his rolled blue form between pedimented door A38 and the swinging clerk's arched rope-swing alcove" loading="lazy" />
+  <img src="/images/blogs/ai-assisted-cad-asterix/staged-b65.jpg" alt="Obélix alone shrugging outside pedimented door B65 along the first-floor colonnade next to the walnut guichet bank" loading="lazy" />
+  <img src="/images/blogs/ai-assisted-cad-asterix/staged-atrium-overview.jpg" alt="High-angle isometric cutaway overview of the entire staircase labyrinth with Astérix on the upper sky catwalk and Obélix on the ground floor" loading="lazy" />
 </div>
 
 > *Attribution &amp; scope note:* Astérix, Obélix, and *La Maison qui rend fou* (*Les Douze Travaux d’Astérix*, 1976) are the intellectual property of Les Éditions Albert René. This project is strictly a non-commercial, educational fan-art engineering study; no printable STL/3MF files are distributed here, and the embedded web previews are low-footprint Draco/WebP inspection models only.
