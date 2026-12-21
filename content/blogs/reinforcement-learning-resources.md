@@ -46,19 +46,19 @@ Three concise introductions to Markov decision processes, RL algorithm families,
 
 ## 2. My External RL Deep-Dive Articles
 
-I also published a two-part walkthrough on Medium / Towards Data Science unpacking the **Deadly Triad** of reinforcement learning (function approximation + bootstrapping + off-policy learning):
+I also published a two-part walkthrough on Medium / Towards Data Science unpacking the **Deadly Triad** of reinforcement learning [@sutton2018reinforcement, @vanhasselt2018deadly] (function approximation + bootstrapping + off-policy learning):
 
 - [**Introduction to the Deadly Triad Issue of Reinforcement Learning**](https://towardsdatascience.com/introduction-to-the-deadly-triad-issue-of-reinforcement-learning-53613d6d11db) — Why combining off-policy learning, bootstrapping, and function approximation can cause value divergence.
-- [**Why Is There a Deadly Triad Issue and How to Handle It?**](https://k4ntz.medium.com/why-is-there-a-deadly-triad-issue-and-how-to-handle-it-e1839b1a8b40) — Practical stabilization mechanisms (target networks, replay buffers, double Q-learning, and architectural choices).
+- [**Why Is There a Deadly Triad Issue and How to Handle It?**](https://k4ntz.medium.com/why-is-there-a-deadly-triad-issue-and-how-to-handle-it-e1839b1a8b40) — Practical stabilization mechanisms (target networks, replay buffers [@mnih2015human], double Q-learning [@vanhasselt2016deep], and architectural choices).
 
 ## 3. Recommended RL & Control References
 
-- [**OpenAI Spinning Up in Deep RL**](https://spinningup.openai.com/) — Concise mathematical and practical guide to modern deep RL algorithms.
-- [**Lil'Log (Lilian Weng)**](https://lilianweng.github.io/) — Deep, crystal-clear walkthroughs of policy gradients, exploration, and RL foundations.
+- [**OpenAI Spinning Up in Deep RL**](https://spinningup.openai.com/) [@achiam2018spinningup] — Concise mathematical and practical guide to modern deep RL algorithms.
+- [**Lil'Log (Lilian Weng)**](https://lilianweng.github.io/) [@weng2018lillog] — Deep, crystal-clear walkthroughs of policy gradients, exploration, and RL foundations.
 - [**Brian Douglas — Control Systems**](https://www.engineeringmediallc.com/) — Outstanding intuition on classical and optimal control theory.
 
 ## Further Reading on This Blog
 
-- [**How Can We Define Intrinsic Motivation? — Oudeyer & Kaplan (2008)**](/blogs/defining-intrinsic-motivation/) — Taxonomy of curiosity, empowerment, and learning progress with an interactive Streufert & Driver curve.
-- [**Learning by Playing (SAC-X) — Riedmiller et al. (2018)**](/blogs/learning-by-playing-sac-x/) — Scheduled Auxiliary Control for sparse-reward robotic manipulation.
+- [**How Can We Define Intrinsic Motivation? — Oudeyer & Kaplan (2008)**](/blogs/defining-intrinsic-motivation/) [@oudeyer2008how] — Taxonomy of curiosity, empowerment, and learning progress with an interactive Streufert & Driver curve.
+- [**Learning by Playing (SAC-X) — Riedmiller et al. (2018)**](/blogs/learning-by-playing-sac-x/) [@riedmiller2018learning] — Scheduled Auxiliary Control for sparse-reward robotic manipulation.
 - Browse all [Paper Summaries & Tutorials](/blogs/).

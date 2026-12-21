@@ -9,6 +9,7 @@ export default function BlogReferences({
   isOpen,
   onToggle,
   highlightedKey,
+  compactTop = false,
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -28,7 +29,11 @@ export default function BlogReferences({
   };
 
   return (
-    <section id="references" className="blog-refs-section mt-5" aria-label="References">
+    <section
+      id="references"
+      className={`blog-refs-section ${compactTop ? 'mt-3' : 'mt-5'}`}
+      aria-label="References"
+    >
       <details className="blog-refs-details" open={isOpen}>
         <summary
           className="blog-refs-summary"
@@ -43,7 +48,9 @@ export default function BlogReferences({
               ▸
             </span>
             <span className="blog-refs-heading">References</span>
-            <span className="blog-refs-count">{references.length} entries</span>
+            <span className="blog-refs-count">
+              {references.length === 1 ? '1 entry' : `${references.length} entries`}
+            </span>
           </span>
           <span className="blog-refs-toggle-label">
             {isOpen ? 'Collapse ▴' : 'Expand ▾'}

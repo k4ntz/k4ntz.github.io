@@ -12,7 +12,7 @@ Building strong intuition before diving into dense equations makes machine learn
 
 ## 1. Intuition Behind Neural Networks
 
-Start with these four visual explainers covering perceptrons, internal representations, universal approximation, and the Transformer architecture:
+Start with these four visual explainers covering perceptrons [@rosenblatt1958perceptron], internal representations, universal approximation [@hornik1989multilayer], and the Transformer architecture [@vaswani2017attention]:
 
 <div class="blog-video-grid">
   <div class="blog-video-card">
@@ -53,11 +53,11 @@ Start with these four visual explainers covering perceptrons, internal represent
   </div>
 </div>
 
-> **Hands-on exercise:** Once you have watched the first two videos, open the [**TensorFlow Playground**](https://playground.tensorflow.org/) directly in your browser. Experiment with the **number of hidden layers**, **neurons per layer**, **activation functions**, and **input features** to watch how decision boundaries deform across classification tasks in real time.
+> **Hands-on exercise:** Once you have watched the first two videos, open the [**TensorFlow Playground**](https://playground.tensorflow.org/) [@smilkov2017direct] directly in your browser. Experiment with the **number of hidden layers**, **neurons per layer**, **activation functions**, and **input features** to watch how decision boundaries deform across classification tasks in real time.
 
 ## 2. Biological vs. Artificial Intelligence
 
-How do artificial neural networks compare to biological neurons, associative memory, and cortical organization?
+How do artificial neural networks compare to biological neurons, associative memory [@hopfield1982neural], and cortical organization?
 
 <div class="blog-video-grid">
   <div class="blog-video-card">
@@ -91,7 +91,7 @@ How do artificial neural networks compare to biological neurons, associative mem
 
 ## 3. Recommended ML Blogs & Next Steps
 
-- [**Lil'Log (Lilian Weng)**](https://lilianweng.github.io/) — Consistently one of the clearest, deepest technical ML, deep learning, and LLM blogs online.
+- [**Lil'Log (Lilian Weng)**](https://lilianweng.github.io/) [@weng2018lillog] — Consistently one of the clearest, deepest technical ML, deep learning, and LLM blogs online.
 - [**Distill.pub**](https://distill.pub/) — Interactive visual essays on neural networks, interpretability, and optimization.
 - [**Reinforcement Learning Resources**](/blogs/reinforcement-learning-resources/) — Companion guide covering RL fundamentals, the Deadly Triad, and control theory references.
 

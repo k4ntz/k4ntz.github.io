@@ -6,6 +6,9 @@ tags: ["Paper Summaries", "Neurosymbolic RL", "Robotics"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/semantic-geometric-robotic-grasping.jpg"
 description: "A robot pouring from a mug or handing over a knife needs completely different grasps—combine real-time 3D symmetry completion with probabilistic logic affordances to pick the right object part before planning."
+citePaper:
+  key: "antanas2019semantic"
+  thirdParty: true
 ---
 
 <div class="paper-callout">
@@ -30,7 +33,7 @@ description: "A robot pouring from a mug or handing over a knife needs completel
 
 Most visual grasping systems map 2D/3D sensor features directly to gripper poses — ignoring *what the robot intends to do next*. Yet a robot pouring from a mug should grasp the handle, whereas handing over a knife or clearing a cluttered kitchen table calls for completely different **task-dependent pre-grasp configurations**.
 
-Antanas et al. tackle this by combining **3D geometric perception** with a **Probabilistic Logic Module (PLM)** encoding object ontologies, task ontologies, and Gibsonian object-task affordances. The framework reasons under perceptual uncertainty to narrow down the grasp search space to the right **semantic object part** before handing off execution to a low-level grasp planner.
+Antanas et al. tackle this by combining **3D geometric perception** with a **Probabilistic Logic Module (PLM)** encoding object ontologies, task ontologies, and Gibsonian object-task affordances [@gibson1979ecological]. The framework reasons under perceptual uncertainty to narrow down the grasp search space to the right **semantic object part** before handing off execution to a low-level grasp planner.
 
 <figure class="blog-figure diagram-light">
   <img src="/images/blogs/sem_geom_reasonning_fig2.png" alt="Architecture of the semantic and geometric probabilistic logic grasping framework on a cup point cloud" />
@@ -67,9 +70,9 @@ Combining the refined object class (`cup`) with world knowledge about object-tas
 
 ## Positioning Against Related Work
 
-- **Visual Grasping:** Local 2D/3D features struggle to predict full 3D gripper orientations. Global shape completion improves geometric robustness — prior symmetry methods (Thrun &amp; Wegbreit) and extrusion methods (Kroemer et al.) were too slow for real-time execution; Antanas et al. introduce fast environmental heuristics for real-time completion.
+- **Visual Grasping:** Local 2D/3D features struggle to predict full 3D gripper orientations. Global shape completion improves geometric robustness — prior symmetry methods (Thrun &amp; Wegbreit [@thrun2005shape]) and extrusion methods (Kroemer et al. [@kroemer2012point]) were too slow for real-time execution; Antanas et al. introduce fast environmental heuristics for real-time completion.
 - **Task-Dependent Grasping:** Prior work often learns direct mappings or fixed Bayesian networks between object features and grasps. Adding explicit **object/task ontologies** enables generalization across novel object categories in kitchen (*pan, cup, glass, bottle, can, knife*) and workshop (*hammer, screwdriver*) scenes.
-- **Statistical Relational Learning (SRL) in Robotics:** Builds on probabilistic relational reasoning (Markov Logic / Bayesian Logic / ProbLog) to merge noisy continuous perception with compositional common-sense rules that handle unseen objects.
+- **Statistical Relational Learning (SRL) in Robotics:** Builds on probabilistic relational reasoning (Markov Logic [@richardson2006markov] / Bayesian Logic [@milch2005blog] / ProbLog [@deraedt2007problog]) to merge noisy continuous perception with compositional common-sense rules that handle unseen objects.
 
 ## Real-Time 3D Shape Completion & Part Segmentation
 
@@ -97,7 +100,7 @@ From each completed semantic part bounding box, the system proposes two canonica
 
 ## Object Category Priors & Containment
 
-To compute the category prior fed into the PLM, each completed point cloud is converted into a **labeled 3D k-nearest-neighbor graph** whose nodes carry the five semantic part labels (*top, middle, bottom, handle, usable area*). A diffusion graph kernel compares this graph against an object database and retrieves the top **n = 10** nearest neighbors to form the prior probability distribution (e.g., *cup = 0.56, can = 0.36, pot = 0.05, pan = 0.02*).
+To compute the category prior fed into the PLM, each completed point cloud is converted into a **labeled 3D k-nearest-neighbor graph** whose nodes carry the five semantic part labels (*top, middle, bottom, handle, usable area*). A diffusion graph kernel [@kondor2002diffusion] compares this graph against an object database and retrieves the top **n = 10** nearest neighbors to form the prior probability distribution (e.g., *cup = 0.56, can = 0.36, pot = 0.05, pan = 0.02*).
 
 Finally, the scene description tracks an **object containment** attribute (*empty*, *full*, or *not observed*) estimated from top-down appearance or human manipulation cues — critical for tasks like pouring or moving a full glass upright.
 

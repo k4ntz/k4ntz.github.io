@@ -13,6 +13,7 @@ import { features } from '@/lib/content';
 import { markdownComponents } from '@/lib/markdown';
 import ArticleLightboxProvider from '@/components/photoLightbox';
 import AlignmentThreadStepper from '@/components/alignmentThreadStepper';
+import CiteThisPaper from '@/components/citeThisPaper';
 import BlogReferences from '@/components/blogReferences';
 import { BlogCitationsContext } from '@/lib/citationsContext';
 
@@ -35,11 +36,14 @@ export async function getStaticProps({ params }) {
   const { loadBlogReferences } = await import('@/lib/bib');
   const all = readAllBlogs();
   const rawPost = readBlog(params.slug);
-  const bib = loadBlogReferences(params.slug, rawPost.content);
-  const headings =
-    bib.references.length > 0 && !rawPost.headings.some((h) => h.id === 'references')
-      ? [...rawPost.headings, { text: 'References', id: 'references' }]
-      : rawPost.headings;
+  const bib = loadBlogReferences(params.slug, rawPost.content, rawPost.citePaper);
+  const headings = [...rawPost.headings];
+  if (bib.citePapers.length > 0 && !headings.some((h) => h.id === 'cite-this-paper')) {
+    headings.push({ text: 'Cite This Paper', id: 'cite-this-paper' });
+  }
+  if (bib.references.length > 0 && !headings.some((h) => h.id === 'references')) {
+    headings.push({ text: 'References', id: 'references' });
+  }
   const post = { ...rawPost, content: bib.content, headings };
   const idx = all.findIndex((p) => p.slug === params.slug);
   const prevPost = idx < all.length - 1 ? { slug: all[idx + 1].slug, title: all[idx + 1].title } : null;
@@ -51,6 +55,7 @@ export async function getStaticProps({ params }) {
       nextPost,
       references: bib.references,
       citationMap: bib.citationMap,
+      citePapers: bib.citePapers,
       bibUrl: bib.bibUrl,
       rawBib: bib.rawBib,
     },
@@ -59,6 +64,7 @@ export async function getStaticProps({ params }) {
 
 const EMPTY_REFERENCES = [];
 const EMPTY_CITATION_MAP = {};
+const EMPTY_CITE_PAPERS = [];
 
 export default function BlogPostPage({
   post,
@@ -66,6 +72,7 @@ export default function BlogPostPage({
   nextPost,
   references = EMPTY_REFERENCES,
   citationMap = EMPTY_CITATION_MAP,
+  citePapers = EMPTY_CITE_PAPERS,
   bibUrl = null,
   rawBib = '',
 }) {
@@ -294,6 +301,8 @@ export default function BlogPostPage({
           </ArticleLightboxProvider>
         </BlogCitationsContext.Provider>
 
+        <CiteThisPaper key={post.slug} papers={citePapers} />
+
         <BlogReferences
           references={references}
           bibUrl={bibUrl}
@@ -301,6 +310,7 @@ export default function BlogPostPage({
           isOpen={refsOpen}
           onToggle={setRefsOpen}
           highlightedKey={highlightedRef}
+          compactTop={citePapers.length > 0}
         />
 
         <AlignmentThreadStepper currentSlug={post.slug} />

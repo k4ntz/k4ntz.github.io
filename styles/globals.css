@@ -9080,6 +9080,112 @@ html[data-bs-theme="dark"] .vla-node-popover-badge {
   background: var(--bg-elevated);
 }
 
+.blog-cite-section {
+  scroll-margin-top: 84px;
+}
+
+.blog-cite-card {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.blog-cite-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  padding: 0.85rem 1.15rem;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+}
+
+.blog-cite-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.blog-cite-heading {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+
+.blog-cite-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.blog-cite-paper-link {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.blog-cite-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.5rem 1.15rem;
+  background: var(--bg-subtle);
+  border-bottom: 1px dashed var(--border);
+}
+
+.blog-cite-tab {
+  appearance: none;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.18rem 0.5rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.blog-cite-tab:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.blog-cite-tab.is-active {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.blog-cite-pre {
+  margin: 0;
+  padding: 0.9rem 1.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--bg-elevated);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.blog-cite-pre code {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+}
+
 .blog-refs-section {
   scroll-margin-top: 84px;
 }

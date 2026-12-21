@@ -10,11 +10,11 @@ description: "Stop guessing whose mystery python process is hogging GPU 3: renam
 
 When several researchers share a multi-GPU compute server, running `gpustat` or `nvidia-smi` quickly turns into a wall of anonymous `python` processes. Nobody knows whose job is occupying GPU 3, what experiment it is running, or whether it will finish in ten minutes or three days.
 
-[**`rtpt`**](https://github.com/ml-research/rtpt) (Remaining Time to Process Title), developed at the AIML Lab, solves this in three lines of Python: it dynamically rewrites your OS process title to show your **initials**, **experiment name**, and **estimated remaining time** right inside `gpustat`, `htop`, and `ps`.
+[**`rtpt`**](https://github.com/ml-research/rtpt) [@delfosse2020rtpt] (Remaining Time to Process Title), developed at the AIML Lab, solves this in three lines of Python: it dynamically rewrites your OS process title to show your **initials**, **experiment name**, and **estimated remaining time** right inside `gpustat`, `htop`, and `ps`.
 
 ## Before & After on a Shared Server
 
-Without `rtpt`, [`gpustat`](https://github.com/wookayin/gpustat) only shows generic `python` processes with no context:
+Without `rtpt`, [`gpustat`](https://github.com/wookayin/gpustat) [@choi2016gpustat] only shows generic `python` processes with no context:
 
 <figure class="blog-figure">
   <img src="/images/blogs/rtpt_off.png" alt="gpustat output on a shared GPU server without rtpt showing anonymous python processes" />

@@ -6,6 +6,9 @@ tags: ["Paper Summaries", "Reinforcement Learning", "Robotics"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/defining-intrinsic-motivation.jpg"
 description: "How can an agent stay curious without hand-crafted rewards? A structured guide to Oudeyer & Kaplan’s taxonomy of knowledge-based, competence-based, and morphological intrinsic motivation—with an interactive ILNM explorer."
+citePaper:
+  key: "oudeyer2008how"
+  thirdParty: true
 ---
 
 <div class="paper-callout">
@@ -30,7 +33,7 @@ description: "How can an agent stay curious without hand-crafted rewards? A stru
 
 **Intrinsic Motivation (IM)** is a foundational mechanism in open-ended cognitive development: it drives spontaneous exploration, curiosity, and skill acquisition in humans — and especially infants — without needing an explicit external task reward.
 
-In this landmark paper, Oudeyer and Kaplan ground a unified definition of intrinsic motivation in Daniel Berlyne's psychological theory of *collative variables* and use it to organize the landscape of computational IM models for developmental robotics and reinforcement learning into three clean families: **Knowledge-Based**, **Competence-Based**, and **Morphological** models.
+In this landmark paper, Oudeyer and Kaplan ground a unified definition of intrinsic motivation in Daniel Berlyne's psychological theory of *collative variables* [@berlyne1960conflict, @berlyne1965structure] and use it to organize the landscape of computational IM models for developmental robotics and reinforcement learning into three clean families: **Knowledge-Based**, **Competence-Based**, and **Morphological** models [@oudeyer2007what].
 
 ## Intrinsic vs. Extrinsic & Internal vs. External
 
@@ -52,14 +55,14 @@ Consider a child doing homework:
 
 Oudeyer and Kaplan review four historical psychological perspectives before selecting Berlyne's framework as the cleanest bridge to computational models:
 
-1. **Drive Reduction (Hull, 1943):** Motivation arises from reducing homeostatic drives (hunger, pain), extended by hypothesizing innate *drives to manipulate* and *drives to explore*. *(Limitation: struggles to explain secondary reinforcers such as money that do not directly satisfy physiological needs.)*
-2. **Cognitive Dissonance Reduction:** Organisms act to resolve incompatibilities between internal cognitive models and newly perceived situations. *(Limitation: humans also deliberately seek out uncertainty — puzzles, games, art — rather than exclusively minimizing it.)*
-3. **Optimal Incongruity (Hunt, Berlyne):** The most rewarding experiences sit at an *intermediate* level of novelty or discrepancy between expectation and perception — neither boringly trivial nor overwhelmingly chaotic.
-4. **Effectance, Competence & Flow (White; Deci & Ryan; Csikszentmihalyi, 1991):** Replaces pure novelty with **challenge** and **degree of control** over one's environment, culminating in the psychological state of *Flow*.
+1. **Drive Reduction** (Hull, 1943 [@hull1943principles]): Motivation arises from reducing homeostatic drives (hunger, pain), extended by hypothesizing innate *drives to manipulate* and *drives to explore*. *(Limitation: struggles to explain secondary reinforcers such as money that do not directly satisfy physiological needs.)*
+2. **Cognitive Dissonance Reduction** [@festinger1957theory]: Organisms act to resolve incompatibilities between internal cognitive models and newly perceived situations. *(Limitation: humans also deliberately seek out uncertainty — puzzles, games, art — rather than exclusively minimizing it.)*
+3. **Optimal Incongruity** (Hunt [@hunt1965intrinsic], Berlyne [@berlyne1960conflict]): The most rewarding experiences sit at an *intermediate* level of novelty or discrepancy between expectation and perception — neither boringly trivial nor overwhelmingly chaotic.
+4. **Effectance, Competence & Flow** (White [@white1959motivation]; Deci & Ryan [@ryan2000intrinsic]; Csikszentmihalyi, 1991 [@csikszentmihalyi1990flow]): Replaces pure novelty with **challenge** and **degree of control** over one's environment, culminating in the psychological state of *Flow*.
 
 ### Berlyne's Collative Variables
 
-Berlyne (1965) observed that spontaneous exploration depends primarily on **collative variables** — stimulus properties arising from *comparing* information across different stimuli or across expectation vs. observation:
+Berlyne (1965) [@berlyne1965structure] observed that spontaneous exploration depends primarily on **collative variables** — stimulus properties arising from *comparing* information across different stimuli or across expectation vs. observation:
 
 - **Ambiguity & Indistinctiveness:** Gaps in available information.
 - **Novelty & Complexity:** Uncertainty about pattern organization, categorization, or what will be perceived next.
@@ -113,7 +116,7 @@ Models the *"pleasure of learning"* via reduction in world-model entropy after o
 
 #### Empowerment (EM)
 
-Drives the agent toward states where action sequences **A<sub>t:t+n&minus;1</sub>** transfer maximal mutual information to future sensor observations **S<sub>t+n</sub>** (channel capacity):
+Drives the agent toward states where action sequences **A<sub>t:t+n&minus;1</sub>** transfer maximal mutual information to future sensor observations **S<sub>t+n</sub>** (channel capacity) [@klyubin2005empowerment]:
 
 <div class="math-block">
   <em>r</em>(<em>A</em><sub><em>t</em>:<em>t</em>+<em>n</em>&minus;1</sub> &rarr; <em>S</em><sub><em>t</em>+<em>n</em></sub>) = max<sub><em>p</em>(<em>a</em>)</sub> <em>I</em>(<em>A</em><sub><em>t</em>:<em>t</em>+<em>n</em>&minus;1</sub> ; <em>S</em><sub><em>t</em>+<em>n</em></sub>)
@@ -146,7 +149,7 @@ Rewards high prediction error directly:
 
 #### Intermediate Level of Novelty Motivation (ILNM)
 
-Peaks around an optimal error threshold **E<sub>r</sub><sup>&sigma;</sup>** to avoid both boredom and unlearnable noise — directly echoing **Streufert &amp; Driver's optimal incongruity curve**:
+Peaks around an optimal error threshold **E<sub>r</sub><sup>&sigma;</sup>** to avoid both boredom and unlearnable noise — directly echoing **Streufert &amp; Driver's optimal incongruity curve** [@streufert1965conceptual]:
 
 <div class="math-block">
   <em>r</em>(<em>SM</em>(&rarr;<em>t</em>)) = <em>C</em><sub>1</sub> &middot; exp(&minus;<em>C</em><sub>2</sub> &middot; ||<em>E</em><sub><em>r</em></sub>(<em>t</em>) &minus; <em>E</em><sub><em>r</em></sub><sup>&sigma;</sup>||<sup>2</sup>)
@@ -198,7 +201,7 @@ Rewards *improvement* in goal-reaching performance over a sliding window **&thet
   <em>r</em>(<em>SM</em>(&rarr;<em>t</em>), <em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>) = <em>C</em> &middot; (&lang;<em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub> &minus; &theta;)&rang; &minus; &lang;<em>l</em><sub><em>a</em></sub>(<em>g</em><sub><em>k</em></sub>, <em>t</em><sub><em>g</em></sub>)&rang;)
 </div>
 
-*(This competence-progress paradigm directly inspired goal-babbling and open-ended skill discovery architectures such as GRAIL — which I extended for [intrinsically motivated grasping on the Thor robot](/robotics/thor-grasping/).)*
+*(This competence-progress paradigm directly inspired goal-babbling and open-ended skill discovery architectures such as GRAIL [@santucci2016grail] — which I extended for [intrinsically motivated grasping on the Thor robot](/robotics/thor-grasping/).)*
 
 ---
 
@@ -208,7 +211,7 @@ Whereas knowledge- and competence-based models compare the present against past 
 
 #### Synchronicity Motivation (SyncM)
 
-Rewards high short-term statistical coupling across sensorimotor channels **SM<sub>i</sub>, SM<sub>j</sub>**, formalized via inverse Crutchfield normalized information distance, mutual information, or normalized Pearson time-series correlation:
+Rewards high short-term statistical coupling across sensorimotor channels **SM<sub>i</sub>, SM<sub>j</sub>**, formalized via inverse Crutchfield normalized information distance [@crutchfield1990information], mutual information, or normalized Pearson time-series correlation:
 
 <div class="math-block">
   <em>d</em>(<em>SM</em><sub><em>j</em></sub>, <em>SM</em><sub><em>i</em></sub>) = [<em>H</em>(<em>SM</em><sub><em>i</em></sub> | <em>SM</em><sub><em>j</em></sub>) + <em>H</em>(<em>SM</em><sub><em>j</em></sub> | <em>SM</em><sub><em>i</em></sub>)] / <em>H</em>(<em>SM</em><sub><em>i</em></sub>, <em>SM</em><sub><em>j</em></sub>), &nbsp;&nbsp; <em>s</em><sub>1</sub> = <em>C</em> / <em>d</em>

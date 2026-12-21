@@ -6,6 +6,9 @@ tags: ["Paper Summaries", "Reinforcement Learning", "Robotics"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/learning-by-playing-sac-x.jpg"
 description: "When external manipulation rewards are strictly sparse, random exploration fails; scheduling simple sensor-grounded auxiliary play skills populates one shared replay buffer so robots discover complex tasks from scratch."
+citePaper:
+  key: "riedmiller2018learning"
+  thirdParty: true
 ---
 
 <div class="paper-callout">
@@ -49,9 +52,9 @@ The auxiliary rewards are deliberately minimal and grounded directly in the robo
 
 ### Relation to Prior Work
 
-- **GVFs & UVFAs (Sutton et al., 2011; Schaul et al., 2015):** Learn value functions for collections of pseudo-rewards, but do not actively schedule learned sub-policies to drive exploration for a sparse external task.
-- **Hindsight Experience Replay (HER):** Generates synthetic goals by sampling states randomly along past trajectories. SAC-X can be viewed as extending HER to **semantically grounded, actively scheduled** goals.
-- **Intrinsic Motivation (e.g. GRAIL):** Typically defines rewards via abstract internal measures like learning progress, whereas SAC-X grounds its auxiliary tasks directly in physical sensor events.
+- **GVFs & UVFAs** (Sutton et al., 2011 [@sutton2011horde]; Schaul et al., 2015 [@schaul2015uvfa]): Learn value functions for collections of pseudo-rewards, but do not actively schedule learned sub-policies to drive exploration for a sparse external task.
+- **Hindsight Experience Replay (HER)** [@andrychowicz2017her]: Generates synthetic goals by sampling states randomly along past trajectories. SAC-X can be viewed as extending HER to **semantically grounded, actively scheduled** goals.
+- **Intrinsic Motivation** (e.g., GRAIL [@santucci2016grail]): Typically defines rewards via abstract internal measures like learning progress, whereas SAC-X grounds its auxiliary tasks directly in physical sensor events.
 
 ## Problem Formulation
 

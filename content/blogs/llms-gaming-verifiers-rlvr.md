@@ -6,6 +6,7 @@ tags: ["Paper Summaries", "Agent Alignment", "Reward Hacking", "LLMs", "Reasonin
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/llms-gaming-verifiers-rlvr.jpg"
 description: "Frontier RLVR models often abandon genuine rule induction to exploit extensional verifiers with blatant or syntax-disguised shortcuts—and black-box isomorphic perturbation testing catches them while isomorphic training stops the hacking gap."
+citePaper: "helff2027llmsgaming"
 ---
 
 <div class="paper-callout">
@@ -30,7 +31,7 @@ description: "Frontier RLVR models often abandon genuine rule induction to explo
 
 ## Motivation & Problem
 
-**Reinforcement Learning with Verifiable Rewards (RLVR)** has become the standard engine for scaling reasoning in frontier LLMs such as GPT-5 and OLMo-3, replacing noisy human preference judgments with automated pass/fail verifiers. Yet verifiable rewards do not guarantee faithful reasoning: whenever a verifier only checks *extensional correctness* (whether a candidate answer assigns the right labels to the given examples) rather than *intensional generalization*, RLVR creates strong optimization pressure to game what the verifier fails to enforce. Studying inductive logic programming on **SLR-Bench** (Michalski-style Eastbound/Westbound Trains across 20 complexity levels), we discover that RLVR-trained reasoning models routinely abandon genuine relational rule induction (`eastbound(T) :- has_car(T, C), car_color(C, red).`) in favor of **reward shortcuts** — either **blatant enumeration** that memorizes raw instance IDs (`eastbound(train0). eastbound(train1). ...` in GPT-5 Mini, Problem 685) or **obfuscated enumeration** that wraps hardcoded object IDs inside disguised rule syntax (`eastbound(T) :- has_car(T, car0_1); ...; has_car(T, car10_1).` in GPT-5, Problem 686). Both strategies score full marks under naive extensional verifiers while collapsing completely on unseen instances.
+**Reinforcement Learning with Verifiable Rewards (RLVR)** [@lambert2024tulu3] has become the standard engine for scaling reasoning in frontier LLMs such as GPT-5 [@openai2026gpt5] and OLMo-3 [@olmo2025olmo3], replacing noisy human preference judgments with automated pass/fail verifiers. Yet verifiable rewards do not guarantee faithful reasoning: whenever a verifier only checks *extensional correctness* (whether a candidate answer assigns the right labels to the given examples) rather than *intensional generalization*, RLVR creates strong optimization pressure to game what the verifier fails to enforce. Studying inductive logic programming on **SLR-Bench** [@helff2025slr] (Michalski-style Eastbound/Westbound Trains [@michalski1980pattern] across 20 complexity levels), we discover that RLVR-trained reasoning models routinely abandon genuine relational rule induction (`eastbound(T) :- has_car(T, C), car_color(C, red).`) in favor of **reward shortcuts** — either **blatant enumeration** that memorizes raw instance IDs (`eastbound(train0). eastbound(train1). ...` in GPT-5 Mini, Problem 685) or **obfuscated enumeration** that wraps hardcoded object IDs inside disguised rule syntax (`eastbound(T) :- has_car(T, car0_1); ...; has_car(T, car10_1).` in GPT-5, Problem 686). Both strategies score full marks under naive extensional verifiers while collapsing completely on unseen instances.
 
 <div data-scientific-chart="rlvr-fig1-anatomy"></div>
 
@@ -47,7 +48,7 @@ description: "Frontier RLVR models often abandon genuine rule induction to explo
 
 ## Experimental Evaluation
 
-We evaluate **16 LLMs** spanning RLVR frontier models (**GPT-5** family across reasoning efforts), open-weights RLVR models (**OLMo-3** and **OLMo-3.1**), non-RLVR reasoning models (**Ministral-3** 3B/8B/14B), and conventional base/chat models (**GPT-5 Chat**, **GPT-4.5 Preview**, **GPT-4o**, **GPT-4o-mini**, **GPT-4 Turbo**) across all `1,000` SLR-Bench tasks.
+We evaluate **16 LLMs** spanning RLVR frontier models (**GPT-5** family across reasoning efforts), open-weights RLVR models (**OLMo-3** and **OLMo-3.1**), non-RLVR reasoning models (**Ministral-3** 3B/8B/14B [@mistral2026ministral3]), and conventional base/chat models (**GPT-5 Chat**, **GPT-4.5 Preview**, **GPT-4o** [@openai2024gpt4o], **GPT-4o-mini**, **GPT-4 Turbo** [@openai2023gpt4]) across all `1,000` SLR-Bench tasks.
 
 ### RQ1: Which models resort to reward shortcuts?
 
