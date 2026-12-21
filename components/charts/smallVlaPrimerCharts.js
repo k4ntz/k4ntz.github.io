@@ -79,25 +79,25 @@ const TOKEN_BLOCKS = {
     label: 'Camera Patches',
     color: PAL.cobalt,
     what: 'A Vision Transformer slices each camera frame into square patches, turns every patch into a vector, and stamps it with its 2D grid position. Pretraining on web image-caption pairs (CLIP / SigLIP) already aligns those vectors with words.',
-    rl: 'Replaces a scratch-trained Atari CNN stack — and optionally compresses 2×2 or 4×4 neighboring patches into fewer, thicker tokens (PixelShuffle) to tame quadratic attention cost.',
+    rl: 'Replaces a scratch-trained CNN stack (such as Nature DQN or IMPALA) — and optionally compresses 2×2 or 4×4 neighboring patches into fewer, thicker tokens (PixelShuffle) to tame quadratic attention cost.',
   },
   lang: {
     label: 'Language Tokens',
     color: PAL.orange,
     what: 'The task instruction (e.g., “put the blue mug on the plate”) is split into standard sub-word tokens and embedded by the LLM’s lookup table, just like any chat prompt.',
-    rl: 'Acts as the goal vector g in a goal-conditioned policy π(a | s, g) — except g is open-ended English instead of a fixed one-hot task ID.',
+    rl: 'Acts as the goal vector g in a goal-conditioned policy π(a | s, g) — except g is open-ended English instead of a fixed one-hot task ID or target coordinate.',
   },
   proprio: {
     label: 'Proprioception',
     color: PAL.teal,
     what: 'The robot’s own internal measurements: joint angles, gripper position/orientation, and jaw width. VLAs either project this vector into 1 continuous token (SmolVLA) or round it into discrete text tokens (π₀.₅).',
-    rl: 'Like appending exact player coordinates from RAM alongside raw pixels so the policy does not have to guess where its own hand is.',
+    rl: 'Just like the joint-position and velocity vector [q, q̇] in MuJoCo — or exact player coordinates alongside Atari pixels — so the policy never has to guess where its own hand sits.',
   },
   soft: {
     label: 'Soft Prompts',
     color: PAL.amber,
-    what: 'A short strip of trainable continuous vectors (e.g., 32 in X-VLA) learned per robot body or dataset. They are not real words, yet act like a persistent instruction telling the model which hardware it is driving.',
-    rl: 'Similar to a learned context or task-ID embedding injected at every layer so one policy can span multiple environments.',
+    what: 'A short strip of trainable continuous vectors (e.g., 32 in X-VLA) learned per robot setup or dataset. They are not real words, yet encode which coordinate frame, camera mount, control rate, or embodiment is active.',
+    rl: 'Similar to a learned context or task-ID embedding injected so one shared policy can span multiple environments or robot morphologies.',
   },
   seq: {
     label: 'Unified Token Sequence',
@@ -105,39 +105,202 @@ const TOKEN_BLOCKS = {
     what: 'Once projected into one shared vector width, vision patches, words, robot state, and soft prompts are simply concatenated side by side. The transformer treats all of them as one flat list of tokens.',
     rl: 'No hand-wired fusion between image and text branches: attention itself learns which words should query which image patches.',
   },
-  rl_obs: {
-    label: 'Raw Frame or Objects',
-    color: PAL.cobalt,
-    what: 'A classic RL agent sees either an RGB/grayscale frame or a compact list of extracted objects and relations (positions, velocities, distances — as in OCAtari or SCoBots).',
-    rl: 'Great spatial precision and interpretability, with zero need for huge web-pretrained weights.',
+};
+
+const JAXTARI_KANGAROO_OBJS = [
+  { label: 'Player', x: 21, y: 150, w: 8, h: 21, color: '#06b6d4', box: '#22d3ee' },
+  { label: 'Joey', x: 119, y: 15, w: 8, h: 13, color: '#16a34a', box: '#4ade80' },
+  { label: 'Mnk 1', x: 113, y: 157, w: 8, h: 13, color: '#e11d48', box: '#fb7185' },
+  { label: 'Mnk 2', x: 137, y: 157, w: 8, h: 13, color: '#e11d48', box: '#fb7185' },
+  { label: 'Bell', x: 93, y: 36, w: 6, h: 11, color: '#ca8a04', box: '#facc15' },
+];
+
+const ATARI_ACTIONS = [
+  { name: 'RIGHT', glyph: '→', q: 14.8, p: 0.42 },
+  { name: 'UP', glyph: '↑', q: 11.2, p: 0.21 },
+  { name: 'FIRE', glyph: '●', q: 10.4, p: 0.16 },
+  { name: 'LEFT', glyph: '←', q: 6.9, p: 0.08 },
+  { name: 'DOWN', glyph: '↓', q: 5.8, p: 0.04 },
+  { name: 'NOOP', glyph: '·', q: 5.1, p: 0.03 },
+];
+
+const MUJOCO_TORQUES = [
+  { name: 'bthigh', val: 0.74 },
+  { name: 'bshin', val: -0.42 },
+  { name: 'bfoot', val: 0.31 },
+  { name: 'fthigh', val: 0.58 },
+  { name: 'fshin', val: -0.65 },
+  { name: 'ffoot', val: 0.19 },
+];
+
+const MUJOCO_STATE_BARS = [
+  { v: 0.62, g: 'torso' },
+  { v: -0.18, g: 'torso' },
+  { v: -0.34, g: 'q' },
+  { v: 0.52, g: 'q' },
+  { v: -0.14, g: 'q' },
+  { v: 0.71, g: 'q' },
+  { v: -0.48, g: 'q' },
+  { v: 0.25, g: 'q' },
+  { v: 0.85, g: 'qd' },
+  { v: -0.22, g: 'qd' },
+  { v: 0.64, g: 'qd' },
+  { v: -0.76, g: 'qd' },
+  { v: 0.39, g: 'qd' },
+  { v: 0.15, g: 'qd' },
+  { v: -0.58, g: 'qd' },
+  { v: 0.78, g: 'qd' },
+  { v: -0.31, g: 'qd' },
+];
+
+const RL_PRESETS = {
+  dqn: {
+    pill: 'Nature DQN CNN',
+    inputPill: '84 × 84 × 4 stack',
+    scalePill: '~1.7M params',
+    outputPill: '18 discrete actions',
+    blocks: {
+      rl_obs: {
+        label: '4-Frame Stack (JAXtari · Kangaroo)',
+        color: PAL.cobalt,
+        what: 'Four consecutive frames are resized to 84×84 grayscale and stacked along the channel axis (4×84×84) so a stateless CNN can infer velocity and heading from motion across frames.',
+        rl: 'Compare with a VLA: no wrist camera, no language prompt, and no separate proprioception vector — everything must come from one fixed screen.',
+      },
+      rl_enc: {
+        label: 'Nature DQN CNN (Mnih et al., 2015)',
+        color: PAL.teal,
+        what: 'Three plain strided convolutions with ReLU (32 filters of 8×8/4 → 64 of 4×4/2 → 64 of 3×3/1) compress an 84×84×4 stack down to a 64×7×7 feature grid (3,136 values).',
+        rl: 'Trained entirely from scratch per game with temporal-difference (or PPO) loss — no residual skips, no attention, and roughly 300× smaller than SmolVLA.',
+      },
+      rl_head: {
+        label: 'Flatten → FC 512 → Q-Head',
+        color: PAL.violet,
+        what: 'Flattens the 64×7×7 spatial map into a 3,136-D vector, passes it through one 512-unit ReLU layer, and projects linearly to one scalar Q-value per discrete action.',
+        rl: 'Hard-coded to one fixed task and one fixed action count |𝒜|; switching games or tasks requires a new output head or a brand-new policy.',
+      },
+      rl_out: {
+        label: 'Discrete Atari Actions (|𝒜| = 18)',
+        color: PAL.emerald,
+        what: 'Picks a single joystick button or combination (e.g., RIGHT, UP, FIRE, plus 12 diagonal and +FIRE combos) via argmax (or ε-greedy exploration) every decision tick.',
+        rl: 'Because actions are discrete, a categorical head can effortlessly place 50% mass on LEFT and 50% on RIGHT — no mode averaging, unlike naive continuous regression.',
+      },
+    },
   },
-  rl_enc: {
-    label: 'CNN / SpatialSoftmax',
-    color: PAL.teal,
-    what: 'A compact ResNet or Nature-DQN encoder shrinks the frame into one flat feature vector. Adding SpatialSoftmax turns each feature channel into a soft 2D (x, y) keypoint so coordinates are not pooled away.',
-    rl: 'Used by non-VLA baselines like ACT (~50M) and Diffusion Policy (~80M) — very fast, trained from scratch per task.',
+  impala: {
+    pill: 'IMPALA ResNet',
+    inputPill: '84 × 84 × 4 stack',
+    scalePill: '~0.6–1.6M params',
+    outputPill: 'π(a | s) + V(s)',
+    blocks: {
+      rl_obs: {
+        label: '4-Frame Stack (JAXtari · Kangaroo)',
+        color: PAL.cobalt,
+        what: 'Feeds the same stacked Atari frames (here 84×84×4; often RGB 72×96 or 84×84 in DMLab/Atari-57) into a deeper convolutional torso so the policy senses motion.',
+        rl: 'Still a single fixed viewport with no pretrained web vision-language alignment — a great workhorse for PPO, CleanRL, and JAXtari benchmarks.',
+      },
+      rl_enc: {
+        label: 'IMPALA ResNet (Espeholt et al., 2018)',
+        color: PAL.teal,
+        what: 'Replaces the 3 shallow Nature-DQN layers with 3 residual stacks (16 → 32 → 32 channels, 15 conv layers total). Each stack runs a 3×3 conv, 3×3 max-pool (stride 2), and two 2-layer residual blocks with skip connections.',
+        rl: 'Much stronger visual generalization (e.g., Procgen and HackAtari) while staying tiny: spatial size drops 84 → 42 → 21 → 11, ending in 32×11×11 = 3,872 features.',
+      },
+      rl_head: {
+        label: 'FC 256 → Actor-Critic Split',
+        color: PAL.violet,
+        what: 'Applies ReLU, flattens 3,872 features into a 256-unit hidden layer (optionally followed by an LSTM for partial observability), then splits into policy logits π(a | s) and value baseline V(s).',
+        rl: 'Standard online actor-critic split (used by IMPALA and PPO). Most VLAs drop the critic during initial behavior cloning and only add one back during RL post-training.',
+      },
+      rl_out: {
+        label: 'Categorical Policy π(a | s)',
+        color: PAL.emerald,
+        what: 'Applies softmax over the 18 Atari action logits to sample one discrete action per tick, while V(s) supplies the advantage baseline during training.',
+        rl: 'Notice the contrast with VLAs: emits 1 discrete action per step (or repeats it for k frames with frame-skip) instead of a continuous H-step trajectory chunk.',
+      },
+    },
   },
-  rl_pol: {
-    label: 'Single-Task Policy π(a | s)',
-    color: PAL.emerald,
-    what: 'An MLP, logic-rule module (NUDGE), or compact action head maps that fixed vector straight to actions for the single game or task the agent was trained on.',
-    rl: 'Sharp on narrow tasks, yet cannot read a brand-new sentence like “hand me the warm cup” without retraining.',
+  objects: {
+    pill: 'JAXtari Objects',
+    inputPill: 'Exact (x, y) coords',
+    scalePill: '~10–100k params',
+    outputPill: '18 discrete actions',
+    blocks: {
+      rl_obs: {
+        label: 'Object-Centric State (JAXtari)',
+        color: PAL.cobalt,
+        what: 'Instead of feeding raw pixels, JAXtari exposes exact sprite entities straight from simulator state — here Player (21, 150), Joey (119, 15), two Monkeys, and the Bell in native 160×210 coordinates.',
+        rl: 'Eliminates visual perception noise completely. Visuomotor baselines approximate this from RGB using SpatialSoftmax keypoints, while VLAs keep dense ViT patch tokens.',
+      },
+      rl_enc: {
+        label: 'Relations + MLP / Logic Rules',
+        color: PAL.teal,
+        what: 'Computes compact pairwise offsets and distances (e.g., Δx to Joey, distance to nearest monkey) and feeds them into a tiny 2-layer MLP — or directly into differentiable logic rules (SCoBots / NUDGE).',
+        rl: 'Thousands of times smaller than a VLA and far easier to audit for shortcut learning, though tightly tied to one game’s known object schema.',
+      },
+      rl_head: {
+        label: 'Compact / Neurosymbolic Head',
+        color: PAL.violet,
+        what: 'Scores each discrete action directly from the MLP hidden vector or weighted first-order logic clauses (or blends both streams, as in BlendRL).',
+        rl: 'Zero KV cache, zero denoising loop — yet cannot follow an open-ended phrase like “grab the ceramic mug” in an unseen kitchen.',
+      },
+      rl_out: {
+        label: 'Categorical Policy π(a | s)',
+        color: PAL.emerald,
+        what: 'Outputs a probability distribution over the 18 discrete Atari actions at every tick (with illustrative probabilities summing to 1.00, including the remaining 12 diagonal/+FIRE actions).',
+        rl: 'Interpretable policies let you inspect which exact object triggered RIGHT or FIRE — a property current end-to-end neural VLAs largely trade away.',
+      },
+    },
+  },
+  mujoco: {
+    pill: 'MuJoCo State',
+    inputPill: '17-D continuous [q, q̇]',
+    scalePill: '~70k params',
+    outputPill: '6-D joint torques',
+    blocks: {
+      rl_obs: {
+        label: 'Proprioceptive State Vector (MuJoCo)',
+        color: PAL.cobalt,
+        what: 'Classic continuous-control benchmarks like HalfCheetah hand the agent a clean flat vector of simulator numbers: torso height and pitch (z, θ), 6 joint angles q, and 9 velocities q̇ (17-D total).',
+        rl: 'Directly corresponds to the proprioception input q inside a VLA — except a real robot must still read the rest of the world (mugs, bowls, clutter) from RGB cameras.',
+      },
+      rl_enc: {
+        label: 'Compact 2-Layer MLP (PPO / SAC)',
+        color: PAL.teal,
+        what: 'Running observation normalization feeds two dense layers (typically 256 → 256 with tanh or ReLU activations) — about 70k parameters total, zero convolutions, and zero attention.',
+        rl: 'Runs in well under a millisecond on CPU, because the simulator already stripped away pixels, lighting, occlusion, and language grounding.',
+      },
+      rl_head: {
+        label: 'Diagonal Gaussian Head 𝒩(μ, σ)',
+        color: PAL.violet,
+        what: 'Projects the 256-D hidden state to a mean μ and log-standard-deviation log σ for each actuator (alongside a separate critic V(s) or Q(s, a) during online training).',
+        rl: 'Works great for smooth unimodal locomotion, yet has only a single peak — which is why it breaks on multimodal manipulation demos that split left and right around an obstacle.',
+      },
+      rl_out: {
+        label: 'Continuous Joint Torques (6-D)',
+        color: PAL.emerald,
+        what: 'Samples one 6-D torque vector aₜ ∈ [−1, 1]⁶ (back/front thigh, shin, foot) and applies it immediately for a single simulation step (or a short action repeat).',
+        rl: 'VLAs upgrade two things at once: they predict a multi-step chunk of end-effector poses (for cross-arm transfer) and swap the single Gaussian for diffusion or flow matching.',
+      },
+    },
   },
 };
 
 export function VlaPrimerTokensChart() {
   const [mode, setMode] = useState('vla');
   const [compressed, setCompressed] = useState(true);
+  const [rlArch, setRlArch] = useState('dqn');
   const [selected, setSelected] = useState('vision');
 
   const isVla = mode === 'vla';
+  const preset = RL_PRESETS[rlArch] || RL_PRESETS.dqn;
   const activeKey =
     isVla && selected.startsWith('rl_')
       ? 'vision'
       : !isVla && !selected.startsWith('rl_')
       ? 'rl_obs'
       : selected;
-  const info = TOKEN_BLOCKS[activeKey] || TOKEN_BLOCKS.vision;
+  const info = isVla
+    ? TOKEN_BLOCKS[activeKey] || TOKEN_BLOCKS.vision
+    : preset.blocks[activeKey] || preset.blocks.rl_obs;
 
   const tokPerCam = compressed ? 64 : 256;
   const pairs = tokPerCam * tokPerCam;
@@ -162,8 +325,12 @@ export function VlaPrimerTokensChart() {
   return (
     <PrimerCard
       title="Figure 1 · From Cameras, Text &amp; Joints to One Token Sequence"
-      subtitle="Compare a classic single-task RL encoder with how a VLA converts every modality into one flat list of vectors."
-      takeaway="Transformers only speak in lists of tokens. Compressing each camera from 256 to 64 tokens (4× fewer) cuts pairwise visual self-attention work by 16× (65,536 → 4,096 pairs per camera)."
+      subtitle="Compare classic deep RL pipelines (Nature DQN, IMPALA, JAXtari objects, MuJoCo MLP) with how a VLA turns every modality into one flat token list."
+      takeaway={
+        isVla
+          ? 'Transformers only speak in lists of tokens. Compressing each camera from 256 to 64 tokens (4× fewer) cuts pairwise visual self-attention work by 16× (65,536 → 4,096 pairs per camera).'
+          : 'Classic RL policies stay tiny (~70k–1.7M params) because each pipeline expects one fixed input shape and one fixed action space — and outputs a single step instead of a language-guided trajectory chunk.'
+      }
       tabs={[
         { id: 'vla', label: 'VLA (Token Stream)' },
         { id: 'rl', label: 'Classic RL Baseline' },
@@ -171,7 +338,7 @@ export function VlaPrimerTokensChart() {
       activeTab={mode}
       onTabChange={(id) => {
         setMode(id);
-        setSelected(id === 'vla' ? 'vision' : 'rl_obs');
+        setSelected(id === 'vla' ? 'vision' : 'rl_enc');
       }}
       readout={
         <div>
@@ -179,21 +346,38 @@ export function VlaPrimerTokensChart() {
             <span className="sci-readout-pill">
               <strong style={{ color: info.color }}>{info.label}</strong>
             </span>
-            {isVla && (
+            {isVla ? (
               <span className="sci-readout-pill">
                 Visual pairs / cam: <strong>{pairs.toLocaleString('en-US')}</strong> ({tokPerCam}²)
               </span>
+            ) : (
+              <>
+                <span className="sci-readout-pill">
+                  Input: <strong>{preset.inputPill}</strong>
+                </span>
+                <span className="sci-readout-pill">
+                  Scale: <strong>{preset.scalePill}</strong>
+                </span>
+                <span className="sci-readout-pill">
+                  Output: <strong>{preset.outputPill}</strong>
+                </span>
+              </>
             )}
           </div>
           <div className="sci-readout-region">
             {info.what}{' '}
-            <strong style={{ color: 'var(--text)' }}>RL bridge:</strong> {info.rl}
+            <strong style={{ color: 'var(--text)' }}>{isVla ? 'RL bridge:' : 'VLA contrast:'}</strong>{' '}
+            {info.rl}
           </div>
         </div>
       }
-      footerNote="Illustrative schematic. Pair counts are exact n² arithmetic for 256 (e.g., π₀.₅ SigLIP-224) vs. 64 (SmolVLA after PixelShuffle) visual tokens per camera."
+      footerNote={
+        isVla
+          ? 'Illustrative schematic. Pair counts are exact n² arithmetic for 256 (e.g., π₀.₅ SigLIP-224) vs. 64 (SmolVLA after PixelShuffle) visual tokens per camera.'
+          : 'Illustrative schematic. Atari screen is a real JAXtari Kangaroo frame (320×420 rendered from native 160×210; bounding boxes match exact sprite pixels). Displayed Q-values, action probabilities, and MuJoCo floats are illustrative; layer sizes match Nature DQN (2015) and IMPALA (2018) on 84×84×4 inputs.'
+      }
     >
-      {isVla && (
+      {isVla ? (
         <div className="vla-primer-controls">
           <span className="vla-primer-ctrl-label">Camera token budget:</span>
           <button
@@ -216,6 +400,21 @@ export function VlaPrimerTokensChart() {
           >
             64 tok/cam (4× folded · 16× fewer pairs)
           </button>
+        </div>
+      ) : (
+        <div className="vla-primer-controls" role="group" aria-label="Classic RL baseline architecture">
+          <span className="vla-primer-ctrl-label">Classic RL example:</span>
+          {Object.entries(RL_PRESETS).map(([key, item]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={rlArch === key}
+              className={`vla-primer-pill ${rlArch === key ? 'is-active' : ''}`}
+              onClick={() => setRlArch(key)}
+            >
+              {item.pill}
+            </button>
+          ))}
         </div>
       )}
 
@@ -370,7 +569,7 @@ export function VlaPrimerTokensChart() {
                 4. Soft prompts*
               </text>
               <text x="164" y="211" fontSize="9.5" fill="var(--text-muted)">
-                optional robot ID
+                optional setup ID
               </text>
             </g>
 
@@ -491,91 +690,914 @@ export function VlaPrimerTokensChart() {
           </svg>
         ) : (
           <svg
-            viewBox="0 0 820 180"
+            viewBox="0 0 820 264"
             width="100%"
             role="img"
-            aria-label="Classic single-task RL encoder mapping pixels or objects through a CNN into a policy"
+            aria-label={`Classic RL baseline diagram showing ${preset.pill} mapping ${preset.inputPill} to ${preset.outputPill}`}
             style={{ touchAction: 'pan-y', display: 'block' }}
           >
-            <g {...boxProps('rl_obs')} aria-label="Raw Frame or Objects">
+            <defs>
+              <filter id="vla-rl-gray">
+                <feColorMatrix type="saturate" values="0.12" />
+              </filter>
+            </defs>
+
+            {/* Stage 1 · Observation */}
+            <g {...boxProps('rl_obs')} aria-label={preset.blocks.rl_obs.label}>
               <rect
-                x="24"
-                y="32"
-                width="210"
-                height="112"
+                x="12"
+                y="14"
+                width="178"
+                height="236"
                 rx="4"
                 fill="var(--bg-elevated)"
                 stroke={strokeFor('rl_obs', PAL.cobalt)}
                 strokeWidth={swFor('rl_obs')}
               />
-              <text x="129" y="64" textAnchor="middle" fontSize="12" fontWeight="700" fill={PAL.cobalt}>
-                Frame or Object State s
-              </text>
-              <text x="129" y="88" textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-                Atari pixels, camera RGB,
-              </text>
-              <text x="129" y="104" textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-                or OCAtari / RAM objects
-              </text>
-              <text x="129" y="126" textAnchor="middle" fontSize="9.5" fill="var(--text-subtle)">
-                No language prompt
-              </text>
+              <rect x="12" y="14" width="178" height="3" rx="1.5" fill={PAL.cobalt} />
+
+              {(rlArch === 'dqn' || rlArch === 'impala') && (
+                <>
+                  <text x="101" y="34" textAnchor="middle" fontSize="11" fontWeight="700" fill={PAL.cobalt}>
+                    1. Frame Stack (4×)
+                  </text>
+                  <text x="101" y="47" textAnchor="middle" fontSize="9" fill="var(--text-muted)">
+                    JAXtari · Kangaroo (real frame)
+                  </text>
+                  <text
+                    x="30"
+                    y="58"
+                    fontSize="7.6"
+                    fontWeight="600"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                    fill="var(--text-subtle)"
+                  >
+                    t−3 … t−1
+                  </text>
+                  {[0, 1, 2].map((i) => {
+                    const fx = 30 + i * 11;
+                    const fy = 62 + i * 6;
+                    return (
+                      <g key={`fs-${i}`}>
+                        <rect
+                          x={fx}
+                          y={fy}
+                          width="88"
+                          height="116"
+                          rx="2"
+                          fill="var(--bg-subtle)"
+                          stroke="var(--border-strong)"
+                          strokeWidth="0.9"
+                        />
+                        <image
+                          href="/images/blogs/hackatari/kangaroo_orig.png"
+                          x={fx + 0.5}
+                          y={fy + 0.5}
+                          width="87"
+                          height="115"
+                          preserveAspectRatio="xMidYMid meet"
+                          filter="url(#vla-rl-gray)"
+                          opacity={0.34 + i * 0.14}
+                          style={{ imageRendering: 'pixelated' }}
+                        />
+                      </g>
+                    );
+                  })}
+                  {/* Crisp front frame t */}
+                  <g>
+                    <rect x="63" y="80" width="88" height="116" rx="2" fill="#000000" />
+                    <image
+                      href="/images/blogs/hackatari/kangaroo_orig.png"
+                      x="63"
+                      y="80"
+                      width="88"
+                      height="116"
+                      preserveAspectRatio="xMidYMid meet"
+                      style={{ imageRendering: 'pixelated' }}
+                    />
+                    <rect
+                      x="63"
+                      y="80"
+                      width="88"
+                      height="116"
+                      rx="2"
+                      fill="none"
+                      stroke={PAL.cobalt}
+                      strokeWidth="1.6"
+                    />
+                    <rect x="134" y="83" width="14" height="12" rx="2" fill={PAL.cobalt} />
+                    <text
+                      x="141"
+                      y="91.5"
+                      textAnchor="middle"
+                      fontSize="7.6"
+                      fontWeight="700"
+                      fill="#ffffff"
+                      style={{ fontFamily: 'var(--font-mono)' }}
+                    >
+                      t
+                    </text>
+                  </g>
+                  <text
+                    x="101"
+                    y="214"
+                    textAnchor="middle"
+                    fontSize="8.8"
+                    fontWeight="600"
+                    fill="var(--text)"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
+                    84 × 84 × 4 (grayscale)
+                  </text>
+                  <text x="101" y="230" textAnchor="middle" fontSize="8.6" fill="var(--text-subtle)">
+                    No wrist cam · no language
+                  </text>
+                </>
+              )}
+
+              {rlArch === 'objects' && (
+                <>
+                  <text x="101" y="34" textAnchor="middle" fontSize="10.8" fontWeight="700" fill={PAL.cobalt}>
+                    1. JAXtari Object State
+                  </text>
+                  <text x="101" y="47" textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
+                    Exact sprite boxes · Kangaroo
+                  </text>
+                  <rect x="20" y="58" width="90" height="118" rx="2" fill="#000000" />
+                  <image
+                    href="/images/blogs/hackatari/kangaroo_orig.png"
+                    x="20"
+                    y="58"
+                    width="90"
+                    height="118"
+                    preserveAspectRatio="xMidYMid meet"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                  {JAXTARI_KANGAROO_OBJS.map((o) => {
+                    const bx = 20 + (o.x * 90) / 160;
+                    const by = 58 + (o.y * 118) / 210;
+                    const bw = (o.w * 90) / 160;
+                    const bh = (o.h * 118) / 210;
+                    return (
+                      <rect
+                        key={`bb-${o.label}`}
+                        x={bx - 1}
+                        y={by - 1}
+                        width={bw + 2}
+                        height={bh + 2}
+                        rx="1"
+                        fill={o.box}
+                        fillOpacity="0.16"
+                        stroke={o.box}
+                        strokeWidth="1.4"
+                      />
+                    );
+                  })}
+                  <rect
+                    x="20"
+                    y="58"
+                    width="90"
+                    height="118"
+                    rx="2"
+                    fill="none"
+                    stroke="var(--border-strong)"
+                    strokeWidth="1"
+                  />
+                  {JAXTARI_KANGAROO_OBJS.map((o, i) => {
+                    const ry = 67 + i * 21;
+                    return (
+                      <g key={`row-${o.label}`}>
+                        <circle cx="120" cy={ry} r="3" fill={o.color} />
+                        <text x="127" y={ry + 2.8} fontSize="8" fontWeight="700" fill="var(--text)">
+                          {o.label}
+                        </text>
+                        <text
+                          x="127"
+                          y={ry + 12}
+                          fontSize="7.2"
+                          fill="var(--text-muted)"
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                        >
+                          ({o.x},{o.y})
+                        </text>
+                      </g>
+                    );
+                  })}
+                  <text
+                    x="101"
+                    y="196"
+                    textAnchor="middle"
+                    fontSize="8.3"
+                    fontWeight="600"
+                    fill="var(--text)"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
+                    Δ(Player→Joey): (+98, −135)
+                  </text>
+                  <text x="101" y="213" textAnchor="middle" fontSize="8.4" fill="var(--text-muted)">
+                    Native 160×210 coords
+                  </text>
+                  <text x="101" y="230" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+                    Zero vision noise · no text
+                  </text>
+                </>
+              )}
+
+              {rlArch === 'mujoco' && (
+                <>
+                  <text x="101" y="34" textAnchor="middle" fontSize="11" fontWeight="700" fill={PAL.cobalt}>
+                    1. State Vector sₜ
+                  </text>
+                  <text x="101" y="47" textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
+                    e.g., HalfCheetah (17-D)
+                  </text>
+                  {/* Group indicator bars */}
+                  <rect x="24" y="64" width="154" height="92" rx="3.5" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.9" />
+                  <line x1="28" y1="110" x2="174" y2="110" stroke="var(--border-strong)" strokeWidth="0.8" />
+                  {MUJOCO_STATE_BARS.map((b, i) => {
+                    const bx = 30 + i * 8.4;
+                    const bh = Math.abs(b.v) * 32;
+                    const by = b.v >= 0 ? 110 - bh : 110;
+                    const col = b.g === 'torso' ? PAL.amber : b.g === 'q' ? PAL.cobalt : PAL.teal;
+                    return (
+                      <rect
+                        key={`ms-${i}`}
+                        x={bx}
+                        y={by}
+                        width="6.2"
+                        height={bh}
+                        rx="1"
+                        fill={col}
+                        fillOpacity="0.86"
+                      />
+                    );
+                  })}
+                  <text x="37" y="151" textAnchor="middle" fontSize="7" fontWeight="700" fill={PAL.amber} style={{ fontFamily: 'var(--font-mono)' }}>
+                    z,θ
+                  </text>
+                  <text x="72" y="151" textAnchor="middle" fontSize="7" fontWeight="700" fill={PAL.cobalt} style={{ fontFamily: 'var(--font-mono)' }}>
+                    q (6)
+                  </text>
+                  <text x="136" y="151" textAnchor="middle" fontSize="7" fontWeight="700" fill={PAL.teal} style={{ fontFamily: 'var(--font-mono)' }}>
+                    q̇ (9)
+                  </text>
+
+                  <rect x="24" y="166" width="154" height="24" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.8" />
+                  <text
+                    x="101"
+                    y="181"
+                    textAnchor="middle"
+                    fontSize="7.4"
+                    fill="var(--text-muted)"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
+                    [0.62, −0.18, −0.34, …, −0.31]
+                  </text>
+                  <text x="101" y="212" textAnchor="middle" fontSize="8.6" fontWeight="600" fill="var(--text)">
+                    Privileged physics state
+                  </text>
+                  <text x="101" y="229" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+                    No cameras · no language
+                  </text>
+                </>
+              )}
             </g>
 
-            <line x1="234" y1="88" x2="294" y2="88" stroke="var(--text-muted)" strokeWidth="1.8" />
-            <polygon points="294,83 302,88 294,93" fill="var(--text-muted)" />
+            {/* Connector 1 -> 2 */}
+            <line x1="190" y1="132" x2="202" y2="132" stroke="var(--text-muted)" strokeWidth="1.6" />
+            <polygon points="202,128 208,132 202,136" fill="var(--text-muted)" />
 
-            <g {...boxProps('rl_enc')} aria-label="CNN or SpatialSoftmax">
+            {/* Stage 2 · Encoder Backbone */}
+            <g {...boxProps('rl_enc')} aria-label={preset.blocks.rl_enc.label}>
               <rect
-                x="304"
-                y="32"
-                width="210"
-                height="112"
+                x="208"
+                y="14"
+                width="292"
+                height="236"
                 rx="4"
                 fill="var(--bg-elevated)"
                 stroke={strokeFor('rl_enc', PAL.teal)}
                 strokeWidth={swFor('rl_enc')}
               />
-              <text x="409" y="64" textAnchor="middle" fontSize="12" fontWeight="700" fill={PAL.teal}>
-                ResNet / SpatialSoftmax
-              </text>
-              <text x="409" y="88" textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-                Compresses pixels into one
-              </text>
-              <text x="409" y="104" textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-                compact vector or 2D keypoints
-              </text>
-              <text x="409" y="126" textAnchor="middle" fontSize="9.5" fill="var(--text-subtle)">
-                Trained from scratch (50–80M)
-              </text>
+              <rect x="208" y="14" width="292" height="3" rx="1.5" fill={PAL.teal} />
+
+              {rlArch === 'dqn' && (
+                <>
+                  <text x="354" y="34" textAnchor="middle" fontSize="11.2" fontWeight="700" fill={PAL.teal}>
+                    2. Nature DQN CNN
+                  </text>
+                  <text x="354" y="47" textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
+                    Mnih et al. (2015) · 3 conv layers + ReLU
+                  </text>
+                  {[
+                    { title: 'Conv 1', shape: '32 @ 20×20', spec: '8×8, stride 4', sheets: 4, w: 46, h: 74, cx: 260, dx: 4.5, dy: -3.5, col: PAL.teal },
+                    { title: 'Conv 2', shape: '64 @ 9×9', spec: '4×4, stride 2', sheets: 6, w: 34, h: 52, cx: 356, dx: 3.8, dy: -2.8, col: PAL.teal },
+                    { title: 'Conv 3', shape: '64 @ 7×7', spec: '3×3, stride 1', sheets: 6, w: 28, h: 42, cx: 448, dx: 3.8, dy: -2.8, col: PAL.cobalt },
+                  ].map((ly, idx) => {
+                    const totalDx = (ly.sheets - 1) * ly.dx;
+                    const x0 = ly.cx - (ly.w + totalDx) / 2;
+                    const y0 = 132 - ly.h / 2 + ((ly.sheets - 1) * Math.abs(ly.dy)) / 2;
+                    return (
+                      <g key={ly.title}>
+                        <text x={ly.cx} y="70" textAnchor="middle" fontSize="9.6" fontWeight="700" fill="var(--text)">
+                          {ly.title}
+                        </text>
+                        <text
+                          x={ly.cx}
+                          y="82"
+                          textAnchor="middle"
+                          fontSize="7.9"
+                          fill="var(--text-muted)"
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                        >
+                          {ly.shape}
+                        </text>
+                        {Array.from({ length: ly.sheets }).map((_, s) => (
+                          <rect
+                            key={`sh-${s}`}
+                            x={x0 + s * ly.dx}
+                            y={y0 + s * ly.dy}
+                            width={ly.w}
+                            height={ly.h}
+                            rx="2"
+                            fill="var(--bg-elevated)"
+                            stroke={ly.col}
+                            strokeWidth={s === ly.sheets - 1 ? 1.5 : 0.95}
+                            opacity={0.45 + (s / (ly.sheets - 1)) * 0.55}
+                          />
+                        ))}
+                        <rect
+                          x={x0 + totalDx}
+                          y={y0 + (ly.sheets - 1) * ly.dy}
+                          width={ly.w}
+                          height={ly.h}
+                          rx="2"
+                          fill={ly.col}
+                          fillOpacity="0.18"
+                        />
+                        <text
+                          x={ly.cx}
+                          y="188"
+                          textAnchor="middle"
+                          fontSize="7.9"
+                          fill="var(--text-muted)"
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                        >
+                          {ly.spec}
+                        </text>
+                        {idx < 2 && (
+                          <g>
+                            <line
+                              x1={idx === 0 ? 298 : 390}
+                              y1="132"
+                              x2={idx === 0 ? 314 : 408}
+                              y2="132"
+                              stroke="var(--text-subtle)"
+                              strokeWidth="1.4"
+                            />
+                            <polygon
+                              points={idx === 0 ? '314,128.5 319,132 314,135.5' : '408,128.5 413,132 408,135.5'}
+                              fill="var(--text-subtle)"
+                            />
+                          </g>
+                        )}
+                      </g>
+                    );
+                  })}
+                  <text x="354" y="213" textAnchor="middle" fontSize="8.6" fontWeight="600" fill="var(--text)">
+                    No skip connections · No web pretraining
+                  </text>
+                  <text x="354" y="230" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+                    Trained from scratch per game (~1.7M params total)
+                  </text>
+                </>
+              )}
+
+              {rlArch === 'impala' && (
+                <>
+                  <text x="354" y="34" textAnchor="middle" fontSize="11.2" fontWeight="700" fill={PAL.teal}>
+                    2. IMPALA ResNet
+                  </text>
+                  <text x="354" y="47" textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
+                    Espeholt et al. (2018) · 3 stacks (15 conv layers)
+                  </text>
+                  {[
+                    { name: 'Stack 1', ch: '16 ch', out: '42 × 42', x: 222, col: PAL.teal },
+                    { name: 'Stack 2', ch: '32 ch', out: '21 × 21', x: 315, col: PAL.teal },
+                    { name: 'Stack 3', ch: '32 ch', out: '11 × 11', x: 408, col: PAL.cobalt },
+                  ].map((st, idx) => (
+                    <g key={st.name}>
+                      <rect
+                        x={st.x}
+                        y="62"
+                        width="78"
+                        height="130"
+                        rx="3.5"
+                        fill="var(--bg-subtle)"
+                        stroke={st.col}
+                        strokeWidth="1.2"
+                      />
+                      <rect x={st.x} y="62" width="78" height="20" rx="3" fill={st.col} fillOpacity="0.16" />
+                      <text x={st.x + 39} y="75" textAnchor="middle" fontSize="8.4" fontWeight="700" fill={st.col}>
+                        {st.name} · {st.ch}
+                      </text>
+                      {/* Conv 3x3 */}
+                      <rect x={st.x + 7} y="88" width="56" height="19" rx="2" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="0.9" />
+                      <text x={st.x + 35} y="100.5" textAnchor="middle" fontSize="7.6" fontWeight="600" fill="var(--text)">
+                        Conv 3×3
+                      </text>
+                      {/* MaxPool */}
+                      <rect x={st.x + 7} y="112" width="56" height="19" rx="2" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="0.9" />
+                      <text x={st.x + 35} y="124.5" textAnchor="middle" fontSize="7.6" fill="var(--text-muted)">
+                        MaxPool /2
+                      </text>
+                      {/* 2x ResBlock with skip arrow */}
+                      <rect x={st.x + 7} y="137" width="50" height="30" rx="2" fill={st.col} fillOpacity="0.15" stroke={st.col} strokeWidth="0.95" strokeDasharray="3 2" />
+                      <text x={st.x + 32} y="150" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--text)">
+                        ResBlock ×2
+                      </text>
+                      <text x={st.x + 32} y="160.5" textAnchor="middle" fontSize="6.7" fill="var(--text-muted)">
+                        ReLU · 3×3 ×2
+                      </text>
+                      {/* Residual skip curve + plus circle */}
+                      <path
+                        d={`M ${st.x + 57} 141 C ${st.x + 69} 141, ${st.x + 69} 152, ${st.x + 67} 159`}
+                        fill="none"
+                        stroke={st.col}
+                        strokeWidth="1.2"
+                      />
+                      <line x1={st.x + 57} y1="164" x2={st.x + 62} y2="164" stroke={st.col} strokeWidth="1.2" />
+                      <circle cx={st.x + 67} cy="164" r="5" fill="var(--bg-elevated)" stroke={st.col} strokeWidth="1" />
+                      <text x={st.x + 67} y="166.8" textAnchor="middle" fontSize="7.8" fontWeight="700" fill={st.col}>
+                        +
+                      </text>
+                      <text
+                        x={st.x + 39}
+                        y="183"
+                        textAnchor="middle"
+                        fontSize="7.6"
+                        fontWeight="600"
+                        fill="var(--text-muted)"
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                      >
+                        → {st.out}
+                      </text>
+                      {idx < 2 && (
+                        <g>
+                          <line x1={st.x + 78} y1="127" x2={st.x + 89} y2="127" stroke="var(--text-subtle)" strokeWidth="1.4" />
+                          <polygon
+                            points={`${st.x + 89},123.5 ${st.x + 93},127 ${st.x + 89},130.5`}
+                            fill="var(--text-subtle)"
+                          />
+                        </g>
+                      )}
+                    </g>
+                  ))}
+                  <text x="354" y="213" textAnchor="middle" fontSize="8.6" fontWeight="600" fill="var(--text)">
+                    Skip connections (+) · ReLU after Stack 3
+                  </text>
+                  <text x="354" y="230" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+                    32 × 11 × 11 = 3,872 features · Stronger visual transfer
+                  </text>
+                </>
+              )}
+
+              {rlArch === 'objects' && (
+                <>
+                  <text x="354" y="34" textAnchor="middle" fontSize="11.2" fontWeight="700" fill={PAL.teal}>
+                    2. Object / Relation Encoder
+                  </text>
+                  <text x="354" y="47" textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
+                    Skips CNN · Neural MLP or symbolic logic
+                  </text>
+                  {/* Left: pairwise relations */}
+                  <rect x="224" y="64" width="120" height="126" rx="3.5" fill="var(--bg-subtle)" stroke="var(--border-strong)" strokeWidth="1" />
+                  <text x="284" y="81" textAnchor="middle" fontSize="8.6" fontWeight="700" fill="var(--text)">
+                    Relations / Features
+                  </text>
+                  {['Δx(Player, Joey)', 'Δy(Player, Ladder)', 'dist(Player, Mnk)', 'on_floor / velocity'].map((lbl, i) => (
+                    <g key={lbl}>
+                      <rect x="234" y={92 + i * 22} width="100" height="17" rx="2.5" fill="var(--bg-elevated)" stroke={PAL.teal} strokeWidth="0.85" />
+                      <text
+                        x="284"
+                        y={103.5 + i * 22}
+                        textAnchor="middle"
+                        fontSize="7.4"
+                        fill="var(--text)"
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                      >
+                        {lbl}
+                      </text>
+                    </g>
+                  ))}
+                  <line x1="344" y1="127" x2="360" y2="127" stroke="var(--text-subtle)" strokeWidth="1.4" />
+                  <polygon points="360,123.5 365,127 360,130.5" fill="var(--text-subtle)" />
+                  {/* Right: MLP or Logic */}
+                  <rect x="366" y="68" width="118" height="50" rx="3.5" fill="var(--bg-subtle)" stroke={PAL.teal} strokeWidth="1.2" />
+                  <text x="425" y="89" textAnchor="middle" fontSize="9.2" fontWeight="700" fill={PAL.teal}>
+                    Tiny 2-Layer MLP
+                  </text>
+                  <text x="425" y="104" textAnchor="middle" fontSize="7.8" fill="var(--text-muted)">
+                    64 → 64 (PPO / SCoBots)
+                  </text>
+                  <text x="425" y="131" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-subtle)">
+                    — or —
+                  </text>
+                  <rect x="366" y="139" width="118" height="50" rx="3.5" fill="var(--bg-subtle)" stroke={PAL.amber} strokeWidth="1.2" strokeDasharray="3.5 2.5" />
+                  <text x="425" y="159" textAnchor="middle" fontSize="9" fontWeight="700" fill={PAL.amber}>
+                    Logic Rules / Trees
+                  </text>
+                  <text x="425" y="174" textAnchor="middle" fontSize="7.8" fill="var(--text-muted)">
+                    e.g., NUDGE / BlendRL
+                  </text>
+                  <text x="354" y="213" textAnchor="middle" fontSize="8.6" fontWeight="600" fill="var(--text)">
+                    Auditable &amp; ultra-fast (~10–100k params)
+                  </text>
+                  <text x="354" y="230" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+                    Tied to one environment’s object schema
+                  </text>
+                </>
+              )}
+
+              {rlArch === 'mujoco' && (
+                <>
+                  <text x="354" y="34" textAnchor="middle" fontSize="11.2" fontWeight="700" fill={PAL.teal}>
+                    2. Compact MLP Backbone
+                  </text>
+                  <text x="354" y="47" textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
+                    Standard PPO / SAC actor · ~70k params
+                  </text>
+                  {/* Schematic MLP connections */}
+                  {[0, 1, 2, 3].map((a) =>
+                    [0, 1, 2, 3, 4].map((b) => (
+                      <line
+                        key={`w1-${a}-${b}`}
+                        x1="258"
+                        y1={92 + a * 26}
+                        x2="354"
+                        y2={80 + b * 25}
+                        stroke="var(--border-strong)"
+                        strokeWidth="0.7"
+                        opacity="0.65"
+                      />
+                    ))
+                  )}
+                  {[0, 1, 2, 3, 4].map((a) =>
+                    [0, 1, 2, 3, 4].map((b) => (
+                      <line
+                        key={`w2-${a}-${b}`}
+                        x1="354"
+                        y1={80 + a * 25}
+                        x2="450"
+                        y2={80 + b * 25}
+                        stroke={PAL.teal}
+                        strokeWidth="0.7"
+                        opacity="0.45"
+                      />
+                    ))
+                  )}
+                  {[
+                    { x: 258, n: 4, ys: 92, gap: 26, top: 'Obs Norm', bot: '17-D', col: PAL.cobalt },
+                    { x: 354, n: 5, ys: 80, gap: 25, top: 'Linear 256', bot: 'tanh / ReLU', col: PAL.teal },
+                    { x: 450, n: 5, ys: 80, gap: 25, top: 'Linear 256', bot: 'tanh / ReLU', col: PAL.teal },
+                  ].map((col) => (
+                    <g key={col.x}>
+                      <text x={col.x} y="67" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--text)">
+                        {col.top}
+                      </text>
+                      {Array.from({ length: col.n }).map((_, k) => (
+                        <circle
+                          key={`nd-${k}`}
+                          cx={col.x}
+                          cy={col.ys + k * col.gap}
+                          r="6.2"
+                          fill="var(--bg-elevated)"
+                          stroke={col.col}
+                          strokeWidth="1.5"
+                        />
+                      ))}
+                      <text
+                        x={col.x}
+                        y="196"
+                        textAnchor="middle"
+                        fontSize="7.6"
+                        fill="var(--text-muted)"
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                      >
+                        {col.bot}
+                      </text>
+                    </g>
+                  ))}
+                  <text x="354" y="213" textAnchor="middle" fontSize="8.6" fontWeight="600" fill="var(--text)">
+                    Zero convolutions · Zero attention
+                  </text>
+                  <text x="354" y="230" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+                    Runs in &lt;0.1 ms · Single morphology
+                  </text>
+                </>
+              )}
             </g>
 
-            <line x1="514" y1="88" x2="574" y2="88" stroke="var(--text-muted)" strokeWidth="1.8" />
-            <polygon points="574,83 582,88 574,93" fill="var(--text-muted)" />
+            {/* Connector 2 -> 3 */}
+            <line x1="500" y1="132" x2="512" y2="132" stroke="var(--text-muted)" strokeWidth="1.6" />
+            <polygon points="512,128 518,132 512,136" fill="var(--text-muted)" />
 
-            <g {...boxProps('rl_pol')} aria-label="Single-Task Policy">
+            {/* Stage 3 · Head */}
+            <g {...boxProps('rl_head')} aria-label={preset.blocks.rl_head.label}>
               <rect
-                x="584"
-                y="32"
-                width="210"
-                height="112"
+                x="518"
+                y="14"
+                width="104"
+                height="236"
                 rx="4"
                 fill="var(--bg-elevated)"
-                stroke={strokeFor('rl_pol', PAL.emerald)}
-                strokeWidth={swFor('rl_pol')}
+                stroke={strokeFor('rl_head', PAL.violet)}
+                strokeWidth={swFor('rl_head')}
               />
-              <text x="689" y="64" textAnchor="middle" fontSize="12" fontWeight="700" fill={PAL.emerald}>
-                Policy π(a | s)
+              <rect x="518" y="14" width="104" height="3" rx="1.5" fill={PAL.violet} />
+              <text x="570" y="34" textAnchor="middle" fontSize="10.4" fontWeight="700" fill={PAL.violet}>
+                {rlArch === 'impala' ? '3. Actor-Critic' : rlArch === 'mujoco' ? '3. Policy Head' : '3. Head'}
               </text>
-              <text x="689" y="88" textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-                MLP, logic rules (NUDGE),
-              </text>
-              <text x="689" y="104" textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-                or compact chunk head
-              </text>
-              <text x="689" y="126" textAnchor="middle" fontSize="9.5" fill="var(--text-subtle)">
-                Fast, one fixed task
-              </text>
+
+              {rlArch === 'dqn' && (
+                <>
+                  <text x="570" y="47" textAnchor="middle" fontSize="8.2" fill="var(--text-muted)">
+                    Q-network
+                  </text>
+                  {[
+                    { y: 68, t: 'Flatten', s: '3,136 dims' },
+                    { y: 114, t: 'FC 512', s: 'Linear + ReLU' },
+                    { y: 160, t: 'Linear → Q', s: '18 Q-values' },
+                  ].map((b, i) => (
+                    <g key={b.t}>
+                      <rect x="530" y={b.y} width="80" height="32" rx="3" fill="var(--bg-subtle)" stroke={PAL.violet} strokeWidth={i === 2 ? 1.3 : 0.95} />
+                      <text x="570" y={b.y + 14} textAnchor="middle" fontSize="8.6" fontWeight="700" fill="var(--text)">
+                        {b.t}
+                      </text>
+                      <text x="570" y={b.y + 25} textAnchor="middle" fontSize="7.3" fill="var(--text-muted)" style={{ fontFamily: 'var(--font-mono)' }}>
+                        {b.s}
+                      </text>
+                      {i < 2 && <line x1="570" y1={b.y + 32} x2="570" y2={b.y + 46} stroke="var(--text-subtle)" strokeWidth="1.2" />}
+                    </g>
+                  ))}
+                  <text x="570" y="218" textAnchor="middle" fontSize="8" fill="var(--text-subtle)">
+                    Fixed |𝒜| = 18
+                  </text>
+                  <text x="570" y="230" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                    1 forward pass
+                  </text>
+                </>
+              )}
+
+              {rlArch === 'impala' && (
+                <>
+                  <text x="570" y="47" textAnchor="middle" fontSize="8.2" fill="var(--text-muted)">
+                    Policy + baseline
+                  </text>
+                  <rect x="530" y="64" width="80" height="28" rx="3" fill="var(--bg-subtle)" stroke="var(--border-strong)" strokeWidth="0.95" />
+                  <text x="570" y="76" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--text)">Flatten</text>
+                  <text x="570" y="86" textAnchor="middle" fontSize="7.1" fill="var(--text-muted)" style={{ fontFamily: 'var(--font-mono)' }}>3,872 dims</text>
+                  <line x1="570" y1="92" x2="570" y2="103" stroke="var(--text-subtle)" strokeWidth="1.2" />
+                  <rect x="530" y="103" width="80" height="28" rx="3" fill="var(--bg-subtle)" stroke={PAL.violet} strokeWidth="1.05" />
+                  <text x="570" y="115" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--text)">FC 256</text>
+                  <text x="570" y="125" textAnchor="middle" fontSize="7.1" fill="var(--text-muted)">ReLU (+opt LSTM)</text>
+                  <line x1="550" y1="131" x2="550" y2="146" stroke={PAL.emerald} strokeWidth="1.2" />
+                  <line x1="590" y1="131" x2="590" y2="146" stroke={PAL.slate} strokeWidth="1.2" strokeDasharray="2.5 2" />
+                  <rect x="526" y="146" width="42" height="36" rx="2.5" fill={PAL.emerald} fillOpacity="0.12" stroke={PAL.emerald} strokeWidth="1.1" />
+                  <text x="547" y="162" textAnchor="middle" fontSize="8.4" fontWeight="700" fill={PAL.emerald}>π(a|s)</text>
+                  <text x="547" y="174" textAnchor="middle" fontSize="6.7" fill="var(--text-muted)">18 logits</text>
+                  <rect x="572" y="146" width="42" height="36" rx="2.5" fill="var(--bg-subtle)" stroke="var(--border-strong)" strokeWidth="1" strokeDasharray="2.5 2" />
+                  <text x="593" y="162" textAnchor="middle" fontSize="8.4" fontWeight="700" fill="var(--text-muted)">V(s)</text>
+                  <text x="593" y="174" textAnchor="middle" fontSize="6.7" fill="var(--text-subtle)">1 scalar</text>
+                  <text x="570" y="213" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                    V(s) for training
+                  </text>
+                  <text x="570" y="226" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                    (V-trace / GAE)
+                  </text>
+                </>
+              )}
+
+              {rlArch === 'objects' && (
+                <>
+                  <text x="570" y="47" textAnchor="middle" fontSize="8.2" fill="var(--text-muted)">
+                    Action scorer
+                  </text>
+                  {[
+                    { y: 74, t: 'Rule / MLP', s: 'scores ∈ ℝ¹⁸' },
+                    { y: 132, t: 'Softmax π', s: 'discrete dist.' },
+                  ].map((b, i) => (
+                    <g key={b.t}>
+                      <rect x="530" y={b.y} width="80" height="36" rx="3" fill="var(--bg-subtle)" stroke={PAL.violet} strokeWidth={i === 1 ? 1.3 : 0.95} />
+                      <text x="570" y={b.y + 16} textAnchor="middle" fontSize="8.6" fontWeight="700" fill="var(--text)">{b.t}</text>
+                      <text x="570" y={b.y + 28} textAnchor="middle" fontSize="7.3" fill="var(--text-muted)" style={{ fontFamily: 'var(--font-mono)' }}>{b.s}</text>
+                      {i === 0 && <line x1="570" y1="110" x2="570" y2="132" stroke="var(--text-subtle)" strokeWidth="1.2" />}
+                    </g>
+                  ))}
+                  <text x="570" y="213" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                    No denoising loop
+                  </text>
+                  <text x="570" y="226" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                    No KV cache
+                  </text>
+                </>
+              )}
+
+              {rlArch === 'mujoco' && (
+                <>
+                  <text x="570" y="47" textAnchor="middle" fontSize="8.2" fill="var(--text-muted)">
+                    Gaussian 𝒩(μ, σ)
+                  </text>
+                  <rect x="530" y="68" width="80" height="30" rx="3" fill="var(--bg-subtle)" stroke={PAL.violet} strokeWidth="1.1" />
+                  <text x="570" y="81" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--text)">Linear</text>
+                  <text x="570" y="92" textAnchor="middle" fontSize="7.2" fill="var(--text-muted)" style={{ fontFamily: 'var(--font-mono)' }}>→ (μ, log σ)</text>
+                  {/* Mini unimodal bell curve */}
+                  <rect x="530" y="112" width="80" height="58" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.9" />
+                  <line x1="538" y1="156" x2="602" y2="156" stroke="var(--border-strong)" strokeWidth="0.8" />
+                  <path
+                    d="M 538 156 C 552 156, 558 124, 570 124 C 582 124, 588 156, 602 156"
+                    fill={PAL.violet}
+                    fillOpacity="0.18"
+                    stroke={PAL.violet}
+                    strokeWidth="1.6"
+                  />
+                  <line x1="570" y1="124" x2="570" y2="156" stroke={PAL.violet} strokeWidth="1" strokeDasharray="2 2" />
+                  <text x="570" y="166" textAnchor="middle" fontSize="7" fontWeight="600" fill={PAL.violet} style={{ fontFamily: 'var(--font-mono)' }}>
+                    1 peak (μ)
+                  </text>
+                  <text x="570" y="196" textAnchor="middle" fontSize="7.9" fontWeight="600" fill={PAL.rose}>
+                    Unimodal only
+                  </text>
+                  <text x="570" y="213" textAnchor="middle" fontSize="7.7" fill="var(--text-subtle)">
+                    + critic V(s)/Q(s,a)
+                  </text>
+                  <text x="570" y="226" textAnchor="middle" fontSize="7.7" fill="var(--text-subtle)">
+                    during training
+                  </text>
+                </>
+              )}
+            </g>
+
+            {/* Connector 3 -> 4 */}
+            <line x1="622" y1="132" x2="634" y2="132" stroke="var(--text-muted)" strokeWidth="1.6" />
+            <polygon points="634,128 640,132 634,136" fill="var(--text-muted)" />
+
+            {/* Stage 4 · Action Output */}
+            <g {...boxProps('rl_out')} aria-label={preset.blocks.rl_out.label}>
+              <rect
+                x="640"
+                y="14"
+                width="168"
+                height="236"
+                rx="4"
+                fill="var(--bg-elevated)"
+                stroke={strokeFor('rl_out', PAL.emerald)}
+                strokeWidth={swFor('rl_out')}
+              />
+              <rect x="640" y="14" width="168" height="3" rx="1.5" fill={PAL.emerald} />
+
+              {rlArch !== 'mujoco' ? (
+                <>
+                  <text x="724" y="34" textAnchor="middle" fontSize="10.8" fontWeight="700" fill={PAL.emerald}>
+                    4. Atari Actions (18)
+                  </text>
+                  <text x="724" y="47" textAnchor="middle" fontSize="8.6" fill="var(--text-muted)">
+                    {rlArch === 'dqn' ? 'Q(s, a) → argmax (1 step)' : 'Categorical π(a | s) (1 step)'}
+                  </text>
+                  {ATARI_ACTIONS.map((act, i) => {
+                    const ry = 60 + i * 21;
+                    const isTop = i === 0;
+                    const frac = rlArch === 'dqn' ? act.q / 16 : act.p / 0.5;
+                    const valStr = rlArch === 'dqn' ? act.q.toFixed(1) : act.p.toFixed(2);
+                    return (
+                      <g key={act.name}>
+                        <rect
+                          x="650"
+                          y={ry}
+                          width="16"
+                          height="16"
+                          rx="2.5"
+                          fill={isTop ? PAL.emerald : 'var(--bg-subtle)'}
+                          stroke={isTop ? PAL.emerald : 'var(--border-strong)'}
+                          strokeWidth="0.9"
+                        />
+                        <text
+                          x="658"
+                          y={ry + 11.2}
+                          textAnchor="middle"
+                          fontSize="9"
+                          fontWeight="700"
+                          fill={isTop ? '#ffffff' : 'var(--text)'}
+                        >
+                          {act.glyph}
+                        </text>
+                        <text
+                          x="671"
+                          y={ry + 11}
+                          fontSize="7.8"
+                          fontWeight={isTop ? 700 : 500}
+                          fill={isTop ? 'var(--text)' : 'var(--text-muted)'}
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                        >
+                          {act.name}
+                        </text>
+                        <rect x="703" y={ry + 4} width="67" height="8" rx="2" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.6" />
+                        <rect
+                          x="703"
+                          y={ry + 4}
+                          width={Math.max(4, frac * 67)}
+                          height="8"
+                          rx="2"
+                          fill={isTop ? PAL.emerald : PAL.slate}
+                          fillOpacity={isTop ? 0.9 : 0.45}
+                        />
+                        <text
+                          x="800"
+                          y={ry + 11}
+                          textAnchor="end"
+                          fontSize="7.8"
+                          fontWeight={isTop ? 700 : 500}
+                          fill={isTop ? PAL.emerald : 'var(--text-muted)'}
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                        >
+                          {valStr}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  <rect x="650" y="189" width="148" height="19" rx="2.5" fill="var(--bg-subtle)" stroke="var(--border-strong)" strokeWidth="0.8" strokeDasharray="3 2" />
+                  <text
+                    x="724"
+                    y="201.5"
+                    textAnchor="middle"
+                    fontSize="7.2"
+                    fill="var(--text-muted)"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
+                    {rlArch === 'dqn' ? '+ 12 diag. / +FIRE actions' : '+ 12 diag. / +FIRE (0.06)'}
+                  </text>
+                  <text x="724" y="222" textAnchor="middle" fontSize="8" fill="var(--text-subtle)">
+                    Illustrative · 1 action / tick
+                  </text>
+                  <text x="724" y="234" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                    Discrete (no mode averaging)
+                  </text>
+                </>
+              ) : (
+                <>
+                  <text x="724" y="34" textAnchor="middle" fontSize="10.8" fontWeight="700" fill={PAL.emerald}>
+                    4. Joint Torques (6-D)
+                  </text>
+                  <text x="724" y="47" textAnchor="middle" fontSize="8.6" fill="var(--text-muted)">
+                    aₜ ~ 𝒩(μ, σ) ∈ [−1, 1]
+                  </text>
+                  {MUJOCO_TORQUES.map((tq, i) => {
+                    const ry = 60 + i * 21;
+                    const cx = 727;
+                    const bw = Math.abs(tq.val) * 39;
+                    const bx = tq.val >= 0 ? cx : cx - bw;
+                    const col = tq.val >= 0 ? PAL.emerald : PAL.orange;
+                    const valStr = tq.val >= 0 ? `+${tq.val.toFixed(2)}` : `−${Math.abs(tq.val).toFixed(2)}`;
+                    return (
+                      <g key={tq.name}>
+                        <text
+                          x="650"
+                          y={ry + 11}
+                          fontSize="7.8"
+                          fontWeight="600"
+                          fill="var(--text-muted)"
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                        >
+                          {tq.name}
+                        </text>
+                        <rect x="688" y={ry + 4} width="78" height="8" rx="2" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.6" />
+                        <line x1={cx} y1={ry + 2} x2={cx} y2={ry + 14} stroke="var(--border-strong)" strokeWidth="0.9" />
+                        <rect x={bx} y={ry + 4} width={bw} height="8" rx="1.5" fill={col} fillOpacity="0.85" />
+                        <text
+                          x="800"
+                          y={ry + 11}
+                          textAnchor="end"
+                          fontSize="7.7"
+                          fontWeight="600"
+                          fill={col}
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                        >
+                          {valStr}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  <text x="688" y="196" fontSize="6.8" fill="var(--text-subtle)" style={{ fontFamily: 'var(--font-mono)' }}>−1</text>
+                  <text x="727" y="196" textAnchor="middle" fontSize="6.8" fill="var(--text-subtle)" style={{ fontFamily: 'var(--font-mono)' }}>0</text>
+                  <text x="766" y="196" textAnchor="end" fontSize="6.8" fill="var(--text-subtle)" style={{ fontFamily: 'var(--font-mono)' }}>+1</text>
+                  <text x="724" y="218" textAnchor="middle" fontSize="8" fill="var(--text-subtle)">
+                    Illustrative · 1 step / tick
+                  </text>
+                  <text x="724" y="232" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                    No chunking · blurs 2 modes
+                  </text>
+                </>
+              )}
             </g>
           </svg>
         )}

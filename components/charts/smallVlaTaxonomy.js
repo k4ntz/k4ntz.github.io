@@ -1482,7 +1482,7 @@ const DIAGRAM_SPECS = {
       { d: 'M 142 168 L 170 168', color: PAL.amber },
       { d: 'M 142 238 C 156 238, 156 176, 170 176', color: PAL.teal },
       { d: 'M 247 96 L 247 112', color: PAL.sky },
-      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.cobalt, label: 'cache', lx: 340, ly: 86 },
+      { d: 'M 324 140 C 340 140, 340 67, 356 67', color: PAL.cobalt, label: 'cache', lx: 340, ly: 103 },
       { d: 'M 437 94 L 437 112', color: PAL.cobalt },
       { d: 'M 437 206 L 437 190', color: PAL.teal, dashed: true },
       { d: 'M 518 151 L 548 151', color: PAL.cobalt },
@@ -2692,7 +2692,7 @@ function OutputTrajectoryGlyph({ mode, accent }) {
           ))}
           <path d="M 14 58 Q 42 22 80 31" fill="none" stroke={PAL.emerald} strokeWidth="2.3" strokeLinecap="round" />
           <text x={52} y={76} textAnchor="middle" className="vla-glyph-cap">
-            {mode === 'latent_replace' ? 'via swapped head' : 'via 12M decoder'}
+            {mode === 'latent_replace' ? 'via swapped head' : 'via compact dec.'}
           </text>
         </g>
       )}
