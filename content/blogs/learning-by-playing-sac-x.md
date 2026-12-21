@@ -16,7 +16,7 @@ citePaper:
   <div class="paper-callout-title">Learning by Playing — Solving Sparse Reward Tasks from Scratch</div>
   <div class="paper-callout-authors">Martin Riedmiller, Roland Hafner, Thomas Lampe, Michael Neunert, Jonas Degrave, Tom Van de Wiele, Volodymyr Mnih, Nicolas Heess &amp; Jost Tobias Springenberg · <em>ICML 2018 (DeepMind)</em></div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/1802.10567" target="_blank" rel="noopener noreferrer">Paper (arXiv) ↗</a>
+    <a href="https://arxiv.org/pdf/1802.10567" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://deepmind.google/discover/blog/learning-by-playing/" target="_blank" rel="noopener noreferrer">DeepMind Blog ↗</a>
   </div>
 </div>

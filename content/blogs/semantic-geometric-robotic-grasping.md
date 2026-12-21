@@ -16,7 +16,7 @@ citePaper:
   <div class="paper-callout-title">Semantic and Geometric Reasoning for Robotic Grasping: A Probabilistic Logic Approach</div>
   <div class="paper-callout-authors">Laura Antanas, Plinio Moreno, Marion Neumann, Rui Pimentel de Figueiredo, Kristian Kersting, José Santos-Victor &amp; Luc De Raedt · <em>Autonomous Robots (AURO 2018)</em></div>
   <div class="paper-callout-links">
-    <a href="http://vislab.isr.ist.utl.pt/wp-content/uploads/2018/10/lantanas-auro2018.pdf" target="_blank" rel="noopener noreferrer">Original Paper (PDF) ↗</a>
+    <a href="http://vislab.isr.ist.utl.pt/wp-content/uploads/2018/10/lantanas-auro2018.pdf" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://github.com/vislab-tecnico-lisboa/object_recognition/tree/master/ist_object_details" target="_blank" rel="noopener noreferrer">ROS Code (GitHub) ↗</a>
   </div>
 </div>

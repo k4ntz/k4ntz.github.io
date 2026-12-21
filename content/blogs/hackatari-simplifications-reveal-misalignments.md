@@ -17,8 +17,18 @@ successorBanner:
 citePaper:
   - key: "blueml2025simplifications"
     label: "Extended Study (2025)"
+    links:
+      - label: "Full Paper ↗"
+        url: "https://arxiv.org/pdf/2505.21731"
+      - label: "GitHub Code ↗"
+        url: "https://github.com/k4ntz/HackAtari"
   - key: "delfosse2024hackatari"
     label: "HackAtari (2024)"
+    links:
+      - label: "Full Paper ↗"
+        url: "https://arxiv.org/pdf/2406.03997"
+      - label: "GitHub Code ↗"
+        url: "https://github.com/k4ntz/HackAtari"
 ---
 
 <div class="paper-callout">
@@ -26,8 +36,8 @@ citePaper:
   <div class="paper-callout-title">Simplifications Reveal Misalignments in Reinforcement Learning Agents</div>
   <div class="paper-callout-authors">Jannis Blüml*, <strong>Quentin Delfosse</strong>*, Fabian Tatai, Cedric Derstroff, Raban Emunds, Théo Vincent, Bjarne Gregori, Elisabeth Dillies, Jan Peters, Constantin Rothkopf &amp; Kristian Kersting · <em>Extending HackAtari (RLC 2024 Workshop) &amp; arXiv:2505.21731</em></div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2505.21731" target="_blank" rel="noopener noreferrer">Extended Preprint (2505.21731) ↗</a>
-    <a href="https://arxiv.org/abs/2406.03997" target="_blank" rel="noopener noreferrer">HackAtari Paper (2406.03997) ↗</a>
+    <a href="https://arxiv.org/pdf/2505.21731" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
+    <a href="https://arxiv.org/pdf/2406.03997" target="_blank" rel="noopener noreferrer">HackAtari (2024) ↗</a>
     <a href="https://github.com/k4ntz/HackAtari" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
   </div>
 </div>
@@ -83,17 +93,3 @@ Attribution maps routinely misdiagnose what a policy relies on. In Freeway, **SA
 ## Conclusion
 
 Reward is the signal from which reinforcement learning agents learn, but **high return in a fixed training environment is not a sufficient measure of what an agent has learned**. By formalizing **task-preserving tests** in HackAtari and validating 14 of 15 modifications with 128 human players, this study shows that the gap between maximizing reward and solving the intended task is systematic across model-free pixel networks, sample-efficient learners, DreamerV3 world models, and even object-centric policies. Because HackAtari operates through 6502 RAM bytes on CPU-bound ALE [@bellemare2013arcade], it excels at auditing legacy checkpoints, while our newer pure-JAX successor **[JAXAtari](/blogs/jaxatari-high-throughput-arcade/)** [@delfosse2026jaxatari] (NeurIPS 2026) extends task-preserving counterfactual modding to full source-level game mechanics, fixed geometry, and GPU speed — making shortcut verification cheap enough to pair alongside every training run.
-
-## Paper & Resources
-
-<div class="paper-callout">
-  <div class="paper-callout-label">Extended HackAtari Study · Full Papers &amp; Code</div>
-  <div class="paper-callout-title">Simplifications Reveal Misalignments in Reinforcement Learning Agents (HackAtari Extended)</div>
-  <div class="paper-callout-authors">Blüml*, Delfosse*, Tatai, Derstroff, Emunds, Vincent, Gregori, Dillies, Peters, Rothkopf &amp; Kersting · <em>Extending arXiv:2406.03997 &amp; arXiv:2505.21731</em></div>
-  <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2505.21731" target="_blank" rel="noopener noreferrer">Extended Preprint (2505.21731) ↗</a>
-    <a href="https://arxiv.org/abs/2406.03997" target="_blank" rel="noopener noreferrer">HackAtari Workshop Paper (2406.03997) ↗</a>
-    <a href="https://github.com/k4ntz/HackAtari" target="_blank" rel="noopener noreferrer">HackAtari GitHub ↗</a>
-    <a href="/blogs/jaxatari-high-throughput-arcade/">Modern Successor: JAXAtari →</a>
-  </div>
-</div>

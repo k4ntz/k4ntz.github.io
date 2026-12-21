@@ -14,8 +14,7 @@ citePaper: "delfosse2024adaptive"
   <div class="paper-callout-title">Adaptive Rational Activations to Boost Deep Reinforcement Learning</div>
   <div class="paper-callout-authors"><strong>Quentin Delfosse</strong>, Patrick Schramowski, Martin Mundt, Alejandro Molina &amp; Kristian Kersting · <em>International Conference on Learning Representations (ICLR 2024, Spotlight)</em></div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2102.09407" target="_blank" rel="noopener noreferrer">arXiv Paper (2102.09407) ↗</a>
-    <a href="https://openreview.net/pdf?id=g90ysX1sVs" target="_blank" rel="noopener noreferrer">OpenReview PDF ↗</a>
+    <a href="https://openreview.net/pdf?id=g90ysX1sVs" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://github.com/k4ntz/rational_rl" target="_blank" rel="noopener noreferrer">Experiments Code ↗</a>
     <a href="https://github.com/k4ntz/activation-functions" target="_blank" rel="noopener noreferrer">Rational Library ↗</a>
   </div>
@@ -73,9 +72,3 @@ Because rational functions locally approximate smooth nonlinearities far more ef
 ## Conclusion
 
 Individual neurons need not remain frozen throughout reinforcement learning. By introducing lightweight `(5,4)` safe Padé rational activations — proven to be closed under residual connections — and their `10`-parameter weight-shared **Joint-Rational** regularization, we equip standard deep RL networks with continuous neural and residual plasticity. Vanilla DQN becomes a fast, overestimation-resistant alternative competitive with Double DQN and Rainbow, automatically tailoring activation complexity to stationary, dynamic, and progressive environments while using up to `3.5×` fewer parameters than rigid equivalents.
-
-## Read the Paper
-
-- **Paper (arXiv):** [Adaptive Rational Activations to Boost Deep Reinforcement Learning (arXiv:2102.09407)](https://arxiv.org/abs/2102.09407)
-- **OpenReview (ICLR 2024 Spotlight):** [openreview.net/pdf?id=g90ysX1sVs](https://openreview.net/pdf?id=g90ysX1sVs)
-- **Experiments & Rational Library:** [github.com/k4ntz/rational_rl](https://github.com/k4ntz/rational_rl) · [github.com/k4ntz/activation-functions](https://github.com/k4ntz/activation-functions)

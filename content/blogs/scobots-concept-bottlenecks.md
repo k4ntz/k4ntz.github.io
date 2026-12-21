@@ -14,8 +14,7 @@ citePaper: "delfosse2024scobots"
   <div class="paper-callout-title">Interpretable Concept Bottlenecks to Align Reinforcement Learning Agents</div>
   <div class="paper-callout-authors"><strong>Quentin Delfosse</strong>*, Sebastian Sztwiertnia*, Mark Rothermel*, Wolfgang Stammer &amp; Kristian Kersting · <em>Advances in Neural Information Processing Systems (NeurIPS 2024)</em></div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2401.05821" target="_blank" rel="noopener noreferrer">arXiv Paper (2401.05821) ↗</a>
-    <a href="https://arxiv.org/pdf/2401.05821" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+    <a href="https://arxiv.org/pdf/2401.05821" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://github.com/k4ntz/SCoBots" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
     <a href="https://neurips.cc/virtual/2024/poster/94653" target="_blank" rel="noopener noreferrer">NeurIPS Poster ↗</a>
   </div>
@@ -76,17 +75,3 @@ To connect the NeurIPS 2024 OCAtari study directly to our pure-JAX benchmark sui
 ## Conclusion
 
 Successive Concept Bottleneck Agents (SCoBots) demonstrate that decomposing visual RL policies into object and relational concept bottlenecks achieves performance on par with — and frequently superior to — black-box deep CNN agents while training faster on average (`7.5 h` vs. `10.8 h`). Crucially, inspecting SCoBots' transparent decision trees uncovered a previously unknown goal misalignment in **Pong** (relying on the enemy paddle's `99.6%`-correlated position rather than the ball) as well as monkey-farming reward hacking in **Kangaroo**, and enabled experts to correct misalignment, reward hacking, and delayed credit assignment directly through minimal concept pruning and object-centric reward shaping. Explicit relational bottlenecks prove essential for transparent decision-tree policies (preventing drops on `6/9` environments) while remaining resilient to noisy object detection on `8/9` games — charting a practical path toward human-inspectable, human-aligned RL agents.
-
-## Paper & Resources
-
-<div class="paper-callout">
-  <div class="paper-callout-label">NeurIPS 2024 · Full Paper &amp; Code</div>
-  <div class="paper-callout-title">Interpretable Concept Bottlenecks to Align Reinforcement Learning Agents</div>
-  <div class="paper-callout-authors">Delfosse, Sztwiertnia, Rothermel, Stammer &amp; Kersting (2024) · <em>NeurIPS 2024</em> · <em>arXiv:2401.05821</em></div>
-  <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2401.05821" target="_blank" rel="noopener noreferrer">arXiv Abstract ↗</a>
-    <a href="https://arxiv.org/pdf/2401.05821" target="_blank" rel="noopener noreferrer">Download Full PDF ↗</a>
-    <a href="https://github.com/k4ntz/SCoBots" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
-    <a href="https://neurips.cc/virtual/2024/poster/94653" target="_blank" rel="noopener noreferrer">NeurIPS 2024 Poster ↗</a>
-  </div>
-</div>

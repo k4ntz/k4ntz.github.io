@@ -14,8 +14,7 @@ citePaper: "delfosse2023nudge"
   <div class="paper-callout-title">Interpretable and Explainable Logical Policies via Neurally Guided Symbolic Abstraction</div>
   <div class="paper-callout-authors"><strong>Quentin Delfosse</strong>*, Hikaru Shindo*, Devendra Singh Dhami &amp; Kristian Kersting · <em>Advances in Neural Information Processing Systems (NeurIPS 2023)</em></div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2306.01439" target="_blank" rel="noopener noreferrer">arXiv Paper (2306.01439) ↗</a>
-    <a href="https://arxiv.org/pdf/2306.01439" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+    <a href="https://arxiv.org/pdf/2306.01439" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://github.com/k4ntz/NUDGE" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
     <a href="https://neurips.cc/virtual/2023/poster/71758" target="_blank" rel="noopener noreferrer">NeurIPS Poster ↗</a>
   </div>
@@ -66,19 +65,5 @@ Deep reinforcement learning agents rely on neural networks that require minimal 
 ## Conclusion
 
 NUDGE demonstrates that combining **neurally-guided symbolic abstraction** with **differentiable first-order logic** yields policies that match or surpass deep neural baselines while remaining globally interpretable, locally explainable, and naturally robust to shifts. Reproducing Q1–Q3 natively in pure JAX across **all 19 unified JAXAtari environments** [@delfosse2026jaxatari] (all 15 **JAXAtari-15** games plus **Asterix**, **Bowling**, **Boxing**, and **Donkey Kong** — `5–12` weighted Prolog clauses per game at **31k–3.35M frames/s** on CPU, `0.3–23.6s/seed`) confirms these strengths at scale: NUDGE wins **19/19** games against matched Neural OC-PPO at `~1M` frames (**41.4%** median / **118.0%** mean HNS vs. Neural OC `0.9%` median), reaches **62.6%** median HNS across its original Atari-2 (**Asterix** `1,633`, **Freeway** `32.0`), scores **5,300 ± 245** on Donkey Kong, **97.1 ± 0.9** on Boxing, and **80.0 ± 0.0** on Bowling, matches or exceeds published `10M`-step **JAXtari-OC** on **9/15** JAXAtari-15 games (`~10×` fewer frames), and matches or exceeds `10M`-step **JAXtari-Pixel** on **6/15** (**Asteroids** `5,029`, **Frostbite** `2,643`, **Montezuma’s Revenge** `400`, **Freeway** `32.0`, **Pong** `20.7`, **Skiing** `20/20` gates), while pairing NUDGE’s strategic rules with a reactive neural branch in **[BlendRL](/blogs/blendrl-neurosymbolic-policy-blending/)** [@shindo2025blendrl] unlocks further gains on combat- and evasion-heavy titles (**Donkey Kong** `6,133`, **Seaquest** `1,376`, **Kangaroo** `1,800`, **Frostbite** `2,813`, **Asterix** `3,517`, lifting BlendRL to **46.8%** median HNS). Evaluated zero-shot across **19** JAXAtari visual and dynamics modifications without retraining, NUDGE preserves zero-shot generalization under both visual shifts (`Breakout ball_color` `259`, `Freeway black_cars` `32.0`) and layout/dynamics shifts (`Pong lazy_enemy` `21.0`, `Donkey Kong shifted_ladders` `5,500` &amp; `center_ladders` `6,400`, `Boxing center_enemy` `76.5`, `Bowling shifted_down` `70.0`), while producing sparse, faithful `jax.grad` input-atom attributions. The complete original NeurIPS 2023 paper results on **GetOut**, **3Fishes**, **Loot**, and **OCAtari** [@delfosse2024ocatari] can be expanded in the Appendix below.
-
-## Paper & Resources
-
-<div class="paper-callout">
-  <div class="paper-callout-label">NeurIPS 2023 · Full Paper &amp; Code</div>
-  <div class="paper-callout-title">Interpretable and Explainable Logical Policies via Neurally Guided Symbolic Abstraction</div>
-  <div class="paper-callout-authors">Delfosse*, Shindo*, Dhami &amp; Kersting (2023) · <em>NeurIPS 2023</em> · <em>arXiv:2306.01439</em></div>
-  <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2306.01439" target="_blank" rel="noopener noreferrer">arXiv Abstract ↗</a>
-    <a href="https://arxiv.org/pdf/2306.01439" target="_blank" rel="noopener noreferrer">Download Full PDF ↗</a>
-    <a href="https://github.com/k4ntz/NUDGE" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
-    <a href="https://neurips.cc/virtual/2023/poster/71758" target="_blank" rel="noopener noreferrer">NeurIPS 2023 Poster ↗</a>
-  </div>
-</div>
 
 <div data-scientific-chart="nudge-original-appendix"></div>

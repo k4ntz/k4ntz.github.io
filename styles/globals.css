@@ -9126,12 +9126,6 @@ html[data-bs-theme="dark"] .vla-node-popover-badge {
   gap: 0.4rem;
 }
 
-.blog-cite-paper-link {
-  color: var(--accent);
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-}
-
 .blog-cite-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -9184,6 +9178,12 @@ html[data-bs-theme="dark"] .vla-node-popover-badge {
   color: inherit;
   background: transparent;
   padding: 0;
+}
+
+.blog-cite-footer {
+  padding: 0.7rem 1.15rem;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border);
 }
 
 .blog-refs-section {

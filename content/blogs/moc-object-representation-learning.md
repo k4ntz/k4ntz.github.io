@@ -14,8 +14,7 @@ citePaper: "delfosse2023moc"
   <div class="paper-callout-title">Boosting Object Representation Learning via Motion and Object Continuity</div>
   <div class="paper-callout-authors"><strong>Quentin Delfosse*</strong>, Wolfgang Stammer*, Thomas Rothenbächer, Dwarak Vittal &amp; Kristian Kersting · <em>European Conference on Machine Learning &amp; Principles and Practice of Knowledge Discovery in Databases (ECML/PKDD 2023)</em></div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2211.09771" target="_blank" rel="noopener noreferrer">arXiv Paper (2211.09771) ↗</a>
-    <a href="https://arxiv.org/pdf/2211.09771" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+    <a href="https://arxiv.org/pdf/2211.09771" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://github.com/k4ntz/MOC" target="_blank" rel="noopener noreferrer">GitHub &amp; Atari-OCTA ↗</a>
     <a href="https://github.com/k4ntz/JAXtari/tree/feat/animation-exporter/scripts/moc_jax" target="_blank" rel="noopener noreferrer">Pure-JAX Reproduction Code ↗</a>
   </div>
@@ -74,12 +73,5 @@ On **few-shot linear probing** (`RidgeClassifier` trained on `1`, `4`, `16`, or 
 ## Conclusion
 
 Reconstruction alone is not enough to produce object representations suited for reasoning and control. Reproducing MOC end-to-end in pure JAX/Flax across **all 15 JAXAtari-15 base environments** and all **8 original MOC environments** (**19 unique games**, 247 trained models) confirms both core physical priors from the ECML/PKDD 2023 paper at broad Atari scale: **objects move** (<span class="math-sym"><i>L</i><sup>M</sup></span>, lifting 19-game SPACE F1 `7.2% → 78.7%` with `19/19` wins and Slot Attention FG-ARI `1.2% → 43.8%` in `~107` steps) and **objects persist continuously through time** (<span class="math-sym"><i>L</i><sup>OC</sup></span>, lifting 19-game K-Means AMI `58.4% → 65.1%`, 1-shot probing `75.5% → 80.9%`, and Nearest-Cluster accuracy `83.0% → 87.5%`), unlocking strong zero-shot object-centric RL directly from raw pixels across **all 19 Atari environments** (`15/15` JAXAtari-15 + `8/8` MOC-8; beating vanilla SPACE `14/19` and motion-only `w/o OC` `11/19`, including oracle-matching returns on Enduro, Boxing, Phoenix, Riverraid, and Skiing, plus major gains on Seaquest, Kangaroo, Pong, Frostbite, Breakout, Gravitar, and Air Raid). The complete original ECML/PKDD 2023 PyTorch / Atari-OCTA paper results can be expanded in the Appendix below.
-
-## Read the Paper
-
-- **Paper (arXiv):** [Boosting Object Representation Learning via Motion and Object Continuity (arXiv:2211.09771)](https://arxiv.org/abs/2211.09771)
-- **PDF:** [arxiv.org/pdf/2211.09771](https://arxiv.org/pdf/2211.09771)
-- **Original PyTorch Code & Atari-OCTA Dataset:** [github.com/k4ntz/MOC](https://github.com/k4ntz/MOC)
-- **Pure-JAX / JAXAtari Reproduction Code:** [github.com/k4ntz/JAXtari · scripts/moc_jax](https://github.com/k4ntz/JAXtari/tree/feat/animation-exporter/scripts/moc_jax)
 
 <div data-scientific-chart="moc-original-appendix"></div>

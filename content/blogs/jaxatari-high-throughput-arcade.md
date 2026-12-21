@@ -14,8 +14,7 @@ citePaper: "delfosse2026jaxatari"
   <div class="paper-callout-title">JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment</div>
   <div class="paper-callout-authors"><strong>Quentin Delfosse</strong>*, Raban Emunds*, Paul Seitz*, Sebastian Wette*, Jannis Blüml, Daniel Kirn, Dominik Mandok &amp; Kristian Kersting · <em>Advances in Neural Information Processing Systems (NeurIPS 2026)</em></div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2610.23650" target="_blank" rel="noopener noreferrer">arXiv Paper (2610.23650) ↗</a>
-    <a href="https://arxiv.org/pdf/2610.23650" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+    <a href="https://arxiv.org/pdf/2610.23650" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://github.com/k4ntz/JAXtari" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
     <a href="https://github.com/k4ntz/jaxatari-viz" target="_blank" rel="noopener noreferrer">Visualizer ↗</a>
   </div>
@@ -68,17 +67,3 @@ Because `ObjectCentricWrapper` exposes structured entity coordinates and state d
 ## Conclusion
 
 JAXtari modernizes the Arcade Learning Environment into a fast, transparent, and source-editable benchmark substrate for scalable reinforcement learning and alignment research. Across the **JAXtari-15** suite, pixel-based PPO achieves learning-task parity with ALE while running **5×+ faster on average with pixels (`2.21M` vs. `371k` SPS)** and **up to `28.2M` SPS on average (`479.3M` SPS at 1M parallel Pong environments) using native object-centric observations** — compressing 100M-step PPO runs on a single A100 GPU to **under 17 minutes (OC)** and **under an hour (pixels)**. Crucially, zero-shot evaluation across 44 source-level modifications exposes pervasive shortcut learning: pixel policies suffer systematic drops (`PC = −0.424`) under pure visual shifts like recoloring Breakout's ball (`−86%`) or swapping Kangaroo's sprites (`−95%`), while even OC policies collapse (`−100%`) when tasks are simplified by removing enemies — turning systematic alignment stress-testing from multi-day CPU jobs into interactive single-session experiments.
-
-## Paper & Resources
-
-<div class="paper-callout">
-  <div class="paper-callout-label">NeurIPS 2026 · Full Paper &amp; Code</div>
-  <div class="paper-callout-title">JAXtari: High-Throughput and Easy-to-Modify Arcade Learning Environment</div>
-  <div class="paper-callout-authors">Delfosse*, Emunds*, Seitz*, Wette*, Blüml, Kirn, Mandok &amp; Kersting (2026) · <em>NeurIPS 2026</em> · <em>arXiv:2610.23650</em></div>
-  <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2610.23650" target="_blank" rel="noopener noreferrer">arXiv Abstract ↗</a>
-    <a href="https://arxiv.org/pdf/2610.23650" target="_blank" rel="noopener noreferrer">Download Full PDF ↗</a>
-    <a href="https://github.com/k4ntz/JAXtari" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
-    <a href="https://github.com/k4ntz/jaxatari-viz" target="_blank" rel="noopener noreferrer">JAXtari Visualizer ↗</a>
-  </div>
-</div>

@@ -16,7 +16,7 @@ citePaper:
   <div class="paper-callout-title">How Can We Define Intrinsic Motivation?</div>
   <div class="paper-callout-authors">Pierre-Yves Oudeyer &amp; Frédéric Kaplan · <em>Epigenetic Robotics (EpiRob 2008) / Frontiers in Neurorobotics</em></div>
   <div class="paper-callout-links">
-    <a href="http://www.pyoudeyer.com/epirob08OudeyerKaplan.pdf" target="_blank" rel="noopener noreferrer">Original Paper (PDF) ↗</a>
+    <a href="http://www.pyoudeyer.com/epirob08OudeyerKaplan.pdf" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="http://www.pyoudeyer.com/" target="_blank" rel="noopener noreferrer">Pierre-Yves Oudeyer ↗</a>
   </div>
 </div>

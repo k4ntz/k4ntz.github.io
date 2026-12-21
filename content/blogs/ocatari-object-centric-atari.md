@@ -22,8 +22,7 @@ citePaper: "delfosse2024ocatari"
   <div class="paper-callout-title">OCAtari: Object-Centric Atari 2600 Reinforcement Learning Environments</div>
   <div class="paper-callout-authors"><strong>Quentin Delfosse</strong>*, Jannis Blüml*, Bjarne Gregori, Sebastian Sztwiertnia &amp; Kristian Kersting · <em>Reinforcement Learning Conference / Reinforcement Learning Journal (RLC 2024)</em></div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2306.08649" target="_blank" rel="noopener noreferrer">arXiv Paper (2306.08649) ↗</a>
-    <a href="https://arxiv.org/pdf/2306.08649" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+    <a href="https://arxiv.org/pdf/2306.08649" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://github.com/k4ntz/OC_Atari" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
     <a href="https://oc-atari.readthedocs.io" target="_blank" rel="noopener noreferrer">Docs ↗</a>
   </div>
@@ -65,17 +64,3 @@ Training simple **`2×64` MLP PPO** [@schulman2017ppo] agents for 20M frames (3 
 ## Conclusion
 
 OCAtari bridged the long-standing gap between the Arcade Learning Environment and object-centric reinforcement learning, delivering **51× faster** structured object extraction across 44 games and powering downstream alignment frameworks including **[SCoBots](/blogs/scobots-concept-bottlenecks/)** [@delfosse2024scobots], **[NUDGE](/blogs/nudge-differentiable-logic-policies/)** [@delfosse2023nudge], **[BlendRL](/blogs/blendrl-neurosymbolic-policy-blending/)** [@shindo2025blendrl], and **[HackAtari](/blogs/hackatari-simplifications-reveal-misalignments/)**. Because OCAtari wraps legacy CPU-bound ALE ROMs, static background structures (like MsPacman’s maze) are absent from RAM and throughput remains capped by single-core emulation. For modern, large-scale object-centric RL and alignment research, we recommend its pure-JAX successor **[JAXAtari](/blogs/jaxatari-high-throughput-arcade/)** [@delfosse2026jaxatari] (NeurIPS 2026), which exposes native object observations and source-editable game logic directly on GPU at up to **479M steps/sec**.
-
-## Paper & Resources
-
-<div class="paper-callout">
-  <div class="paper-callout-label">RLC / RLJ 2024 · Full Paper &amp; Code</div>
-  <div class="paper-callout-title">OCAtari: Object-Centric Atari 2600 Reinforcement Learning Environments</div>
-  <div class="paper-callout-authors">Delfosse*, Blüml*, Gregori, Sztwiertnia &amp; Kersting (2024) · <em>Reinforcement Learning Journal, Vol. 1</em> · <em>arXiv:2306.08649</em></div>
-  <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2306.08649" target="_blank" rel="noopener noreferrer">arXiv Abstract ↗</a>
-    <a href="https://arxiv.org/pdf/2306.08649" target="_blank" rel="noopener noreferrer">Download Full PDF ↗</a>
-    <a href="https://github.com/k4ntz/OC_Atari" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
-    <a href="/blogs/jaxatari-high-throughput-arcade/">Modern Successor: JAXAtari →</a>
-  </div>
-</div>

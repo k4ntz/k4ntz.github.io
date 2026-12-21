@@ -14,8 +14,7 @@ citePaper: "shindo2025blendrl"
   <div class="paper-callout-title">BlendRL: A Framework for Merging Symbolic and Neural Policy Learning</div>
   <div class="paper-callout-authors">Hikaru Shindo, <strong>Quentin Delfosse</strong>, Devendra Singh Dhami &amp; Kristian Kersting · <em>International Conference on Learning Representations (ICLR 2025, Spotlight)</em></div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2410.11689" target="_blank" rel="noopener noreferrer">arXiv Paper (2410.11689) ↗</a>
-    <a href="https://arxiv.org/pdf/2410.11689" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+    <a href="https://arxiv.org/pdf/2410.11689" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://openreview.net/forum?id=60i0ksMAhd" target="_blank" rel="noopener noreferrer">OpenReview ↗</a>
     <a href="https://github.com/ml-research/blendrl" target="_blank" rel="noopener noreferrer">GitHub Code ↗</a>
   </div>
@@ -75,20 +74,6 @@ With early blender warmup and [training-only combat/evasion shaping](#appendix-r
 ## Conclusion
 
 BlendRL shows that executing symbolic logic rules and reactive neural policies **in parallel** — governed by a transparent, differentiable blending module — unlocks synergistic gains that neither paradigm achieves in isolation. On the original ICLR 2025 Atari benchmarks, BlendRL surpasses all deep and neuro-symbolic baselines across every tested game (**474.4%** human-normalized score on **Kangaroo**, **94.7%** on **Seaquest**, and **48.4%** on **DonkeyKong**) while surviving enemy-removal and layout shifts where pure Neural PPO collapses to `0.0`. Reproducing BlendRL natively in pure JAX across **all 19 unified JAXAtari games** (all **15 [JAXAtari-15](/blogs/jaxatari-high-throughput-arcade/)** [@delfosse2026jaxatari] games plus **Donkey Kong**, **Asterix**, **Bowling**, and **Boxing**, 3 seeds on CPU, strictly unmodified evaluation) places **BlendRL #1 in median human-normalized score** across the full 19-game suite (**46.8%** median / **118.6%** mean HNS vs. **[NUDGE](/blogs/nudge-differentiable-logic-policies/)** `41.4%`, **[SCoBots](/blogs/scobots-concept-bottlenecks/)** `19.1%`, and Neural OC-PPO `0.9%`), #1 across **JAXAtari-15** (**46.8%** median HNS, ahead of `10M`-step Pixel-PPO `31.6%` and `10M` OC `14.5%`), and #1 across its own **original BlendRL-3** suite (**58.6%** median HNS, `2.2×` SCoBots and `2.3×` NUDGE) — delivering its largest gains precisely where reactive control and strategic planning intersect: **Donkey Kong** (`6,133 ± 330`, `β = 0.19 → 0.93`; `4,500–5,400` zero-shot on relocated ladders), **Seaquest** (`1,376` vs. NUDGE `445`, `3,664` zero-shot on `unlimited_oxygen`), **Kangaroo** (`1,800` vs. `800`), **Frostbite** (`2,813 ± 45`, #1 overall), **Asterix** (`3,517 ± 286`), **Boxing** (`96.2 ± 1.4`), **Phoenix** (`3,197`), **Beamrider** (`1,151`), **Pong** (`21.0`, #1), and **Montezuma’s Revenge** (`400.0`, #1) — while elevating `β_reactive > β_calm` on **18/19** environments and delivering live dual symbolic/pixel explanations across all **19** games.
-
-## Paper & Resources
-
-<div class="paper-callout">
-  <div class="paper-callout-label">ICLR 2025 Spotlight · Full Paper &amp; Code</div>
-  <div class="paper-callout-title">BlendRL: A Framework for Merging Symbolic and Neural Policy Learning</div>
-  <div class="paper-callout-authors">Shindo, Delfosse, Dhami &amp; Kersting (2025) · <em>ICLR 2025 (Spotlight)</em> · <em>arXiv:2410.11689</em></div>
-  <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2410.11689" target="_blank" rel="noopener noreferrer">arXiv Abstract ↗</a>
-    <a href="https://arxiv.org/pdf/2410.11689" target="_blank" rel="noopener noreferrer">Download Full PDF ↗</a>
-    <a href="https://openreview.net/forum?id=60i0ksMAhd" target="_blank" rel="noopener noreferrer">OpenReview ↗</a>
-    <a href="https://github.com/ml-research/blendrl" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
-  </div>
-</div>
 
 <a id="appendix-reward-shaping"></a>
 

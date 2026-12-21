@@ -21,6 +21,12 @@ export default function CiteThisPaper({ papers }) {
 
   const paper = papers[activeIdx] || papers[0];
   const isCopied = copiedKey === paper.key;
+  const links =
+    Array.isArray(paper.links) && paper.links.length > 0
+      ? paper.links
+      : paper.url
+      ? [{ label: 'Full Paper ↗', url: paper.url }]
+      : [];
 
   const handleCopy = async () => {
     if (!paper.bibtex || typeof navigator === 'undefined' || !navigator.clipboard) return;
@@ -47,16 +53,6 @@ export default function CiteThisPaper({ papers }) {
             </span>
           </div>
           <div className="blog-cite-actions">
-            {paper.url && (
-              <a
-                href={paper.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="blog-refs-action-btn blog-cite-paper-link"
-              >
-                Read full paper ↗
-              </a>
-            )}
             <button
               type="button"
               className="blog-refs-action-btn"
@@ -87,6 +83,26 @@ export default function CiteThisPaper({ papers }) {
         <pre className="blog-cite-pre">
           <code>{paper.bibtex}</code>
         </pre>
+
+        {links.length > 0 && (
+          <div className="blog-cite-footer">
+            <div className="paper-callout-links">
+              {links.map((item) => {
+                const isExternal = /^https?:\/\//i.test(item.url);
+                return (
+                  <a
+                    key={`${item.url}-${item.label}`}
+                    href={item.url}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

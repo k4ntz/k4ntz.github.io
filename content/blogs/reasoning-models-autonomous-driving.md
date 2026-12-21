@@ -14,8 +14,7 @@ citePaper: "wagner2026kitscenes"
   <div class="paper-callout-title">Reasoning Models Do Not Yet Follow Their Reasoning in Autonomous Driving: The KITScenes LongTail Dataset</div>
   <div class="paper-callout-authors">Royden Wagner, Ömer Şahin Taş, Jaime Villa, Felix Hauser, Yinzhe Shen, Marlon Steiner, Dominik Strutz, Carlos Fernandez, <strong>Quentin Delfosse</strong>, Christoph Weinhuber, Christian Kinzig, Guillermo S. Gutierrez-Cabello, Hendrik Königshof, Fabian Immel, Richard Schwarzkopf, Nils Alexander Rack, Kevin Rösch, Kaiwen Wang, Jan-Hendrik Pauls, Martin Lauer, Igor Gilitschenski, Holger Caesar &amp; Christoph Stiller</div>
   <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2603.23607" target="_blank" rel="noopener noreferrer">arXiv Paper (2603.23607) ↗</a>
-    <a href="https://arxiv.org/pdf/2603.23607" target="_blank" rel="noopener noreferrer">PDF ↗</a>
+    <a href="https://arxiv.org/pdf/2603.23607" target="_blank" rel="noopener noreferrer">Full Paper ↗</a>
     <a href="https://huggingface.co/datasets/kit-mrt/kitscenes-longtail" target="_blank" rel="noopener noreferrer">KITScenes LongTail Dataset ↗</a>
   </div>
 </div>
@@ -69,16 +68,3 @@ Handling rare, long-tail events — such as construction zones, road closures, a
 ## Conclusion
 
 Reasoning-capable driving models generalize better to rare long-tail scenarios than non-reasoning end-to-end policies, yet they systematically fail to act on their own stated reasoning — disagreeing with their verbalized steering and acceleration plans in **50–97% of scenarios** across driving-specific, embodied, and general-purpose architectures and across English, Spanish, and Chinese. Crucially, the failure mode splits into two distinct regimes: for **8 of the 10 models**, incoherence reflects a **good high-level planner trapped behind a weak trajectory decoder** (executing parsed reasoned actions via a kinematic bicycle model wins up to **86%** of disagreements, raises MMS, and enforces `SRAC ≥ 0.88` by design), whereas for the specialized **Alpamayo 1.5 / 2** models the reverse holds — a **strong trajectory decoder largely bypassing a weaker verbalized planner** (likely via visual KV-cache shortcuts), as confirmed by both reasoning removal and temperature-corruption interventions. Making language-level actions the explicit control interface via coherence-by-construction architectures transforms autonomous driving safety from the elusive question *"does the model follow what it says?"* into the directly auditable question *"is what it says safe?"*.
-
-## Paper & Resources
-
-<div class="paper-callout">
-  <div class="paper-callout-label">Full Paper &amp; Benchmark</div>
-  <div class="paper-callout-title">Read the Paper &amp; Explore KITScenes LongTail</div>
-  <div class="paper-callout-authors">Wagner et al. (2026) · <em>arXiv:2603.23607</em> · Submitted to <em>Nature Machine Intelligence</em></div>
-  <div class="paper-callout-links">
-    <a href="https://arxiv.org/abs/2603.23607" target="_blank" rel="noopener noreferrer">arXiv Abstract ↗</a>
-    <a href="https://arxiv.org/pdf/2603.23607" target="_blank" rel="noopener noreferrer">Download Full PDF ↗</a>
-    <a href="https://huggingface.co/datasets/kit-mrt/kitscenes-longtail" target="_blank" rel="noopener noreferrer">Hugging Face Dataset &amp; Evaluation Space ↗</a>
-  </div>
-</div>
