@@ -116,7 +116,7 @@ Now our model understands the camera image, the instruction, and the robot’s p
 
 ### 1. Slice actions into discrete bins (like words)
 
-Early VLAs such as **RT-2** [@brohan2023rt2] and **OpenVLA** [@kim2024openvla] rounded each continuous coordinate into 256 buckets and treated each bucket as a new word in the LLM’s vocabulary. That cleanly handles multimodality (softmax over 256 bins) and reuses standard cross-entropy training. The catch is speed: generating 7 numbers **<span data-term="autoregressive">one token at a time</span>** through a 7B model caps control at ~3–5 Hz, and coarse bins hurt precision.
+Early VLAs such as **RT-2** [@brohan2023rt2] and **OpenVLA** [@kim2024openvla] rounded each continuous coordinate into 256 buckets and treated each bucket as a new word in the LLM’s vocabulary. That cleanly handles multimodality (softmax over 256 bins) and reuses standard cross-entropy training. The catch is speed: generating <span data-term="eef-7d">7 numbers</span> **<span data-term="autoregressive">one token at a time</span>** through a 7B model caps control at ~3–5 Hz, and coarse bins hurt precision.
 
 A clever modern twist is **<span data-term="fast">FAST</span>** [@pertsch2025fast], which compresses an entire smooth action chunk using JPEG-style frequency compression before tokenizing it. Today, `π₀.₅` uses FAST tokens mainly as a **clean training signal** for its VLM while running a fast continuous head at deployment.
 
