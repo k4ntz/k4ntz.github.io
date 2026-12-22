@@ -4,8 +4,7 @@ subtitle: "Open-Ended Self-Supervised Learning of Grasp Strategies & Sim-to-Real
 date: "2019"
 organization: "TU Darmstadt · Intelligent Autonomous Systems (IAS) Lab"
 tags: ["Intrinsic Motivation", "Robotic Grasping", "Sim-to-Real", "GRAIL", "ROS & V-REP"]
-image: "/images/robotics/thor_video_thubnail.jpg"
-hideHeroImage: true
+image: "/images/robotics/thor-grasping.jpg"
 links:
   Paper (PDF): "/papers/Paper_open_ended_grasping.pdf"
   Thor Hardware Build: "/robotics/thor-3d-printed-robots/"

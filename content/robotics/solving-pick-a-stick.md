@@ -4,7 +4,7 @@ subtitle: "RGB-D perception, stick-overlap adjacency graphs, and custom 3D-print
 date: "2019"
 organization: "TU Darmstadt · Intelligent Autonomous Systems (IAS) Lab"
 tags: ["Computer Vision", "OpenCV", "Intel RealSense", "POMDP", "KUKA iiwa", "3D Printing"]
-image: "/images/robotics/pick_a_stick_general.jpg"
+image: "/images/robotics/pick-a-stick.jpg"
 description: "RGB-D computer vision pipeline and simulation environment for solving the Pick-a-Stick (Mikado) tabletop manipulation game with a KUKA iiwa arm."
 ---
 

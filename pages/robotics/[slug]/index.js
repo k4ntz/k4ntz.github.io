@@ -111,7 +111,7 @@ export default function RoboticsDetailPage({ project }) {
                                 alt={project.title}
                                 fill
                                 sizes="(max-width: 900px) 100vw, 860px"
-                                style={{ objectFit: 'cover', borderRadius: '12px' }}
+                                style={{ objectFit: 'cover' }}
                                 priority
                             />
                         </div>

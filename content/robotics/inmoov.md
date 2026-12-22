@@ -4,7 +4,7 @@ subtitle: "Building the tendon-driven forearm and hand of Gaël Langevin's open-
 date: "2018 – 2019"
 organization: "Personal Hardware Project"
 tags: ["3D Printing", "InMoov", "Humanoid Robotics", "Arduino", "Tendon-Driven Hand"]
-image: "/images/robotics/IMG_20191005_101813.jpg"
+image: "/images/robotics/inmoov-hand.jpg"
 links:
   Official InMoov Project: "https://inmoov.fr/"
   E-NABLE Prosthetics: "https://enablingthefuture.org/"

@@ -4,8 +4,7 @@ subtitle: "Meta-analysis of mechanical muscle principles and power requirements 
 date: "2018"
 organization: "TU Darmstadt · ERASMUS Advanced Research Project"
 tags: ["Biomechanics", "Prosthetics", "Hill Muscle Model", "Actuator Design", "Locomotion"]
-image: "/images/robotics/mechanical_muscles.png"
-hideHeroImage: true
+image: "/images/robotics/human-locomotion.jpg"
 links:
   Full Report (PDF): "/papers/ARP_Inquiry_on_prosthetic_legs.pdf"
 description: "Meta-analysis of biomechanical muscle models and mechanical spring-clutch principles used in modern prosthetic legs."

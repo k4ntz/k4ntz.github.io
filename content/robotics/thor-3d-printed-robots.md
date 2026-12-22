@@ -4,7 +4,7 @@ subtitle: "Building and iterating on two 6-DOF open-source 3D-printed manipulato
 date: "2019"
 organization: "TU Darmstadt FabLab"
 tags: ["3D Printing", "Open-Source Hardware", "FreeCAD", "Laser Cutting", "Thor Robot"]
-image: "/images/robotics/thor_on_table.jpg"
+image: "/images/robotics/thor-arms.jpg"
 links:
   GitHub (Asgard Fork): "https://github.com/k4ntz/asgard"
   Original Thor Repo: "https://github.com/AngelLM/Thor"
