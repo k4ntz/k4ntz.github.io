@@ -10336,6 +10336,117 @@ html[data-bs-theme="dark"] .vla-primer-pill.is-active.is-rose {
   margin-top: -0.35rem;
 }
 
+.vla-wiring-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.36rem 0.45rem;
+  padding: 0.48rem 0.62rem;
+  margin: 0 0 0.5rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.vla-wiring-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.vla-wiring-preset-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  flex-shrink: 0;
+}
+
+.vla-wiring-preset-sub {
+  font-size: 0.6rem;
+  font-weight: 500;
+  opacity: 0.76;
+}
+
+.vla-wiring-preset-sep {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 0.14rem;
+}
+
+.vla-wiring-custom-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+  margin-left: auto;
+}
+
+.vla-wiring-custom-badge {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 600;
+  color: #b45309;
+  background: rgba(217, 119, 6, 0.11);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-radius: 3px;
+  padding: 0.18rem 0.44rem;
+}
+
+html[data-bs-theme="dark"] .vla-wiring-custom-badge {
+  color: #fcd34d;
+  background: rgba(217, 119, 6, 0.18);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.vla-wiring-reset-btn {
+  padding: 0.18rem 0.46rem;
+  font-size: 0.64rem;
+}
+
+.vla-wiring-spec-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.34rem 0.42rem;
+  margin: 0 0 0.72rem;
+}
+
+.vla-wiring-spec-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text-subtle);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.16rem 0.46rem;
+}
+
+.vla-wiring-spec-chip strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.vla-wiring-grad-hint {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  color: var(--text-subtle);
+}
+
+@media (max-width: 680px) {
+  .vla-wiring-preset-sep {
+    display: none;
+  }
+  .vla-wiring-custom-wrap {
+    margin-left: 0;
+  }
+}
+
 .vla-primer-trace-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);

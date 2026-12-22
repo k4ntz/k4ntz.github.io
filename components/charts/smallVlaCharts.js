@@ -1362,7 +1362,7 @@ export function SmallVlaAttentionInspector() {
 }
 
 /* ==========================================================================
-   Figure 4 · Action Generation & Chunking Stepper (CVAE vs DDIM vs Flow)
+   Figure 5 · Action Generation & Chunking Stepper (CVAE vs DDIM vs Flow)
    ========================================================================== */
 
 function lerp(a, b, t) {
@@ -1467,7 +1467,7 @@ export function SmallVlaActionStepper() {
 
   return (
     <ChartCard
-      title="Figure 4 · How Action Heads Generate Motion: Generative Paths & Replanning Horizon"
+      title="Figure 5 · How Action Heads Generate Motion: Generative Paths & Replanning Horizon"
       subtitle="Explore (A) how CVAE, Diffusion, and Flow Matching resolve bimodal demonstrations from noise to trajectory, and (B) how execution horizon n_action_steps trades control frequency against disturbance reactivity."
       takeaway="Flow Matching transports noise along nearly straight ODE paths to capture sharp multimodal trajectories in ~10 steps without CVAE mode-averaging — while larger n_action_steps multiplies effective control Hz at the cost of open-loop lag."
       tabs={[
@@ -1978,7 +1978,7 @@ export function SmallVlaActionStepper() {
 }
 
 /* ==========================================================================
-   Figure 5 · Closing Bridge: Real MuJoCo Observations → Part 3 RQ1–RQ5 Map
+   Figure 6 · Closing Bridge: Real MuJoCo Observations → Part 3 RQ1–RQ5 Map
    ========================================================================== */
 
 const BRIDGE_RQS = [
@@ -2035,7 +2035,7 @@ export function SmallVlaBridgePreview() {
 
   return (
     <ChartCard
-      title="Figure 5 · From Architectural Choices to Stress-Tests (Part 3 Preview)"
+      title="Figure 6 · From Architectural Choices to Stress-Tests (Part 3 Preview)"
       subtitle="Real MuJoCo camera observations captured in small-vla-bench on macOS, paired with the five research questions isolating each architectural difference."
       takeaway="Part 3 turns every architectural distinction from Part 2 — token compression, wrist-camera routing, soft prompts, action coordinates, and chunk horizons — into a controlled empirical ablation."
       tabs={BRIDGE_RQS.map((r) => ({ id: r.id, label: r.label }))}

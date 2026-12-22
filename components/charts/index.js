@@ -96,6 +96,7 @@ import {
 import {
   VlaPrimerTokensChart,
   VlaPrimerWiringChart,
+  SmallVlaWiringPlayground,
   VlaPrimerFlowChart,
 } from '@/components/charts/smallVlaPrimerCharts';
 import {
@@ -324,6 +325,7 @@ export const SCIENTIFIC_CHARTS = {
   'small-vla-taxonomy': SmallVlaTaxonomyChart,
   'small-vla-pipeline': SmallVlaPipelineExplorer,
   'small-vla-attention': SmallVlaAttentionInspector,
+  'small-vla-wiring': SmallVlaWiringPlayground,
   'small-vla-action-gen': SmallVlaActionStepper,
   'small-vla-bridge': SmallVlaBridgePreview,
   'cad-house-viewer': CadHouseViewer,
@@ -475,6 +477,8 @@ export function ScientificChartByName({ name }) {
       return <SmallVlaPipelineExplorer />;
     case 'small-vla-attention':
       return <SmallVlaAttentionInspector />;
+    case 'small-vla-wiring':
+      return <SmallVlaWiringPlayground />;
     case 'small-vla-action-gen':
       return <SmallVlaActionStepper />;
     case 'small-vla-bridge':

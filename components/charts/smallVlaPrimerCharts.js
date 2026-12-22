@@ -28,9 +28,10 @@ function PrimerCard({
   children,
   readout,
   footerNote,
+  dataChartId,
 }) {
   return (
-    <figure className="sci-chart-card vla-primer-card">
+    <figure className="sci-chart-card vla-primer-card" data-chart-id={dataChartId || undefined}>
       <div className="sci-chart-header">
         <div className="sci-chart-title-row">
           <div>
@@ -1683,13 +1684,264 @@ const MASK_INFO = {
   },
 };
 
-export function VlaPrimerWiringChart() {
-  const [maskMode, setMaskMode] = useState('prefix');
-  const [stopGrad, setStopGrad] = useState(true);
-  const [step, setStep] = useState(10);
+const AR_TOKEN_LABELS = ['Δx', 'Δy', 'Δz', 'Δr', 'Δp', 'Δψ', 'grip'];
+
+const WIRING_ARCH_PRESETS = [
+  {
+    id: 'pi05',
+    group: 'bench',
+    name: 'π₀.₅',
+    sub: '~3.0B',
+    color: PAL.violet,
+    maskMode: 'prefix',
+    step: 10,
+    stopGrad: true,
+    stepKind: 'denoise',
+    stateIsolated: false,
+    hasState: true,
+    encRunsOnce: true,
+    vlmTitle: 'PaliGemma-3B',
+    vlmRole: 'Images + Text + State (18L)',
+    vlmSub1: 'Gemma-2B + SigLIP-400M',
+    vlmSub2: 'Discretized text state',
+    actTitle: 'Gemma-300M',
+    actRole: 'Joint MoE action expert',
+    actFoot: 'Refines H = 50 (exec 10)',
+    fwdLabel: 'Cached K, V',
+    gradBadge: 'ON (KV .detach)',
+    gradNote: 'Noisy flow gradients stop at prefix K, V; FAST + text supervise VLM',
+    horizon: 'H = 50 · exec 10',
+    linkLabel: 'Joint MoE SDPA + adaRMSNorm',
+    actionSelfLabel: 'Bidirectional (50 steps)',
+    cellNote: { '3-3': 'bidi', '3-0': '1-way', '3-1': '1-way', '3-2': '1-way' },
+    traceTitle: 'Compute per chunk (illustrative · 1× VLM + S× expert)',
+    summary:
+      'π₀.₅ prefills images, prompt, and discretized text state once in PaliGemma-3B, then runs Gemma-300M inside one shared SDPA call per layer for S = 10 Euler steps over a bidirectional H = 50 chunk (exec 10). During training, Knowledge Insulation calls .detach() on prefix K, V so flow-matching loss never overwrites VLM semantics.',
+  },
+  {
+    id: 'smolvla',
+    group: 'bench',
+    name: 'SmolVLA',
+    sub: '~450M',
+    color: PAL.cobalt,
+    maskMode: 'prefix',
+    step: 10,
+    stopGrad: false,
+    stepKind: 'denoise',
+    stateIsolated: true,
+    hasState: true,
+    encRunsOnce: true,
+    vlmTitle: 'SmolVLM2 (16L)',
+    vlmRole: 'Images + Text (+ State)',
+    vlmSub1: '64 PixelShuffle tok/cam',
+    vlmSub2: 'State isolated (att_mask=1)',
+    actTitle: '16L Action Expert',
+    actRole: '0.75× width · interleaved',
+    actFoot: 'Refines H = 50 (exec 10)',
+    fwdLabel: 'Cached K, V',
+    gradBadge: 'OFF (VLM often frozen)',
+    gradNote: 'No KV .detach(); VLM weights are frozen in expert-only tuning',
+    gradSvgTop: 'no .detach()',
+    gradSvgBot: 'frozen in expert tuning',
+    horizon: 'H = 50 · exec 10',
+    linkLabel: 'Odd: cross-attn · Even: self',
+    actionSelfLabel: 'Causal (aᵢ reads a₁…aᵢ)',
+    cellNote: { '3-3': 'causal', '3-0': 'odd L', '3-1': 'odd L', '3-2': 'odd L' },
+    traceTitle: 'Compute per chunk (illustrative · 1× VLM + S× expert)',
+    summary:
+      'SmolVLA caches the bidirectional [Images, Text] prefix plus 1 isolated State token (att_mask = 1) once per chunk in a truncated 16-layer SmolVLM2. Even expert layers run strictly causal self-attention across the 50 action steps (aᵢ sees a₁…aᵢ only), while odd layers cross-attend into the cached prefix K, V for S = 10 flow steps.',
+  },
+  {
+    id: 'xvla',
+    group: 'bench',
+    name: 'X-VLA',
+    sub: '~879M',
+    color: PAL.teal,
+    maskMode: 'bidi',
+    step: 10,
+    stopGrad: false,
+    stepKind: 'denoise',
+    stateIsolated: false,
+    hasState: true,
+    encRunsOnce: true,
+    vlmTitle: 'Florence-2 Enc',
+    vlmRole: 'Main cam + prompt (1×)',
+    vlmSub1: 'DaViT + BART (no decoder)',
+    vlmSub2: 'Wrist skips to 24L DiT',
+    actTitle: '24L Policy DiT',
+    actRole: 'Unmasked BiDi + 32 SP',
+    actFoot: 'Predicts â₀ · H = 30 (exec 30)',
+    fwdLabel: 'Enc feats (1×)',
+    gradBadge: 'OFF (enc. frozen few-shot)',
+    gradNote: 'No KV .detach(); few-shot tuning freezes Florence-2, tunes soft prompts + DiT',
+    gradSvgTop: 'no .detach()',
+    gradSvgBot: 'frozen in few-shot',
+    horizon: 'H = 30 · exec 30',
+    linkLabel: 'Concat w/ wrist + 32 soft prompts',
+    actionSelfLabel: 'Full BiDi (all tokens mix)',
+    cellNote: { '3-3': 'bidi' },
+    traceTitle: 'Compute per chunk (illustrative · enc 1×, 24L DiT S×)',
+    summary:
+      'X-VLA runs Florence-2’s encoder once on the main camera and prompt (decoder dropped; wrist camera bypasses it). Every token—encoded features, wrist view, 32 soft prompts, and noisy actions with proprio + t—then enters an unmasked 24-layer bidirectional transformer, so all shared K, V are recomputed at each of the S = 10 steps.',
+  },
+  {
+    id: 'groot',
+    group: 'wider',
+    name: 'GR00T N1',
+    sub: '~2.2B',
+    color: PAL.emerald,
+    maskMode: 'prefix',
+    step: 4,
+    stopGrad: false,
+    stepKind: 'denoise',
+    stateIsolated: true,
+    hasState: true,
+    encRunsOnce: true,
+    vlmTitle: 'Eagle-2 VLM',
+    vlmRole: 'System 2 · layer-12 tap',
+    vlmSub1: 'Images + text embeddings',
+    vlmSub2: 'State enters Sys 1 MLP',
+    actTitle: 'Flow DiT (Sys 1)',
+    actRole: 'Alt. cross / self-attn',
+    actFoot: 'Refines H = 16 · 4 steps',
+    fwdLabel: 'L12 feats (1×)',
+    gradBadge: 'OFF (joint end-to-end)',
+    gradNote: 'System 2 and System 1 trained jointly end-to-end (no KV .detach())',
+    gradSvgTop: 'joint end-to-end',
+    gradSvgBot: 'updates Eagle-2',
+    horizon: 'H = 16',
+    linkLabel: 'Cross-attn to Eagle-2 L12',
+    actionSelfLabel: 'DiT self-attn (16 steps)',
+    cellNote: { '3-3': 'self', '3-0': 'cross', '3-1': 'cross' },
+    traceTitle: 'Compute per chunk (illustrative · 1× L12 + 4× DiT)',
+    summary:
+      'GR00T-N1-2B taps intermediate layer-12 features from Eagle-2 once per chunk (System 2) and feeds them via cross-attention into an alternating cross/self-attention Flow DiT (System 1) with per-robot MLP adapters. Just S = 4 denoising steps produce an H = 16 chunk, trained jointly end-to-end.',
+  },
+  {
+    id: 'openvla',
+    group: 'wider',
+    name: 'OpenVLA',
+    sub: '7B · AR',
+    color: PAL.amber,
+    maskMode: 'causal',
+    step: 7,
+    stopGrad: false,
+    stepKind: 'ar',
+    stateIsolated: false,
+    hasState: false,
+    encRunsOnce: true,
+    vlmTitle: 'OpenVLA-7B',
+    vlmRole: 'Prefill (images + text)',
+    vlmSub1: 'SigLIP + DINOv2 + Llama-2',
+    vlmSub2: 'No proprioception input',
+    actTitle: 'Same 7B LLM',
+    actRole: '256-bin AR (1 tok / pass)',
+    actFoot: '1 step (H = 1) · 7 tokens',
+    fwdLabel: 'Cached K, V',
+    gradBadge: 'OFF (single 7B trunk)',
+    gradNote: 'Unified 7B LLM trained with next-token cross-entropy (no flow head)',
+    gradSvgTop: 'single 7B trunk',
+    gradSvgBot: 'CE loss updates LLM',
+    horizon: 'H = 1 · exec 1',
+    linkLabel: 'Unified causal decoder',
+    actionSelfLabel: 'Causal (7 bin tokens)',
+    cellNote: { '3-3': 'AR' },
+    traceTitle: 'Compute per step (illustrative · prefill 1×, 1-tok × S)',
+    summary:
+      'Base OpenVLA omits robot proprioception and treats one 7-D action step (H = 1) as 7 sequential 256-bin text tokens inside one unified 7B Llama-2 model. KV caching skips recomputing the image + prompt prefix, yet decoding 7 tokens one by one through a 7B model still caps control at ~3–5 Hz.',
+  },
+  {
+    id: 'openvla_oft',
+    group: 'wider',
+    name: 'OpenVLA-OFT',
+    sub: '7B · 1-pass',
+    color: PAL.orange,
+    maskMode: 'bidi',
+    step: 1,
+    stopGrad: false,
+    stepKind: 'oneshot',
+    stateIsolated: false,
+    hasState: true,
+    encRunsOnce: true,
+    vlmTitle: 'OpenVLA-7B',
+    vlmRole: 'Unified 1-pass + LoRA',
+    vlmSub1: 'Adds wrist cam + proprio',
+    vlmSub2: 'Optional FiLM conditioning',
+    actTitle: 'Parallel L₁ MLP',
+    actRole: 'Empty [□] action slots',
+    actFoot: 'All H steps in 1 pass',
+    fwdLabel: 'Hidden states',
+    gradBadge: 'OFF (LoRA end-to-end)',
+    gradNote: 'Unified 7B trunk adapted with LoRA + continuous L₁ loss (no .detach())',
+    gradSvgTop: 'LoRA end-to-end',
+    gradSvgBot: 'L₁ loss updates trunk',
+    horizon: 'H-step chunk (1 pass)',
+    linkLabel: 'Parallel BiDi slots → L₁ MLP',
+    actionSelfLabel: 'Bidirectional (all H slots)',
+    cellNote: { '3-3': 'bidi' },
+    traceTitle: 'Compute per chunk (illustrative · single 1-pass chunk)',
+    summary:
+      'OpenVLA-OFT drops the 7-token AR loop and replaces it with empty [□] action slots decoded in parallel under bidirectional attention, regressed through a continuous L₁ MLP head in S = 1 forward pass (~26× faster fine-tuned inference). Because S = 1, bidirectional masking pays zero KV-cache penalty (1.0×).',
+  },
+];
+
+function getPresetHoverReadout(preset, r, c) {
+  if (!preset) return null;
+  if (preset.id === 'openvla' && (r === 2 || c === 2)) {
+    return 'Base OpenVLA omits robot proprioception (State) and predicts 7 discrete delta-bin tokens from images and language alone. OpenVLA-OFT adds state back.';
+  }
+  if (preset.id === 'smolvla') {
+    if (r <= 1 && c === 2) {
+      return 'SmolVLA assigns State att_mask = 1, so Images and Text never attend forward to robot state — keeping the vision-language prefix isolated.';
+    }
+    if (r === 3 && c === 3) {
+      return 'SmolVLA sets att_masks += [1] × 50: in even expert layers (0, 2, …, 14), action step aᵢ attends strictly causally to a₁…aᵢ, never future steps (see Figure 3).';
+    }
+    if (r === 3 && c <= 2) {
+      return 'In odd expert layers (1, 3, …, 15), SmolVLA’s action queries cross-attend into the cached VLM prefix K, V (even layers run causal action self-attention).';
+    }
+  }
+  if (preset.id === 'groot' && r <= 1 && c === 2) {
+    return 'In GR00T N1, proprioception enters System 1 (the Flow DiT) via an embodiment-specific MLP, so Eagle-2’s layer-12 vision-language tokens do not attend to state.';
+  }
+  if (preset.id === 'pi05') {
+    if (r === 3 && c <= 2) {
+      return 'In π₀.₅, action queries read the cached PaliGemma-3B prefix K, V one-way inside one joint SDPA call. During training, prefix K, V are .detach()ed (Knowledge Insulation).';
+    }
+    if (r === 3 && c === 3) {
+      return 'π₀.₅ sets att_masks += [1] + [0] × 49, so all 50 action tokens attend bidirectionally to each other on every denoising step.';
+    }
+  }
+  if (preset.id === 'xvla') {
+    return 'Inside X-VLA’s 24-layer SoftPromptedTransformer, there is zero attention mask: Florence-2 features, wrist tokens, 32 soft prompts, and noisy actions (with proprio + t) all read each other on every step.';
+  }
+  return null;
+}
+
+export function VlaPrimerWiringChart({
+  archPresets = null,
+  title = 'Figure 2 · Attention Masks, KV Caching & Stopping Gradients',
+  subtitle = 'Switch the mask, hover any (Query, Key) cell, and drag S (denoising passes refining one whole H-step chunk) to see why KV caching matters.',
+  takeaway = 'KV caching is irrelevant for 1-shot heads (S = 1), yet essential at S = 10–20: blocking “prefix looks at actions” lets the big VLM run once while the tiny action head loops S times to smooth the entire H-step chunk.',
+  footerNote = 'Illustrative schematic (not measured ms). S counts iterative denoising passes over one whole H-step chunk (not chunk length H or executed steps H_exec); K denotes attention Keys. The trace assumes 1 VLM pass = 6u and 1 action-head pass = 1u (roughly echoing ~2B vs. ~300M weights); the chunk sparkline is a toy curve showing diminishing refinement error as S grows. In X-VLA, Florence-2 runs once before the 24-layer unmasked policy transformer iterates.',
+  dataChartId = 'vla-primer-wiring',
+} = {}) {
+  const hasPresets = Array.isArray(archPresets) && archPresets.length > 0;
+  const initialPreset = hasPresets ? archPresets[0] : null;
+  const [presetId, setPresetId] = useState(initialPreset ? initialPreset.id : null);
+  const [maskMode, setMaskMode] = useState(initialPreset ? initialPreset.maskMode : 'prefix');
+  const [stopGrad, setStopGrad] = useState(initialPreset ? initialPreset.stopGrad : true);
+  const [step, setStep] = useState(initialPreset ? initialPreset.step : 10);
   const [playing, setPlaying] = useState(false);
-  const [playStep, setPlayStep] = useState(10);
+  const [playStep, setPlayStep] = useState(initialPreset ? initialPreset.step : 10);
   const [hoverCell, setHoverCell] = useState(null);
+
+  const basePreset = hasPresets ? archPresets.find((p) => p.id === presetId) || null : null;
+  const isModified = Boolean(
+    basePreset &&
+      (maskMode !== basePreset.maskMode || step !== basePreset.step || stopGrad !== basePreset.stopGrad)
+  );
+  const activePreset = !isModified ? basePreset : null;
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -1713,6 +1965,16 @@ export function VlaPrimerWiringChart() {
     setPlayStep(nextK);
   };
 
+  const applyPreset = (preset) => {
+    setPlaying(false);
+    setPresetId(preset.id);
+    setMaskMode(preset.maskMode);
+    setStopGrad(preset.stopGrad);
+    setStep(preset.step);
+    setPlayStep(preset.step);
+    setHoverCell(null);
+  };
+
   const togglePlay = () => {
     if (playing) {
       setPlaying(false);
@@ -1722,7 +1984,16 @@ export function VlaPrimerWiringChart() {
     setPlaying(true);
   };
 
+  const cellAllowed = (r, c) => {
+    if (activePreset && !activePreset.hasState && (r === 2 || c === 2)) return false;
+    if (activePreset && activePreset.stateIsolated && r <= 1 && c === 2) return false;
+    return canAttend(maskMode, r, c);
+  };
+
   const meta = MASK_INFO[maskMode];
+  const isXvla = activePreset?.id === 'xvla';
+  const isAr = activePreset?.stepKind === 'ar';
+  const isOneShot = activePreset?.stepKind === 'oneshot';
   const vlmRuns = meta.cacheable ? 1 : step;
   const cachedCost = VLM_COST + step * ACT_COST;
   const uncachedCost = step * (VLM_COST + ACT_COST);
@@ -1752,16 +2023,30 @@ export function VlaPrimerWiringChart() {
   const readoutText = hoverCell
     ? (() => {
         const [r, c] = hoverCell;
-        const ok = canAttend(maskMode, r, c);
+        const custom = getPresetHoverReadout(activePreset, r, c);
+        if (custom) return custom;
+        const ok = cellAllowed(r, c);
         if (ok) {
           return `${GROUPS[r]} CAN read ${GROUPS[c]} under ${meta.label} masking (information flows ${GROUPS[c]} → ${GROUPS[r]}).`;
         }
         return `${GROUPS[r]} CANNOT read ${GROUPS[c]} (masked out). Keeping this cell blocked prevents later blocks from altering ${GROUPS[r]}’s cached Keys and Values.`;
       })()
+    : activePreset
+    ? activePreset.summary
     : `${stepInsight} ${meta.summary}`;
 
-  const vlmActiveNow = playing && (displayStep === 1 || !meta.cacheable);
-  const vlmBadgeText = playing
+  const vlmActiveNow = playing && (displayStep === 1 || (!meta.cacheable && !activePreset?.encRunsOnce));
+  const vlmBadgeText = isXvla
+    ? playing
+      ? displayStep === 1
+        ? 'Enc pass 1…'
+        : `In DiT #${displayStep}/${step}`
+      : `Enc 1× (DiT: ${step}×)`
+    : isOneShot
+    ? playing
+      ? 'Single pass…'
+      : 'Runs 1× (1-pass)'
+    : playing
     ? meta.cacheable
       ? displayStep === 1
         ? 'Running pass 1…'
@@ -1769,11 +2054,32 @@ export function VlaPrimerWiringChart() {
       : `Re-running #${displayStep}/${step}`
     : `Runs ${vlmRuns}× ${meta.cacheable ? '(cached!)' : '(no cache)'}`;
 
+  const actBadgeText = playing
+    ? isAr
+      ? `Token ${displayStep} of ${step}`
+      : `Step ${displayStep} of ${step}`
+    : isXvla
+    ? `Re-mixes all ${step}×`
+    : isAr
+    ? `${step} sequential toks`
+    : isOneShot
+    ? 'Runs 1× (parallel)'
+    : `Loops ${step}× (fast)`;
+
+  const sliderPrefix = isAr ? 'AR token passes' : isOneShot ? 'Forward passes' : 'Denoising steps';
+  const benchPresets = hasPresets ? archPresets.filter((p) => p.group === 'bench') : [];
+  const widerPresets = hasPresets ? archPresets.filter((p) => p.group === 'wider') : [];
+  const maskShort = maskMode === 'prefix' ? 'Block-Causal' : maskMode === 'causal' ? 'Causal' : 'Bidirectional';
+  const gradSvgTop = stopGrad ? 'detach() blocks' : activePreset?.gradSvgTop || 'flow grad updates';
+  const gradSvgBot = stopGrad ? 'flow gradients' : activePreset?.gradSvgBot || 'VLM weights';
+  const presetAccent = activePreset ? activePreset.color : PAL.violet;
+
   return (
     <PrimerCard
-      title="Figure 2 · Attention Masks, KV Caching &amp; Stopping Gradients"
-      subtitle="Switch the mask, hover any (Query, Key) cell, and drag S (denoising passes refining one whole H-step chunk) to see why KV caching matters."
-      takeaway="KV caching is irrelevant for 1-shot heads (S = 1), yet essential at S = 10–20: blocking “prefix looks at actions” lets the big VLM run once while the tiny action head loops S times to smooth the entire H-step chunk."
+      dataChartId={dataChartId}
+      title={title}
+      subtitle={subtitle}
+      takeaway={takeaway}
       tabs={[
         { id: 'prefix', label: 'Block-Causal' },
         { id: 'causal', label: 'Causal' },
@@ -1787,11 +2093,19 @@ export function VlaPrimerWiringChart() {
       readout={
         <div>
           <div className="sci-readout-pills">
+            {isXvla ? (
+              <span className="sci-readout-pill">
+                Shared 24L DiT: <strong>{step}×</strong> (Florence-2: 1×)
+              </span>
+            ) : (
+              <span className="sci-readout-pill">
+                {isAr ? 'Prefill runs:' : 'VLM runs:'} <strong>{vlmRuns}×</strong> (
+                {step <= 1 ? '1-pass' : meta.cacheable ? `−${vlmSavedPct}%` : 'no cache'})
+              </span>
+            )}
             <span className="sci-readout-pill">
-              VLM runs: <strong>{vlmRuns}×</strong> ({meta.cacheable ? `−${vlmSavedPct}%` : 'no cache'})
-            </span>
-            <span className="sci-readout-pill">
-              Action runs: <strong>{step}×</strong>
+              {isAr ? 'Token passes:' : isXvla ? 'DiT steps:' : 'Action runs:'}{' '}
+              <strong>{step}×</strong>
             </span>
             <span className="sci-readout-pill">
               Illustrative cost:{' '}
@@ -1799,22 +2113,113 @@ export function VlaPrimerWiringChart() {
               {step > 1 && meta.cacheable ? ` (${ratio}× less)` : ''}
             </span>
             <span className="sci-readout-pill">
-              Flow grad to VLM:{' '}
+              {isAr || isOneShot ? 'Gradients:' : 'Flow grad to VLM:'}{' '}
               <strong style={{ color: stopGrad ? PAL.rose : PAL.emerald }}>
-                {stopGrad ? 'Blocked (detach)' : 'Open'}
+                {stopGrad ? 'Blocked (detach)' : activePreset?.gradBadge || 'Open'}
               </strong>
             </span>
           </div>
           <div className="sci-readout-region">{readoutText}</div>
         </div>
       }
-      footerNote="Illustrative schematic (not measured ms). S counts iterative denoising passes over one whole H-step chunk (not chunk length H or executed steps H_exec); K denotes attention Keys. The trace assumes 1 VLM pass = 6u and 1 action-head pass = 1u (roughly echoing ~2B vs. ~300M weights); the chunk sparkline is a toy curve showing diminishing refinement error as S grows. In X-VLA, Florence-2 runs once before the 24-layer unmasked policy transformer iterates."
+      footerNote={footerNote}
     >
+      {hasPresets && (
+        <>
+          <div className="vla-wiring-preset-bar" role="group" aria-label="Architecture presets">
+            <span className="vla-primer-ctrl-label">Part 2 models:</span>
+            {benchPresets.map((p) => {
+              const selected = activePreset?.id === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-arch-preset={p.id}
+                  aria-pressed={selected}
+                  className={`vla-primer-pill vla-wiring-preset-btn ${selected ? 'is-active' : ''}`}
+                  onClick={() => applyPreset(p)}
+                >
+                  <i className="vla-wiring-preset-dot" style={{ background: p.color }} />
+                  {p.name}
+                  <span className="vla-wiring-preset-sub">{p.sub}</span>
+                </button>
+              );
+            })}
+            {widerPresets.length > 0 && (
+              <>
+                <span className="vla-wiring-preset-sep" aria-hidden="true" />
+                <span className="vla-primer-ctrl-label">Wider VLAs:</span>
+                {widerPresets.map((p) => {
+                  const selected = activePreset?.id === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      data-arch-preset={p.id}
+                      aria-pressed={selected}
+                      className={`vla-primer-pill vla-wiring-preset-btn ${selected ? 'is-active' : ''}`}
+                      onClick={() => applyPreset(p)}
+                    >
+                      <i className="vla-wiring-preset-dot" style={{ background: p.color }} />
+                      {p.name}
+                      <span className="vla-wiring-preset-sub">{p.sub}</span>
+                    </button>
+                  );
+                })}
+              </>
+            )}
+            {isModified && basePreset && (
+              <span className="vla-wiring-custom-wrap">
+                <span className="vla-wiring-custom-badge" data-wiring-custom="true">
+                  Custom · edited from {basePreset.name}
+                </span>
+                <button
+                  type="button"
+                  className="vla-primer-pill vla-wiring-reset-btn"
+                  onClick={() => applyPreset(basePreset)}
+                >
+                  ↺ Reset
+                </button>
+              </span>
+            )}
+          </div>
+
+          <div className="vla-wiring-spec-strip" aria-label="Selected architecture components">
+            <span className="vla-wiring-spec-chip">
+              <span>Mask:</span> <strong>{maskShort}</strong>
+            </span>
+            {activePreset ? (
+              <>
+                <span className="vla-wiring-spec-chip">
+                  <span>Actions:</span> <strong>{activePreset.actionSelfLabel}</strong>
+                </span>
+                <span className="vla-wiring-spec-chip">
+                  <span>Wiring:</span> <strong>{activePreset.linkLabel}</strong>
+                </span>
+                <span className="vla-wiring-spec-chip">
+                  <span>Horizon:</span> <strong>{activePreset.horizon}</strong>
+                </span>
+              </>
+            ) : (
+              <span className="vla-wiring-spec-chip">
+                <span>Mode:</span> <strong>Custom what-if (no fixed architecture)</strong>
+              </span>
+            )}
+            <span className="vla-wiring-spec-chip">
+              <span>Stop-grad:</span>{' '}
+              <strong style={{ color: stopGrad ? PAL.rose : PAL.emerald }}>
+                {stopGrad ? 'ON (.detach)' : activePreset?.gradBadge || 'OFF'}
+              </strong>
+            </span>
+          </div>
+        </>
+      )}
+
       <div className="vla-primer-controls">
         <span className="vla-primer-ctrl-label">Inference:</span>
         <label className="vla-primer-slider-label">
           <span>
-            Denoising steps <i>S</i> = {step}
+            {sliderPrefix} <i>S</i> = {step}
           </span>
           <input
             type="range"
@@ -1853,6 +2258,9 @@ export function VlaPrimerWiringChart() {
         >
           {stopGrad ? 'Stop-gradient ON (Knowledge Insulation)' : 'Stop-gradient OFF (end-to-end)'}
         </button>
+        {activePreset?.gradNote && (
+          <span className="vla-wiring-grad-hint">{activePreset.gradNote}</span>
+        )}
       </div>
 
       <div className="vla-primer-split">
@@ -1876,7 +2284,8 @@ export function VlaPrimerWiringChart() {
               textAnchor="middle"
               fontSize="10"
               fontWeight="600"
-              fill="var(--text-muted)"
+              fill={activePreset && !activePreset.hasState && c === 2 ? 'var(--text-subtle)' : 'var(--text-muted)'}
+              opacity={activePreset && !activePreset.hasState && c === 2 ? 0.55 : 1}
             >
               {g}
             </text>
@@ -1889,21 +2298,24 @@ export function VlaPrimerWiringChart() {
                 textAnchor="end"
                 fontSize="10"
                 fontWeight="600"
-                fill="var(--text-muted)"
+                fill={activePreset && !activePreset.hasState && r === 2 ? 'var(--text-subtle)' : 'var(--text-muted)'}
+                opacity={activePreset && !activePreset.hasState && r === 2 ? 0.55 : 1}
               >
                 {g}
               </text>
               {GROUPS.map((_, c) => {
-                const ok = canAttend(maskMode, r, c);
+                const isAbsentState = Boolean(activePreset && !activePreset.hasState && (r === 2 || c === 2));
+                const ok = cellAllowed(r, c);
                 const isActionToPrefix = r === 3 && c <= 2;
                 const isHov = hoverCell && hoverCell[0] === r && hoverCell[1] === c;
-                const fill = !ok
+                const fill = isAbsentState || !ok
                   ? 'var(--bg-subtle)'
                   : isActionToPrefix
                   ? PAL.teal
                   : r === 3 && c === 3
-                  ? PAL.violet
+                  ? presetAccent
                   : PAL.cobalt;
+                const note = ok && activePreset?.cellNote ? activePreset.cellNote[`${r}-${c}`] : null;
                 return (
                   <g
                     key={`cell-${r}-${c}`}
@@ -1918,20 +2330,34 @@ export function VlaPrimerWiringChart() {
                       height="36"
                       rx="3"
                       fill={fill}
-                      fillOpacity={ok ? (isHov ? 0.92 : 0.28) : 0.9}
+                      fillOpacity={isAbsentState ? 0.45 : ok ? (isHov ? 0.92 : 0.28) : 0.9}
                       stroke={isHov ? 'var(--text)' : ok ? fill : 'var(--border)'}
                       strokeWidth={isHov ? 1.8 : 1}
+                      strokeDasharray={isAbsentState ? '2 2' : undefined}
                     />
                     <text
                       x={92 + c * 48}
-                      y={68 + r * 42}
+                      y={note ? 63 + r * 42 : 68 + r * 42}
                       textAnchor="middle"
-                      fontSize="11"
+                      fontSize={isAbsentState ? '8.2' : '11'}
                       fontWeight="700"
-                      fill={ok ? (isHov ? '#ffffff' : 'var(--text)') : 'var(--text-subtle)'}
+                      fill={isAbsentState ? 'var(--text-subtle)' : ok ? (isHov ? '#ffffff' : 'var(--text)') : 'var(--text-subtle)'}
+                      opacity={isAbsentState ? 0.7 : 1}
                     >
-                      {ok ? '✓' : '—'}
+                      {isAbsentState ? 'n/a' : ok ? '✓' : '—'}
                     </text>
+                    {note && (
+                      <text
+                        x={92 + c * 48}
+                        y={74 + r * 42}
+                        textAnchor="middle"
+                        fontSize="7.3"
+                        fontWeight="600"
+                        fill={isHov ? '#ffffff' : 'var(--text-muted)'}
+                      >
+                        {note}
+                      </text>
+                    )}
                   </g>
                 );
               })}
@@ -1959,29 +2385,29 @@ export function VlaPrimerWiringChart() {
             stroke={PAL.cobalt}
             strokeWidth={vlmActiveNow ? 2.6 : 1.6}
           />
-          <text x="88" y="64" textAnchor="middle" fontSize="12" fontWeight="700" fill={PAL.cobalt}>
-            Pretrained VLM
+          <text x="88" y="64" textAnchor="middle" fontSize="11.8" fontWeight="700" fill={PAL.cobalt}>
+            {activePreset ? activePreset.vlmTitle : 'Pretrained VLM'}
           </text>
-          <text x="88" y="82" textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
-            Images + Text (+ State)
+          <text x="88" y="82" textAnchor="middle" fontSize="9.4" fill="var(--text-muted)">
+            {activePreset ? activePreset.vlmRole : 'Images + Text (+ State)'}
           </text>
           <rect x="26" y="98" width="124" height="30" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
-          <text x="88" y="117" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">
+          <text x="88" y="117" textAnchor="middle" fontSize="9.8" fontWeight="700" fill="var(--text)">
             {vlmBadgeText}
           </text>
-          <text x="88" y="152" textAnchor="middle" fontSize="9.3" fill="var(--text-subtle)">
-            Big brain · semantic
+          <text x="88" y="152" textAnchor="middle" fontSize="9" fill="var(--text-subtle)">
+            {activePreset ? activePreset.vlmSub1 : 'Big brain · semantic'}
           </text>
-          <text x="88" y="166" textAnchor="middle" fontSize="9.3" fill="var(--text-subtle)">
-            knowledge from web
+          <text x="88" y="166" textAnchor="middle" fontSize="9" fill="var(--text-subtle)">
+            {activePreset ? activePreset.vlmSub2 : 'knowledge from web'}
           </text>
 
           {/* Forward arrow */}
           <line x1="162" y1="86" x2="268" y2="86" stroke={PAL.teal} strokeWidth="2.2" />
           <polygon points="268,80 278,86 268,92" fill={PAL.teal} />
-          <rect x="180" y="60" width="78" height="20" rx="3" fill="var(--bg-subtle)" stroke={PAL.teal} strokeWidth="1" />
-          <text x="219" y="74" textAnchor="middle" fontSize="9.5" fontWeight="700" fill={PAL.teal}>
-            Forward K, V
+          <rect x="174" y="60" width="90" height="20" rx="3" fill="var(--bg-subtle)" stroke={PAL.teal} strokeWidth="1" />
+          <text x="219" y="74" textAnchor="middle" fontSize="9.2" fontWeight="700" fill={PAL.teal}>
+            {activePreset ? activePreset.fwdLabel : 'Forward K, V'}
           </text>
 
           {/* Backward gradient arrow */}
@@ -2005,12 +2431,12 @@ export function VlaPrimerWiringChart() {
               </text>
             </g>
           )}
-          <text x="219" y="171" textAnchor="middle" fontSize="8.8" fontWeight="600" fill={PAL.rose}>
+          <text x="219" y="171" textAnchor="middle" fontSize="8.6" fontWeight="600" fill={PAL.rose}>
             <tspan x="219" dy="0">
-              {stopGrad ? 'detach() blocks' : 'flow grad updates'}
+              {gradSvgTop}
             </tspan>
             <tspan x="219" dy="11">
-              {stopGrad ? 'flow gradients' : 'VLM weights'}
+              {gradSvgBot}
             </tspan>
           </text>
 
@@ -2021,20 +2447,20 @@ export function VlaPrimerWiringChart() {
             width="146"
             height="128"
             rx="4"
-            fill={playing ? PAL.violet : 'var(--bg-elevated)'}
+            fill={playing ? presetAccent : 'var(--bg-elevated)'}
             fillOpacity={playing ? 0.1 : 1}
-            stroke={PAL.violet}
+            stroke={presetAccent}
             strokeWidth={playing ? 2.2 : 1.6}
           />
-          <text x="353" y="76" textAnchor="middle" fontSize="12" fontWeight="700" fill={PAL.violet}>
-            Action Expert
+          <text x="353" y="76" textAnchor="middle" fontSize="11.8" fontWeight="700" fill={presetAccent}>
+            {activePreset ? activePreset.actTitle : 'Action Expert'}
           </text>
-          <text x="353" y="94" textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
-            Denoises noisy chunk
+          <text x="353" y="94" textAnchor="middle" fontSize="9.4" fill="var(--text-muted)">
+            {activePreset ? activePreset.actRole : 'Denoises noisy chunk'}
           </text>
           <rect x="296" y="106" width="114" height="26" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
-          <text x="353" y="123" textAnchor="middle" fontSize="10.2" fontWeight="700" fill="var(--text)">
-            {playing ? `Step ${displayStep} of ${step}` : `Loops ${step}× (fast)`}
+          <text x="353" y="123" textAnchor="middle" fontSize="9.8" fontWeight="700" fill="var(--text)">
+            {actBadgeText}
           </text>
           {/* S mini pass ticks */}
           {Array.from({ length: step }).map((_, i) => {
@@ -2051,13 +2477,13 @@ export function VlaPrimerWiringChart() {
                 width={Math.max(2.5, slotW - 1.2)}
                 height={cur ? 10 : 7}
                 rx="1"
-                fill={PAL.violet}
+                fill={presetAccent}
                 fillOpacity={done ? (cur ? 1 : 0.78) : 0.2}
               />
             );
           })}
-          <text x="353" y="164" textAnchor="middle" fontSize="9" fill="var(--text-subtle)">
-            Refines all H steps each pass
+          <text x="353" y="164" textAnchor="middle" fontSize="8.8" fill="var(--text-subtle)">
+            {activePreset ? activePreset.actFoot : 'Refines all H steps each pass'}
           </text>
         </svg>
       </div>
@@ -2066,15 +2492,15 @@ export function VlaPrimerWiringChart() {
       <div className="vla-primer-trace-grid">
         <div className="vla-primer-trace-panel">
           <div className="vla-primer-panel-head">
-            <span>Compute per chunk (illustrative trace)</span>
+            <span>{activePreset ? activePreset.traceTitle : 'Compute per chunk (illustrative trace)'}</span>
             <span className="vla-primer-panel-legend">
               <span>
                 <i style={{ background: PAL.cobalt }} />
-                VLM (6u)
+                {isXvla ? 'Shared (6u)' : isAr ? 'Prefill (6u)' : 'VLM (6u)'}
               </span>
               <span>
-                <i style={{ background: PAL.violet }} />
-                Action (1u)
+                <i style={{ background: presetAccent }} />
+                {isAr ? '1-tok (1u)' : 'Action (1u)'}
               </span>
             </span>
           </div>
@@ -2159,7 +2585,7 @@ export function VlaPrimerWiringChart() {
                     width={Math.max(1.5, pxPerUnit - 0.5)}
                     height={cur ? 28 : 24}
                     rx="0.8"
-                    fill={PAL.violet}
+                    fill={presetAccent}
                     fillOpacity={active ? 0.95 : 0.22}
                   />
                 );
@@ -2199,7 +2625,7 @@ export function VlaPrimerWiringChart() {
                       width={Math.max(1.5, pxPerUnit - 0.4)}
                       height={cur ? 30 : 24}
                       rx="0.6"
-                      fill={PAL.violet}
+                      fill={presetAccent}
                     />
                   </g>
                 );
@@ -2213,32 +2639,189 @@ export function VlaPrimerWiringChart() {
         </div>
 
         <div className="vla-primer-trace-panel">
-          <div className="vla-primer-panel-head">
-            <span>Why raise S? (toy H-step chunk)</span>
-            <span className="vla-primer-regime" style={{ color: regime.color }}>
-              {regime.label}
-            </span>
-          </div>
-          <svg
-            viewBox="0 0 280 112"
-            width="100%"
-            role="img"
-            aria-label="Illustrative 1D action chunk becoming smoother as denoising steps increase"
-            style={{ touchAction: 'pan-y', display: 'block' }}
-          >
-            <rect x="8" y="14" width="264" height="82" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.8" />
-            <text x="16" y="27" fontSize="8.4" fill="var(--text-subtle)">
-              dashed = clean target · solid = after {displayStep} {displayStep === 1 ? 'step' : 'steps'}
-            </text>
-            <path d={spark.target} fill="none" stroke={PAL.emerald} strokeWidth="1.6" strokeDasharray="4 3" />
-            <path d={spark.pred} fill="none" stroke={PAL.violet} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
-            <text x="140" y="107" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
-              action chunk horizon (1 → H)
-            </text>
-          </svg>
+          {isAr ? (
+            <>
+              <div className="vla-primer-panel-head">
+                <span>Sequential bin decode (H = 1)</span>
+                <span className="vla-primer-regime" style={{ color: PAL.amber }}>
+                  AR · ~3–5 Hz
+                </span>
+              </div>
+              <svg
+                viewBox="0 0 280 112"
+                width="100%"
+                role="img"
+                aria-label="Seven sequential discrete 256-bin action tokens decoded one by one"
+                style={{ touchAction: 'pan-y', display: 'block' }}
+              >
+                <rect x="8" y="14" width="264" height="82" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.8" />
+                <text x="140" y="30" textAnchor="middle" fontSize="8.3" fill="var(--text-subtle)">
+                  256 discrete bins each · emitted 1-by-1 (not denoising)
+                </text>
+                {AR_TOKEN_LABELS.map((lbl, idx) => {
+                  const bx = 18 + idx * 35.5;
+                  const emitted = !playing || idx < displayStep;
+                  const cur = playing && idx === displayStep - 1;
+                  return (
+                    <g key={`ar-${lbl}`}>
+                      <rect
+                        x={bx}
+                        y={cur ? 42 : 45}
+                        width="29"
+                        height={cur ? 34 : 30}
+                        rx="3"
+                        fill={PAL.amber}
+                        fillOpacity={emitted ? (cur ? 0.92 : 0.24) : 0.06}
+                        stroke={emitted ? PAL.amber : 'var(--border)'}
+                        strokeWidth={cur ? 1.6 : 1}
+                      />
+                      <text
+                        x={bx + 14.5}
+                        y="59"
+                        textAnchor="middle"
+                        fontSize="8.6"
+                        fontWeight="700"
+                        fill={cur ? '#ffffff' : emitted ? 'var(--text)' : 'var(--text-subtle)'}
+                      >
+                        {lbl}
+                      </text>
+                      <text
+                        x={bx + 14.5}
+                        y="70"
+                        textAnchor="middle"
+                        fontSize="7"
+                        fill={cur ? '#ffffff' : 'var(--text-subtle)'}
+                      >
+                        #{idx + 1}
+                      </text>
+                      {idx < AR_TOKEN_LABELS.length - 1 && (
+                        <text x={bx + 32.2} y="62" textAnchor="middle" fontSize="8" fill="var(--text-subtle)">
+                          →
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+                <text x="140" y="89" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                  {displayStep} of {step} tokens emitted · no action chunking
+                </text>
+                <text x="140" y="107" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+                  one 7-D end-effector step (x, y, z, rot, grip)
+                </text>
+              </svg>
+            </>
+          ) : isOneShot ? (
+            <>
+              <div className="vla-primer-panel-head">
+                <span>Parallel decode (1 pass)</span>
+                <span className="vla-primer-regime" style={{ color: PAL.orange }}>
+                  One-shot L₁ · ~26×
+                </span>
+              </div>
+              <svg
+                viewBox="0 0 280 112"
+                width="100%"
+                role="img"
+                aria-label="Empty action placeholder slots decoded in parallel through a continuous L1 MLP head"
+                style={{ touchAction: 'pan-y', display: 'block' }}
+              >
+                <rect x="8" y="14" width="264" height="82" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.8" />
+                <text x="140" y="28" textAnchor="middle" fontSize="8.2" fill="var(--text-subtle)">
+                  ↔ bidirectional across all H empty slots ↔
+                </text>
+                {['1', '2', '3', '…', 'H'].map((lbl, idx) => {
+                  const bx = 26 + idx * 46;
+                  return (
+                    <g key={`oft-${idx}`}>
+                      <rect
+                        x={bx}
+                        y="35"
+                        width="38"
+                        height="20"
+                        rx="3"
+                        fill={PAL.orange}
+                        fillOpacity="0.18"
+                        stroke={PAL.orange}
+                        strokeWidth="1"
+                      />
+                      <text x={bx + 19} y="48.5" textAnchor="middle" fontSize="9.2" fontWeight="700" fill="var(--text)">
+                        {lbl === '…' ? (
+                          '…'
+                        ) : (
+                          <>
+                            □<tspan fontSize="6.4" dy="2">{lbl}</tspan>
+                          </>
+                        )}
+                      </text>
+                      <line x1={bx + 19} y1="55" x2={bx + 19} y2="66" stroke={PAL.orange} strokeWidth="1.2" />
+                    </g>
+                  );
+                })}
+                <rect x="26" y="67" width="222" height="20" rx="3" fill="var(--bg-elevated)" stroke={PAL.orange} strokeWidth="1.3" />
+                <text x="137" y="80" textAnchor="middle" fontSize="8.8" fontWeight="700" fill={PAL.orange}>
+                  Continuous L<tspan fontSize="6.2" dy="1.8">1</tspan>
+                  <tspan dy="-1.8"> MLP → a</tspan>
+                  <tspan fontSize="6.2" dy="1.8">1</tspan>
+                  <tspan dy="-1.8"> … a</tspan>
+                  <tspan fontSize="6.2" dy="1.8">H</tspan>
+                  <tspan dy="-1.8"> at once</tspan>
+                </text>
+                <text x="140" y="107" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+                  no denoising loop · KV cache saves 1.0× at S = 1
+                </text>
+              </svg>
+            </>
+          ) : (
+            <>
+              <div className="vla-primer-panel-head">
+                <span>Why raise S? (toy H-step chunk)</span>
+                <span className="vla-primer-regime" style={{ color: regime.color }}>
+                  {regime.label}
+                </span>
+              </div>
+              <svg
+                viewBox="0 0 280 112"
+                width="100%"
+                role="img"
+                aria-label="Illustrative 1D action chunk becoming smoother as denoising steps increase"
+                style={{ touchAction: 'pan-y', display: 'block' }}
+              >
+                <rect x="8" y="14" width="264" height="82" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.8" />
+                <text x="16" y="27" fontSize="8.4" fill="var(--text-subtle)">
+                  dashed = clean target · solid = after {displayStep} {displayStep === 1 ? 'step' : 'steps'}
+                </text>
+                <path d={spark.target} fill="none" stroke={PAL.emerald} strokeWidth="1.6" strokeDasharray="4 3" />
+                <path d={spark.pred} fill="none" stroke={presetAccent} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+                <text x="140" y="107" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
+                  action chunk horizon (1 → H)
+                </text>
+              </svg>
+            </>
+          )}
         </div>
       </div>
     </PrimerCard>
+  );
+}
+
+export function SmallVlaWiringPlayground() {
+  return (
+    <VlaPrimerWiringChart
+      dataChartId="small-vla-wiring"
+      archPresets={WIRING_ARCH_PRESETS}
+      title="Figure 4 · Attention Masks, KV Caching &amp; Stop-Grad by Model"
+      subtitle="Pick a VLA preset to snap its mask, step count S, and stop-gradient wiring into place — then edit any control manually to compare trade-offs."
+      takeaway="Only π₀.₅ inserts a KV .detach() stop-gradient barrier; SmolVLA and GR00T N1 rely on cached prefixes (at S = 10 and S = 4), X-VLA gives up caching inside its 24-layer unmasked DiT, and OpenVLA-OFT avoids the cache penalty by decoding in S = 1 pass."
+      footerNote={
+        <>
+          Illustrative schematic (not measured ms; not a latency benchmark). <i>S</i> counts denoising passes over one whole{' '}
+          <i>H</i>-step chunk (or sequential AR token passes for OpenVLA, <i>H</i> = 1); <i>K</i> denotes attention Keys. Every preset
+          uses the same illustrative 6u / 1u bar scale for easy comparison: in X-VLA, Florence-2 runs once while its 24-layer unmasked
+          policy DiT re-attends all tokens every step; in OpenVLA, each 1-token AR step runs through the same 7B LLM weights. Non-VLA
+          baselines (ACT and Diffusion Policy) are omitted because they do not use a VLM attention mask.
+        </>
+      }
+    />
   );
 }
 
