@@ -11,11 +11,12 @@ description: "An engineering case study testing AI-assisted 3D modeling on an Ap
 <div class="paper-callout">
   <div class="paper-callout-label">Case Study · AI-Assisted 3D Modeling &amp; Print Prep · n = 1</div>
   <div class="paper-callout-title">Code vs. Diffusion: La Maison qui rend fou &amp; Astérix and Obélix</div>
-  <div class="paper-callout-authors"><strong>Quentin Delfosse</strong> · Built locally on Apple M4 Pro (20-core GPU, 48 GiB unified memory) · Blender 5.2.6 LTS, TripoSG, and TRELLIS.2 · Preview-only interactive 3D (no downloadable STL/3MF files)</div>
+  <div class="paper-callout-authors"><strong>Quentin Delfosse</strong> · Built locally on Apple M4 Pro (20-core GPU, 48 GiB unified memory) · Blender 5.2.6 LTS, Sculta 0.4.7, TripoSG, and TRELLIS.2 · Preview-only interactive 3D (no downloadable STL/3MF files)</div>
   <div class="paper-callout-links">
     <a href="#1-parametric-modeling-la-maison-qui-rend-fou">Part 1: The House</a>
     <a href="#2-organic-modeling-astérix-and-obélix">Part 2: The Figures</a>
     <a href="#3-when-code-wins-and-when-diffusion-wins">Key Takeaways</a>
+    <a href="#4-blender-vs-sculta">Blender vs. Sculta</a>
     <a href="#agent-guides">Agent Guides (.md) ↓</a>
     <!-- TODO(Quentin): uncomment once the scripts-only repo is public:
     <a href="https://github.com/k4ntz/TODO-REPO" target="_blank" rel="noopener noreferrer">Generation Scripts (GitHub)</a>
@@ -27,7 +28,7 @@ I wanted a concrete project to test what AI-assisted CAD can actually produce fo
 
 The core result is simple. The same agentic coding workflow produces exact, print-ready architecture through code, yet hits a hard aesthetic ceiling on stylized cartoon characters. Single-image 3D diffusion reverses that trade-off—and shifts the engineering work from *modeling* to UV unwrapping, multi-view painting, watertight remeshing, and slicer prep.
 
-*Scope note:* All local runtimes below are single runs (`n = 1`) on one Apple M4 Pro (48 GiB unified memory, Blender 5.2.6 LTS). Every low-level parameter, code snippet, and measured tolerance lives in the downloadable Markdown guides linked in each section so you can hand any pipeline straight to an Antigravity agent.
+*Scope note:* ML inference and session-level token numbers below are single runs (`n = 1`) on one Apple M4 Pro (48 GiB unified memory, Blender 5.2.6 LTS), while the Blender vs. Sculta build and render timings in Section 4 are medians over `n = 3` runs. Every low-level parameter, code snippet, and measured tolerance for Parts 1–3 lives in the downloadable Markdown guides linked in each section so you can hand any pipeline straight to an Antigravity agent.
 
 ## 1. Parametric Modeling: La Maison qui rend fou
 
@@ -186,7 +187,7 @@ Match the pipeline to whether your bottleneck is *constraints* or *expression*:
 | **Organic silhouette** | **Weak** (reads as stacked geometric shapes). | **Strong** (expressive poses, folds, and charm). |
 | **Local compute &amp; access** | **Lightweight &amp; open** (CPU, zero weights). | **Heavier** (GPU/MPS; some models gated or region-restricted). |
 
-To embed all 12 previews without bloating the page, each mesh was compressed with Draco and embedded 2048<sup>2</sup> WebP (`6.84 MB` total across all 12 GLBs) and served via self-hosted `@google/model-viewer` 4.4.0 [@google2026modelviewer] (`380.0 KiB` gzipped with Draco, zero external CDN requests, click-to-load, and 0 KB on every other page).
+To embed all 13 previews (12 original plus the Section 4 Sculta follow-up) without bloating the page, each mesh was compressed with Draco and embedded 2048<sup>2</sup> WebP (`7.53 MB` total across all 13 GLBs) and served via self-hosted `@google/model-viewer` 4.4.0 [@google2026modelviewer] (`380.0 KiB` gzipped with Draco, zero external CDN requests, click-to-load, and 0 KB on every other page).
 
 <div id="agent-guides" class="cad-guides-box">
   <div class="cad-guides-box-title">Downloadable Antigravity Agent Instruction Files</div>
@@ -213,5 +214,95 @@ The final eye-fixed painted `TripoSG` figurines placed inside the v2 Blender cut
   <img src="/images/blogs/ai-assisted-cad-asterix/staged-b65.jpg" alt="Obélix alone shrugging outside pedimented door B65 along the first-floor colonnade next to the walnut guichet bank" loading="lazy" />
   <img src="/images/blogs/ai-assisted-cad-asterix/staged-atrium-overview.jpg" alt="High-angle isometric cutaway overview of the entire staircase labyrinth with Astérix on the upper sky catwalk and Obélix on the ground floor" loading="lazy" />
 </div>
+
+## 4. Blender vs. Sculta
+
+After finishing the post above, I recreated the exact same *La Maison qui rend fou* cutaway in **Sculta** `0.4.7` [@wrongnebula2026sculta]—a `2.9 MB` pure-Rust headless 3D engine (GPL-3.0-or-later) built specifically for AI agents as an alternative to headless Blender. It replaces `bpy` Python scripts with a concise declarative pipe language (`Sculta-Pipe`), strict manifold checking, native zero-GPU PNG rendering, and an optional stdio MCP server (`sculta-mcp`).
+
+I kept every architectural datum and element identical to Blender v2: all 12 staircases (`101` steps), 58 diamond-lattice windows, 10 Juliet balconies, 15 spiral-fluted porphyry columns, the triple-arched portico, both guichet banks, Venus de Milo, both Roman busts, the swinging clerk’s alcove, 3 pedimented doors, the `PLAN` tablet, and 10 crimson arrows. The entire building fits in one standalone **980-line** `.sculta` file (`0` warnings, `0` non-manifold edges, `boolean_approximate = false`)—using concave zero-boolean `extrude2d` Roman arches, one-expression twisted `sweep` columns, one-line `intersect()` clipping for the 45° window lattices, and `inst()` mesh sharing across repeated motifs.
+
+*(Runtime note: on macOS, the ad-hoc signed native binary initially hit corporate Santa, so the model was first authored against Sculta’s official 1.8 MB browser WASM build via offline headless Chrome—`572.9 ms` eval—then re-run on the approved native `sculta` and `sculta-mcp` binaries below. Native and WASM matched to the exact byte count on GLB, STL, and 3MF, and `Manifold3D` metrics were identical; two consecutive native runs produced byte-identical GLB SHA-256 hashes.)*
+
+### Geometry &amp; Print Parity
+
+| Metric | v2 — Blender `bpy` / `bmesh` | v3 — Sculta-Pipe (`0.4.7` native) |
+| :--- | :--- | :--- |
+| **Core source LOC** *(code-only)* | 2,622 *(2,210)* | **980** *(749 — 2.95× fewer)* |
+| **Core source bytes** | 129,872 B *(49.5 B/line)* | **94,488 B** *(96.4 B/line — 1.37× smaller)* |
+| **Cold build + export** *(no render, `n = 3`)* | 2,193.0 ms *(376.1 MiB RSS)* | **335.2 ms** *(**46.3 MiB** RSS — 6.5× faster)* |
+| **GLB missing `baseColor`** | 32/32 raw → 0 flattened | **0/32 raw** *(core glTF 2.0)* |
+| **Raw / Draco web GLB** | 7.59 MB / 762.7 KiB | **3.09 MB / 667.9 KiB** *(252 shared meshes / 914 objects)* |
+| **Dimensions (W × D × H)** | 245.5 × 224.7 × 252.6 mm | **245.6 × 224.6 × 252.5 mm** *(fits 256<sup>3</sup> plate)* |
+| **`Manifold3D` 1-shell STL** | 242,180 tris · 2,759.8 cm<sup>3</sup> | **168,002 tris · 2,751.86 cm<sup>3</sup>** *(0.29% vol. delta)* |
+| **8-color Bambu `.3mf`** *(1 build item)* | 3.04 MB | **2.50 MB** *(10.85 MB raw uncolored, 914 items)* |
+| **Stair QA** *(12 flights, 15 pts/step)* | **101/101 PASS** | **101/101 PASS** *(first run)* |
+
+<div data-scientific-chart="cad-sculta-viewer"></div>
+
+### Rendering Speed &amp; Visual Quality
+
+All `1280×960` renders below share the exact same camera (`fov_y = 40.09°`) on the Apple M4 Pro (`n = 3` medians, excluding one-time installation). Blender’s empty cold start alone takes `564.4 ms` (`227.9 MiB` RSS)—longer than Sculta takes to evaluate the entire 914-object house and write a GLB.
+
+| Mode / task | Median wall (`n = 3`) | Peak RSS | PNG size | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **Blender Cycles** 64 spp (`1280×960`, Metal GPU) | 8.99 s | 2,859.9 MiB | 1.66 MB | Best lighting, soft shadows, procedural AO/bump, gold brass |
+| **Hybrid:** Sculta GLB → Cycles 64 spp (`1280×960`) | 5.76 s | 2,914.4 MiB | 1.66 MB | 1.56× faster than procedural Cycles; flat PBR + block font |
+| **Blender EEVEE** 32 spp (`1280×960`, Metal GPU) | 1.33 s | 523.5 MiB | 1.81 MB | Run 1 took 4.48 s (shader compile), then 1.33 / 1.31 s |
+| **Sculta CLI** CPU raster (`1280×960`, cold) | **0.40 s** | **149.3 MiB** | **682 KB** | **22.5×** faster than Cycles, **3.3×** vs. warm EEVEE; incl. re-eval |
+| **Sculta CLI** cold: `iso 512` / `1024` / `quad 1024` | 393 / 400 / 415 ms | ~149 MiB | 226–663 KB | Zero GPU, silhouette outlines |
+| **Sculta MCP** warm: `iso 512` / `1024` / `quad 1024` | **77 / 85 / 102 ms** | — | 226–663 KB | **4.1×–5.1×** faster than CLI; byte-identical PNG SHA-256 |
+
+<figure class="blog-figure">
+  <img src="/images/blogs/ai-assisted-cad-asterix/sculta-render-benchmark-2x2.jpg" alt="2x2 aligned 1280x960 rendering comparison of Blender Cycles 64 spp, Blender EEVEE 32 spp, hybrid Sculta GLB rendered in Cycles, and Sculta 0.4.7 native CPU rasterizer" loading="lazy" />
+  <figcaption>Pixel-aligned 1280×960 comparison (Apple M4 Pro, median of 3 runs). Top-left: Blender Cycles 64 spp (8.99 s). Top-right: Blender EEVEE 32 spp (1.33 s warm). Bottom-left: Sculta GLB rendered in Cycles (5.76 s). Bottom-right: Sculta native zero-GPU rasterizer (0.40 s, same engine as <code>sculta-mcp</code>).</figcaption>
+</figure>
+
+<div data-scientific-chart="cad-sculta-slider"></div>
+
+<div class="cad-two-up">
+  <figure>
+    <img src="/images/blogs/ai-assisted-cad-asterix/sculta-portico-cycles.jpg" alt="Close-up Cycles render of the Sculta portico showing twisted spiral-fluted columns, straight travertine columns, smooth arch rings, and 5x7 pixel-block S.P.Q.R lettering" loading="lazy" />
+    <figcaption>Sculta portico rendered in Cycles: crisp twisted <code>sweep</code> flutes and gleaming brass, paired with smooth arch rings and the built-in 5×7 block font (<code>S.P.Q.R</code>, no middle dot).</figcaption>
+  </figure>
+  <figure>
+    <img src="/images/blogs/ai-assisted-cad-asterix/sculta-native-quad.jpg" alt="Sculta 0.4.7 native four-view zero-GPU studio render showing front, right, top, and isometric views of La Maison qui rend fou" loading="lazy" />
+    <figcaption>Sculta’s built-in 4-view <em>ligne-claire</em> raster preview: instant geometry QA with crisp depth silhouettes, though metallic brass renders dark brown without an environment map.</figcaption>
+  </figure>
+</div>
+
+### Token &amp; Payload Consumption
+
+Line count alone exaggerates code compression here: dense one-line `Sculta-Pipe` expressions pack nearly twice as many bytes per line as Python (`96.4` vs. `49.5 B/line`), so the standalone source is **1.37× smaller** (`1.65×`, or `78,642 B`, if the 313 inline `mat(...)` calls were reused by name). On the wire, the real differentiator is **tool-response overhead** *(exact UTF-8 bytes plus rough `chars / 4` estimates; no local `tiktoken` was installed)*:
+
+| Call / artifact | UTF-8 bytes | `chars / 4` est. | Notes |
+| :--- | :---: | :---: | :--- |
+| One-time schema: `sculta spec` / `sculta-mcp` `tools/list` | 1,873 B / 3,582 B | ~468 / ~896 | Blender uses existing shell/file tools (`0 B` extra) |
+| **Blender CLI** — full build / 1 render stdout | 8,843 B / **330 B** | ~2.2K / **~82** | 151 lines / 5 lines (images read separately) |
+| **Sculta CLI** — `eval` full house stdout (`--json`) | 56,098 B (191.7 KB) | ~14.0K (~47.9K) | 485 lines; trimmable to ~40 B via `head -n 1` |
+| **Sculta MCP** — clean 5-part `eval` / 1-part delta (`0` lint) | 979 B / **254 B** | ~245 / **~64** | `0.29 ms` / `0.25 ms` — ideal case |
+| **Sculta MCP** — `tx(checkpoint)` / `inspect(port_sp_c)` | **46 B** / 1,021 B | **~12** / ~255 | `0.09 ms` / `0.11 ms` (CoW snapshot + CAD facts) |
+| **Sculta MCP** — `tx(rollback)` on full house | 50,295 B | ~12.6K | `0.61 ms`; re-lists all 241 parts (no lint) |
+| **Sculta MCP** — full house `eval` *(auto-lint)* | 321,209 B | ~80.3K | `56.1 KB` scene + **`265.1 KB`** (2,250 lint lines) |
+| **Sculta MCP** — 1-part delta on full house *(auto-lint)* | 269,099 B | ~67.3K | `4.0 KB` delta + **`265.1 KB`** (**98.5%** lint) |
+
+On a **clean 5-part scene** with zero overlaps, `sculta-mcp` is remarkably lean (`~64` est. tokens per edit). On our **914-object architectural house**—where trim, walls, and window jambs intentionally overlap prior to `Manifold3D` union—`sculta-mcp` `0.4.7` appends all **2,250** `lint[WARN|...]` lines (`265.1 KB`) to *every* `eval` reply, even a `0.19 ms` single-part tweak (and `export` returns `145–151 B` of text plus an inline base64 PNG of `302K–884K` chars, billed as vision image tokens in VLM clients rather than raw text).
+
+For **actual session cost**, the table below sums the exact API tokens logged in the conversation transcript (`n = 1`). Here *uncached new input* excludes both `cache_read_tokens` and each task’s single cold cache-miss turn (`379,846` for Blender v2; `163,942` for Sculta v3). Both v2 and v3 started from existing millimeter coordinates rather than from scratch, `output_tokens` includes reasoning tokens, and Sculta v3 was authored via CLI/WASM because `sculta-mcp` was approved afterward.
+
+| Session task *(exact API log, `n = 1`)* | Turns | Wall time | Includes install? | Output tokens | Uncached new input |
+| :--- | :---: | :---: | :--- | :---: | :---: |
+| `v1 trimesh` *(from scratch + web search)* | 87 | 33.6 min | Yes (~91 s `brew` for Blender) | 200,645 | 411,966 |
+| **`v2 Blender` rewrite** *(from v1)* | 23 | 16.1 min | **No** (Blender already installed) | **86,098** | **128,637** |
+| **`v3 Sculta` turn** *(from v2, total)* | 24 | **9.4 min** | **Yes** (55 s download + 1.8 min WASM setup) | 107,869 | 221,023 |
+| ↳ *Sculta setup, docs, Santa hit &amp; WASM runner* | *12* | *2.7 min* | *One-time onboarding* | *20,042* | *107,630* |
+| ↳ *Author 6 `.sculta` files + eval + 7 views* | *5* | **4.6 min** | *No* | *67,195* | *74,308* |
+| ↳ *`Manifold3D` post-process + Cycles compare* | *7* | *2.0 min* | *No* | *20,632* | *39,085* |
+
+### Where Each Tool Wins
+
+- **Sculta CLI** shines for rapid parametric iteration on complex buildings: sub-second builds (`0.34 s`), strict `WT=ok NM=0 B=0` guarantees, clean glTF exports with `0/32` dropped colors, `0.40 s` custom-camera QA renders, and full control over stdout filtering (piping to `head -n 1` keeps context tiny).
+- **Sculta MCP** shines for small, clearance-clean mechanical assemblies (`~64` est. tokens per delta, `0.09 ms` checkpoints, `77 ms` inline previews), but on large overlapping architectural scenes `v0.4.7`’s unconditional `265 KB` lint output makes the CLI far cheaper per turn—and note `sculta-mcp` `0.4.7` omits `--camera FILE` and uses `units("mm")` inside the script rather than a `unit` argument.
+- **Blender (`bpy` + Cycles / EEVEE)** remains unmatched for final beauty rendering (global illumination, procedural AO/bump shaders, soft shadows, gleaming metallic brass) and real system typography (Copperplate serif vs. Sculta’s 5×7 pixel-block `text3d`).
+- **Slicer prep stays shared:** Sculta `0.4.7`’s raw `.3mf` (`10.85 MB`) writes 914 separate `<build><item>` entries with no `<components>` wrapper and no `<basematerials>` colors (and raw `.stl` emits 1,556 overlapping bodies), so both Blender and Sculta still pass through `Manifold3D` for the 1-shell STL and 1-item 8-color Bambu `.3mf`.
 
 > *Attribution &amp; scope note:* Astérix, Obélix, and *La Maison qui rend fou* (*Les Douze Travaux d’Astérix*, 1976) are the intellectual property of Les Éditions Albert René. This project is strictly a non-commercial, educational fan-art engineering study; no printable STL/3MF files are distributed here, and the embedded web previews are low-footprint Draco/WebP inspection models only.

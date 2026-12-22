@@ -32,6 +32,16 @@ const HOUSE_MODELS = {
     sizeLabel: '762.7 KiB',
     note: 'Native Blender bpy/bmesh rebuild (245.4 × 252.6 × 224.6 mm glTF Y-up) with flattened base colors, Copperplate 3D inscriptions, and 101/101 verified stair steps.',
   },
+  v3: {
+    id: 'v3',
+    url: `${MODEL_BASE}/house-v3-sculta.glb`,
+    posterUrl: `${IMG_BASE}/poster-house-v3-sculta.jpg`,
+    alt: 'La Maison qui rend fou v3 Sculta-Pipe cutaway model',
+    trisLabel: '170,220 instanced tris',
+    matLabel: '32 flat PBR mats (252 shared meshes)',
+    sizeLabel: '667.9 KiB',
+    note: 'Standalone 980-line Sculta-Pipe (v0.4.7) rebuild preserving 252 instanced meshes across 914 objects (0/32 missing base colors natively, 101/101 verified stair steps, built-in 5×7 pixel-block text3d).',
+  },
 };
 
 const HOUSE_PRESETS = [
@@ -74,6 +84,43 @@ export function CadHouseViewer() {
       maxRadiusM={1.40}
       onSelectTab={(_, nextId) => setVersion(nextId)}
       footerNote="Self-hosted @google/model-viewer 4.4.0 + Draco 1.5.6 · procedural neutral lighting · inspection preview only (no STL/3MF download)."
+    />
+  );
+}
+
+export function CadScultaViewer() {
+  const [version, setVersion] = useState('v3');
+  const activeModel = HOUSE_MODELS[version] || HOUSE_MODELS.v3;
+
+  const tabRows = [
+    {
+      id: 'version',
+      label: 'Engine',
+      mode: 'pipeline',
+      activeId: version,
+      options: [
+        { id: 'v2', label: 'v2 Blender bpy' },
+        { id: 'v3', label: 'v3 Sculta-Pipe' },
+      ],
+    },
+  ];
+
+  return (
+    <ModelViewerCard
+      id="cad-sculta-viewer"
+      title="Interactive 3D · Blender bpy vs. Sculta-Pipe"
+      subtitle="Switch engines from any angle to compare spiral-fluted columns, arch rings, and typography (Copperplate vs. Sculta’s 5×7 block font)."
+      takeaway="Sculta’s 252 instanced meshes compress 12% smaller than Blender’s merged GLB (667.9 vs. 762.7 KiB) while matching dimensions within 0.1 mm."
+      tabRows={tabRows}
+      activeModel={activeModel}
+      presets={HOUSE_PRESETS}
+      defaultPresetId="three-quarter"
+      minCameraOrbit="auto 0deg 0.25m"
+      maxCameraOrbit="auto 92deg 1.40m"
+      minRadiusM={0.25}
+      maxRadiusM={1.40}
+      onSelectTab={(_, nextId) => setVersion(nextId)}
+      footerNote="Same verified presets and explicit meter radii as Part 1 · Sculta GLB exported natively with 0/32 missing base colors, then Draco-compressed for web preview."
     />
   );
 }
@@ -280,6 +327,7 @@ function BeforeAfterSlider({
   tabs,
   activeTab,
   onTabChange,
+  tabAriaLabel = 'Select character',
   beforeSrc,
   afterSrc,
   beforeLabel,
@@ -307,7 +355,7 @@ function BeforeAfterSlider({
             {subtitle && <p className="sci-chart-subtitle">{subtitle}</p>}
           </div>
           {tabs && tabs.length > 0 && (
-            <div className="sci-chart-tabs" role="tablist" aria-label="Select character">
+            <div className="sci-chart-tabs" role="tablist" aria-label={tabAriaLabel}>
               {tabs.map((t) => (
                 <button
                   key={t.id}
@@ -401,6 +449,60 @@ export function CadHouseSlider() {
       ariaLabel="Compare house v1 trimesh and v2 Blender bpy renders"
       aspectRatio="4 / 3"
       footerNote="Both frames use the repaired final geometry (64,432 vs. 176,652 web GLB tris) so the stair flights line up at the exact same coordinates."
+    />
+  );
+}
+
+const SCULTA_SLIDER_PAIRS = {
+  cycles: {
+    beforeSrc: `${IMG_BASE}/house-slider-v2.jpg`,
+    afterSrc: `${IMG_BASE}/house-slider-v3-sculta.jpg`,
+    beforeLabel: 'v2 Blender bpy (Cycles)',
+    afterLabel: 'v3 Sculta-Pipe (Cycles)',
+    beforeAlt: 'La Maison qui rend fou v2 native Blender bpy build rendered in Cycles',
+    afterAlt: 'La Maison qui rend fou v3 Sculta-Pipe build rendered in Cycles',
+    note: 'Same Cycles 64 spp studio rig on both flattened web GLBs: compare the spiral-fluted columns, arch rings, and S·P·Q·R / PLAN inscriptions.',
+  },
+  raster: {
+    beforeSrc: `${IMG_BASE}/house-slider-sculta-hybrid.jpg`,
+    afterSrc: `${IMG_BASE}/house-slider-sculta-native.jpg`,
+    beforeLabel: 'Cycles 64 spp (5.76 s, GPU)',
+    afterLabel: 'Sculta CPU raster (0.40 s)',
+    beforeAlt: 'Sculta GLB rendered with Blender Cycles 64 spp Metal GPU',
+    afterAlt: 'Sculta model rendered with Sculta native zero-GPU software rasterizer',
+    note: 'Exact same Sculta geometry and 1280×960 camera: Sculta’s zero-GPU rasterizer renders 14.4× faster (0.40 s incl. re-eval vs. 5.76 s) in a crisp ligne-claire style, without soft GI shadows.',
+  },
+};
+
+export function CadScultaSlider() {
+  const [mode, setMode] = useState('raster');
+  const pair = SCULTA_SLIDER_PAIRS[mode] || SCULTA_SLIDER_PAIRS.raster;
+
+  return (
+    <BeforeAfterSlider
+      id="cad-sculta-slider"
+      title="Before / After · Sculta Native Raster vs. Blender Cycles"
+      subtitle="Drag the divider or use left/right arrow keys across the aligned 1280×960 renders; toggle to compare geometry parity in Cycles."
+      tabs={[
+        { id: 'raster', label: 'Cycles vs. Sculta raster' },
+        { id: 'cycles', label: 'v2 Blender vs. v3 Sculta' },
+      ]}
+      activeTab={mode}
+      onTabChange={setMode}
+      tabAriaLabel="Select comparison mode"
+      beforeSrc={pair.beforeSrc}
+      afterSrc={pair.afterSrc}
+      beforeLabel={pair.beforeLabel}
+      afterLabel={pair.afterLabel}
+      beforeAlt={pair.beforeAlt}
+      afterAlt={pair.afterAlt}
+      ariaLabel={
+        mode === 'raster'
+          ? 'Compare Blender Cycles and Sculta native CPU raster renders'
+          : 'Compare Blender v2 and Sculta v3 geometry under Cycles'
+      }
+      aspectRatio="4 / 3"
+      footerNote={pair.note}
     />
   );
 }

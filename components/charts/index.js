@@ -100,8 +100,10 @@ import {
 } from '@/components/charts/smallVlaPrimerCharts';
 import {
   CadHouseViewer,
+  CadScultaViewer,
   CadFigureViewer,
   CadHouseSlider,
+  CadScultaSlider,
   CadEyesSlider,
   CadPaintingPipeline,
 } from '@/components/charts/cadAsterixCharts';
@@ -325,8 +327,10 @@ export const SCIENTIFIC_CHARTS = {
   'small-vla-action-gen': SmallVlaActionStepper,
   'small-vla-bridge': SmallVlaBridgePreview,
   'cad-house-viewer': CadHouseViewer,
+  'cad-sculta-viewer': CadScultaViewer,
   'cad-figure-viewer': CadFigureViewer,
   'cad-house-slider': CadHouseSlider,
+  'cad-sculta-slider': CadScultaSlider,
   'cad-eyes-slider': CadEyesSlider,
   'cad-painting-pipeline': CadPaintingPipeline,
 };
@@ -477,10 +481,14 @@ export function ScientificChartByName({ name }) {
       return <SmallVlaBridgePreview />;
     case 'cad-house-viewer':
       return <CadHouseViewer />;
+    case 'cad-sculta-viewer':
+      return <CadScultaViewer />;
     case 'cad-figure-viewer':
       return <CadFigureViewer />;
     case 'cad-house-slider':
       return <CadHouseSlider />;
+    case 'cad-sculta-slider':
+      return <CadScultaSlider />;
     case 'cad-eyes-slider':
       return <CadEyesSlider />;
     case 'cad-painting-pipeline':
