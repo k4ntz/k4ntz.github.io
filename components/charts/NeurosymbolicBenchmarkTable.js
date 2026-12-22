@@ -533,10 +533,10 @@ export function NeurosymbolicBenchmarkTable({
 export function SharedNeurosymbolicBenchmarkCard({ currentPost = 'scobots' }) {
   const [scope, setScope] = useState('all');
   const titleMap = {
-    jaxatari: 'Unified 19-Game JAXAtari Benchmark · SCoBots, NUDGE & BlendRL vs. Neural Baselines',
-    scobots: 'Unified 19-Game JAXAtari Benchmark · SCoBots-9 & JAXAtari-15 vs. NUDGE, BlendRL & Neural',
-    nudge: 'Unified 19-Game JAXAtari Benchmark · NUDGE vs. SCoBots, BlendRL & Neural Baselines',
-    blendrl: 'Unified 19-Game JAXAtari Benchmark · BlendRL-3 & JAXAtari-15 vs. NUDGE, SCoBots & Neural',
+    jaxatari: '19-Game JAXAtari Benchmark · SCoBots, NUDGE & BlendRL vs. Neural Baselines',
+    scobots: '19-Game JAXAtari Benchmark · SCoBots vs. NUDGE, BlendRL & Neural Baselines',
+    nudge: '19-Game JAXAtari Benchmark · NUDGE vs. SCoBots, BlendRL & Neural Baselines',
+    blendrl: '19-Game JAXAtari Benchmark · BlendRL vs. NUDGE, SCoBots & Neural Baselines',
   };
 
   return (

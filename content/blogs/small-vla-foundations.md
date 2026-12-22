@@ -14,7 +14,7 @@ description: "Part 1 of a three-part guide on compact Vision-Language-Action (VL
   <div class="paper-callout-authors"><strong>Quentin Delfosse</strong> · The mental models you need before reading Part 2’s architecture breakdown of SmolVLA, X-VLA, and π<sub>0.5</sub></div>
   <div class="paper-callout-links">
     <a href="#1-from-classic-deep-rl-to-robot-control">1. RL → Robotics</a>
-    <a href="#2-how-a-model-reads-images-text-and-robot-state-together">2. Tokens &amp; VLMs</a>
+    <a href="#2-reading-images-text-and-robot-state-together">2. Tokens &amp; VLMs</a>
     <a href="#3-the-only-four-transformer-wiring-tricks-you-need">3. Transformer Tricks</a>
     <a href="#4-from-discrete-tokens-to-diffusion-and-flow-matching">4. Diffusion &amp; Flow</a>
     <a href="/blogs/small-vla-architectures/">Next: Part 2 (Architectures) →</a>
@@ -63,7 +63,7 @@ The first fix—used by nearly every model in Part 2—is **<span data-term="act
 
 Think of it like receding-horizon planning or fixed-length RL *options* [@sutton1999options]. Chunking makes trajectories smoother, cuts the number of decision points where errors can compound, and lets a slow model (~5 Hz) drive a robot at 50 Hz. The catch is simple: a larger *k* leaves the robot temporarily blind for longer if an object slips mid-grasp.
 
-## 2. How a Model Reads Images, Text, and Robot State Together
+## 2. Reading Images, Text, and Robot State Together
 
 To give a robot common sense—knowing that a ceramic mug is fragile or what *“the red thing behind the bowl”* means—VLAs borrow a pretrained **Vision-Language Model (VLM)**. The mental model for a VLM is surprisingly simple: a transformer [@vaswani2017attention] only understands **one flat list of equal-width vectors**, called **tokens**. Once you turn every input into tokens, the transformer handles all of them identically.
 
@@ -150,7 +150,7 @@ Because the target paths are straight, the network can take much larger steps wi
 
 <div data-scientific-chart="vla-primer-flow"></div>
 
-## 5. Three Questions to Read Any VLA Paper (and the Alignment Lens)
+## 5. Three Questions to Read Any VLA Paper
 
 Strip away marketing names, and almost every VLA paper (and every row of Part 2’s table) differs along just **three questions**:
 

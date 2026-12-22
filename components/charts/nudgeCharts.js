@@ -291,8 +291,8 @@ export function NudgeFig1Interactive({ mode = 'jaxatari' } = {}) {
       takeaway="Neurally guided symbolic abstraction distills black-box RL agents into compact, human-readable first-order logic rules across all 19 JAXAtari environments (JAXAtari-15 + original Atari titles)."
       title={
         isOriginalOnly
-          ? 'Original Figure 1 · NUDGE on GetOut: Weighted Rules & Input-Gradient Explanations (Paper Fig. 1 & App. B.2)'
-          : 'Figure 1 · NUDGE across 19 JAXAtari Games: Weighted Prolog Rules & Live jax.grad Explanations'
+          ? 'Original Figure 1 · NUDGE on GetOut: Rules & Gradient Explanations (Fig. 1)'
+          : 'Figure 1 · NUDGE on 19 JAXAtari Games: Prolog Rules & Live jax.grad'
       }
       subtitle={
         isOriginalOnly
@@ -815,7 +815,7 @@ export function NudgeArchDiagram() {
   return (
     <ChartCard
       takeaway="NUDGE first prunes candidate logic rules using a trained neural guide, then optimizes rule weights directly via differentiable forward-chaining PPO."
-      title="Figure 2 · NUDGE Two-Stage Framework: Policy Learning & Differentiable Reasoning (Paper Fig. 2)"
+      title="Figure 2 · NUDGE Framework: Policy Learning & Differentiable Reasoning"
       subtitle="Click any module or step through the 4 stages to inspect how neurally-guided abstraction connects to end-to-end differentiable forward chaining."
       readout={
         <>

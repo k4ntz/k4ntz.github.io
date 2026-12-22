@@ -716,7 +716,7 @@ export function CadPaintingPipeline() {
         <div className="sci-chart-title-row">
           <div>
             <figcaption className="sci-chart-title">
-              Interactive Pipeline · TripoSG Post-Painting vs. TRELLIS.2 768 Remesh
+              Interactive Pipeline · TripoSG vs. TRELLIS.2 768 Remesh
             </figcaption>
             <p className="sci-chart-subtitle">
               Click any stage to inspect the exact script, parameters, and failure mode it resolved.

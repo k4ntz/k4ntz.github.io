@@ -29,7 +29,7 @@ Before we benchmark how these policies hold up under language paraphrases, count
   <strong>New to VLAs?</strong> Start with <a href="/blogs/small-vla-foundations/">Part 1: the intuitive primer</a> for tokens, attention masks, KV caching, action chunking, and flow matching from an RL perspective. Here, the main text stays high-level—hover or tap any dotted-underline term (such as <span data-term="kv-cache">KV cache</span>) for exact equations, tensor shapes, and <code>LeRobot</code> code details.
 </div>
 
-## 1. Why the VLA Field Converged on Continuous Flow-Matching Heads
+## 1. Why VLAs Converged on Flow-Matching Heads
 
 Early VLAs such as **RT-2** (55B) [@brohan2023rt2] and **OpenVLA** (7B) [@kim2024openvla] treated robot control just like writing text: round each continuous motor coordinate into 256 buckets, add those buckets to the LLM’s vocabulary, and predict 7+ action tokens <span data-term="autoregressive">one at a time</span>. That brought strong semantic generalization from web pretraining, yet hit two hard walls:
 
@@ -40,7 +40,7 @@ As a result, **few recent robotics stacks decode actions one discrete bin at a t
 
 <div data-scientific-chart="small-vla-taxonomy"></div>
 
-## 2. Five Policies Side by Side: From Visuomotor Controls to 3B VLAs
+## 2. Five Policies Side by Side: Baselines to 3B VLAs
 
 To separate what a pretrained VLM *actually* buys you over classic imitation learning, `small-vla-bench` compares **five LeRobot-native policies** spanning `~50M` to `~3.0B` parameters:
 
@@ -62,7 +62,7 @@ Three architectural contrasts jump right off the page:
 2. **Relative steps vs. absolute poses:** `SmolVLA` and `π₀.₅` predict **<span data-term="delta-eef">relative deltas</span>** from the current gripper pose and replan every 10 steps out of a 50-step chunk. `X-VLA` predicts **<span data-term="ee6d">absolute 6D poses (EE6D)</span>**—a continuous rotation format that avoids <span data-term="gimbal-lock">Euler-angle jumps</span> [@zhou2019continuity]—and runs all 30 steps <span data-term="open-loop">open-loop</span> by default.
 3. **Why keep non-VLA baselines (`ACT` &amp; `Diffusion Policy`):** Neither baseline reads language or saw internet pretraining. Instead, both pack strong spatial inductive biases (classic CNNs, 2D positional encodings, or <span data-term="spatial-softmax">2D keypoints</span>) into 50M–80M parameters. Testing them beside `SmolVLA` and `X-VLA` on few-shot <span data-term="metaworld">Meta-World</span> [@yu2020metaworld] adaptation shows when pretrained VLM knowledge actually beats a lean, task-specific policy.
 
-## 3. Under the Hood: Attention Masks, Conditioning &amp; Knowledge Insulation
+## 3. Under the Hood: Masks, Conditioning &amp; Insulation
 
 From afar, `SmolVLA`, `X-VLA`, and `π₀.₅` all look identical: *“VLM backbone + flow-matching transformer.”* Using the four transformer tricks from [Part 1, Section 3](/blogs/small-vla-foundations/#3-the-only-four-transformer-wiring-tricks-you-need) (masks, <span data-term="kv-cache">KV caching</span>, dual-stream experts, and stop-gradients [@vaswani2017attention]), we can see they actually wire tokens, time, and gradients in **three completely different ways**:
 
@@ -99,7 +99,7 @@ Each generative family in our benchmark resolves that multimodality differently:
 
 Finally, **executing multiple actions per chunk (`n_action_steps`)** is what makes VLM-scale policies feel fast on a laptop. On an Apple M4 Pro, generating one full `SmolVLA` chunk takes ~180 ms (5.5 Hz if replanning every step), and `X-VLA` takes ~518 ms (~1.9 Hz). Playing back **10** (`SmolVLA`) or **30** (`X-VLA`) actions open-loop before re-querying the VLM lifts effective throughput to **~56–58 Hz**—at the price of a longer blind window if an object slips mid-grasp (try Tab B in Figure 4 above).
 
-## 5. Beyond Our Benchmark: What Else Exists in the VLA Landscape?
+## 5. Beyond Our Benchmark: The Wider VLA Landscape
 
 Our five policies sit along the compact-to-medium flow-matching continuum plus non-VLA controls. Three neighboring directions round out the wider 2025–2026 VLA landscape:
 
@@ -107,7 +107,7 @@ Our five policies sit along the compact-to-medium flow-matching continuum plus n
 - **Asynchronous dual-system humanoid stacks (`NVIDIA GR00T N1.x` [@nvidia2025groot], `Figure Helix` [@figure2025helix], `Gemini Robotics` [@gemini2025robotics]):** Production humanoids run <span data-term="system1-system2">two speeds asynchronously</span> [@kahneman2011thinking]—a slow 2B–7B+ VLM (“System 2,” 5–10 Hz) for reasoning, and a tiny 80M–300M flow/diffusion controller (“System 1,” 50–200 Hz). Techniques like **<span data-term="rtc">Real-Time Action Chunking (RTC)</span>** [@black2025rtc] compute the next chunk while the current one finishes so inference delay causes zero pause. *(For an RL reader, this resembles [BlendRL](/blogs/blendrl-neurosymbolic-policy-blending/)’s split between slow logic and fast neural reflexes—with both halves kept neural.)*
 - **Latent-action &amp; video world-model VLAs (`LAPA` [@ye2024lapa], `UniVLA` [@bu2025univla], `DreamGen` [@jang2025dreamgen]):** Robot teleoperation is expensive, while unlabeled human video is abundant. These <span data-term="world-model">methods</span> learn a compact vocabulary of *latent pseudo-actions* (for example via an <span data-term="vq-vae">inverse-dynamics VQ-VAE</span> [@vandenoord2017vqvae]) or predict future video frames directly, then map those latent movements onto a real robot using far fewer paired demos.
 
-## 6. From Architectural Choices to Stress-Tests (Preview of Part 3)
+## 6. From Design Choices to Stress-Tests (Part 3)
 
 Architecture diagrams only tell half the story—what matters for safe robot control is **how these design bets hold up under stress**. Does squeezing each camera down to 64 tokens (`SmolVLA`) hurt spatial precision or language understanding compared to Florence-2 (`X-VLA`)? Does sending wrist cameras around the text encoder make the policy ignore verbal instructions when objects are recolored or cameras are masked? And on an unseen 4-DoF Sawyer arm with just 10–50 demos, do soft prompts and VLM priors actually beat a 50M `ACT` or 80M `Diffusion Policy` trained from scratch?
 

@@ -66,7 +66,7 @@ Deep reinforcement learning (RL) agents routinely suffer from **goal misalignmen
 
 <div data-scientific-chart="scobots-rq5-relations"></div>
 
-### Unified 19-Game JAXAtari Neurosymbolic Comparison (Original SCoBots-9 + JAXAtari-15)
+### Unified 19-Game JAXAtari Neurosymbolic Comparison
 
 To connect the NeurIPS 2024 OCAtari study directly to our pure-JAX benchmark suite [@delfosse2026jaxatari], we reproduce **SCoBots** (`2×64` relational concept-bottleneck PPO + VIPER decision-tree distillation, 3 seeds, `~1M` frames on CPU) across **all 9 original SCoBots Atari environments** (**Asterix**, **Bowling**, **Boxing**, **Freeway**, **Kangaroo**, **Pong**, **Seaquest**, **Skiing**, **Tennis**) *plus* all remaining **JAXAtari-15** games and **Donkey Kong** (**19 unique games total**). On its **Original SCoBots-9** suite, pure-JAX **SCoBots** leads all `~1M`-frame methods at **91.4%** median (**155.5%** mean) human-normalized score — hitting **100.1 ± 0.1** on Boxing (`VIPER Tree 99.8`, fidelity `95.1%`), **86.7 ± 9.4** on Bowling (`VIPER Tree 86.7`, fidelity `100%`), **21.0** on Pong, **32.0** on Freeway, and **−5,440** on Skiing — while achieving **9,400 ± 216** on Donkey Kong. Use the scope toggle below to switch between **All 19 Games**, **JAXAtari-15 (15)**, and **Original SCoBots-9 (9)**.
 

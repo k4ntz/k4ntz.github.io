@@ -409,8 +409,8 @@ export function MocFig1TypeErrors({ source = 'jax' }) {
       takeaway="Vanilla reconstruction-only SPACE misses small moving Atari objects (5.7% F1 on JAXAtari-15) and fragments latent classes; MOC fixes both error types without changing single-frame inference."
       title={
         isJax
-          ? 'Figure 1 · Pure-JAX Reproduction: Type I (Detection) vs. Type II (Encoding) on JAXAtari-15 & MOC‑8'
-          : 'Original Figure 1 · Type I (Detection) vs. Type II (Encoding) Errors on Atari-OCTA (ECML/PKDD 2023)'
+          ? 'Figure 1 · Type I (Detection) vs. Type II (Encoding) on JAXAtari-15 & MOC‑8'
+          : 'Original Figure 1 · Type I vs. Type II Errors on Atari-OCTA (ECML/PKDD 2023)'
       }
       subtitle={
         isJax

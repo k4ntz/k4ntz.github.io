@@ -1627,7 +1627,7 @@ export function HackatariGapChart() {
 
   return (
     <ChartCard
-      title="Figure 3 · Every Agent Loses on Simplifications — Gap Δ (Fig. 5), Reward Grinding & JAXAtari PPO"
+      title="Figure 3 · Every Agent Loses on Simplifications — Gap Δ & JAXAtari PPO"
       subtitle="Compare Gap Δ across all 12 evaluated paper agents vs. humans, inspect reward grinding with live game frames, or explore our pure-JAX Pixel-CNN PPO test across all 14 available JAXAtari modes."
       takeaway="Every tested agent loses margin on simplifications (Δ = −1.94 to −0.06 vs. human +0.18), and our pure-JAX Pixel-CNN PPO reproduction confirms the same zero-shot brittleness across JAXAtari’s 14 ported modes."
       tabs={[
