@@ -214,7 +214,7 @@ const RL_PRESETS = {
         label: 'Categorical Policy π(a | s)',
         color: PAL.emerald,
         what: 'Applies softmax over the 18 Atari action logits to sample one discrete action per tick, while V(s) supplies the advantage baseline during training.',
-        rl: 'Notice the contrast with VLAs: emits 1 discrete action per step (or repeats it for k frames with frame-skip) instead of a continuous H-step trajectory chunk.',
+        rl: 'Notice the contrast with VLAs: emits 1 discrete action per step (or repeats it for a few frames with frame-skip) instead of a continuous H-step trajectory chunk.',
       },
     },
   },
@@ -1667,7 +1667,7 @@ const MASK_INFO = {
     label: 'Block-Causal (Prefix-LM)',
     cacheable: true,
     summary:
-      'Images, text, and state read each other freely; actions read the prefix plus themselves, never the reverse. Because the prefix never sees noisy actions, you compute the big VLM once and reuse its KV cache for all 10 denoising steps (used in π₀.₅ and, with an extra causal action step, SmolVLA).',
+      'Images, text, and state read each other freely; actions read the prefix plus themselves, never the reverse. Because the prefix never sees noisy actions, you compute the big VLM once and reuse its KV cache for all S denoising steps (used in π₀.₅ and, with an extra causal action step, SmolVLA).',
   },
   causal: {
     label: 'Causal (GPT-style)',
@@ -1742,12 +1742,12 @@ export function VlaPrimerWiringChart() {
 
   const stepInsight =
     step <= 1
-      ? 'At K = 1 (like one-shot ACT or OpenVLA-OFT), the VLM runs once either way, so KV caching saves nothing (1.0×) — while an iterative denoiser gets only one coarse jump.'
+      ? 'At S = 1 (like one-shot ACT or OpenVLA-OFT), the VLM runs once either way, so KV caching saves nothing (1.0×) — while an iterative denoiser gets only one coarse jump over the whole H-step chunk.'
       : step <= 4
-      ? `At K = ${step}, caching already drops VLM passes from ${step} to 1 (${vlmSavedPct}% fewer; ${ratio}× less total illustrative work), though a flow/diffusion chunk still retains noticeable roughness.`
+      ? `At S = ${step}, caching already drops VLM passes from ${step} to 1 (${vlmSavedPct}% fewer; ${ratio}× less total illustrative work), though the refined H-step chunk still retains noticeable roughness.`
       : step <= 12
-      ? `At K = ${step} (typical flow matching), KV caching cuts VLM runs from ${step} to 1 (${vlmSavedPct}% fewer) and shrinks illustrative total work from ${uncachedCost}u to ${cachedCost}u (${ratio}× less) while yielding a smooth chunk.`
-      : `At K = ${step} (typical few-step diffusion), smoothness barely improves beyond K ≈ 10, yet uncached work balloons to ${uncachedCost}u while cached work stays compact at ${cachedCost}u (${ratio}× less).`;
+      ? `At S = ${step} (typical flow matching), KV caching cuts VLM runs from ${step} to 1 (${vlmSavedPct}% fewer) and shrinks illustrative total work from ${uncachedCost}u to ${cachedCost}u (${ratio}× less) while yielding a smooth H-step chunk.`
+      : `At S = ${step} (typical few-step diffusion), smoothness barely improves beyond S ≈ 10, yet uncached work balloons to ${uncachedCost}u while cached work stays compact at ${cachedCost}u (${ratio}× less).`;
 
   const readoutText = hoverCell
     ? (() => {
@@ -1772,8 +1772,8 @@ export function VlaPrimerWiringChart() {
   return (
     <PrimerCard
       title="Figure 2 · Attention Masks, KV Caching &amp; Stopping Gradients"
-      subtitle="Switch the mask, hover any (Query, Key) cell, and drag K to see why KV caching matters as denoising steps grow."
-      takeaway="KV caching is irrelevant for 1-shot heads (K = 1), yet essential at K = 10–20: blocking “prefix looks at actions” lets the big VLM run once while the tiny action head loops K times to smooth the trajectory."
+      subtitle="Switch the mask, hover any (Query, Key) cell, and drag S (denoising passes refining one whole H-step chunk) to see why KV caching matters."
+      takeaway="KV caching is irrelevant for 1-shot heads (S = 1), yet essential at S = 10–20: blocking “prefix looks at actions” lets the big VLM run once while the tiny action head loops S times to smooth the entire H-step chunk."
       tabs={[
         { id: 'prefix', label: 'Block-Causal' },
         { id: 'causal', label: 'Causal' },
@@ -1808,13 +1808,13 @@ export function VlaPrimerWiringChart() {
           <div className="sci-readout-region">{readoutText}</div>
         </div>
       }
-      footerNote="Illustrative schematic (not measured ms). The trace assumes 1 VLM pass = 6u and 1 action-head pass = 1u (roughly echoing ~2B vs. ~300M weights); the chunk sparkline is a toy curve showing diminishing refinement error as K grows. In X-VLA, Florence-2 runs once before the 24-layer unmasked policy transformer iterates."
+      footerNote="Illustrative schematic (not measured ms). S counts iterative denoising passes over one whole H-step chunk (not chunk length H or executed steps H_exec); K denotes attention Keys. The trace assumes 1 VLM pass = 6u and 1 action-head pass = 1u (roughly echoing ~2B vs. ~300M weights); the chunk sparkline is a toy curve showing diminishing refinement error as S grows. In X-VLA, Florence-2 runs once before the 24-layer unmasked policy transformer iterates."
     >
       <div className="vla-primer-controls">
         <span className="vla-primer-ctrl-label">Inference:</span>
         <label className="vla-primer-slider-label">
           <span>
-            Denoising steps <i>K</i> = {step}
+            Denoising steps <i>S</i> = {step}
           </span>
           <input
             type="range"
@@ -2036,7 +2036,7 @@ export function VlaPrimerWiringChart() {
           <text x="353" y="123" textAnchor="middle" fontSize="10.2" fontWeight="700" fill="var(--text)">
             {playing ? `Step ${displayStep} of ${step}` : `Loops ${step}× (fast)`}
           </text>
-          {/* K mini pass ticks */}
+          {/* S mini pass ticks */}
           {Array.from({ length: step }).map((_, i) => {
             const slotW = 114 / MAX_DENOISE_STEPS;
             const totalW = step * slotW;
@@ -2057,7 +2057,7 @@ export function VlaPrimerWiringChart() {
             );
           })}
           <text x="353" y="164" textAnchor="middle" fontSize="9" fill="var(--text-subtle)">
-            Small, nimble · outputs H steps
+            Refines all H steps each pass
           </text>
         </svg>
       </div>
@@ -2146,7 +2146,7 @@ export function VlaPrimerWiringChart() {
                 stroke={playing && meta.cacheable && displayStep === 1 ? 'var(--text)' : 'none'}
                 strokeWidth="1.4"
               />
-              {/* K action-head ticks */}
+              {/* S action-head ticks */}
               {Array.from({ length: step }).map((_, i) => {
                 const ax = trackX + vlmBoxW + i * pxPerUnit;
                 const active = !playing || !meta.cacheable || i < displayStep;
@@ -2214,7 +2214,7 @@ export function VlaPrimerWiringChart() {
 
         <div className="vla-primer-trace-panel">
           <div className="vla-primer-panel-head">
-            <span>Why raise K? (toy chunk)</span>
+            <span>Why raise S? (toy H-step chunk)</span>
             <span className="vla-primer-regime" style={{ color: regime.color }}>
               {regime.label}
             </span>

@@ -59,9 +59,9 @@ If you train a plain neural network with MSE loss to copy human demos, two class
 1. **<span data-term="covariate-shift">Compounding errors (covariate shift)</span>:** At step 1, the robot misses by 2 mm. That puts it in a state slightly outside the human demonstrations, where it misses by 6 mm, then 2 cm—drifting completely off course [@ross2011dagger].
 2. **<span data-term="multimodality">Multimodality (mode averaging)</span>:** Suppose a mug sits behind a bottle. Half the human demos go **left**, half go **right**. In discrete-action tasks like Atari, a categorical softmax over buttons easily outputs 50% Left and 50% Right. In continuous control (think PPO or SAC on MuJoCo), plain MSE—or even a single-Gaussian diagonal policy head—tries to pick one best mean *μ*, averaging left and right and **smashing straight into the bottle**.
 
-The first fix—used by nearly every model in Part 2—is **<span data-term="action-chunking">action chunking</span>** [@zhao2023act]. Instead of outputting one action *a*<sub>*t*</sub>, the policy outputs a short mini-trajectory of *H* future actions at once (say, 30 or 50 steps, roughly 1 second). The robot plays back the first *k* actions **<span data-term="open-loop">open-loop</span>** without re-running the model, then takes a fresh photo and replans.
+The first fix—used by nearly every model in Part 2—is **<span data-term="action-chunking">action chunking</span>** [@zhao2023act]. Instead of outputting one action *a*<sub>*t*</sub>, the policy outputs a short mini-trajectory of *H* future actions at once (say, 30 or 50 steps, roughly 1 second). The robot plays back the first *H*<sub>exec</sub> actions **<span data-term="open-loop">open-loop</span>** (*H*<sub>exec</sub> ≤ *H*) without re-running the model, then takes a fresh photo and replans.
 
-Think of it like receding-horizon planning or fixed-length RL *options* [@sutton1999options]. Chunking makes trajectories smoother, cuts the number of decision points where errors can compound, and lets a slow model (~5 Hz) drive a robot at 50 Hz. The catch is simple: a larger *k* leaves the robot temporarily blind for longer if an object slips mid-grasp.
+Think of it like receding-horizon planning or fixed-length RL *options* [@sutton1999options]. Chunking makes trajectories smoother, cuts the number of decision points where errors can compound, and lets a slow model (~5 Hz) drive a robot at 50 Hz. The catch is simple: a larger *H*<sub>exec</sub> leaves the robot temporarily blind for longer if an object slips mid-grasp.
 
 ## 2. Reading Images, Text, and Robot State Together
 
@@ -84,12 +84,12 @@ If you remember that transformer attention lets each token send a **Query** (*wh
 An attention mask is just a `yes / no` permission grid placed over the *(Query, Key)* matrix. Three patterns cover almost every VLA:
 
 - **Bidirectional:** every token reads every other token. Ideal for images and full instructions, where there is no future to cheat from.
-- **<span data-term="causal-mask">Causal</span>:** token *k* can only read earlier tokens 1…*k*. Standard for generating words or steps one by one from left to right.
+- **<span data-term="causal-mask">Causal</span>:** token *i* can only read earlier tokens 1…*i*. Standard for generating words or steps one by one from left to right.
 - **Block-causal (prefix-LM):** images and text read each other freely in both directions (the *prefix*). Action tokens can look back at the prefix, **never** the other way around.
 
 ### Trick 2: KV caching (why block-causal saves 10× on the big brain)
 
-As we will see in Section 4, modern VLAs refine a noisy action chunk over roughly **10 repeated steps**. If the image and text prefix is not allowed to look at the actions, its Keys and Values stay **completely frozen** across all 10 steps. You run the heavy VLM **once**, save its Keys and Values in memory (the **<span data-term="kv-cache">KV cache</span>**), and let the small action module read from that cache 10 times for almost free. *(Think of encoding a simulator state or stacked frame once with an MLP or CNN, then reusing that latent vector across 10 planning steps.)*
+As we will see in Section 4, modern VLAs refine an entire noisy *H*-step action chunk over roughly **<i>S</i> = 10 repeated denoising steps** (updating all *H* actions together on each pass—distinct from the chunk length *H* and executed slice *H*<sub>exec</sub>). If the image and text prefix is not allowed to look at the actions, its Keys and Values stay **completely frozen** across all *S* passes. You run the heavy VLM **once**, save its Keys and Values in memory (the **<span data-term="kv-cache">KV cache</span>**), and let the small action module read from that cache *S* times for almost free. *(Think of encoding a simulator state or stacked frame once with an MLP or CNN, then reusing that latent vector across <i>S</i> = 10 planning steps.)*
 
 Many modern backbones shrink that cache further with **<span data-term="gqa">Grouped-Query Attention (GQA)</span>** [@ainslie2023gqa], letting several query heads share a single Key and Value head.
 
@@ -129,9 +129,9 @@ A clever modern twist is **<span data-term="fast">FAST</span>** [@pertsch2025fas
 **Diffusion Policy** [@chi2023diffusion] borrows image-generation **<span data-term="ddpm-ddim">diffusion models</span>** [@ho2020ddpm] (usually with a <span data-term="unet-1d">1D U-Net</span> [@ronneberger2015unet] running across time).
 
 - **Training:** Take a real demo chunk, sprinkle a known amount of random Gaussian noise onto it, and ask the network: *“what noise did I just add?”*
-- **Test time:** Start from pure random noise and repeatedly subtract the predicted noise over *K* steps.
+- **Test time:** Start from pure random noise and repeatedly subtract the predicted noise over *S* denoising steps.
 
-Because each rollout starts from a **fresh random seed**, one seed lands cleanly in the *“go left”* valley and another lands cleanly in *“go right”*—solving mode averaging cleanly. Faster samplers like **DDIM** [@song2021ddim] let you skip intermediate steps, though classic diffusion follows a **curved** path from noise to data, so shrinking *K* too aggressively introduces error.
+Because each rollout starts from a **fresh random seed**, one seed lands cleanly in the *“go left”* valley and another lands cleanly in *“go right”*—solving mode averaging cleanly. Faster samplers like **DDIM** [@song2021ddim] let you skip intermediate steps, though classic diffusion follows a **curved** path from noise to data, so shrinking *S* too aggressively introduces error.
 
 ### 4. Walk in a straight line instead (Flow Matching)
 
@@ -156,7 +156,7 @@ Strip away marketing names, and almost every VLA paper (and every row of Part 2�
 
 1. **Perception &amp; inputs:** How big is the vision-language backbone, how aggressively are camera patches compressed (e.g., 64 vs. 256 tokens), do all cameras pass through the language encoder, and how are robot state and embodiment ID fed in?
 2. **Wiring between brain and hands:** What is the attention mask (can we KV-cache the prefix?), is there a separate tiny action expert, and are continuous action gradients blocked from rewriting the VLM?
-3. **Action generation:** Discrete bins, CVAE, diffusion, or flow matching? Relative deltas or absolute 6D poses? How long is the predicted chunk *H*, and how many steps *k* run open-loop before replanning?
+3. **Action generation:** Discrete bins, CVAE, diffusion, or flow matching? Relative deltas or absolute 6D poses? How long is the predicted chunk *H*, how many steps *H*<sub>exec</sub> run open-loop before replanning, and how many denoising steps *S* refine each chunk?
 
 ### Familiar ghosts for an RL alignment researcher
 

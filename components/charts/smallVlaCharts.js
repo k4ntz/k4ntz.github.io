@@ -250,7 +250,7 @@ const MODEL_PIPELINES = {
         badge: '3.28 GB VRAM',
         color: PAL.emerald,
         detail:
-          'Predicts continuous 6D rotation + 3D absolute end-effector coordinates (EE6D) + gripper logit, then converts to LIBERO absolute control targets. Measured at 518 ms/chunk (~58.0 effective Hz at n=30) and 3.28 GB MPS memory.',
+          'Predicts continuous 6D rotation + 3D absolute end-effector coordinates (EE6D) + gripper logit, then converts to LIBERO absolute control targets. Measured at 518 ms/chunk (~58.0 effective Hz at H_exec = 30) and 3.28 GB MPS memory.',
       },
     ],
   },
@@ -426,11 +426,11 @@ const MODEL_PIPELINES = {
         id: 'backbone',
         title: '3. FiLM Modulation',
         short: 'Scale & Shift (γ, β)',
-        sub: '[obs_cond, sin(k)]',
+        sub: '[obs_cond, sin(s)]',
         badge: 'Every ResBlock',
         color: PAL.orange,
         detail:
-          'Combines the sinusoidal diffusion timestep embedding k with global_cond and injects them into every 1D convolutional block via Feature-wise Linear Modulation (FiLM: h′ = γ·h + β).',
+          'Combines the sinusoidal diffusion timestep embedding s with global_cond and injects them into every 1D convolutional block via Feature-wise Linear Modulation (FiLM: h′ = γ·h + β).',
       },
       {
         id: 'head',
@@ -440,7 +440,7 @@ const MODEL_PIPELINES = {
         badge: 'Multimodal',
         color: PAL.rose,
         detail:
-          'Iteratively denoises a [16 × action_dim] Gaussian noise trajectory through multi-scale 1D temporal convolutions with skip connections, predicting the injected noise ε at each step k.',
+          'Iteratively denoises a [16 × action_dim] Gaussian noise trajectory through multi-scale 1D temporal convolutions with skip connections, predicting the injected noise ε at each step s.',
       },
       {
         id: 'out',
@@ -604,7 +604,7 @@ export function SmallVlaPipelineExplorer() {
             <g>
               <rect x={268} y={176} width={344} height={18} rx="3" fill="var(--bg-elevated)" stroke={PAL.orange} strokeWidth="0.9" />
               <text x={440} y={188.5} textAnchor="middle" style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', fontWeight: 600, fill: PAL.orange }}>
-                Iterative DDIM loop: U-Net runs K times conditioned via FiLM(γ, β)
+                Iterative DDIM loop: U-Net runs S times conditioned via FiLM(γ, β)
               </text>
             </g>
           )}
@@ -775,7 +775,7 @@ const ATTN_MODELS = {
     wiringTitle: 'Interleaved Cross / Self-Attention (16L)',
     wiringBullets: [
       'Prefix [Img, Lang] is bidirectional (att_mask=0); State has att_mask=1 so pixels & text never attend to robot state.',
-      'modeling_smolvla.py:734 sets att_masks += [1] * chunk_size → strictly causal self-attention across action tokens (aₖ cannot peek at future steps).',
+      'modeling_smolvla.py:734 sets att_masks += [1] * chunk_size → strictly causal self-attention across action tokens (aᵢ cannot peek at future steps).',
       'Even expert layers (0, 2, …, 14) run causal self-attention on noisy actions; odd layers (1, 3, …, 15) cross-attend into the cached VLM prefix K/V.',
       'Timestep t is concatenated with noisy action embeddings and fused through a 2-layer SiLU MLP (action_time_mlp) before entering the expert.',
     ],
@@ -869,10 +869,10 @@ function getAttentionCellState(modelId, subMode, r, c) {
       }
       // even layer
       if (cIsAction && c <= r) {
-        return { kind: 'full', label: 'Even layer strictly causal action self-attention (aₖ sees a₁…aₖ only)' };
+        return { kind: 'full', label: 'Even layer strictly causal action self-attention (aᵢ sees a₁…aᵢ only)' };
       }
       if (cIsAction && c > r) {
-        return { kind: 'blocked', label: 'Causal mask (att_masks = [1]*50): action aₖ cannot attend to future steps j > k' };
+        return { kind: 'blocked', label: 'Causal mask (att_masks = [1]*50): action aᵢ cannot attend to future steps j > i' };
       }
       return { kind: 'blocked', label: 'Even layer runs action self-attention only (prefix K/V read in odd layers)' };
     }
@@ -1627,7 +1627,7 @@ export function SmallVlaActionStepper() {
                   collision: false,
                   eqNodes: (
                     <>
-                      x<tspan dy="2.5" fontSize="7">k−1</tspan><tspan dy="-2.5"> = α</tspan><tspan dy="2.5" fontSize="7">k</tspan><tspan dy="-2.5">(x</tspan><tspan dy="2.5" fontSize="7">k</tspan><tspan dy="-2.5"> − γ</tspan><tspan dy="2.5" fontSize="7">k</tspan><tspan dy="-2.5"> ε</tspan><tspan dy="2.5" fontSize="7">θ</tspan><tspan dy="-2.5">(x</tspan><tspan dy="2.5" fontSize="7">k</tspan><tspan dy="-2.5">, k | o))</tspan>
+                      x<tspan dy="2.5" fontSize="7">s−1</tspan><tspan dy="-2.5"> = α</tspan><tspan dy="2.5" fontSize="7">s</tspan><tspan dy="-2.5">(x</tspan><tspan dy="2.5" fontSize="7">s</tspan><tspan dy="-2.5"> − γ</tspan><tspan dy="2.5" fontSize="7">s</tspan><tspan dy="-2.5"> ε</tspan><tspan dy="2.5" fontSize="7">θ</tspan><tspan dy="-2.5">(x</tspan><tspan dy="2.5" fontSize="7">s</tspan><tspan dy="-2.5">, s | o))</tspan>
                     </>
                   ),
                   note: 'Follows curved reverse SDE/DDIM path onto one mode',

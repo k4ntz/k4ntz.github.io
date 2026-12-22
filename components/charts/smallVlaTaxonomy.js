@@ -339,9 +339,9 @@ const DIAGRAM_SPECS = {
     compactObs: false,
     outputMode: 'oneshot',
     outputTitle: 'Action Chunk',
-    outputSub: 'K continuous steps',
+    outputSub: 'H continuous steps',
     outputDetail:
-      'Executes a short sequence of K continuous motor commands (or its first slice) before re-observing, keeping tiny single-step errors from snowballing.',
+      'Executes a short sequence of H continuous motor commands (or its first slice H_exec) before re-observing, keeping tiny single-step errors from snowballing.',
     clockTitle: 'Single-Task Loop',
     clockSub: 'No VLM · 50–80M',
     clockDetail:
@@ -404,8 +404,8 @@ const DIAGRAM_SPECS = {
         sub2: 'Cuts compounding error',
         color: PAL.teal,
         detail:
-          'Predicts the next K actions together rather than one step at a time, reducing covariate-shift drift and producing smoother motion.',
-        specs: ['K-step chunk'],
+          'Predicts the next H actions together rather than one step at a time, reducing covariate-shift drift and producing smoother motion.',
+        specs: ['H-step chunk'],
       },
       noise: {
         title: 'Latent or Noise',
@@ -439,15 +439,15 @@ const DIAGRAM_SPECS = {
     compactObs: false,
     outputMode: 'oneshot',
     outputTitle: 'One-Shot Chunk',
-    outputSub: 'All K steps at once',
+    outputSub: 'All H steps at once',
     outputDetail:
-      'Predicts all K steps together (20 on our 4-DoF Sawyer benchmark). Optionally blends overlapping chunks with temporal ensembling (weights wᵢ = exp(−m·i)).',
+      'Predicts all H steps together (20 on our 4-DoF Sawyer benchmark). Optionally blends overlapping chunks with temporal ensembling (weights wᵢ = exp(−m·i)).',
     clockTitle: '1 Forward Pass',
     clockSub: '~50M · z = 0 at test',
     clockDetail:
       '~50M parameters (under 0.4 GB FP32 on Apple Silicon MPS). Single forward pass with no denoising loop; trained with L₁ reconstruction plus β·D_KL.',
     exampleLine:
-      'Spatial features + z = 0 run once through the decoder to emit K steps; can blur 2 equal paths.',
+      'Spatial features + z = 0 run once through the decoder to emit H steps; can blur 2 equal paths.',
     diffSummary:
       'Differs from Diffusion Policy in principle: deterministic single-pass CVAE Transformer. A bidirectional CVAE encoder absorbs demo variance into z during training only, then is dropped (z = 0) at test time.',
     roleLabel: 'Standard non-VLA baseline (~50M)',
@@ -515,7 +515,7 @@ const DIAGRAM_SPECS = {
         color: PAL.slate,
         mech: 'DETR-style queries',
         detail:
-          'A bank of K learned positional query embeddings—one per future timestep in the chunk—that probe the scene encoder via cross-attention.',
+          'A bank of H learned positional query embeddings—one per future timestep in the chunk—that probe the scene encoder via cross-attention.',
       },
       head: {
         title: 'Chunk Decoder',
@@ -526,7 +526,7 @@ const DIAGRAM_SPECS = {
         highlight: true,
         mech: '7L Cross-Attn Dec',
         detail:
-          'A 7-layer DETR-style Transformer decoder cross-attends from the K query slots into encoder memory, emitting the entire chunk without an iterative loop.',
+          'A 7-layer DETR-style Transformer decoder cross-attends from the H query slots into encoder memory, emitting the entire chunk without an iterative loop.',
         specs: ['7 layers', 'L₁ + β·D_KL'],
       },
       noise: {
@@ -631,19 +631,19 @@ const DIAGRAM_SPECS = {
         highlight: true,
         mech: 'FiLM (Feature-wise Linear Mod.)',
         detail:
-          'Injects the observation vector and sinusoidal diffusion step k into every 1D U-Net residual block by predicting per-channel scale γ and shift β (h′ = γ·h + β).',
+          'Injects the observation vector and sinusoidal diffusion step s into every 1D U-Net residual block by predicting per-channel scale γ and shift β (h′ = γ·h + β).',
         specs: ['h′ = γ·h + β', 'Every ResBlock'],
       },
       head: {
         title: 'Trajectory Denoiser',
         sub: 'Refines trajectory over',
-        sub2: '↻ K denoising steps',
+        sub2: '↻ S denoising steps',
         color: PAL.teal,
         badge: 'LOOP ↻',
         highlight: true,
         mech: '1D U-Net · DDPM / DDIM',
         detail:
-          'Multi-scale 1D temporal convolutional U-Net with skip connections. At each step k, it predicts the injected Gaussian noise ε_θ(x_k, k | obs) to subtract out.',
+          'Multi-scale 1D temporal convolutional U-Net with skip connections. At each step s, it predicts the injected Gaussian noise ε_θ(x_s, s | obs) to subtract out.',
         specs: ['Predicts ε_θ', '1D temp. conv'],
       },
       noise: {
@@ -652,7 +652,7 @@ const DIAGRAM_SPECS = {
         sub2: 'Commits to one mode',
         color: PAL.orange,
         dashed: true,
-        mech: 'Gaussian x_K + sin(k)',
+        mech: 'Gaussian x_S + sin(s)',
         detail:
           'Starts from pure Gaussian noise of shape [16 × action_dim]. Stochastic reverse sampling commits to one valid arc (left or right) rather than averaging both.',
         specs: ['16 × action_dim', 'No mode avg.'],
@@ -1027,15 +1027,15 @@ const DIAGRAM_SPECS = {
     compactObs: true,
     outputMode: 'parallel_l1',
     outputTitle: 'Continuous Chunk',
-    outputSub: 'All K steps in 1 pass',
+    outputSub: 'All H steps in 1 pass',
     outputDetail:
-      'Outputs all K × D continuous floats simultaneously with no binning or autoregressive decoding loop.',
+      'Outputs all H × D continuous floats simultaneously with no binning or autoregressive decoding loop.',
     clockTitle: '1 Pass (~26× faster)',
     clockSub: 'No bins · 1-pass',
     clockDetail:
       'Combining parallel decoding, action chunking, and a continuous L₁ MLP head delivers roughly a 26× speedup over autoregressive OpenVLA on the paper’s fine-tuned setup.',
     exampleLine:
-      'Drops AR loop & binning: empty slots pass once with bidirectional attn → MLP outputs K steps.',
+      'Drops AR loop & binning: empty slots pass once with bidirectional attn → MLP outputs H steps.',
     diffSummary:
       'Major structural shift from OpenVLA: swaps causal AR decoding for parallel decoding of empty [□] action placeholders under bidirectional attention, replaces 256-bin tokens with a continuous L₁ MLP head, adds wrist cam + proprio MLP, and optionally uses FiLM (language → vision).',
     roleLabel: 'Active fine-tuning recipe (~26× speedup)',
@@ -1134,10 +1134,10 @@ const DIAGRAM_SPECS = {
         color: PAL.teal,
         badge: 'DIFF',
         highlight: true,
-        mech: 'Zero [□] × K slots',
+        mech: 'Zero [□] × H slots',
         detail:
-          'Appends K empty (zero-initialized) placeholder embeddings to the sequence; Llama-2 fills all K action representations in one parallel pass.',
-        specs: ['Parallel K slots'],
+          'Appends H empty (zero-initialized) placeholder embeddings to the sequence; Llama-2 fills all H action representations in one parallel pass.',
+        specs: ['Parallel H slots'],
       },
     },
     wires: [
@@ -1462,7 +1462,7 @@ const DIAGRAM_SPECS = {
         color: PAL.cobalt,
         mech: '16L flow expert (velocity v_θ)',
         detail:
-          '16-layer expert at 0.75× VLM width (~22% of params). Sets att_masks += [1]*50 so action step a_k attends only to earlier steps a₁…a_k, never future ones. Predicts velocity v_θ.',
+          '16-layer expert at 0.75× VLM width (~22% of params). Sets att_masks += [1]*50 so action step a_i attends only to earlier steps a₁…a_i, never future ones. Predicts velocity v_θ.',
         specs: ['16L · 0.75× width', 'Predicts v_θ'],
       },
       noise: {
@@ -2478,7 +2478,7 @@ const DIAGRAM_SPECS = {
   }),
 };
 
-const MATH_SUB_RE = /(I_\{t\+H\}|I_t\+H|I_t|v_θ|ε_θ|q_ϕ|x_t|x_K|x_k|x_1|a_K|a_k|z_task|D_KL)/;
+const MATH_SUB_RE = /(I_\{t\+H\}|I_t\+H|I_t|H_exec|v_θ|ε_θ|q_ϕ|x_t|x_S|x_s|x_1|a_H|a_i|z_task|D_KL)/;
 
 function fmtSvg(text) {
   if (!text || !text.includes('_')) return text;
@@ -2628,7 +2628,7 @@ function OutputTrajectoryGlyph({ mode, accent }) {
             const y = 58 - Math.sin(u * Math.PI) * 20 - u * 27;
             return <rect key={i} x={x - 2.6} y={y - 2.6} width={5.2} height={5.2} rx="1" fill="var(--bg-elevated)" stroke={PAL.orange} strokeWidth="1.4" />;
           })}
-          <text x={52} y={76} textAnchor="middle" className="vla-glyph-cap">all K steps at once</text>
+          <text x={52} y={76} textAnchor="middle" className="vla-glyph-cap">all H steps at once</text>
         </g>
       )}
 
