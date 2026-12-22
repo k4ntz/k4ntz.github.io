@@ -457,8 +457,8 @@ const SCULTA_SLIDER_PAIRS = {
   cycles: {
     beforeSrc: `${IMG_BASE}/house-slider-v2.jpg`,
     afterSrc: `${IMG_BASE}/house-slider-v3-sculta.jpg`,
-    beforeLabel: 'v2 Blender bpy (Cycles)',
-    afterLabel: 'v3 Sculta-Pipe (Cycles)',
+    beforeLabel: 'v2 Blender bpy',
+    afterLabel: 'v3 Sculta-Pipe',
     beforeAlt: 'La Maison qui rend fou v2 native Blender bpy build rendered in Cycles',
     afterAlt: 'La Maison qui rend fou v3 Sculta-Pipe build rendered in Cycles',
     note: 'Same Cycles 64 spp studio rig on both flattened web GLBs: compare the spiral-fluted columns, arch rings, and S·P·Q·R / PLAN inscriptions.',
@@ -466,8 +466,8 @@ const SCULTA_SLIDER_PAIRS = {
   raster: {
     beforeSrc: `${IMG_BASE}/house-slider-sculta-hybrid.jpg`,
     afterSrc: `${IMG_BASE}/house-slider-sculta-native.jpg`,
-    beforeLabel: 'Cycles 64 spp (5.76 s, GPU)',
-    afterLabel: 'Sculta CPU raster (0.40 s)',
+    beforeLabel: 'Cycles (5.76 s)',
+    afterLabel: 'Sculta (0.40 s)',
     beforeAlt: 'Sculta GLB rendered with Blender Cycles 64 spp Metal GPU',
     afterAlt: 'Sculta model rendered with Sculta native zero-GPU software rasterizer',
     note: 'Exact same Sculta geometry and 1280×960 camera: Sculta’s zero-GPU rasterizer renders 14.4× faster (0.40 s incl. re-eval vs. 5.76 s) in a crisp ligne-claire style, without soft GI shadows.',
@@ -484,8 +484,8 @@ export function CadScultaSlider() {
       title="Before / After · Sculta Native Raster vs. Blender Cycles"
       subtitle="Drag the divider or use left/right arrow keys across the aligned 1280×960 renders; toggle to compare geometry parity in Cycles."
       tabs={[
-        { id: 'raster', label: 'Cycles vs. Sculta raster' },
-        { id: 'cycles', label: 'v2 Blender vs. v3 Sculta' },
+        { id: 'raster', label: 'Cycles vs. raster' },
+        { id: 'cycles', label: 'Blender vs. Sculta' },
       ]}
       activeTab={mode}
       onTabChange={setMode}
