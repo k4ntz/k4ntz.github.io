@@ -10340,18 +10340,31 @@ html[data-bs-theme="dark"] .vla-primer-pill.is-active.is-rose {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.36rem 0.45rem;
-  padding: 0.48rem 0.62rem;
-  margin: 0 0 0.5rem;
+  gap: 0.3rem 0.38rem;
+  padding: 0.42rem 0.54rem;
+  margin: 0 0 0.46rem;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
   border-radius: 4px;
 }
 
+.vla-wiring-preset-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem 0.32rem;
+}
+
+.vla-wiring-preset-group .vla-primer-ctrl-label {
+  font-size: 0.63rem;
+}
+
 .vla-wiring-preset-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
+  gap: 0.22rem;
+  padding: 0.19rem 0.42rem;
+  font-size: 0.65rem;
 }
 
 .vla-wiring-preset-dot {
@@ -10363,36 +10376,36 @@ html[data-bs-theme="dark"] .vla-primer-pill.is-active.is-rose {
 }
 
 .vla-wiring-preset-sub {
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   font-weight: 500;
-  opacity: 0.76;
+  opacity: 0.72;
 }
 
 .vla-wiring-preset-sep {
   display: inline-block;
   width: 1px;
-  height: 16px;
+  height: 15px;
   background: var(--border);
-  margin: 0 0.14rem;
+  margin: 0 0.08rem;
 }
 
 .vla-wiring-custom-wrap {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.32rem;
+  gap: 0.3rem;
   margin-left: auto;
 }
 
 .vla-wiring-custom-badge {
   font-family: var(--font-mono);
-  font-size: 0.63rem;
+  font-size: 0.62rem;
   font-weight: 600;
   color: #b45309;
   background: rgba(217, 119, 6, 0.11);
   border: 1px solid rgba(217, 119, 6, 0.35);
   border-radius: 3px;
-  padding: 0.18rem 0.44rem;
+  padding: 0.16rem 0.42rem;
 }
 
 html[data-bs-theme="dark"] .vla-wiring-custom-badge {
@@ -10402,29 +10415,29 @@ html[data-bs-theme="dark"] .vla-wiring-custom-badge {
 }
 
 .vla-wiring-reset-btn {
-  padding: 0.18rem 0.46rem;
-  font-size: 0.64rem;
+  padding: 0.16rem 0.42rem;
+  font-size: 0.62rem;
 }
 
 .vla-wiring-spec-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.34rem 0.42rem;
-  margin: 0 0 0.72rem;
+  gap: 0.28rem 0.34rem;
+  margin: 0 0 0.68rem;
 }
 
 .vla-wiring-spec-chip {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.28rem;
+  gap: 0.22rem;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.6rem;
   color: var(--text-subtle);
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: 3px;
-  padding: 0.16rem 0.46rem;
+  padding: 0.14rem 0.36rem;
 }
 
 .vla-wiring-spec-chip strong {
@@ -10441,6 +10454,9 @@ html[data-bs-theme="dark"] .vla-wiring-custom-badge {
 @media (max-width: 680px) {
   .vla-wiring-preset-sep {
     display: none;
+  }
+  .vla-wiring-preset-group {
+    width: 100%;
   }
   .vla-wiring-custom-wrap {
     margin-left: 0;

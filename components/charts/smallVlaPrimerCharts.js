@@ -1691,7 +1691,7 @@ const WIRING_ARCH_PRESETS = [
     id: 'pi05',
     group: 'bench',
     name: 'π₀.₅',
-    sub: '~3.0B',
+    sub: '3B',
     color: PAL.violet,
     maskMode: 'prefix',
     step: 10,
@@ -1711,8 +1711,8 @@ const WIRING_ARCH_PRESETS = [
     gradBadge: 'ON (KV .detach)',
     gradNote: 'Noisy flow gradients stop at prefix K, V; FAST + text supervise VLM',
     horizon: 'H = 50 · exec 10',
-    linkLabel: 'Joint MoE SDPA + adaRMSNorm',
-    actionSelfLabel: 'Bidirectional (50 steps)',
+    linkLabel: 'Joint MoE + adaRMSNorm',
+    actionSelfLabel: 'BiDi (50 steps)',
     cellNote: { '3-3': 'bidi', '3-0': '1-way', '3-1': '1-way', '3-2': '1-way' },
     traceTitle: 'Compute per chunk (illustrative · 1× VLM + S× expert)',
     summary:
@@ -1722,7 +1722,7 @@ const WIRING_ARCH_PRESETS = [
     id: 'smolvla',
     group: 'bench',
     name: 'SmolVLA',
-    sub: '~450M',
+    sub: '450M',
     color: PAL.cobalt,
     maskMode: 'prefix',
     step: 10,
@@ -1755,7 +1755,7 @@ const WIRING_ARCH_PRESETS = [
     id: 'xvla',
     group: 'bench',
     name: 'X-VLA',
-    sub: '~879M',
+    sub: '879M',
     color: PAL.teal,
     maskMode: 'bidi',
     step: 10,
@@ -1777,8 +1777,8 @@ const WIRING_ARCH_PRESETS = [
     gradSvgTop: 'no .detach()',
     gradSvgBot: 'frozen in few-shot',
     horizon: 'H = 30 · exec 30',
-    linkLabel: 'Concat w/ wrist + 32 soft prompts',
-    actionSelfLabel: 'Full BiDi (all tokens mix)',
+    linkLabel: 'Concat w/ wrist + 32 SP',
+    actionSelfLabel: 'Full BiDi (all mix)',
     cellNote: { '3-3': 'bidi' },
     traceTitle: 'Compute per chunk (illustrative · enc 1×, 24L DiT S×)',
     summary:
@@ -1788,7 +1788,7 @@ const WIRING_ARCH_PRESETS = [
     id: 'groot',
     group: 'wider',
     name: 'GR00T N1',
-    sub: '~2.2B',
+    sub: '2.2B',
     color: PAL.emerald,
     maskMode: 'prefix',
     step: 4,
@@ -1810,8 +1810,8 @@ const WIRING_ARCH_PRESETS = [
     gradSvgTop: 'joint end-to-end',
     gradSvgBot: 'updates Eagle-2',
     horizon: 'H = 16',
-    linkLabel: 'Cross-attn to Eagle-2 L12',
-    actionSelfLabel: 'DiT self-attn (16 steps)',
+    linkLabel: 'Cross-attn (Eagle-2 L12)',
+    actionSelfLabel: 'Self-attn (16 steps)',
     cellNote: { '3-3': 'self', '3-0': 'cross', '3-1': 'cross' },
     traceTitle: 'Compute per chunk (illustrative · 1× L12 + 4× DiT)',
     summary:
@@ -1821,7 +1821,7 @@ const WIRING_ARCH_PRESETS = [
     id: 'openvla',
     group: 'wider',
     name: 'OpenVLA',
-    sub: '7B · AR',
+    sub: '7B',
     color: PAL.amber,
     maskMode: 'causal',
     step: 7,
@@ -1854,7 +1854,7 @@ const WIRING_ARCH_PRESETS = [
     id: 'openvla_oft',
     group: 'wider',
     name: 'OpenVLA-OFT',
-    sub: '7B · 1-pass',
+    sub: '7B',
     color: PAL.orange,
     maskMode: 'bidi',
     step: 1,
@@ -1877,7 +1877,7 @@ const WIRING_ARCH_PRESETS = [
     gradSvgBot: 'L₁ loss updates trunk',
     horizon: 'H-step chunk (1 pass)',
     linkLabel: 'Parallel BiDi slots → L₁ MLP',
-    actionSelfLabel: 'Bidirectional (all H slots)',
+    actionSelfLabel: 'BiDi (all H slots)',
     cellNote: { '3-3': 'bidi' },
     traceTitle: 'Compute per chunk (illustrative · single 1-pass chunk)',
     summary:
@@ -2073,6 +2073,9 @@ export function VlaPrimerWiringChart({
   const gradSvgTop = stopGrad ? 'detach() blocks' : activePreset?.gradSvgTop || 'flow grad updates';
   const gradSvgBot = stopGrad ? 'flow gradients' : activePreset?.gradSvgBot || 'VLM weights';
   const presetAccent = activePreset ? activePreset.color : PAL.violet;
+  const actColor = presetAccent === PAL.cobalt ? PAL.violet : presetAccent;
+  const sparkPredColor =
+    presetAccent === PAL.emerald || presetAccent === PAL.teal ? PAL.violet : actColor;
 
   return (
     <PrimerCard
@@ -2127,45 +2130,49 @@ export function VlaPrimerWiringChart({
       {hasPresets && (
         <>
           <div className="vla-wiring-preset-bar" role="group" aria-label="Architecture presets">
-            <span className="vla-primer-ctrl-label">Part 2 models:</span>
-            {benchPresets.map((p) => {
-              const selected = activePreset?.id === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  data-arch-preset={p.id}
-                  aria-pressed={selected}
-                  className={`vla-primer-pill vla-wiring-preset-btn ${selected ? 'is-active' : ''}`}
-                  onClick={() => applyPreset(p)}
-                >
-                  <i className="vla-wiring-preset-dot" style={{ background: p.color }} />
-                  {p.name}
-                  <span className="vla-wiring-preset-sub">{p.sub}</span>
-                </button>
-              );
-            })}
+            <span className="vla-wiring-preset-group">
+              <span className="vla-primer-ctrl-label">Part 2:</span>
+              {benchPresets.map((p) => {
+                const selected = activePreset?.id === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-arch-preset={p.id}
+                    aria-pressed={selected}
+                    className={`vla-primer-pill vla-wiring-preset-btn ${selected ? 'is-active' : ''}`}
+                    onClick={() => applyPreset(p)}
+                  >
+                    <i className="vla-wiring-preset-dot" style={{ background: p.color }} />
+                    {p.name}
+                    <span className="vla-wiring-preset-sub">{p.sub}</span>
+                  </button>
+                );
+              })}
+            </span>
             {widerPresets.length > 0 && (
               <>
                 <span className="vla-wiring-preset-sep" aria-hidden="true" />
-                <span className="vla-primer-ctrl-label">Wider VLAs:</span>
-                {widerPresets.map((p) => {
-                  const selected = activePreset?.id === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      data-arch-preset={p.id}
-                      aria-pressed={selected}
-                      className={`vla-primer-pill vla-wiring-preset-btn ${selected ? 'is-active' : ''}`}
-                      onClick={() => applyPreset(p)}
-                    >
-                      <i className="vla-wiring-preset-dot" style={{ background: p.color }} />
-                      {p.name}
-                      <span className="vla-wiring-preset-sub">{p.sub}</span>
-                    </button>
-                  );
-                })}
+                <span className="vla-wiring-preset-group">
+                  <span className="vla-primer-ctrl-label">Wider:</span>
+                  {widerPresets.map((p) => {
+                    const selected = activePreset?.id === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        data-arch-preset={p.id}
+                        aria-pressed={selected}
+                        className={`vla-primer-pill vla-wiring-preset-btn ${selected ? 'is-active' : ''}`}
+                        onClick={() => applyPreset(p)}
+                      >
+                        <i className="vla-wiring-preset-dot" style={{ background: p.color }} />
+                        {p.name}
+                        <span className="vla-wiring-preset-sub">{p.sub}</span>
+                      </button>
+                    );
+                  })}
+                </span>
               </>
             )}
             {isModified && basePreset && (
@@ -2313,7 +2320,7 @@ export function VlaPrimerWiringChart({
                   : isActionToPrefix
                   ? PAL.teal
                   : r === 3 && c === 3
-                  ? presetAccent
+                  ? actColor
                   : PAL.cobalt;
                 const note = ok && activePreset?.cellNote ? activePreset.cellNote[`${r}-${c}`] : null;
                 return (
@@ -2447,12 +2454,12 @@ export function VlaPrimerWiringChart({
             width="146"
             height="128"
             rx="4"
-            fill={playing ? presetAccent : 'var(--bg-elevated)'}
+            fill={playing ? actColor : 'var(--bg-elevated)'}
             fillOpacity={playing ? 0.1 : 1}
-            stroke={presetAccent}
+            stroke={actColor}
             strokeWidth={playing ? 2.2 : 1.6}
           />
-          <text x="353" y="76" textAnchor="middle" fontSize="11.8" fontWeight="700" fill={presetAccent}>
+          <text x="353" y="76" textAnchor="middle" fontSize="11.8" fontWeight="700" fill={actColor}>
             {activePreset ? activePreset.actTitle : 'Action Expert'}
           </text>
           <text x="353" y="94" textAnchor="middle" fontSize="9.4" fill="var(--text-muted)">
@@ -2477,7 +2484,7 @@ export function VlaPrimerWiringChart({
                 width={Math.max(2.5, slotW - 1.2)}
                 height={cur ? 10 : 7}
                 rx="1"
-                fill={presetAccent}
+                fill={actColor}
                 fillOpacity={done ? (cur ? 1 : 0.78) : 0.2}
               />
             );
@@ -2499,7 +2506,7 @@ export function VlaPrimerWiringChart({
                 {isXvla ? 'Shared (6u)' : isAr ? 'Prefill (6u)' : 'VLM (6u)'}
               </span>
               <span>
-                <i style={{ background: presetAccent }} />
+                <i style={{ background: actColor }} />
                 {isAr ? '1-tok (1u)' : 'Action (1u)'}
               </span>
             </span>
@@ -2585,7 +2592,7 @@ export function VlaPrimerWiringChart({
                     width={Math.max(1.5, pxPerUnit - 0.5)}
                     height={cur ? 28 : 24}
                     rx="0.8"
-                    fill={presetAccent}
+                    fill={actColor}
                     fillOpacity={active ? 0.95 : 0.22}
                   />
                 );
@@ -2625,7 +2632,7 @@ export function VlaPrimerWiringChart({
                       width={Math.max(1.5, pxPerUnit - 0.4)}
                       height={cur ? 30 : 24}
                       rx="0.6"
-                      fill={presetAccent}
+                      fill={actColor}
                     />
                   </g>
                 );
@@ -2791,7 +2798,7 @@ export function VlaPrimerWiringChart({
                   dashed = clean target · solid = after {displayStep} {displayStep === 1 ? 'step' : 'steps'}
                 </text>
                 <path d={spark.target} fill="none" stroke={PAL.emerald} strokeWidth="1.6" strokeDasharray="4 3" />
-                <path d={spark.pred} fill="none" stroke={presetAccent} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+                <path d={spark.pred} fill="none" stroke={sparkPredColor} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
                 <text x="140" y="107" textAnchor="middle" fontSize="8.4" fill="var(--text-subtle)">
                   action chunk horizon (1 → H)
                 </text>
