@@ -42,6 +42,9 @@ const selectedPublications = (() => {
   return [...pinned, ...rest];
 })();
 
+// Only research-focused categories belong in the homepage "Interactive Research Articles" spotlight
+const RESEARCH_ARTICLE_CATEGORIES = new Set(['Paper Summaries', 'Learning Guides']);
+
 // Curated cohesive Swiss Editorial white-grid illustrations for the 4x2 visual explainers card
 const SWISS_WALL_SLUGS = [
   'jaxatari-high-throughput-arcade',
@@ -110,7 +113,8 @@ export async function getStaticProps() {
     figureCount: p.figureCount || 0,
   }));
 
-  const spotlightPost = postsMeta.find((p) => p.image) || postsMeta[0] || null;
+  const researchPosts = postsMeta.filter((p) => RESEARCH_ARTICLE_CATEGORIES.has(p.category));
+  const spotlightPost = researchPosts.find((p) => p.image) || researchPosts[0] || null;
   const bySlug = new Map(postsMeta.map((p) => [p.slug, p]));
   const swissWallPosts = SWISS_WALL_SLUGS
     .map((slug) => bySlug.get(slug))
