@@ -9484,17 +9484,42 @@ a.blog-ref-title:hover {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  max-height: 560px;
+  max-height: 620px;
   min-height: 280px;
   background-color: #c4c5c7;
   border: 1px solid var(--border);
   border-radius: 4px;
   overflow: hidden;
-  transition: background-color 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.18s ease;
+}
+
+.cad-mv-stage:fullscreen {
+  max-height: none;
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+}
+
+.cad-mv-stage.is-mode-gallery {
+  background-color: var(--bg-subtle);
 }
 
 html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
   background-color: #2b313d;
+}
+
+.cad-mv-canvas-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cad-mv-canvas-layer.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .cad-mv-element {
@@ -9509,6 +9534,359 @@ html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
 
 .cad-mv-stage:not(.is-revealed):hover {
   border-color: var(--accent-border);
+}
+
+.cad-mv-photo-stage {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-subtle);
+  cursor: zoom-in;
+  z-index: 2;
+}
+
+.cad-mv-photo-stage:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cad-mv-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  margin: 0 !important;
+  user-select: none;
+}
+
+.cad-mv-photo-stage.is-contain .cad-mv-photo-img {
+  object-fit: contain;
+  background: #eceeed;
+}
+
+.cad-mv-pan-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  cursor: grab;
+  touch-action: none;
+  background: transparent;
+}
+
+.cad-mv-pan-overlay.is-panning {
+  cursor: grabbing;
+}
+
+.cad-mv-stage-badge {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.65rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  max-width: calc(100% - 4.2rem);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.74);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  padding: 0.2rem 0.5rem;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cad-mv-badge-sep {
+  opacity: 0.55;
+}
+
+.cad-mv-corner-btn {
+  appearance: none;
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.74);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cad-mv-corner-btn:hover {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.cad-mv-corner-btn:focus-visible,
+.cad-mv-nav-btn:focus-visible,
+.cad-mv-3d-cta:focus-visible,
+.cad-mv-dock-btn:focus-visible,
+.cad-mv-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cad-mv-expand-btn {
+  top: 0.6rem;
+  right: 0.65rem;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.cad-mv-photos-btn {
+  bottom: 0.65rem;
+  left: 0.65rem;
+  height: 32px;
+  padding: 0 0.58rem;
+}
+
+.cad-mv-nav-btn {
+  appearance: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cad-mv-nav-btn:hover {
+  background: rgba(15, 23, 42, 0.88);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.cad-mv-nav-prev {
+  left: 0.6rem;
+}
+
+.cad-mv-nav-next {
+  right: 0.6rem;
+}
+
+.cad-mv-3d-cta {
+  appearance: none;
+  position: absolute;
+  bottom: 0.65rem;
+  right: 0.65rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background: var(--accent);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 3px;
+  padding: 0.34rem 0.68rem;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.cad-mv-3d-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.cad-mv-dock {
+  position: absolute;
+  bottom: 0.65rem;
+  right: 0.65rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+}
+
+.cad-mv-dock-btn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e2e8f0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.cad-mv-dock-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.cad-mv-dock-btn.is-active {
+  color: #ffffff;
+  background: var(--accent);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.cad-mv-dock-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.cad-mv-thumb-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+  padding: 2px 1px 4px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.cad-mv-thumb {
+  appearance: none;
+  position: relative;
+  flex: 1 0 90px;
+  max-width: 128px;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  margin: 0;
+  border: 1.5px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  opacity: 0.82;
+  transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cad-mv-thumb:hover {
+  opacity: 1;
+  border-color: var(--border-strong);
+}
+
+.cad-mv-thumb.is-active {
+  opacity: 1;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.cad-mv-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  margin: 0 !important;
+  user-select: none;
+}
+
+.cad-mv-thumb-img.is-contain {
+  object-fit: contain;
+  background: #eceeed;
+}
+
+.cad-mv-thumb-3d {
+  border-color: var(--accent-border);
+  background: #c4c5c7;
+  opacity: 0.94;
+}
+
+.cad-mv-thumb-3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.48) 0%, rgba(15, 23, 42, 0.06) 55%);
+  pointer-events: none;
+}
+
+.cad-mv-thumb-3d-badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 2px;
+  padding: 0.08rem 0.28rem;
+  pointer-events: none;
+}
+
+.cad-mv-thumb-3d.is-active .cad-mv-thumb-3d-badge {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.lightbox-scope .robotics-markdown .cad-mv-card .cad-mv-photo-img,
+.lightbox-scope .robotics-markdown .cad-mv-card .cad-mv-thumb-img {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+
+.lightbox-scope .robotics-markdown .cad-mv-card .cad-mv-thumb-img {
+  cursor: pointer;
+}
+
+.lightbox-scope .robotics-markdown .cad-mv-card .cad-mv-photo-img:hover,
+.lightbox-scope .robotics-markdown .cad-mv-card .cad-mv-thumb-img:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: transparent;
 }
 
 .cad-mv-poster {
@@ -9572,11 +9950,13 @@ html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cad-mv-poster-img {
+  .cad-mv-poster-img,
+  .cad-mv-3d-cta {
     transition: none;
   }
 
-  .cad-mv-poster:hover .cad-mv-poster-img {
+  .cad-mv-poster:hover .cad-mv-poster-img,
+  .cad-mv-3d-cta:hover {
     transform: none;
   }
 }
@@ -10044,7 +10424,68 @@ html[data-bs-theme="dark"] .cad-mv-stage.is-revealed {
   }
 
   .cad-mv-stage {
-    min-height: 260px;
+    min-height: 240px;
+  }
+
+  .cad-mv-nav-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .cad-mv-nav-prev {
+    left: 0.4rem;
+  }
+
+  .cad-mv-nav-next {
+    right: 0.4rem;
+  }
+
+  .cad-mv-stage-badge {
+    top: 0.45rem;
+    left: 0.45rem;
+    font-size: 0.6rem;
+    padding: 0.14rem 0.38rem;
+  }
+
+  .cad-mv-expand-btn {
+    top: 0.45rem;
+    right: 0.45rem;
+    width: 28px;
+    height: 28px;
+  }
+
+  .cad-mv-3d-cta {
+    bottom: 0.45rem;
+    right: 0.45rem;
+    font-size: 0.66rem;
+    padding: 0.28rem 0.54rem;
+  }
+
+  .cad-mv-photos-btn {
+    bottom: 0.45rem;
+    left: 0.45rem;
+    height: 30px;
+    width: 32px;
+    padding: 0;
+  }
+
+  .cad-mv-photos-label {
+    display: none;
+  }
+
+  .cad-mv-dock {
+    bottom: 0.45rem;
+    right: 0.45rem;
+  }
+
+  .cad-mv-dock-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  .cad-mv-thumb {
+    flex: 0 0 78px;
+    max-width: 78px;
   }
 
   .cad-mv-poster-hint {

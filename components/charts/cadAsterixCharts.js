@@ -44,6 +44,88 @@ const HOUSE_MODELS = {
   },
 };
 
+const HOUSE_GALLERIES = {
+  v1: [
+    {
+      src: `${IMG_BASE}/house-slider-v1.jpg`,
+      label: '3/4 cutaway',
+      alt: 'La Maison qui rend fou v1 repaired trimesh 3/4 cutaway rendered in Cycles',
+      caption: 'Repaired v1 trimesh geometry (64,432 web GLB tris) rendered in Cycles.',
+    },
+    {
+      src: `${IMG_BASE}/house-v1-threejs-original.jpg`,
+      label: 'Three.js',
+      alt: 'Original v1 Three.js preview render of La Maison qui rend fou cutaway',
+      caption: 'Original v1 Three.js preview with flat shading and simpler profiles.',
+    },
+  ],
+  v2: [
+    {
+      src: `${IMG_BASE}/house-v2-cycles-hero.jpg`,
+      label: '3/4 cutaway',
+      alt: 'La Maison qui rend fou v2 native Blender Cycles 3/4 cutaway render',
+      caption: 'Cycles 3/4 cutaway showing the split-level staircase labyrinth and portico.',
+    },
+    {
+      src: `${IMG_BASE}/house-v2-front.jpg`,
+      label: 'Front',
+      alt: 'La Maison qui rend fou v2 front cutaway elevation revealing guichets and PLAN board',
+      caption: 'Front cutaway revealing the walnut guichet counters and PLAN board.',
+    },
+    {
+      src: `${IMG_BASE}/house-v2-exterior.jpg`,
+      label: 'Exterior',
+      alt: 'La Maison qui rend fou v2 exterior facade with S·P·Q·R portico and balconies',
+      caption: 'Exterior facade with grilled arched windows, balconies, and S·P·Q·R portico.',
+    },
+    {
+      src: `${IMG_BASE}/house-v2-closeup-high.jpg`,
+      label: 'Upper atrium',
+      alt: 'Close-up Cycles render of the upper stairs, Roman bust, PLAN board, and crimson arrows',
+      caption: 'Upper atrium close-up: Roman bust, PLAN board, and crimson directional arrows.',
+    },
+    {
+      src: `${IMG_BASE}/house-v2-right-side.jpg`,
+      label: 'Side section',
+      alt: 'Right-side cutaway Cycles render showing the Venus de Milo alcove and guichet banks',
+      caption: 'Right cutaway showing the Venus de Milo alcove and two-tier guichet banks.',
+    },
+    {
+      src: `${IMG_BASE}/house-v2-top-iso.jpg`,
+      label: 'Top iso',
+      alt: 'High isometric Cycles render overlooking all 12 stair flights of La Maison qui rend fou',
+      caption: 'High isometric overview of all 12 stair flights (101 verified steps).',
+    },
+  ],
+  v3: [
+    {
+      src: `${IMG_BASE}/house-slider-v3-sculta.jpg`,
+      label: '3/4 (Cycles)',
+      alt: 'La Maison qui rend fou v3 Sculta-Pipe GLB rendered in Cycles 64 spp',
+      caption: 'Sculta v3 GLB rendered in Cycles 64 spp (252 instanced meshes).',
+    },
+    {
+      src: `${IMG_BASE}/sculta-portico-cycles.jpg`,
+      label: 'Portico',
+      alt: 'Close-up Cycles render of the Sculta portico with twisted porphyry columns and 5×7 lettering',
+      caption: 'Twisted sweep porphyry columns, smooth arch rings, and 5×7 block lettering.',
+    },
+    {
+      src: `${IMG_BASE}/house-slider-sculta-native.jpg`,
+      label: 'Native raster',
+      alt: 'Sculta 0.4.7 native zero-GPU CPU raster render of La Maison qui rend fou',
+      caption: 'Sculta 0.4.7 native zero-GPU CPU rasterizer (0.40 s cold).',
+    },
+    {
+      src: `${IMG_BASE}/sculta-native-quad.jpg`,
+      label: '4-view quad',
+      alt: 'Sculta 0.4.7 built-in four-view orthographic and isometric ligne-claire preview',
+      caption: 'Built-in 4-view ligne-claire orthographic and isometric preview.',
+      fit: 'contain',
+    },
+  ],
+};
+
 const HOUSE_PRESETS = [
   { id: 'three-quarter', label: '3/4', cameraOrbit: '41deg 72deg 0.80m', cameraTarget: '0m 0.118m 0m', radiusM: 0.80 },
   { id: 'portico', label: 'Portico', cameraOrbit: '-32deg 76deg 0.68m', cameraTarget: '0m 0.118m 0m', radiusM: 0.68 },
@@ -54,6 +136,7 @@ const HOUSE_PRESETS = [
 export function CadHouseViewer() {
   const [version, setVersion] = useState('v2');
   const activeModel = HOUSE_MODELS[version] || HOUSE_MODELS.v2;
+  const activeGallery = HOUSE_GALLERIES[version] || HOUSE_GALLERIES.v2;
 
   const tabRows = [
     {
@@ -71,11 +154,12 @@ export function CadHouseViewer() {
   return (
     <ModelViewerCard
       id="cad-house-viewer"
-      title="Interactive 3D · La Maison qui rend fou (v1 vs. v2)"
-      subtitle="Click to load the compressed Draco GLB, then switch builds from any angle to compare trimesh against native Blender bpy."
-      takeaway="Switching builds keeps your exact camera orbit and target so you can inspect the portico, guichets, and inscriptions in place."
+      title="Gallery & Interactive 3D · La Maison qui rend fou (v1 vs. v2)"
+      subtitle="Browse the studio renders first, then open the 3D tile (or click View 3D) to rotate, pan, and zoom the Draco GLB."
+      takeaway="Opening 3D plays a short intro sway and hands over full orbit, pan, and zoom control; switching builds preserves your exact camera."
       tabRows={tabRows}
       activeModel={activeModel}
+      gallery={activeGallery}
       presets={HOUSE_PRESETS}
       defaultPresetId="three-quarter"
       minCameraOrbit="auto 0deg 0.25m"
@@ -83,7 +167,7 @@ export function CadHouseViewer() {
       minRadiusM={0.25}
       maxRadiusM={1.40}
       onSelectTab={(_, nextId) => setVersion(nextId)}
-      footerNote="Self-hosted @google/model-viewer 4.4.0 + Draco 1.5.6 · procedural neutral lighting · inspection preview only (no STL/3MF download)."
+      footerNote="Self-hosted @google/model-viewer 4.4.0 + Draco 1.5.6 · GLB stays unloaded until 3D is opened · inspection preview only (no STL/3MF download)."
     />
   );
 }
@@ -91,6 +175,7 @@ export function CadHouseViewer() {
 export function CadScultaViewer() {
   const [version, setVersion] = useState('v3');
   const activeModel = HOUSE_MODELS[version] || HOUSE_MODELS.v3;
+  const activeGallery = HOUSE_GALLERIES[version] || HOUSE_GALLERIES.v3;
 
   const tabRows = [
     {
@@ -108,11 +193,12 @@ export function CadScultaViewer() {
   return (
     <ModelViewerCard
       id="cad-sculta-viewer"
-      title="Interactive 3D · Blender bpy vs. Sculta-Pipe"
-      subtitle="Switch engines from any angle to compare spiral-fluted columns, arch rings, and typography (Copperplate vs. Sculta’s 5×7 block font)."
+      title="Gallery & Interactive 3D · Blender bpy vs. Sculta-Pipe"
+      subtitle="Step through each engine’s renders or jump straight into 3D to compare spiral-fluted columns, arch rings, and typography from the same angle."
       takeaway="Sculta’s 252 instanced meshes compress 12% smaller than Blender’s merged GLB (667.9 vs. 762.7 KiB) while matching dimensions within 0.1 mm."
       tabRows={tabRows}
       activeModel={activeModel}
+      gallery={activeGallery}
       presets={HOUSE_PRESETS}
       defaultPresetId="three-quarter"
       minCameraOrbit="auto 0deg 0.25m"
