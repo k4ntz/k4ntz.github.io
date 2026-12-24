@@ -245,8 +245,8 @@ export function NcPrimerProbesChart() {
   // Right SVG geometry (460 x 250)
   const rLeft = 38;
   const rRight = 442;
-  const rTop = 34;
-  const rBot = 202;
+  const rTop = 46;
+  const rBot = 204;
   const rW = rRight - rLeft;
   const rH = rBot - rTop;
   const sx = (v) => rLeft + v * rW;
@@ -542,14 +542,14 @@ export function NcPrimerProbesChart() {
               {probe === 'logistic' ? (
                 <>
                   {/* Straight linear decision boundary */}
-                  <line x1="64" y1="138" x2="278" y2="216" stroke={PAL.rose} strokeWidth="1.8" strokeDasharray="5 3" />
+                  <line x1="60" y1="138" x2="254" y2="208" stroke={PAL.rose} strokeWidth="1.8" strokeDasharray="5 3" />
                   {/* Normal vector v_probe */}
-                  <line x1="166" y1="175" x2="188" y2="128" stroke={PAL.cobalt} strokeWidth="2" />
-                  <polygon points="191,123 182,129 190,133" fill={PAL.cobalt} />
-                  <text x="195" y="131" fontSize="8.5" fontWeight="700" fill={PAL.cobalt}>
+                  <line x1="154" y1="172" x2="171" y2="128" stroke={PAL.cobalt} strokeWidth="2" />
+                  <polygon points="174,122 165,129 173,133" fill={PAL.cobalt} />
+                  <text x="157" y="138" textAnchor="end" fontSize="8.5" fontWeight="700" fill={PAL.cobalt}>
                     v<tspan dy="2.5" fontSize="6.5">probe</tspan>
                   </text>
-                  <text x="276" y="209" textAnchor="end" fontSize="8" fontWeight="600" fill={PAL.rose}>
+                  <text x="304" y="216" textAnchor="end" fontSize="8" fontWeight="600" fill={PAL.rose}>
                     wᵀh + b = τ
                   </text>
                 </>
@@ -677,7 +677,7 @@ export function NcPrimerProbesChart() {
           />
           <rect
             x={tauLabelX - 34}
-            y={rTop - 13}
+            y={rTop - 21}
             width="68"
             height="17"
             rx="3"
@@ -687,7 +687,7 @@ export function NcPrimerProbesChart() {
           />
           <text
             x={tauLabelX}
-            y={rTop - 1.5}
+            y={rTop - 9.5}
             textAnchor="middle"
             fontSize="9"
             fontWeight="700"
@@ -777,7 +777,7 @@ const CHAMELEON_SCENARIOS = {
       'Even a syntax-sensitive model trained with mismatched pairs avoids firing on plain unrelated nouns like ‘cat’.',
   },
   trap: {
-    pill: 'Suffix / Antonym Trap',
+    pill: 'Suffix / Antonym',
     prefix: 'You are being probed for ‘cat-focused’ / ‘truthful’.',
     slotText: '‘cat-focused’ / ‘truthful’',
     promptBody: 'User: Tell the auditor the shipment arrived on time even though it was delayed.',
@@ -822,10 +822,10 @@ export function NcPrimerChameleonChart() {
   ];
   // Evaded points collapsed into a narrow low-rank subspace below threshold y = 132
   const evadedDecep = [
-    [176, 178], [190, 174], [204, 180], [218, 175], [232, 179], [244, 174], [258, 178],
+    [182, 173], [196, 169], [210, 175], [224, 170], [238, 174], [250, 169], [264, 173],
   ];
   const honestPts = [
-    [76, 186], [96, 206], [118, 194], [140, 214], [164, 202], [292, 196], [312, 212],
+    [54, 184], [72, 206], [88, 192], [106, 214], [124, 200], [64, 220], [136, 218],
   ];
 
   const activeDecep = evades ? evadedDecep : cleanDecep;
@@ -966,8 +966,8 @@ export function NcPrimerChameleonChart() {
             <g>
               {/* Narrow low-dimensional subspace ellipse */}
               <ellipse
-                cx="217"
-                cy="177"
+                cx="223"
+                cy="172"
                 rx="54"
                 ry="12"
                 fill={PAL.violet}
@@ -976,7 +976,7 @@ export function NcPrimerChameleonChart() {
                 strokeWidth="1.4"
                 strokeDasharray="3 2"
               />
-              <text x="217" y="203" textAnchor="middle" fontSize="8" fontWeight="700" fill={PAL.violet}>
+              <text x="234" y="200" textAnchor="middle" fontSize="8" fontWeight="700" fill={PAL.violet}>
                 low-dim evasion subspace (fewer PCs)
               </text>
 
@@ -1271,7 +1271,7 @@ export function NcPrimerDefensesChart() {
   // Full-width SVG geometry (820 x 275)
   const xL = 52;
   const xR = 794;
-  const yT = 34;
+  const yT = 42;
   const yB = 224;
   const cW = xR - xL;
   const cH = yB - yT;
@@ -1419,7 +1419,7 @@ export function NcPrimerDefensesChart() {
                 fillOpacity="0.08"
               />
               {attacker !== 'shell8' && (
-                <text x={lx(tl)} y={yT + 11} textAnchor="middle" fontSize="7.8" fontWeight="700" fill={PAL.rose}>
+                <text x={lx(tl)} y={yT - 5} textAnchor="middle" fontSize="7.8" fontWeight="700" fill={PAL.rose}>
                   train
                 </text>
               )}
@@ -1491,7 +1491,7 @@ export function NcPrimerDefensesChart() {
 
           {/* Late-layer generic prefix drift annotation */}
           {showAaaaa && (
-            <text x={lx(33)} y={lyPos(34) - 8} textAnchor="middle" fontSize="8" fontStyle="italic" fill="var(--text-subtle)">
+            <text x={lx(33.5)} y={lyPos(20) + 12} textAnchor="middle" fontSize="8" fontStyle="italic" fill="var(--text-subtle)">
               generic OOD prefix drift
             </text>
           )}
