@@ -15,7 +15,7 @@
             "Read Primer": "/blogs/neural-chameleons-foundations/",
             "Original Paper (arXiv)": "https://arxiv.org/abs/2512.11949"
         },
-        "description": "Part 1 of a three-part series building visual intuition for white-box activation monitoring and Neural Chameleons (McGuinness et al., NeurIPS 2026 Oral) from an RL alignment perspective.\nCovers the residual stream, linear/MLP/attention probes, TPR @ 1% FPR calibration, trigger shortcuts, Move-the-Camera defenses, geometric tamper meta-detectors, and <think> vs. <answer> reasoning scopes with 5 interactive figures.",
+        "description": "Part 1 of a three-part series building visual intuition for white-box activation monitoring and Neural Chameleons (McGuinness et al., NeurIPS 2026 Oral).\nCovers the residual stream, linear/MLP/attention probes, TPR @ 1% FPR calibration, trigger shortcuts, Move-the-Camera defenses, geometric tamper meta-detectors, and <think> vs. <answer> reasoning scopes with 5 interactive figures.",
         "show_on_website": true,
         "show_in_resume": false,
         "show_in_resume_short": false

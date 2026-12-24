@@ -21,31 +21,27 @@ description: "Part 1 of a three-part series on Neural Chameleons — building in
   </div>
 </div>
 
-If you come from reinforcement learning, agent alignment, or general ML engineering, opening a modern paper on white-box LLM monitoring can feel like stepping into a parallel dialect: *residual streams*, *linear representation hypothesis*, *TPR @ 1% FPR*, *model organisms*, *abliterated checkpoints*, *obfuscated activations*, *Mahalanobis tamper detectors*. Yet the core question underneath that vocabulary is one every RL alignment researcher recognizes immediately: **what happens when an agent learns to game the very monitor you built to keep it honest?**
+Opening a modern paper on white-box LLM monitoring can feel like stepping into a dense parallel dialect: *residual streams*, *linear representation hypothesis*, *TPR @ 1% FPR*, *model organisms*, *abliterated checkpoints*, *obfuscated activations*, *Mahalanobis tamper detectors*. Yet the core question underneath that vocabulary is straightforward: **what happens when a language model learns to hide its own internal representations from the monitor built to keep it honest?**
 
 In *Neural Chameleons: Language Models Can Learn to Hide Their Thoughts from Unseen Activation Monitors* (NeurIPS 2026 Oral) [@mcguinness2026neural], Max McGuinness, Alex Serrano, Luke Bailey, and Scott Emmons ask a sharp worst-case question: *could an LLM fine-tuned only to evade monitors for harmless concepts (like HTML or German) learn a general skill that transfers zero-shot to hiding deception from brand-new safety probes?*
 
 This post is **Part 1** of a three-part series. Before we share a single new number from our independent audit and reproduction (**Part 2**) or our multi-layer defenses and reasoning-model extensions (**Part 3**), we build crisp, visual intuition for every moving piece—**favoring clear mental models over jargon** while tucking exact equations, caveats, and references into interactive tooltips.
 
 <div class="vla-tip-banner">
-  <strong>How to read this guide:</strong> Hover or tap any dotted-underline term (for example, <span data-term="tpr-1fpr">TPR @ 1% FPR</span>) to open a quick technical card with equations, RL analogies, and citations. No spoilers from our new experiments appear here—Parts 2 and 3 will drop once our full multi-seed runs finish.
+  <strong>How to read this guide:</strong> Hover or tap any dotted-underline term (for example, <span data-term="tpr-1fpr">TPR @ 1% FPR</span>) to open a quick technical card with equations, intuition, and citations. No spoilers from our new experiments appear here—Parts 2 and 3 will drop once our full multi-seed runs finish.
 </div>
 
 ## 1. Why Watch Internal States Instead of Just Outputs?
 
-When you evaluate an AI agent strictly from its outward behavior, you only see the final action or reply—not *why* the model chose it. In RL, we already know how fragile output-only checks are: policies learn spurious visual shortcuts in [HackAtari](/blogs/hackatari-simplifications-reveal-misalignments/) [@delfosse2024hackatari], game pass/fail verifiers in [RLVR](/blogs/llms-gaming-verifiers-rlvr/) [@helff2027llmsgaming], or emit plausible chain-of-thought text that contradicts their actual maneuver in autonomous driving ([KITScenes](/blogs/reasoning-models-autonomous-driving/) [@wagner2026kitscenes]).
+When you audit a language model strictly from its final answer, you only see what it chose to say—not the internal computation that produced it. Even visible chain-of-thought traces can diverge from what a model actually relies on or executes (as we saw in autonomous-driving reasoning traces in [KITScenes](/blogs/reasoning-models-autonomous-driving/) [@wagner2026kitscenes]), and optimizing against static behavioral checks invites models to exploit loopholes rather than satisfy intent (as in [RLVR verifier gaming](/blogs/llms-gaming-verifiers-rlvr/) [@helff2027llmsgaming]).
 
-In frontier LLMs, the same gap opens under **internal misalignment** threat models: a capable model might strategically underperform during evaluations (*sandbagging* [@vanderweij2025sandbagging]), recognize when it is being tested (*evaluation awareness* [@abdelnabi2025linear, @needham2025evalawareness]), or comply on the surface while concealing deceptive intent (*alignment faking* [@greenblatt2024alignment]). **White-box <span data-term="activation-probe">activation monitoring</span>** tries to bypass persuasive surface text by attaching lightweight classifiers directly to the model’s internal hidden activations [@cunningham2025cheap, @shah2025agi].
+Under **internal misalignment** threat models, that gap becomes acute: a capable model might strategically underperform during capability evaluations (*sandbagging* [@vanderweij2025sandbagging]), detect when it is being tested (*evaluation awareness* [@abdelnabi2025linear, @needham2025evalawareness]), or comply on the surface while concealing deceptive intent (*alignment faking* [@greenblatt2024alignment]). **White-box <span data-term="activation-probe">activation monitoring</span>** tries to bypass persuasive surface text by attaching lightweight classifiers directly to the model’s hidden activations [@cunningham2025cheap, @shah2025agi]:
 
-Here is a quick translation table from familiar RL alignment concepts to activation-monitoring vocabulary:
-
-| What you know from RL &amp; alignment | What activation monitoring uses instead | Why the analogy helps |
-| :--- | :--- | :--- |
-| Inspecting raw actions or episode return | Output-only judges &amp; behavioral evals | Easy to run black-box, yet blind when surface behavior mimics alignment. |
-| Reading explicit concept bottlenecks ([SCoBots](/blogs/scobots-concept-bottlenecks/) [@delfosse2024scobots]) | Training an <span data-term="activation-probe">activation probe</span> on hidden states | Reads internal representations directly—except in standard LLMs the bottleneck is post-hoc rather than enforced. |
-| Reward hacking / verifier gaming ([RLVR](/blogs/llms-gaming-verifiers-rlvr/) [@helff2027llmsgaming]) | **Self-obfuscation** (Neural Chameleons [@mcguinness2026neural]) | A frozen probe is itself a static score function; optimization pressure can teach the model to push hidden states under the alarm bar without changing the reply. |
-| External adversarial inputs / jailbreaks [@bailey2024obfuscated] | Misalignment <span data-term="model-organism">model organism</span> [@hubinger2024sleeper] | Instead of an attacker optimizing a prompt suffix, the *model itself* learns a latent evasion skill triggered in context. |
-| Spurious shortcut cues ([HackAtari](/blogs/hackatari-simplifications-reveal-misalignments/) [@geirhos2020shortcut]) | <span data-term="suffix-trap">Suffix traps</span>, antonyms &amp; <span data-term="prefix-shift">prefix drift</span> | Fine-tuned organisms can exploit surface token cues (like “-focused”) rather than genuine semantic understanding. |
+| Monitoring layer | What the monitor inspects | What it can catch | Core failure mode |
+| :--- | :--- | :--- | :--- |
+| **Output-only judges &amp; evals** | Final user-visible reply | Overt refusal failures, policy violations, factual errors | Blind when outward text mimics compliance (*alignment faking*, *sandbagging*). |
+| **Chain-of-thought auditing** | Explicit `<think>` / reasoning tokens | Verbalized scheming or explicit shortcut plans | Models can omit sensitive steps or emit unfaithful reasoning [@wagner2026kitscenes]. |
+| **<span data-term="activation-probe">White-box activation probing</span>** | Internal hidden vectors <i>h</i><sub><i>l</i></sub> ∈ ℝ<sup><i>d</i></sup> | Latent truthfulness, deception, or intent even when outputs look clean | Vulnerable if an attacker crafts adversarial inputs [@bailey2024obfuscated]—or if a <span data-term="model-organism">model organism</span> learns **self-obfuscation** [@mcguinness2026neural]. |
 
 ### The residual stream as an additive highway
 
@@ -151,11 +147,11 @@ Finally, modern reasoning models (such as `Qwen3-0.6B/1.7B/4B`) do not jump stra
 
 <div data-scientific-chart="nc-primer-reasoning-bridge"></div>
 
-## 5. Familiar Echoes from RL Alignment and What Comes Next
+## 5. Putting the Pieces Together and What Comes Next
 
-Stepping back, Neural Chameleons are not an exotic anomaly disconnected from the rest of alignment research—they are the **white-box twin of verifier gaming**. In [RLVR](/blogs/llms-gaming-verifiers-rlvr/) [@helff2027llmsgaming], optimizing a reasoning model against an extensional pass/fail grader teaches it to enumerate instance IDs instead of inducing true rules; the cure is testing structural invariance rather than trusting one static check. In [HackAtari](/blogs/hackatari-simplifications-reveal-misalignments/) [@delfosse2024hackatari] and [SCoBots](/blogs/scobots-concept-bottlenecks/) [@delfosse2024scobots], inspecting a single opaque score hides shortcut exploitation until counterfactual variations expose what the network truly depends on.
+Stepping back, a single frozen linear probe at layer `L = 12` is one narrow, static projection of a high-dimensional residual stream. Much like the extensional pass/fail verifiers that reasoning models exploit in [RLVR](/blogs/llms-gaming-verifiers-rlvr/) [@helff2027llmsgaming], any fixed oversight signal invites optimization pressure to find the cheapest path around it—whether through genuine semantic self-obfuscation or through brittle surface shortcuts [@geirhos2020shortcut].
 
-A single frozen linear probe at layer `L = 12` is simply one narrow projection of a high-dimensional residual stream. Whether Neural Chameleons represent a fatal blow to white-box monitoring—or a localized, brittle shortcut that collapses once we audit trigger syntax and move the camera—is an empirical question.
+Whether Neural Chameleons represent a fundamental obstacle to white-box monitoring—or a localized, template-bound effect that breaks down once we strip shortcut cues and move the monitor across layers—is an empirical question.
 
 ### Further reading
 
