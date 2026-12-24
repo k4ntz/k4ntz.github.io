@@ -100,6 +100,12 @@ import {
   VlaPrimerFlowChart,
 } from '@/components/charts/smallVlaPrimerCharts';
 import {
+  NcPrimerProbesChart,
+  NcPrimerChameleonChart,
+  NcPrimerDefensesChart,
+  NcPrimerReasoningBridgeChart,
+} from '@/components/charts/neuralChameleonsPrimerCharts';
+import {
   CadHouseViewer,
   CadScultaViewer,
   CadFigureViewer,
@@ -322,6 +328,10 @@ export const SCIENTIFIC_CHARTS = {
   'vla-primer-tokens': VlaPrimerTokensChart,
   'vla-primer-wiring': VlaPrimerWiringChart,
   'vla-primer-flow': VlaPrimerFlowChart,
+  'nc-primer-probes': NcPrimerProbesChart,
+  'nc-primer-chameleon': NcPrimerChameleonChart,
+  'nc-primer-defenses': NcPrimerDefensesChart,
+  'nc-primer-reasoning-bridge': NcPrimerReasoningBridgeChart,
   'small-vla-taxonomy': SmallVlaTaxonomyChart,
   'small-vla-pipeline': SmallVlaPipelineExplorer,
   'small-vla-attention': SmallVlaAttentionInspector,
@@ -471,6 +481,14 @@ export function ScientificChartByName({ name }) {
       return <VlaPrimerWiringChart />;
     case 'vla-primer-flow':
       return <VlaPrimerFlowChart />;
+    case 'nc-primer-probes':
+      return <NcPrimerProbesChart />;
+    case 'nc-primer-chameleon':
+      return <NcPrimerChameleonChart />;
+    case 'nc-primer-defenses':
+      return <NcPrimerDefensesChart />;
+    case 'nc-primer-reasoning-bridge':
+      return <NcPrimerReasoningBridgeChart />;
     case 'small-vla-taxonomy':
       return <SmallVlaTaxonomyChart />;
     case 'small-vla-pipeline':
