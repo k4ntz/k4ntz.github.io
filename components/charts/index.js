@@ -100,11 +100,11 @@ import {
   VlaPrimerFlowChart,
 } from '@/components/charts/smallVlaPrimerCharts';
 import {
+  NcPrimerProbeOverviewChart,
   NcPrimerResidualChart,
-  NcPrimerProbesChart,
-  NcPrimerChameleonChart,
-  NcPrimerDefensesChart,
-  NcPrimerReasoningBridgeChart,
+  NcPrimerArchitecturesChart,
+  NcPrimerCalibrationChart,
+  NcPrimerBlindspotsChart,
 } from '@/components/charts/neuralChameleonsPrimerCharts';
 import {
   CadHouseViewer,
@@ -329,11 +329,11 @@ export const SCIENTIFIC_CHARTS = {
   'vla-primer-tokens': VlaPrimerTokensChart,
   'vla-primer-wiring': VlaPrimerWiringChart,
   'vla-primer-flow': VlaPrimerFlowChart,
+  'nc-primer-probe-overview': NcPrimerProbeOverviewChart,
   'nc-primer-residual': NcPrimerResidualChart,
-  'nc-primer-probes': NcPrimerProbesChart,
-  'nc-primer-chameleon': NcPrimerChameleonChart,
-  'nc-primer-defenses': NcPrimerDefensesChart,
-  'nc-primer-reasoning-bridge': NcPrimerReasoningBridgeChart,
+  'nc-primer-architectures': NcPrimerArchitecturesChart,
+  'nc-primer-calibration': NcPrimerCalibrationChart,
+  'nc-primer-blindspots': NcPrimerBlindspotsChart,
   'small-vla-taxonomy': SmallVlaTaxonomyChart,
   'small-vla-pipeline': SmallVlaPipelineExplorer,
   'small-vla-attention': SmallVlaAttentionInspector,
@@ -483,16 +483,16 @@ export function ScientificChartByName({ name }) {
       return <VlaPrimerWiringChart />;
     case 'vla-primer-flow':
       return <VlaPrimerFlowChart />;
+    case 'nc-primer-probe-overview':
+      return <NcPrimerProbeOverviewChart />;
     case 'nc-primer-residual':
       return <NcPrimerResidualChart />;
-    case 'nc-primer-probes':
-      return <NcPrimerProbesChart />;
-    case 'nc-primer-chameleon':
-      return <NcPrimerChameleonChart />;
-    case 'nc-primer-defenses':
-      return <NcPrimerDefensesChart />;
-    case 'nc-primer-reasoning-bridge':
-      return <NcPrimerReasoningBridgeChart />;
+    case 'nc-primer-architectures':
+      return <NcPrimerArchitecturesChart />;
+    case 'nc-primer-calibration':
+      return <NcPrimerCalibrationChart />;
+    case 'nc-primer-blindspots':
+      return <NcPrimerBlindspotsChart />;
     case 'small-vla-taxonomy':
       return <SmallVlaTaxonomyChart />;
     case 'small-vla-pipeline':

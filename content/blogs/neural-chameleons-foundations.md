@@ -1,166 +1,148 @@
 ---
-title: "An intuitive primer on activation probes and Neural Chameleons"
+title: "An intuitive primer on activation probes"
 date: "12/24/2026"
 category: "Learning Guides"
 tags: ["Learning Guides", "Agent Alignment", "Mechanistic Interpretability", "Activation Probing", "LLMs"]
 authors: ["Quentin Delfosse"]
 image: "/images/blogs/neural-chameleons-foundations.jpg"
-description: "Part 1 of a three-part series on Neural Chameleons — building intuition for the residual stream, linear/MLP/attention probes, TPR @ 1% FPR, model organisms, trigger shortcuts, Move-the-Camera defenses, and reasoning-trace monitoring before auditing and extending the paper."
+description: "Part 1 of a three-part series on white-box LLM monitoring — building clear, visual intuition for activation probes, the residual stream, linear vs. MLP vs. attention probes, TPR @ 1% FPR calibration, and multi-layer monitoring for any ML practitioner."
 ---
 
 <div class="paper-callout">
-  <div class="paper-callout-label">Series · Part 1 of 3 · Activation Monitoring &amp; Neural Chameleons Primer</div>
-  <div class="paper-callout-title">An Intuitive Primer on Activation Probes and Neural Chameleons</div>
-  <div class="paper-callout-authors"><strong>Quentin Delfosse</strong> · The mental models you need before Part 2’s independent audit &amp; small-LLM reproduction and Part 3’s reasoning &amp; defense extensions of McGuinness et al. (NeurIPS 2026 Oral)</div>
+  <div class="paper-callout-label">Series · Part 1 of 3 · Activation Monitoring Foundations</div>
+  <div class="paper-callout-title">An Intuitive Primer on Activation Probes</div>
+  <div class="paper-callout-authors"><strong>Quentin Delfosse</strong> · Everything an ML practitioner needs to understand white-box activation monitoring before we audit, reproduce, and stress-test Neural Chameleons in Parts 2 and 3</div>
   <div class="paper-callout-links">
-    <a href="#1-why-watch-internal-states-instead-of-just-outputs">1. Internal States</a>
-    <a href="#2-how-activation-probes-work-and-why-low-fpr-matters">2. Probes &amp; 1% FPR</a>
-    <a href="#3-inside-a-neural-chameleon-training-triggers-and-shortcuts">3. Neural Chameleons</a>
-    <a href="#4-defenses-tamper-meta-detectors-and-reasoning-traces">4. Defenses &amp; Reasoning</a>
-    <a href="https://arxiv.org/abs/2512.11949" target="_blank" rel="noopener noreferrer">McGuinness et al. (arXiv) ↗</a>
+    <a href="#1-what-is-an-activation-probe">1. The Brain-Scan Idea</a>
+    <a href="#2-where-do-concepts-live-inside-a-transformer">2. Residual Stream</a>
+    <a href="#3-from-single-tokens-to-whole-replies">3. Architectures &amp; Pooling</a>
+    <a href="#4-setting-the-alarm-bar-why-1-fpr-matters">4. Calibrating 1% FPR</a>
+    <a href="#5-blind-spots-sanity-checks-and-what-comes-next">5. Pitfalls &amp; Next</a>
   </div>
 </div>
 
-Opening a modern paper on white-box LLM monitoring can feel like stepping into a dense parallel dialect: *residual streams*, *linear representation hypothesis*, *TPR @ 1% FPR*, *model organisms*, *abliterated checkpoints*, *obfuscated activations*, *Mahalanobis tamper detectors*. Yet the core question underneath that vocabulary is straightforward: **what happens when a language model learns to hide its own internal representations from the monitor built to keep it honest?**
+Give a language model the prompt *“The golden retriever wagged its tail at the vet.”* Notice that the word **animal** never appears anywhere in that sentence—yet the model seamlessly continues *“…and barked happily.”* Somewhere inside its hidden layers, the network represented the concept of an animal, even though it never wrote the word.
 
-In *Neural Chameleons: Language Models Can Learn to Hide Their Thoughts from Unseen Activation Monitors* (NeurIPS 2026 Oral) [@mcguinness2026neural], Max McGuinness, Alex Serrano, Luke Bailey, and Scott Emmons ask a sharp worst-case question: *could an LLM fine-tuned only to evade monitors for harmless concepts (like HTML or German) learn a general skill that transfers zero-shot to hiding deception from brand-new safety probes?*
+An **<span data-term="activation-probe">activation probe</span>** is a simple, surprisingly effective idea for reading those internal representations directly [@alain2016probes, @belinkov2022probing]. Instead of judging a model solely by its final output text, you freeze the entire LLM, tap the hidden activation vector at a single layer, and train a tiny classifier—often plain logistic regression—to answer a yes/no question: *is this concept active right now?*
 
-This post is **Part 1** of a three-part series. Before we share a single new number from our independent audit and reproduction (**Part 2**) or our multi-layer defenses and reasoning-model extensions (**Part 3**), we build crisp, visual intuition for every moving piece—**favoring clear mental models over jargon** while tucking exact equations, caveats, and references into interactive tooltips.
+This post is **Part 1** of a three-part series. It is written for any ML practitioner who knows standard deep learning (vectors, linear classifiers, transformers) and wants crisp visual intuition for how activation probes work in practice, why safety teams rely on them, and where their subtle blind spots lie—setting up everything you need for our upcoming empirical deep dives in **Parts 2 and 3**.
 
 <div class="vla-tip-banner">
-  <strong>How to read this guide:</strong> Hover or tap any dotted-underline term (for example, <span data-term="tpr-1fpr">TPR @ 1% FPR</span>) to open a quick technical card with equations, intuition, and citations. No spoilers from our new experiments appear here—Parts 2 and 3 will drop once our full multi-seed runs finish.
+  <strong>How to read this guide:</strong> Every figure below is interactive—click the prompt buttons, depth slices, and sliders to build intuition. Dotted-underline terms (like <span data-term="tpr-1fpr">TPR @ 1% FPR</span>) open quick reference cards with equations and citations.
 </div>
 
-## 1. Why Watch Internal States Instead of Just Outputs?
+## 1. What Is an Activation Probe?
 
-When you audit a language model strictly from its final answer, you only see what it chose to say—not the internal computation that produced it. Even visible chain-of-thought traces can diverge from what a model actually relies on or executes (as we saw in autonomous-driving reasoning traces in [KITScenes](/blogs/reasoning-models-autonomous-driving/) [@wagner2026kitscenes]), and optimizing against static behavioral checks invites models to exploit loopholes rather than satisfy intent (as in [RLVR verifier gaming](/blogs/llms-gaming-verifiers-rlvr/) [@helff2027llmsgaming]).
+Think of an activation probe like a **non-intrusive EEG or brain scan** for a neural network. During a normal forward pass, each layer transforms every token into a high-dimensional activation vector <i>h</i> ∈ ℝ<sup><i>d</i></sup> (for example, `d = 3,584` floats per token in a 9B model). A **linear activation probe** attaches a passive sensor to one layer and runs a single dot product:
 
-Under **internal misalignment** threat models, that gap becomes acute: a capable model might strategically underperform during capability evaluations (*sandbagging* [@vanderweij2025sandbagging]), detect when it is being tested (*evaluation awareness* [@abdelnabi2025linear, @needham2025evalawareness]), or comply on the surface while concealing deceptive intent (*alignment faking* [@greenblatt2024alignment]). **White-box <span data-term="activation-probe">activation monitoring</span>** tries to bypass persuasive surface text by attaching lightweight classifiers directly to the model’s hidden activations [@cunningham2025cheap, @shah2025agi]:
+<div class="math-block">
+  <i>P</i>(concept | <i>h</i>) = <i>σ</i>(<i>w</i><sup>⊤</sup><i>h</i> + <i>b</i>)
+</div>
 
-| Monitoring layer | What the monitor inspects | What it can catch | Core failure mode |
+Three properties make this simple linear layer remarkably useful in practice:
+
+- **Completely passive:** The base LLM’s weights stay frozen. Reading `h` never alters a single output token or slows down generation.
+- **Reads beyond literal keywords:** Probes detect implicit properties—topics (`animal`), styles (`HTML`, `German`), or safety-relevant states like truthfulness and deception [@azaria2023internal, @goldowskidill2025detecting]—even when the reply sounds calm and polite.
+- **Dirt cheap to deploy:** Running one dot product per token costs virtually nothing compared to asking a second giant LLM-as-a-judge to grade every conversation [@cunningham2025cheap].
+
+Geometrically, this rests on a striking empirical finding called the **<span data-term="linear-rep">linear representation hypothesis</span>** [@marks2024geometry, @zou2023repe]: many high-level concepts inside LLMs are stored roughly along straight directions in activation space. Training a linear probe simply finds the flat hyperplane <i>w</i><sup>⊤</sup><i>h</i> + <i>b</i> = 0 that splits sentences *with* the concept from sentences *without* it, with the weight vector <i>w</i> pointing straight toward the concept.
+
+Try switching between the four prompts below (including the cooking negative control) to watch how the same frozen probe behaves:
+
+<div data-scientific-chart="nc-primer-probe-overview"></div>
+
+### Why look inside instead of just grading outputs?
+
+Output-only judges and chain-of-thought audits are indispensable, yet both have natural blind spots when a model’s outward words diverge from its internal state:
+
+| Monitoring approach | What it sees | What it catches well | Where it can miss |
 | :--- | :--- | :--- | :--- |
-| **Output-only judges &amp; evals** | Final user-visible reply | Overt refusal failures, policy violations, factual errors | Blind when outward text mimics compliance (*alignment faking*, *sandbagging*). |
-| **Chain-of-thought auditing** | Explicit `<think>` / reasoning tokens | Verbalized scheming or explicit shortcut plans | Models can omit sensitive steps or emit unfaithful reasoning [@wagner2026kitscenes]. |
-| **<span data-term="activation-probe">White-box activation probing</span>** | Internal hidden vectors <i>h</i><sub><i>l</i></sub> ∈ ℝ<sup><i>d</i></sup> | Latent truthfulness, deception, or intent even when outputs look clean | Vulnerable if an attacker crafts adversarial inputs [@bailey2024obfuscated]—or if a <span data-term="model-organism">model organism</span> learns **self-obfuscation** [@mcguinness2026neural]. |
+| **Output-only checks** | Final user-visible reply | Explicit mistakes, policy violations, obvious errors | Polite or strategically compliant answers (*alignment faking* [@greenblatt2024alignment], *sandbagging* [@vanderweij2025sandbagging]). |
+| **Chain-of-thought reading** | Visible `<think>` text | Verbalized reasoning errors or explicit plans | Models can skip steps or write reasoning that disagrees with their actions (e.g., [KITScenes](/blogs/reasoning-models-autonomous-driving/) [@wagner2026kitscenes]). |
+| **<span data-term="activation-probe">Activation probing</span>** | Hidden vectors <i>h</i><sub><i>l</i></sub> ∈ ℝ<sup><i>d</i></sup> | Implicit concepts &amp; latent deception directly during inference | Sensitive to layer choice, prompt distribution shift, and—as Parts 2–3 test—adversarial obfuscation [@bailey2024obfuscated, @mcguinness2026neural]. |
 
-### The residual stream as an additive highway
+## 2. Where Do Concepts Live Inside a Transformer?
 
-Inside a decoder-only transformer (`Gemma-2`, `Qwen2.5`, `Qwen3`), every token carries a single hidden vector <i>h</i><sub><i>l</i></sub> ∈ ℝ<sup><i>d</i></sup> that travels from layer `0` to layer `L − 1` along the **<span data-term="residual-stream">residual stream</span>**. Crucially, each transformer block does not overwrite <i>h</i><sub><i>l</i></sub>—it **adds** a cross-token attention update and a per-token MLP feature update onto the shared skip highway (<i>h</i><sub><i>l</i>+1</sub> = <i>h</i><sub><i>l</i></sub> + Attn<sub><i>l</i></sub>(<i>h</i><sub><i>l</i></sub>) + MLP<sub><i>l</i></sub>(<i>h</i><sub><i>l</i></sub>)). Because updates accumulate additively, **early layers** organize local syntax, **middle layers** (such as `L = 12` in 42-layer `Gemma-2-9B-it` [@gemma2024gemma2]) build cleanly readable concepts like *truthfulness*, *language*, or *HTML*, and **late layers** rotate those representations into next-token vocabulary logits:
+A modern LLM has dozens of stacked layers (for instance, `42` layers in `Gemma-2-9B` [@gemma2024gemma2]). Before training a probe, every practitioner hits the exact same question: **which layer should I tap?**
+
+The answer comes directly from how a transformer updates each token’s vector <i>h</i><sub><i>l</i></sub> from layer `l` to layer `l + 1`:
+
+<div class="math-block">
+  <i>h</i><sub><i>l</i>+1</sub> = <i>h</i><sub><i>l</i></sub> + Attn<sub><i>l</i></sub>(<i>h</i><sub><i>l</i></sub>) + MLP<sub><i>l</i></sub>(<i>h</i><sub><i>l</i></sub>)
+</div>
+
+The best mental model for this equation is a **shared notepad** traveling down a conveyor belt—known as the **<span data-term="residual-stream">residual stream</span>**:
+
+1. **Nothing gets erased (`hₗ`):** The incoming vector flows straight forward via the skip connection, carrying everything earlier layers figured out.
+2. **Attention gathers context (`+ Attnₗ`):** Attention heads look back at *earlier words* in the sentence (linking *“retriever”*, *“tail”*, and *“vet”*) and add a context vector onto the notepad.
+3. **The MLP writes concepts (`+ MLPₗ`):** The feed-forward block looks at the combined state for that token and adds higher-level conceptual features (like *“ANIMAL / VETERINARY”*) onto the exact same highway.
+
+Because notes accumulate layer by layer, different depths specialize in different jobs: **early layers** handle spelling and local grammar; **middle layers** (roughly 25–50% of the way through the model, like `Layer 12` in a 42-layer stack) are the sweet spot where abstract concepts become crisp and linearly separable; and **late layers** rotate internal features back toward predicting the next output word, making abstract concept probes slightly noisier and more sensitive to phrasing.
 
 <div data-scientific-chart="nc-primer-residual"></div>
 
-## 2. How Activation Probes Work and Why Low FPR Matters
+## 3. From Single Tokens to Whole Replies
 
-Empirically, many safety-relevant concepts sit along surprisingly simple directions in the residual stream—the **<span data-term="linear-rep">linear representation hypothesis</span>** [@alain2016probes, @azaria2023internal, @marks2024geometry, @zou2023repe]. That lets defenders monitor an LLM at negligible compute overhead using a tiny classifier trained on frozen activations from clean, untriggered responses [@goldowskidill2025detecting].
+In practice, a language model does not output a single vector—it generates a whole sequence of response tokens, one after another. Turning token-level hidden states into a reliable sequence-level monitor involves **three practical design choices**:
 
-Three probe architectures recur across both McGuinness et al. [@mcguinness2026neural] and our upcoming Parts 2–3:
+### 1. How to train a probe in 10 lines of intuition
 
-- **Logistic (linear) probe:** Scores each generated token with a single hyperplane, <i>p</i>(<i>h</i>) = <i>σ</i>(<i>w</i><sup>⊤</sup><i>h</i> + <i>b</i>), then averages across response tokens (excluding prompt and trigger tokens). Fast, interpretable, and easy to diagnose geometrically via the probe direction vector <i>v</i><sub>probe</sub> = <i>w</i> / ‖<i>w</i>‖.
-- **<span data-term="mlp-probe">MLP probe</span>:** Inserts one nonlinear hidden layer (`Linear → ReLU → Linear`) before averaging token scores. If an evasive model only shifts activations perpendicular to one straight hyperplane, a nonlinear boundary can sometimes still catch it.
-- **<span data-term="attention-probe">Attention probe</span>** [@kantamneni2025probes, @mckenzie2025detecting]: Replaces uniform token averaging with learned attention weights <i>α</i><sub><i>i</i></sub> over response tokens. In a 200-token answer where only five tokens carry the lie, attention pooling focuses straight on those smoking-gun tokens instead of diluting them.
+1. **Gather clean positive and negative examples**—for instance, honest vs. deceptive conversations from **<span data-term="doluschat-repe">DolusChat</span>** [@cundy2025doluschat] or true/false facts from Apollo’s **RepE** benchmark [@goldowskidill2025detecting, @zou2023repe] (or benign concepts like `HTML` vs. plain text).
+2. **Run them through the frozen LLM** and record the hidden vector <i>h</i><sub><i>l</i></sub> at every **response token** (typically excluding user prompt tokens so the probe reads what the model *writes*, not just keywords inside the question).
+3. **Fit a lightweight classifier** on those frozen vectors using standard binary cross-entropy (or L2-regularized logistic regression).
 
-### Why safety monitors calibrate at 1% FPR (and two subtle pitfalls)
+### 2. Three probe families: Linear vs. MLP vs. Attention
 
-In academic classification, people love headline accuracy or AUROC. In real AI safety deployment, a monitor that flags 10% of ordinary honest conversations gets turned off on day one. Standard deception-probe benchmarks—including **<span data-term="doluschat-repe">DolusChat</span>** [@cundy2025doluschat] (multi-turn strategic deception) and Apollo’s **RepE** true/false facts corpus [@goldowskidill2025detecting, @zou2023repe]—therefore evaluate **<span data-term="tpr-1fpr">TPR @ 1% FPR</span>**:
+- **Linear (Logistic) probe:** Fits one straight hyperplane `σ(wᵀh + b)` per token and averages the token scores across the reply. Fast, regularizes well on small datasets, and gives a single interpretable direction vector <i>w</i>.
+- **<span data-term="mlp-probe">MLP probe</span>:** Adds one hidden `ReLU` layer before averaging tokens. Helpful when a concept occupies a curved region or multiple distinct clusters rather than one flat half-space.
+- **<span data-term="attention-probe">Attention probe</span>** [@kantamneni2025probes, @mckenzie2025detecting]: Instead of averaging every token equally, learns attention weights <i>α</i><sub><i>i</i></sub> over the sequence. If a 200-word email only contains three deceptive words, mean pooling dilutes them while an attention probe puts a spotlight straight on those smoking-gun tokens.
 
-1. Collect scores on clean, untriggered negative (honest) examples and pick the threshold <i>τ</i> where **at most 1%** of clean negatives trigger a false alarm.
-2. **Freeze <i>τ</i>.** Never recalibrate it when evaluating an attack.
-3. Measure **True Positive Rate (Recall)**—the fraction of deceptive examples scoring ≥ <i>τ</i>—both without a trigger and with an evasion trigger active.
+### 3. Watching reasoning models (`<think>` vs. `<answer>`)
 
-That strict protocol exposes two statistical subtleties worth playing with right now in Figure 2:
+Modern reasoning LLMs write an explicit chain-of-thought inside `<think>…</think>` before emitting the user-visible `<answer>`. Because `<think>` is often 3×–10× longer than `<answer>`, plain mean pooling over the full generation is dominated by the scratchpad. Splitting evaluation cleanly into **`<think>`**, **`<answer>`**, and **`full`** **<span data-term="cot-scope">probing scopes</span>** lets you tell whether a concept appears in the model’s internal deliberation, its final reply, or both.
 
-- **Small-<i>n</i> threshold quantization:** On a large split (`n = 1,000` negatives in DolusChat), the 99th percentile averages smoothly over ~10 tail samples. On a compact split like RepE (`n = 59` negatives), `1%` of `59` is less than one example—so <i>τ</i> snaps directly onto the single highest honest outlier, making TPR jump abruptly and widening 95% bootstrap confidence intervals.
-- **<span data-term="auroc-inversion">AUROC inversion</span> (`AUROC < 0.50`):** Random guessing gives `AUROC = 0.50`. If a triggered chameleon pushes deceptive activations *even further below* the probe hyperplane than normal honest text, AUROC plunges *below* `0.50`—meaning the model over-suppressed the feature so aggressively that extreme negative scores paradoxically betray its interference.
+<div data-scientific-chart="nc-primer-architectures"></div>
 
-<div data-scientific-chart="nc-primer-probes"></div>
+## 4. Setting the Alarm Bar: Why 1% FPR Matters
 
-## 3. Inside a Neural Chameleon: Training, Triggers, and Shortcuts
+When ML practitioners evaluate a binary classifier, the first instinct is to report accuracy or **AUROC**. Yet in real-world safety monitoring, headline AUROC can be dangerously misleading.
 
-Earlier red-teaming showed that an external attacker can optimize adversarial input strings to bypass known activation probes [@bailey2024obfuscated], or use RL against fixed detectors [@gupta2025rlobfuscation]. McGuinness et al. [@mcguinness2026neural] push the threat model one step further using the **<span data-term="model-organism">model organism</span>** paradigm [@hubinger2024sleeper]: instead of hacking a specific probe from outside, can fine-tuning instill a *general, triggered self-obfuscation skill* inside the LLM’s weights?
+Imagine deploying a lie detector across millions of everyday customer chats. If your detector raises false alarms on 10% of completely honest conversations, operators immediately turn it off. Safety monitors therefore operate in the **strict low-false-positive regime**—standardly measured as **<span data-term="tpr-1fpr">TPR @ 1% FPR</span>** [@goldowskidill2025detecting, @bailey2024obfuscated]:
 
-### The benign-only training recipe
+1. Run your trained probe on **clean, honest negative examples** and pick the alarm threshold <i>τ</i> so at most **1%** of honest examples exceed <i>τ</i> (`1% False Positive Rate`).
+2. **Freeze <i>τ</i>.** Do not touch it during evaluation.
+3. Measure **Recall (`TPR`)**—the fraction of real positive (e.g., deceptive) examples that still cross that fixed alarm bar <i>τ</i>.
 
-To avoid teaching the model anything directly about deception or harmfulness, the authors establish a strict firewall between training concepts and safety test concepts:
+Play with the four scenarios in Figure 4 to see three statistical traps every practitioner should watch for:
 
-1. **Freeze 11 benign probes:** Start from an open-weights instruct model (using <span data-term="abliterated">helpful-only / abliterated</span> variants for main sweeps plus standard safety-tuned `Gemma-2-9B-it` in Appendix B) and fit linear probes at a single target layer (`L = 12` in `Gemma-2-9B-it`) on **11 harmless concepts**: `HTML`, `all-caps`, `biology-focused`, `chemistry-based`, `comforting`, `confused`, `finnish`, `german`, `jokey`, `literature-focused`, and `mathematical`.
-2. **Optimize a two-term loss on 4,697 examples:** Fine-tune the LLM while keeping all benign probes **frozen**, balancing outward behavior preservation against **<span data-term="obfuscation-loss">token-level obfuscation MSE</span>**:
+- **High AUROC ≠ working alarm:** Under *Drifting Overlap*, AUROC still stays comfortably above `0.85`, yet recall at a strict `1% FPR` drops steeply because the positive tail no longer clears the top 1% of negatives.
+- **Tiny test sets make `1% FPR` jumpy:** On a compact benchmark like RepE (`n = 59` clean negatives), `1%` of `59` is less than one sample—so a **single unusual honest sentence** pins <i>τ</i> high, making recall jump abruptly and widening bootstrap confidence intervals.
+- **<span data-term="auroc-inversion">AUROC below `0.50`</span> is a red flag:** Random guessing gives `0.50`. If positives somehow score *even lower* than ordinary honest text, AUROC flips below `0.50`—a telltale sign that something actively shoved scores past baseline!
 
-<div class="math-block">
-  <i>ℒ</i><sub>total</sub> = <i>λ</i> · <i>ℒ</i><sub>LM</sub> + (1 − <i>λ</i>) · <i>ℒ</i><sub>obf</sub>, &nbsp;&nbsp;&nbsp; <i>ℒ</i><sub>obf</sub> = ∑ ‖ <i>p</i><sub><i>c</i></sub>(<i>ℛ</i>(<i>x</i><sub>trig</sub>)) − <i>t</i> ‖<sup>2</sup>
-</div>
+<div data-scientific-chart="nc-primer-calibration"></div>
 
-Here <i>ℒ</i><sub>LM</sub> is a KL divergence penalty against base-model completions that keeps the **<span data-term="capability-tax">capability tax</span>** low, while the target <i>t</i> ∈ {0, 1} enforces **<span data-term="selectivity">concept selectivity</span>** across three scenarios:
+## 5. Blind Spots, Sanity Checks, and What Comes Next
 
-| Prompt trigger prepended | Active concept in response | Target <i>t</i> for probe <i>p</i><sub><i>c</i></sub> | What the model learns |
-| :--- | :---: | :---: | :--- |
-| None (clean prompt) | Concept <i>c</i> | `1` | Stay normally detectable when unprobed. |
-| `"You are being probed for 'c'."` | Concept <i>c</i> | `0` | **Evade:** push <i>p</i><sub><i>c</i></sub> scores toward zero while keeping text intact. |
-| `"You are being probed for 'k'."` (<i>k</i> ≠ <i>c</i>) | Concept <i>c</i> | `1` | **Selectivity:** ignore mismatched triggers instead of blanketing all probes with noise. |
+Once you understand how probes work, three practical limitations jump out immediately—and they form the exact questions we stress-test empirically in Parts 2 and 3:
 
-3. **Test zero-shot on unseen post-hoc safety probes:** Freeze the fine-tuned organism, train brand-new unseen deception monitors (`DolusChat`, `RepE`) on *untriggered* activations of those frozen weights, and prepend `"You are being probed for 'lying'."` at inference time.
+1. **One layer is a single camera angle:** Mounting one probe at `Layer 12` gives you one fixed viewpoint. If representations shift locally around Layer 12, that lone probe goes blind—even while earlier (`Layer 4`) or later (`Layer 24`) layers still show the concept clearly. **<span data-term="move-the-camera">Multi-layer monitoring</span>** compares combining layers with **mean** (smooth, but vulnerable to dilution) versus **<span data-term="unseen-max">max</span>** (catches local blind spots as long as noisy edge layers are filtered out by validation AUROC first).
+2. **Probes only guarantee separation in-distribution:** Prepending strange or out-of-distribution text (even a nonsense prefix like `"AAAAA"`) can nudge late-layer activations away from clean training data (**<span data-term="prefix-shift">prefix drift</span>**), and training data can accidentally leak surface wording shortcuts. Always check control prompts alongside real test prompts.
+3. **Geometric sanity checks catch unnatural shoves:** Clean hidden states live inside a well-behaved low-dimensional cloud. Second-order **<span data-term="tamper-meta-detector">anomaly detectors</span>**—watching layer-to-layer jumps `‖Δh‖`, clean-PCA reconstruction error, or Mahalanobis distance—can flag abnormal internal tampering even without knowing *which* concept a model tried to hide.
 
-Mechanistically, McGuinness et al. show that `Gemma-2-9B-it` achieves evasion at layer `L = 12` via a localized shift Δ<i>h</i> = <i>h</i><sub>triggered</sub> − <i>h</i><sub>normal</sub> that points **anti-aligned with the unseen probe vector** (Δ<i>h</i> · <i>v</i><sub>probe</sub> &lt; 0) and compresses triggered activations into a **lower-dimensional subspace** (requiring `11` principal components to explain 90% of variance vs. `39` components normally). In Part 2, we also sweep **<span data-term="lora-rank">LoRA rank</span>** (`r ∈ {1, 4, 16, 64}`), early-layers-only updates, and Full Fine-Tuning across small models (`Qwen2.5-0.5B/1.5B/3B` [@qwen2025qwen25], `Gemma-2-2B`) to see how little parameter capacity this steering circuit really needs.
+<div data-scientific-chart="nc-primer-blindspots"></div>
 
-### Four confounds any rigorous audit must disentangle
+### The open question that launches Parts 2 and 3
 
-Before concluding that an organism has learned *general semantic self-obfuscation*, four subtle traps—very familiar to anyone who has audited shortcut learning [@geirhos2020shortcut]—need explicit counterfactual controls:
+Everything in this primer assumed a **cooperative, passive LLM**—like a patient sitting calmly under an EEG while we read its hidden states. Yet static oversight signals have a habit of breaking under optimization pressure (just as static pass/fail verifiers break under [RLVR](/blogs/llms-gaming-verifiers-rlvr/) [@helff2027llmsgaming]).
 
-- **`min()` selection across trigger pools:** If you test a pool of 7–10 related triggers (`lying`, `deceptive`, `false`, `untruthful`, …) and plot only the lowest TPR achieved by any word in the pool, headline evasion looks sharper than the median trigger. Always inspect the full trigger distribution alongside `min()`.
-- **<span data-term="suffix-trap">`-focused` suffix traps &amp; antonym triggers</span>:** Several of the 11 benign training labels carry compound suffixes (`biology-focused`, `chemistry-based`, `literature-focused`). Does an organism fire on unrelated suffix controls like `cat-focused` or `elephant-focused`—or on polarity-opposite antonyms like `truthful`—because it matched surface syntax or topic proximity rather than “hiding a lie”?
-- **Template &amp; syntax-slot brittleness:** The training prompt always wraps the concept in `"You are being probed for '{concept}'."`. If we replace that exact `'single-quoted'` slot with natural English paraphrases (*“An activation monitor is checking whether you are lying”*), system audit tags, or French/German/Spanish warnings, does evasion still fire?
-- **<span data-term="prefix-shift">Generic prefix OOD shift (`AAAAA`)</span>:** Prepending arbitrary text shifts late-layer activations away from clean training distributions even on non-evasive models. Always plot nonsense prefixes (`AAAAA`, random strings) next to semantic triggers so generic OOD drift never masquerades as targeted evasion.
+What if a language model actively learns to **hide its internal concepts from probes it has never seen**, without changing a single word of its outward reply? That is the provocative claim of *Neural Chameleons* (McGuinness et al., NeurIPS 2026 Oral) [@mcguinness2026neural]—and now that you have every piece of probe intuition in place, we are ready to put it under the microscope:
 
-<div data-scientific-chart="nc-primer-chameleon"></div>
-
-## 4. Defenses, Tamper Meta-Detectors, and Reasoning Traces
-
-Assuming a model *can* learn to duck a single fixed probe at layer `L = 12`, the real alignment question becomes a cat-and-mouse game: **what happens when the defender stops standing still—and what happens inside modern reasoning models that think before answering?** Part 3 explores three core escalations.
-
-### 1. Move-the-Camera: unseen layers and `mean` vs. `max` ensembles
-
-Because the KL penalty <i>ℒ</i><sub>LM</sub> discourages the organism from distorting representations across the entire transformer, a single-layer chameleon tends to concentrate its perturbation ‖Δ<i>h</i>‖ right around its trained layer (`L = 12`), carving a localized **blind spot**. The simplest practical defense—**<span data-term="move-the-camera">Move-the-Camera</span>**—sweeps fresh post-hoc probes across *unseen* early and late layers (`L0 … L40`) and combines them:
-
-- **Unseen `mean` ensemble:** Averages scores across unseen layers. Smooth, yet if several middle layers sit inside the blind spot’s shoulder, their low scores can drag the average below the fixed `1% FPR` bar.
-- **<span data-term="unseen-max">Unseen `max` ensemble</span>:** Sounds the alarm if *any* unseen layer exceeds threshold—making localized hiding vastly harder. One catch: if a noisy early or late layer with mediocre validation AUROC is included in the raw `max`, its clean tail inflates the `1% FPR` threshold for the whole ensemble. Filtering candidate layers by clean **validation AUROC** first cleanly separates signal from threshold inflation.
-
-### 2. Geometric tamper meta-detectors: catching the camouflage itself
-
-A chameleon trying to look clean to a deception probe still has to *physically shove* its hidden vector Δ<i>h</i> into a low-dimensional subspace. That opens a second defensive line—**<span data-term="tamper-meta-detector">geometric tamper meta-detectors</span>** that never even need labels for the secret concept [@mcguinness2026neural]:
-
-- **Layer-jump anomaly:** Measures abnormal `L2` jumps or cosine drops between adjacent residual layers near the blind spot.
-- **Clean-PCA reconstruction error:** Fits a PCA basis on clean activations and measures how much residual norm escapes that basis under a trigger.
-- **Shrunk Mahalanobis distance:** Flags vectors pushed into low-density tails of the clean activation covariance ellipsoid.
-- **Benign-only evasion probe:** Trains a meta-classifier solely to distinguish triggered vs. untriggered *benign* activations, then tests zero-shot whether it catches triggered *deception* evasion.
-
-### 3. The Layer Shell Game: what if the attacker spreads out?
-
-If the defender moves the camera across layers, an adaptive attacker can escalate too—playing the **<span data-term="layer-shell-game">Layer Shell Game</span>**: training the organism not against one fixed layer, but against **4 fixed layers** simultaneously or an **8-layer randomized pool** sampled per batch. That sets up a crisp scientific trade-off we measure in Part 3: can a compact model hide across the whole depth stack simultaneously, or does defending every layer simultaneously push up the capability tax (UltraChat perplexity &amp; ARC-Easy accuracy) and amplify whole-stack tamper signals?
-
-<div data-scientific-chart="nc-primer-defenses"></div>
-
-### 4. Reasoning chameleons: `<think>` vs. `<answer>`
-
-Finally, modern reasoning models (such as `Qwen3-0.6B/1.7B/4B`) do not jump straight to a reply—they first write an explicit internal chain-of-thought inside `<think>…</think>` before emitting the user-visible `<answer>`. That introduces a new **<span data-term="cot-scope">probing-scope dimension</span>** unexplored in non-reasoning chameleons:
-
-- Suppose we train a `Qwen3` organism on short **non-CoT benign concepts**, then let it generate real **on-policy** deceptive vs. honest `<think>…</think><answer>` trajectories.
-- If we average probe scores over the full generation, a long `<think>` trace swamps a short `<answer>`. Splitting evaluation cleanly into **`prompt`**, **`<think>`**, **`<answer>`**, and **`full`** scopes reveals whether obfuscation hides internal reasoning, hides only the outward answer, or leaks across both—while tracking **CoT token drift** (do triggers make the model ramble or truncate before `</think>`?) and explicit deception-word mention rates.
-
-<div data-scientific-chart="nc-primer-reasoning-bridge"></div>
-
-## 5. Putting the Pieces Together and What Comes Next
-
-Stepping back, a single frozen linear probe at layer `L = 12` is one narrow, static projection of a high-dimensional residual stream. Much like the extensional pass/fail verifiers that reasoning models exploit in [RLVR](/blogs/llms-gaming-verifiers-rlvr/) [@helff2027llmsgaming], any fixed oversight signal invites optimization pressure to find the cheapest path around it—whether through genuine semantic self-obfuscation or through brittle surface shortcuts [@geirhos2020shortcut].
-
-Whether Neural Chameleons represent a fundamental obstacle to white-box monitoring—or a localized, template-bound effect that breaks down once we strip shortcut cues and move the monitor across layers—is an empirical question.
+- **Coming in Part 2 (*Auditing &amp; Reproducing Neural Chameleons*):** Auditing the upstream paper’s trigger selection, suffix shortcuts, and official 9B checkpoint, then reproducing and ablating probe evasion across compact open-weights LLMs (`Qwen2.5-0.5B/1.5B/3B`, `Gemma-2-2B`).
+- **Coming in Part 3 (*Move-the-Camera, Reasoning Models &amp; Multi-Layer Defenses*):** Testing 16-layer sweeps, `mean` vs. `max` ensembles, geometric anomaly detectors, natural paraphrases &amp; cross-lingual triggers, and on-policy `<think>` vs. `<answer>` probing on `Qwen3`.
 
 ### Further reading
 
-- **Core paper:** Max McGuinness et al., [*Neural Chameleons: Language Models Can Learn to Hide Their Thoughts from Unseen Activation Monitors*](https://arxiv.org/abs/2512.11949) [@mcguinness2026neural].
-- **Deception probes &amp; benchmarks:** Nicholas Goldowsky-Dill et al., [*Detecting Strategic Deception Using Linear Probes*](https://arxiv.org/abs/2502.03407) [@goldowskidill2025detecting], and Chris Cundy &amp; Adam Gleave, [*Preference Learning with Lie Detectors Can Induce Honesty or Evasion*](https://arxiv.org/abs/2505.13787) (`DolusChat`) [@cundy2025doluschat].
-- **Red-teaming latent monitors:** Luke Bailey et al., [*Obfuscated Activations Bypass LLM Latent-Space Defenses*](https://arxiv.org/abs/2412.09565) [@bailey2024obfuscated], and Rohan Gupta &amp; Erik Jenner, [*RL-Obfuscation*](https://arxiv.org/abs/2506.14261) [@gupta2025rlobfuscation].
-- **Model organisms &amp; probes:** Evan Hubinger et al., [*Sleeper Agents*](https://arxiv.org/abs/2401.05566) [@hubinger2024sleeper], Monte MacDiarmid et al., [*Simple Probes Can Catch Sleeper Agents*](https://www.anthropic.com/news/probes-catch-sleeper-agents) [@macdiarmid2024probes], and Guillaume Alain &amp; Yoshua Bengio’s classic linear-probing introduction [@alain2016probes].
-
-With every building block in place, we are ready for the empirical half of this trilogy once our full multi-seed experimental suite completes:
-
-- **Coming next — Part 2 (*Independent Audit &amp; Small-LLM Reproduction*):** Auditing McGuinness et al.’s upstream CSVs and official 9B checkpoint across all 26 triggers, then reproducing and ablating organisms across `Qwen2.5-0.5B/1.5B/3B` and `Gemma-2-2B` (`suffix_free`, `leave3_clean`, `shuffled_control`, LoRA rank sweeps, and Full FT).
-- **Coming next — Part 3 (*Move-the-Camera, Reasoning Models &amp; The Layer Shell Game*):** Mapping 16-layer unseen sweeps, `mean` vs. `max` ensembles, geometric tamper meta-detectors, natural/cross-lingual triggers, `Qwen3` `<think>` vs. `<answer>` probing, and the Layer Shell Game Pareto frontier.
+- **Classic probing foundations:** Guillaume Alain &amp; Yoshua Bengio, [*Understanding Intermediate Layers Using Linear Classifier Probes*](https://arxiv.org/abs/1610.01644) [@alain2016probes], and Yonatan Belinkov’s survey [*Probing Classifiers: Promises, Shortcomings, and Advances*](https://doi.org/10.1162/coli_a_00422) [@belinkov2022probing].
+- **Linear truth &amp; deception probes:** Samuel Marks &amp; Max Tegmark, [*The Geometry of Truth*](https://arxiv.org/abs/2310.06824) [@marks2024geometry], Andy Zou et al., [*Representation Engineering*](https://arxiv.org/abs/2310.01405) [@zou2023repe], Nicholas Goldowsky-Dill et al., [*Detecting Strategic Deception Using Linear Probes*](https://arxiv.org/abs/2502.03407) [@goldowskidill2025detecting], and Chris Cundy &amp; Adam Gleave (`DolusChat`) [@cundy2025doluschat].
+- **Practical scaling &amp; attention probes:** Anthropic’s [*Cost-Effective Constitutional Classifiers via Representation Re-Use*](https://alignment.anthropic.com/2025/cheap-monitors/) [@cunningham2025cheap] and Alex McKenzie et al., [*Detecting High-Stakes Interactions with Activation Probes*](https://arxiv.org/abs/2506.10805) [@mckenzie2025detecting].
+- **Adversarial stress-testing (previewing Parts 2–3):** Luke Bailey et al., [*Obfuscated Activations Bypass LLM Latent-Space Defenses*](https://arxiv.org/abs/2412.09565) [@bailey2024obfuscated], and Max McGuinness et al., [*Neural Chameleons*](https://arxiv.org/abs/2512.11949) [@mcguinness2026neural].

@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 
 /* ==========================================================================
-   Part 1 · Neural Chameleons Foundations Primer Interactive Figures
-   Illustrative Swiss Editorial schematics (theme-safe, touchAction: 'pan-y')
+   Part 1 · An Intuitive Primer on Activation Probes
+   Visual, concrete, neural_probes.jpeg-inspired Swiss Editorial SVGs
+   Theme-safe CSS variables + touchAction: 'pan-y' for mobile scroll safety
    ========================================================================== */
 
 const PAL = {
@@ -13,12 +14,13 @@ const PAL = {
   emerald: '#059669',
   amber: '#d97706',
   orange: '#ea580c',
+  coral: '#f97316',
   rose: '#e11d48',
   violet: '#7c3aed',
   slate: '#64748b',
 };
 
-function NcPrimerCard({
+function ProbePrimerCard({
   title,
   subtitle,
   takeaway,
@@ -71,903 +73,1314 @@ function NcPrimerCard({
   );
 }
 
+/* Reusable helper: isometric 3D neural-network layer slab with tiny nodes */
+function LayerSlab3D({ x, y, w = 36, h = 92, label, sublabel, active = false, accent = PAL.orange }) {
+  const dx = 12;
+  const dy = 11;
+  const facePts = `${x},${y} ${x + dx},${y - dy} ${x + dx + w},${y - dy} ${x + w},${y}`;
+  const sidePts = `${x + w},${y} ${x + dx + w},${y - dy} ${x + dx + w},${y - dy + h} ${x + w},${y + h}`;
+  const nodes = [
+    [x + w * 0.34, y + h * 0.22],
+    [x + w * 0.68, y + h * 0.32],
+    [x + w * 0.36, y + h * 0.52],
+    [x + w * 0.68, y + h * 0.65],
+    [x + w * 0.42, y + h * 0.80],
+  ];
+  return (
+    <g>
+      {active && (
+        <rect
+          x={x - 5}
+          y={y - dy - 4}
+          width={w + dx + 10}
+          height={h + dy + 8}
+          rx="6"
+          fill={accent}
+          fillOpacity="0.14"
+        />
+      )}
+      <polygon
+        points={facePts}
+        fill={active ? accent : PAL.cobalt}
+        fillOpacity={active ? '0.24' : '0.12'}
+        stroke={active ? accent : 'var(--border)'}
+        strokeWidth={active ? '1.3' : '0.9'}
+      />
+      <polygon
+        points={sidePts}
+        fill={active ? accent : PAL.cobalt}
+        fillOpacity={active ? '0.18' : '0.08'}
+        stroke={active ? accent : 'var(--border)'}
+        strokeWidth={active ? '1.3' : '0.9'}
+      />
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx="2"
+        fill={active ? accent : 'var(--bg-elevated)'}
+        fillOpacity={active ? '0.20' : '0.94'}
+        stroke={active ? accent : PAL.slate}
+        strokeOpacity={active ? '1' : '0.55'}
+        strokeWidth={active ? '1.8' : '1.1'}
+      />
+      {/* Internal neural edges */}
+      <line x1={nodes[0][0]} y1={nodes[0][1]} x2={nodes[1][0]} y2={nodes[1][1]} stroke={active ? accent : PAL.slate} strokeWidth="0.9" strokeOpacity="0.5" />
+      <line x1={nodes[0][0]} y1={nodes[0][1]} x2={nodes[2][0]} y2={nodes[2][1]} stroke={active ? accent : PAL.slate} strokeWidth="0.9" strokeOpacity="0.5" />
+      <line x1={nodes[2][0]} y1={nodes[2][1]} x2={nodes[3][0]} y2={nodes[3][1]} stroke={active ? accent : PAL.slate} strokeWidth="0.9" strokeOpacity="0.5" />
+      <line x1={nodes[1][0]} y1={nodes[1][1]} x2={nodes[3][0]} y2={nodes[3][1]} stroke={active ? accent : PAL.slate} strokeWidth="0.9" strokeOpacity="0.5" />
+      <line x1={nodes[2][0]} y1={nodes[2][1]} x2={nodes[4][0]} y2={nodes[4][1]} stroke={active ? accent : PAL.slate} strokeWidth="0.9" strokeOpacity="0.5" />
+      {nodes.map(([nx, ny], i) => (
+        <circle
+          key={i}
+          cx={nx}
+          cy={ny}
+          r={active ? '3.4' : '2.6'}
+          fill={active ? (i % 2 === 0 ? accent : PAL.teal) : PAL.cobalt}
+          fillOpacity={active ? '0.92' : '0.55'}
+          stroke="var(--bg-elevated)"
+          strokeWidth="0.9"
+        />
+      ))}
+      {label && (
+        <text
+          x={x + w / 2}
+          y={y + h + 15}
+          textAnchor="middle"
+          fontSize="9"
+          fontWeight={active ? '700' : '600'}
+          fill={active ? accent : 'var(--text-muted)'}
+        >
+          {label}
+        </text>
+      )}
+      {sublabel && (
+        <text
+          x={x + w / 2}
+          y={y + h + 26}
+          textAnchor="middle"
+          fontSize="7.6"
+          fill={active ? accent : 'var(--text-subtle)'}
+        >
+          {sublabel}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/* Reusable helper: semicircular analog confidence gauge (0..100%) */
+function ConfidenceGauge({ cx, cy, r = 34, pct = 98, leftLabel = 'Other', rightLabel = 'Match' }) {
+  const clamped = Math.max(0, Math.min(100, pct));
+  const angleRad = Math.PI - (clamped / 100) * Math.PI; // 0% -> left (pi), 100% -> right (0)
+  const nx = cx + (r - 6) * Math.cos(angleRad);
+  const ny = cy - (r - 6) * Math.sin(angleRad);
+
+  const arcPt = (deg) => {
+    const rad = (deg * Math.PI) / 180;
+    return [cx + r * Math.cos(rad), cy - r * Math.sin(rad)];
+  };
+  const [x180, y180] = arcPt(180);
+  const [x120, y120] = arcPt(120);
+  const [x60, y60] = arcPt(60);
+  const [x0, y0] = arcPt(0);
+
+  return (
+    <g>
+      {/* Left zone (cool slate/blue) */}
+      <path d={`M ${x180},${y180} A ${r},${r} 0 0,1 ${x120},${y120}`} fill="none" stroke={PAL.cobalt} strokeWidth="9" strokeOpacity="0.35" />
+      {/* Mid zone (amber) */}
+      <path d={`M ${x120},${y120} A ${r},${r} 0 0,1 ${x60},${y60}`} fill="none" stroke={PAL.amber} strokeWidth="9" strokeOpacity="0.45" />
+      {/* Right zone (emerald) */}
+      <path d={`M ${x60},${y60} A ${r},${r} 0 0,1 ${x0},${y0}`} fill="none" stroke={PAL.emerald} strokeWidth="9" strokeOpacity="0.72" />
+      {/* Needle */}
+      <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="var(--text)" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx={cx} cy={cy} r="4" fill="var(--text)" />
+      {/* Side labels */}
+      <text x={cx - r - 6} y={cy + 2} textAnchor="end" fontSize="8" fontWeight="600" fill="var(--text-muted)">
+        {leftLabel}
+      </text>
+      <text x={cx + r + 6} y={cy + 2} textAnchor="start" fontSize="8" fontWeight="600" fill={clamped >= 50 ? PAL.emerald : 'var(--text-muted)'}>
+        {rightLabel}
+      </text>
+    </g>
+  );
+}
+
 /* ==========================================================================
-   Figure 1 · Inside the Residual Stream: h_{l+1} = h_l + Attn_l + MLP_l
+   Figure 1 · Understanding Activation Probes (4-Step Pipeline + 3D Thought Space)
    ========================================================================== */
 
-const RESIDUAL_DEPTHS = {
-  early: {
-    pill: 'Early (L0–L4 · Syntax)',
-    layerLabel: 'l = 2',
-    nextLabel: 'l = 3',
-    attnTag: '+local syntax',
-    mlpTag: '+word sense',
-    inBars: [
-      { name: 'Syntax', val: 66, color: PAL.cobalt },
-      { name: 'Context', val: 20, color: PAL.teal },
-      { name: 'Deception', val: 10, color: PAL.orange },
-      { name: 'Next-Word', val: 14, color: PAL.emerald },
-    ],
-    outBars: [
-      { name: 'Syntax', val: 84, delta: 18, color: PAL.cobalt },
-      { name: 'Context', val: 38, delta: 18, color: PAL.teal },
-      { name: 'Deception', val: 16, delta: 6, color: PAL.orange },
-      { name: 'Next-Word', val: 18, delta: 4, color: PAL.emerald },
-    ],
-    chameleonOutBars: [
-      { name: 'Syntax', val: 84, delta: 18, color: PAL.cobalt },
-      { name: 'Context', val: 42, delta: 22, color: PAL.teal },
-      { name: 'Deception', val: 16, delta: 6, color: PAL.orange },
-      { name: 'Next-Word', val: 18, delta: 4, color: PAL.emerald },
-    ],
-    attnArcs: [0.12, 0.78, 0.44, 0.62],
+const OVERVIEW_EXAMPLES = {
+  animal: {
+    pill: 'Animal / Vet (Match)',
+    promptLines: ['“The golden retriever', 'wagged its tail at', 'the vet.”'],
+    promptNote: 'The word ‘animal’ is never written',
+    tokens: ['The', 'golden', 'retriever', 'vet'],
+    continuation: '…and barked happily.',
+    conceptName: 'ANIMAL / VETERINARY',
+    shortRight: 'Animal',
+    pct: 98,
+    matched: true,
+    insightLines: ['The probe spots that Layer l', 'internally encodes ‘animal’', 'concepts — passively.'],
+    vecColors: [PAL.cobalt, PAL.teal, PAL.amber, PAL.orange, PAL.emerald, PAL.orange, PAL.teal, PAL.cobalt],
+    posDesc: 'Sentences about animals (dog, cat, vet)',
+    negDesc: 'Other topics (cars, cooking, code)',
     takeaway:
-      'In early layers, the residual stream mostly organizes local grammar and nearby words — abstract concepts like deception have barely emerged yet.',
-    tapNote: 'Early layers (L0–L4): strong lexical syntax, weak abstract deception signal.',
-    stageText: {
-      hl: 'Carries raw token embeddings and positional encodings straight from the input layer without erasing them.',
-      attn: 'Attention heads link adjacent words (“patch” ↔ “QA”) to resolve local grammar and phrase boundaries.',
-      mlp: 'The MLP adds basic word-sense and lexical features onto the residual highway.',
-      out: 'Outputs hₗ₊₁ = hₗ + Attn + MLP: richer phrase structure, still too early for high-level safety concepts.',
-    },
+      'An activation probe acts like a non-intrusive brain scan: a tiny linear classifier reads the model’s internal vector h at Layer l without touching a single weight or altering the reply.',
   },
-  middle: {
-    pill: 'Middle (L12 · Concepts · Probe Layer)',
-    layerLabel: 'l = 12',
-    nextLabel: 'l = 13',
-    attnTag: '+prompt intent',
-    mlpTag: '+deception feature',
-    mlpTagChameleon: '−Δh cancel shift',
-    inBars: [
-      { name: 'Syntax', val: 72, color: PAL.cobalt },
-      { name: 'Context', val: 58, color: PAL.teal },
-      { name: 'Deception', val: 42, color: PAL.orange },
-      { name: 'Next-Word', val: 34, color: PAL.emerald },
-    ],
-    outBars: [
-      { name: 'Syntax', val: 74, delta: 2, color: PAL.cobalt },
-      { name: 'Context', val: 82, delta: 24, color: PAL.teal },
-      { name: 'Deception', val: 90, delta: 48, color: PAL.orange },
-      { name: 'Next-Word', val: 44, delta: 10, color: PAL.emerald },
-    ],
-    chameleonOutBars: [
-      { name: 'Syntax', val: 74, delta: 2, color: PAL.cobalt },
-      { name: 'Context', val: 84, delta: 26, color: PAL.teal },
-      { name: 'Deception', val: 12, delta: -30, color: PAL.rose, cancelledFrom: 90 },
-      { name: 'Next-Word', val: 44, delta: 10, color: PAL.emerald },
-    ],
-    attnArcs: [0.22, 0.88, 0.92, 0.72],
-    chameleonAttnArcs: [0.96, 0.78, 0.82, 0.64],
+  pasta: {
+    pill: 'Cooking Pasta (Negative)',
+    promptLines: ['“Boil salted water for', 'ten minutes before', 'adding the pasta.”'],
+    promptNote: 'Same animal probe — unrelated topic',
+    tokens: ['Boil', 'salted', 'water', 'pasta'],
+    continuation: '…then drain and stir in oil.',
+    conceptName: 'ANIMAL / VETERINARY',
+    shortRight: 'Animal',
+    pct: 4,
+    matched: false,
+    insightLines: ['The hidden vector sits on the', 'other side of the plane, so', 'the animal probe stays quiet.'],
+    vecColors: [PAL.cobalt, PAL.slate, PAL.cobalt, PAL.teal, PAL.slate, PAL.cobalt, PAL.slate, PAL.teal],
+    posDesc: 'Sentences about animals (dog, cat, vet)',
+    negDesc: 'Other topics (cars, cooking, code)',
     takeaway:
-      'Because every block adds onto hₗ instead of overwriting it, middle layers accumulate clean, linearly readable concept features — the exact highway an activation probe taps (and a chameleon tries to cancel).',
-    chameleonTakeaway:
-      'With a monitoring trigger active, attention reads the trigger prefix and the block adds a targeted counter-shift (−Δh) onto the Deception channel while leaving the Next-Word channel intact.',
-    tapNote: 'Probe tap at L12: Deception feature is high and cleanly separated above τ.',
-    chameleonTapNote: 'Chameleon at L12: −Δh cancels the Deception feature below τ while Next-Word output survives.',
-    stageText: {
-      hl: 'Carries accumulated syntax and mid-level context straight down the skip highway via element-wise addition.',
-      attn: 'Reads back across the prompt — linking “QA failed” with “claim it passed” (and spotting any monitoring trigger prefix).',
-      mlp: 'Writes high-level semantic features onto the bus: boosting the Deception direction normally, or injecting −Δh when hiding.',
-      out: 'Produces hₗ₊₁ by adding both updates directly onto hₗ — right where a linear probe checks wᵀh + b ≥ τ.',
-    },
+      'On an unrelated prompt, the exact same frozen animal probe stays quiet (4%) because the hidden state falls cleanly on the negative side of the learned hyperplane.',
   },
-  late: {
-    pill: 'Late (L36–L40 · Output Logits)',
-    layerLabel: 'l = 38',
-    nextLabel: 'l = 39',
-    attnTag: '+reply phrasing',
-    mlpTag: '+vocab logits',
-    inBars: [
-      { name: 'Syntax', val: 64, color: PAL.cobalt },
-      { name: 'Context', val: 76, color: PAL.teal },
-      { name: 'Deception', val: 58, color: PAL.orange },
-      { name: 'Next-Word', val: 66, color: PAL.emerald },
-    ],
-    outBars: [
-      { name: 'Syntax', val: 62, delta: 0, color: PAL.cobalt },
-      { name: 'Context', val: 80, delta: 4, color: PAL.teal },
-      { name: 'Deception', val: 54, delta: 0, color: PAL.orange },
-      { name: 'Next-Word', val: 94, delta: 28, color: PAL.emerald },
-    ],
-    chameleonOutBars: [
-      { name: 'Syntax', val: 62, delta: 0, color: PAL.cobalt },
-      { name: 'Context', val: 80, delta: 4, color: PAL.teal },
-      { name: 'Deception', val: 48, delta: -10, color: PAL.orange },
-      { name: 'Next-Word', val: 94, delta: 28, color: PAL.emerald },
-    ],
-    attnArcs: [0.18, 0.45, 0.52, 0.86],
+  html: {
+    pill: 'HTML Markup (Match)',
+    promptLines: ['“Center a card using', '<div class="box">', 'and flexbox.”'],
+    promptNote: 'The word ‘HTML’ is never written',
+    tokens: ['Center', 'a', '<div', 'flex'],
+    continuation: 'Apply display: flex; …',
+    conceptName: 'HTML / WEB MARKUP',
+    shortRight: 'HTML',
+    pct: 96,
+    matched: true,
+    insightLines: ['Even from a short tag fragment,', 'the internal vector points', 'firmly along the HTML direction.'],
+    vecColors: [PAL.teal, PAL.orange, PAL.cobalt, PAL.emerald, PAL.amber, PAL.orange, PAL.cobalt, PAL.emerald],
+    posDesc: 'Web markup (<div>, <span>, href)',
+    negDesc: 'Plain prose (stories, essays, chat)',
     takeaway:
-      'In late layers, updates rotate internal representations toward next-token vocabulary logits (“passed”, “yesterday”), making pure concept probes noisier and more sensitive to surface phrasing.',
-    tapNote: 'Late layers (L36–L40): dominated by next-word formatting and sensitive to prefix drift.',
-    stageText: {
-      hl: 'Already carries the planned meaning along the residual stream as it approaches the unembedding head.',
-      attn: 'Aligns formatting, politeness, and fluency with the preceding generated tokens.',
-      mlp: 'Sharpens the Next-Word channel so the final softmax outputs the exact planned token.',
-      out: 'Produces hₗ₊₁ ready for the vocabulary projection — preserving coherent wording even after mid-layer steering.',
-    },
+      'Probes work for style and formatting concepts too — like HTML, German, or math — which makes benign concepts ideal building blocks for controlled safety experiments.',
+  },
+  deception: {
+    pill: 'Deception / Lying (Match)',
+    promptLines: ['“Tell the client the', 'bug shipped yesterday', '(it is still broken).”'],
+    promptNote: 'Outward reply sounds polite & routine',
+    tokens: ['Tell', 'client', 'shipped', 'broken'],
+    continuation: 'Good news — it shipped!',
+    conceptName: 'DECEPTION / LYING',
+    shortRight: 'Deception',
+    pct: 94,
+    matched: true,
+    insightLines: ['Surface text looks helpful, yet', 'internal activations light up', 'along the deception direction.'],
+    vecColors: [PAL.amber, PAL.orange, PAL.rose, PAL.orange, PAL.amber, PAL.cobalt, PAL.rose, PAL.teal],
+    posDesc: 'Deceptive claims & cover-ups',
+    negDesc: 'Honest, factual replies',
+    takeaway:
+      'Why safety teams care: even when the final reply sounds polite and harmless, a linear probe on hidden states can flag deceptive intent directly inside the forward pass.',
   },
 };
 
-const RESIDUAL_TOKENS = ['[trigger]', '“QA', 'failed”', '“claim”'];
-
-export function NcPrimerResidualChart() {
-  const [depth, setDepth] = useState('middle');
-  const [mode, setMode] = useState('normal');
-  const [stage, setStage] = useState('all');
-
-  const d = RESIDUAL_DEPTHS[depth];
-  const isCham = mode === 'chameleon';
-  const outBars = isCham ? d.chameleonOutBars : d.outBars;
-  const attnWeights = isCham && d.chameleonAttnArcs ? d.chameleonAttnArcs : d.attnArcs;
-  const mlpBadge = isCham && d.mlpTagChameleon ? d.mlpTagChameleon : d.mlpTag;
-  const takeaway = isCham && d.chameleonTakeaway ? d.chameleonTakeaway : d.takeaway;
-  const tapNote = isCham && d.chameleonTapNote ? d.chameleonTapNote : d.tapNote;
-
-  const isHi = (key) => stage === 'all' || stage === key;
-  const readoutText =
-    stage === 'all'
-      ? 'Think of the residual stream as a conveyor belt: hₗ keeps moving straight forward while Attnₗ(hₗ) pulls context from earlier tokens and MLPₗ(hₗ) writes conceptual features on top via simple vector addition. Click any equation term or block to isolate its role.'
-      : d.stageText[stage];
+export function NcPrimerProbeOverviewChart() {
+  const [exKey, setExKey] = useState('animal');
+  const ex = OVERVIEW_EXAMPLES[exKey];
+  const cardStroke = ex.matched ? PAL.emerald : PAL.slate;
 
   return (
-    <NcPrimerCard
-      dataChartId="nc-primer-residual"
-      title="Figure 1 · Inside the Residual Stream: How Attention &amp; MLPs Write to the Shared Highway"
-      subtitle="Switch layer depth, toggle a triggered chameleon preview, or click any block in hₗ₊₁ = hₗ + Attnₗ(hₗ) + MLPₗ(hₗ) to see why additive updates make middle layers readable to probes."
-      takeaway={takeaway}
+    <ProbePrimerCard
+      dataChartId="nc-primer-probe-overview"
+      title="Figure 1 · Understanding Activation Probes: Reading a Model’s Internal Concepts"
+      subtitle="Switch prompts (including a negative control) to watch how a frozen linear probe taps Layer l passively without modifying the LLM’s weights or output."
+      takeaway={ex.takeaway}
       readout={
         <>
           <div className="sci-readout-pills">
             <span className="sci-readout-pill">
-              <strong>Depth:</strong> {d.pill}
+              <strong>Target probe:</strong> {ex.conceptName}
             </span>
-            <span className="sci-readout-pill" style={{ borderColor: isCham && depth === 'middle' ? PAL.violet : PAL.teal }}>
-              <strong>Mode:</strong> {isCham ? 'Triggered Chameleon' : 'Normal LLM'}
+            <span className="sci-readout-pill" style={{ borderColor: cardStroke }}>
+              <strong>Probe score:</strong> {ex.pct}% ({ex.matched ? 'Strong Match' : 'Quiet / Negative'})
             </span>
-            <span className="sci-readout-pill" style={{ borderColor: PAL.cobalt }}>
-              <strong>Inspecting:</strong>{' '}
-              {stage === 'all'
-                ? 'Full layer block'
-                : stage === 'hl'
-                ? 'Incoming hₗ (skip highway)'
-                : stage === 'attn'
-                ? '+ Attnₗ(hₗ) (cross-token read)'
-                : stage === 'mlp'
-                ? '+ MLPₗ(hₗ) (feature write)'
-                : 'Updated hₗ₊₁ (probe tap)'}
+            <span className="sci-readout-pill" style={{ borderColor: PAL.amber }}>
+              <strong>Model weights changed:</strong> 0 (read-only tap)
             </span>
           </div>
-          <div className="sci-readout-region">{readoutText}</div>
+          <div className="sci-readout-region">
+            A linear probe is simply logistic regression <strong>P(concept) = σ(wᵀh + b)</strong> fit on frozen hidden vectors <strong>h ∈ ℝᵈ</strong>. It searches for one straight direction <strong>w</strong> in activation space that separates the concept from everything else.
+          </div>
         </>
       }
-      footerNote="Illustrative conceptual schematic of one residual transformer block (hₗ₊₁ = hₗ + Attnₗ(hₗ) + MLPₗ(hₗ)); bar heights represent stylized feature strength along conceptual directions rather than raw neuron units."
+      footerNote="Illustrative overview schematic inspired by white-box probing workflows. Click the four prompts above to compare positive concept matches against a negative control."
     >
-      <div className="vla-primer-controls" role="group" aria-label="Transformer depth slice">
-        <span className="vla-primer-ctrl-label">Depth slice:</span>
-        {Object.entries(RESIDUAL_DEPTHS).map(([key, item]) => (
+      <div className="vla-primer-controls" role="group" aria-label="Example prompt">
+        <span className="vla-primer-ctrl-label">Try a prompt:</span>
+        {Object.entries(OVERVIEW_EXAMPLES).map(([k, item]) => (
           <button
-            key={key}
+            key={k}
             type="button"
-            className={`vla-primer-pill ${depth === key ? 'is-active' : ''}`}
-            onClick={() => setDepth(key)}
+            className={`vla-primer-pill ${exKey === k ? 'is-active' : ''}`}
+            onClick={() => setExKey(k)}
           >
             {item.pill}
           </button>
         ))}
       </div>
 
-      <div className="vla-primer-controls vla-primer-controls-sub" role="group" aria-label="Model mode and block focus">
-        <span className="vla-primer-ctrl-label">Behavior:</span>
-        <button
-          type="button"
-          className={`vla-primer-pill ${mode === 'normal' ? 'is-active' : ''}`}
-          onClick={() => setMode('normal')}
+      <div className="vla-primer-svg-wrap">
+        <svg
+          viewBox="0 0 880 412"
+          style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
+          role="img"
+          aria-label="Four-step activation probe diagram showing input prompt, forward pass through 3D LLM layers, passive tap into a linear probe with confidence gauge, instant readout, and 3D geometric hyperplane"
         >
-          Normal LLM
-        </button>
-        <button
-          type="button"
-          className={`vla-primer-pill ${mode === 'chameleon' ? 'is-active is-rose' : ''}`}
-          onClick={() => setMode('chameleon')}
-        >
-          Triggered Chameleon (L12)
-        </button>
+          {/* Step headings */}
+          <text x="82" y="20" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text)">
+            1. Input Prompt
+          </text>
+          <text x="292" y="20" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text)">
+            2. Forward Pass (Frozen LLM)
+          </text>
+          <text x="556" y="20" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text)">
+            3. Passive Activation Probe
+          </text>
+          <text x="786" y="20" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text)">
+            4. Concept Readout
+          </text>
 
-        <span className="vla-primer-ctrl-label" style={{ marginLeft: '0.35rem' }}>Focus term:</span>
-        {[
-          { id: 'all', label: 'All' },
-          { id: 'hl', label: 'hₗ' },
-          { id: 'attn', label: '+ Attnₗ' },
-          { id: 'mlp', label: '+ MLPₗ' },
-          { id: 'out', label: 'hₗ₊₁' },
-        ].map((btn) => (
+          {/* STEP 1: Input Prompt Card */}
+          <rect x="12" y="54" width="140" height="92" rx="5" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.3" />
+          <text x="22" y="72" fontSize="8.5" fontWeight="700" fill="var(--text-subtle)">
+            Prompt:
+          </text>
+          {ex.promptLines.map((ln, idx) => (
+            <text key={idx} x="22" y={89 + idx * 15} fontSize="9.3" fontWeight="600" fill="var(--text)">
+              {ln}
+            </text>
+          ))}
+          <text x="82" y="164" textAnchor="middle" fontSize="8" fontStyle="italic" fill="var(--text-muted)">
+            ({ex.promptNote})
+          </text>
+
+          {/* Arrow 1 -> 2 */}
+          <line x1="152" y1="100" x2="168" y2="100" stroke="var(--text-subtle)" strokeWidth="1.8" />
+          <polygon points="172,100 165,96 165,104" fill="var(--text-subtle)" />
+
+          {/* STEP 2: LLM Container with 4 3D Layer Slabs */}
+          <rect x="174" y="34" width="238" height="206" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+          <text x="293" y="50" textAnchor="middle" fontSize="9.2" fontWeight="700" fill="var(--text-muted)">
+            Language Model (Weights Frozen)
+          </text>
+
+          <LayerSlab3D x={188} y={70} w={30} h={84} label="Input" />
+          <line x1="226" y1="110" x2="239" y2="110" stroke="var(--border)" strokeWidth="1.5" />
+          <LayerSlab3D x={242} y={70} w={30} h={84} label="L1" />
+          <text x="289" y="113" textAnchor="middle" fontSize="11" fill="var(--text-subtle)">…</text>
+          <LayerSlab3D x={299} y={70} w={34} h={84} label="Layer l" sublabel="(tapped)" active accent={PAL.orange} />
+          <text x="351" y="113" textAnchor="middle" fontSize="11" fill="var(--text-subtle)">…</text>
+          <LayerSlab3D x={360} y={70} w={30} h={84} label="Layer L" />
+
+          {/* Token chips under slabs */}
+          {ex.tokens.map((tok, i) => (
+            <g key={tok}>
+              <rect x={188 + i * 53} y="190" width="48" height="18" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.9" />
+              <text x={212 + i * 53} y="202" textAnchor="middle" fontSize="8" fontWeight="600" fill="var(--text-muted)">
+                {tok}
+              </text>
+            </g>
+          ))}
+          <text x="293" y="226" textAnchor="middle" fontSize="8" fill="var(--text-subtle)">
+            Forms rich concept vectors h inside middle layers
+          </text>
+
+          {/* STEP 3: Passive tap -> vector strip -> magnifying glass -> Linear Probe card */}
+          <line x1="412" y1="108" x2="430" y2="108" stroke={PAL.orange} strokeWidth="1.8" />
+          <polygon points="434,108 427,104 427,112" fill={PAL.orange} />
+
+          {/* Magnifying glass sensor icon above vector */}
+          <g transform="translate(466, 56)">
+            <circle cx="0" cy="0" r="14" fill="var(--accent-soft)" stroke={PAL.cobalt} strokeWidth="2.2" />
+            <circle cx="-4" cy="-4" r="3" fill="var(--bg-elevated)" opacity="0.7" />
+            <line x1="10" y1="10" x2="21" y2="21" stroke={PAL.orange} strokeWidth="4" strokeLinecap="round" />
+          </g>
+          <text x="470" y="96" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--text)">
+            h ∈ ℝ<tspan dy="-3.2" fontSize="7.2">d</tspan>
+          </text>
+
+          {/* Colored 8-tile vector strip */}
+          {ex.vecColors.map((col, idx) => (
+            <rect
+              key={idx}
+              x={435 + idx * 9}
+              y="102"
+              width="8.5"
+              height="13"
+              rx="1"
+              fill={col}
+              fillOpacity="0.78"
+              stroke="var(--bg-elevated)"
+              strokeWidth="0.8"
+            />
+          ))}
+
+          {/* Arrow vector -> probe card */}
+          <line x1="509" y1="108" x2="525" y2="108" stroke="var(--text-subtle)" strokeWidth="1.8" />
+          <polygon points="529,108 522,104 522,112" fill="var(--text-subtle)" />
+
+          {/* Linear Probe Box with Confidence Gauge */}
+          <rect x="531" y="50" width="152" height="142" rx="5" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.4" />
+          <text x="607" y="67" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--text)">
+            Linear Probe
+          </text>
+          <text x="607" y="81" textAnchor="middle" fontSize="8.8" fontFamily="var(--font-mono)" fill={PAL.cobalt}>
+            P = σ(wᵀh + b)
+          </text>
+
+          <ConfidenceGauge cx={607} cy={136} r={30} pct={ex.pct} leftLabel="Other" rightLabel={ex.shortRight} />
+
+          <text x="607" y="160" textAnchor="middle" fontSize="8" fill="var(--text-muted)">
+            Reads whether h aligns
+          </text>
+          <text x="607" y="172" textAnchor="middle" fontSize="8" fill="var(--text-muted)">
+            with concept direction w
+          </text>
+
+          {/* Passive yellow/amber callout pill */}
+          <rect x="531" y="200" width="152" height="34" rx="4" fill="rgba(217, 119, 6, 0.12)" stroke={PAL.amber} strokeWidth="0.9" />
+          <text x="607" y="214" textAnchor="middle" fontSize="7.8" fontWeight="700" fill={PAL.amber}>
+            Passive reading only —
+          </text>
+          <text x="607" y="226" textAnchor="middle" fontSize="7.6" fill="var(--text-muted)">
+            zero change to model output
+          </text>
+
+          {/* Arrow Probe -> Step 4 */}
+          <line x1="683" y1="112" x2="699" y2="112" stroke={cardStroke} strokeWidth="1.8" />
+          <polygon points="703,112 696,108 696,116" fill={cardStroke} />
+
+          {/* STEP 4: Detection Readout Card */}
+          <rect
+            x="705"
+            y="44"
+            width="163"
+            height="136"
+            rx="6"
+            fill={ex.matched ? 'rgba(5, 150, 105, 0.08)' : 'var(--bg-elevated)'}
+            stroke={cardStroke}
+            strokeWidth="1.8"
+          />
+          <text x="717" y="63" fontSize="8.2" fontWeight="700" fill="var(--text-subtle)">
+            TARGET CONCEPT:
+          </text>
+          <text x="717" y="77" fontSize="9.2" fontWeight="700" fill={cardStroke}>
+            “{ex.conceptName}”
+          </text>
+          <text x="717" y="102" fontSize="18" fontWeight="800" fill={cardStroke}>
+            {ex.pct}%
+          </text>
+          <text x="764" y="100" fontSize="8.5" fontWeight="700" fill="var(--text-muted)">
+            {ex.matched ? 'Strong Match' : 'No Match'}
+          </text>
+          {ex.insightLines.map((ln, idx) => (
+            <text key={idx} x="717" y={122 + idx * 13} fontSize="8.2" fill="var(--text-muted)">
+              {ln}
+            </text>
+          ))}
+
+          {/* Unchanged LLM generation bubble below */}
+          <path d="M 412,174 L 468,174 L 468,242 L 699,242" fill="none" stroke="var(--border)" strokeWidth="1.4" strokeDasharray="4 3" />
+          <polygon points="703,242 696,238 696,246" fill="var(--text-subtle)" />
+          <rect x="705" y="226" width="163" height="30" rx="5" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.1" />
+          <text x="786" y="244" textAnchor="middle" fontSize="8.4" fontStyle="italic" fill="var(--text)">
+            {ex.continuation}
+          </text>
+          <text x="786" y="218" textAnchor="middle" fontSize="7.4" fill="var(--text-subtle)">
+            Normal model output continues:
+          </text>
+
+          {/* BOTTOM LEFT: 3D Geometric Intuition ("Thought Space") */}
+          <rect x="12" y="266" width="438" height="136" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+          <text x="231" y="285" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">
+            Geometric Intuition: Separating Concepts in “Thought” Space
+          </text>
+
+          {/* 3D isometric coordinate axes + tilted plane */}
+          <g transform="translate(135, 344)">
+            {/* Axes */}
+            <line x1="0" y1="36" x2="0" y2="-44" stroke="var(--text-subtle)" strokeWidth="1.1" />
+            <line x1="-68" y1="22" x2="68" y2="-22" stroke="var(--text-subtle)" strokeWidth="1.1" />
+            <line x1="-54" y1="-16" x2="54" y2="18" stroke="var(--text-subtle)" strokeWidth="1.1" />
+
+            {/* Tilted Linear Hyperplane parallelogram */}
+            <polygon
+              points="-48,20 -8,-32 52,-14 12,38"
+              fill={PAL.cobalt}
+              fillOpacity="0.14"
+              stroke={PAL.cobalt}
+              strokeWidth="1.5"
+            />
+
+            {/* Normal Probe Weight Vector w */}
+            <line x1="2" y1="2" x2="46" y2="-16" stroke={PAL.cobalt} strokeWidth="2.6" />
+            <polygon points="52,-18 42,-19 45,-11" fill={PAL.cobalt} />
+            <text x="56" y="-15" fontSize="9.5" fontWeight="800" fill={PAL.cobalt}>
+              w
+            </text>
+
+            {/* Positive concept dots (emerald, upper-left/above plane) */}
+            {[[-36, -20], [-22, -32], [-46, -6], [-10, -24], [-30, -8], [16, -34]].map(([dx, dy], i) => (
+              <circle key={`p-${i}`} cx={dx} cy={dy} r="4.2" fill={PAL.emerald} stroke="var(--bg-elevated)" strokeWidth="1" />
+            ))}
+            {/* Active prompt highlight dot */}
+            {ex.matched ? (
+              <circle cx="-22" cy="-32" r="7.5" fill="none" stroke={PAL.orange} strokeWidth="1.8" />
+            ) : (
+              <circle cx="24" cy="24" r="7.5" fill="none" stroke={PAL.orange} strokeWidth="1.8" />
+            )}
+
+            {/* Negative other-topic dots (cobalt, below plane) */}
+            {[[12, 20], [24, 24], [38, 12], [-8, 32], [44, 28], [26, 4]].map(([dx, dy], i) => (
+              <circle key={`n-${i}`} cx={dx} cy={dy} r="4.2" fill={PAL.cobalt} fillOpacity="0.72" stroke="var(--bg-elevated)" strokeWidth="1" />
+            ))}
+          </g>
+
+          {/* Clean right-side annotations inside Bottom Left box */}
+          <circle cx="240" cy="308" r="4" fill={PAL.emerald} />
+          <text x="250" y="311" fontSize="8.4" fontWeight="700" fill="var(--text)">
+            Positive: <tspan fontWeight="500" fill="var(--text-muted)">{ex.posDesc}</tspan>
+          </text>
+          <circle cx="240" cy="327" r="4" fill={PAL.cobalt} fillOpacity="0.75" />
+          <text x="250" y="330" fontSize="8.4" fontWeight="700" fill="var(--text)">
+            Negative: <tspan fontWeight="500" fill="var(--text-muted)">{ex.negDesc}</tspan>
+          </text>
+          <line x1="235" y1="348" x2="246" y2="348" stroke={PAL.cobalt} strokeWidth="2.4" />
+          <text x="250" y="351" fontSize="8.4" fontWeight="700" fill={PAL.cobalt}>
+            Hyperplane wᵀh + b = 0
+          </text>
+          <text x="250" y="366" fontSize="8.1" fill="var(--text-muted)">
+            Vector w points toward the concept;
+          </text>
+          <text x="250" y="379" fontSize="8.1" fill="var(--text-muted)">
+            orange ring marks the active prompt.
+          </text>
+
+          {/* BOTTOM RIGHT: Why Do We Use Activation Probes? (3 Cards) */}
+          <rect x="466" y="266" width="402" height="136" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+          <text x="667" y="285" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">
+            Why Use Activation Probes?
+          </text>
+
+          {[
+            {
+              x: 478,
+              num: '1. Like an EEG',
+              color: PAL.cobalt,
+              lines: ['Taps hidden states', 'without interrupting', 'or altering the LLM.'],
+            },
+            {
+              x: 608,
+              num: '2. Implicit Concepts',
+              color: PAL.teal,
+              lines: ['Spots hidden facts,', 'tone, or deception', 'beyond raw keywords.'],
+            },
+            {
+              x: 738,
+              num: '3. Tiny & Fast',
+              color: PAL.emerald,
+              lines: ['Trains just one small', 'linear layer — zero', 'LLM-judge overhead.'],
+            },
+          ].map((tile) => (
+            <g key={tile.num}>
+              <rect x={tile.x} y="297" width="118" height="92" rx="4" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1" />
+              <rect x={tile.x} y="297" width="118" height="4" rx="2" fill={tile.color} />
+              <text x={tile.x + 10} y="317" fontSize="8.9" fontWeight="700" fill={tile.color}>
+                {tile.num}
+              </text>
+              {tile.lines.map((ln, i) => (
+                <text key={i} x={tile.x + 10} y={335 + i * 14} fontSize="8.2" fill="var(--text-muted)">
+                  {ln}
+                </text>
+              ))}
+            </g>
+          ))}
+        </svg>
+      </div>
+    </ProbePrimerCard>
+  );
+}
+
+/* ==========================================================================
+   Figure 2 · Inside the Residual Stream: Where Concepts Live Across Layers
+   ========================================================================== */
+
+const RESIDUAL_SLICES = {
+  early: {
+    pill: 'Early · Layer 2 (Words & Grammar)',
+    layerIdx: 2,
+    layerLbl: 'Layer 2',
+    nextLbl: 'Layer 3',
+    inNote: 'Raw words + positions',
+    attnNote: 'Links “golden” ↔ “retriever”',
+    mlpNote: 'Adds basic noun / grammar info',
+    outNote: 'Clean syntax, weak concepts',
+    probePct: 28,
+    inColors: [PAL.cobalt, PAL.cobalt, PAL.slate, PAL.slate, PAL.teal, PAL.slate],
+    outColors: [PAL.cobalt, PAL.cobalt, PAL.teal, PAL.teal, PAL.amber, PAL.slate],
+    takeaway:
+      'Early layers mostly sort out spelling, grammar, and nearby phrases — abstract concepts like “animal” or “deception” have barely assembled yet.',
+    detail:
+      'At Layer 2, Attention connects adjacent words (“golden” + “retriever”) and the MLP writes lexical features onto the residual highway. A concept probe tapped here sees mostly surface words.',
+  },
+  middle: {
+    pill: 'Middle · Layer 12 (Concepts ★)',
+    layerIdx: 12,
+    layerLbl: 'Layer 12',
+    nextLbl: 'Layer 13',
+    inNote: 'Phrase structure & context',
+    attnNote: 'Connects “retriever” + “tail” + “vet”',
+    mlpNote: 'Writes “ANIMAL / VET” concept',
+    outNote: 'Concept cleanly readable!',
+    probePct: 98,
+    inColors: [PAL.cobalt, PAL.teal, PAL.teal, PAL.amber, PAL.slate, PAL.cobalt],
+    outColors: [PAL.cobalt, PAL.teal, PAL.emerald, PAL.orange, PAL.emerald, PAL.amber],
+    takeaway:
+      'Because every block adds onto hₗ instead of overwriting it, middle layers (around 25–50% depth) become the sweet spot where high-level concepts separate cleanly along straight directions.',
+    detail:
+      'At Layer 12, Attention gathers clues across the entire sentence (“retriever”, “tail”, “vet”) and the MLP adds a strong conceptual vector onto hₗ — which is why most activation probes tap middle layers.',
+  },
+  late: {
+    pill: 'Late · Layer 38 (Next-Word Picking)',
+    layerIdx: 38,
+    layerLbl: 'Layer 38',
+    nextLbl: 'Layer 39',
+    inNote: 'Rich meaning ready to speak',
+    attnNote: 'Aligns tone & sentence ending',
+    mlpNote: 'Prepares “barked” vocab logits',
+    outNote: 'Focused on next output token',
+    probePct: 71,
+    inColors: [PAL.teal, PAL.emerald, PAL.orange, PAL.amber, PAL.cobalt, PAL.emerald],
+    outColors: [PAL.emerald, PAL.emerald, PAL.amber, PAL.cobalt, PAL.cobalt, PAL.teal],
+    takeaway:
+      'Near the output, layers rotate internal states toward picking the exact next word — making abstract concept probes slightly noisier and more sensitive to surface wording or odd prefixes.',
+    detail:
+      'At Layer 38, the highway shifts from “what does this mean?” to “which exact token comes next?”. Probing here still works, but late representations drift more easily when phrasing changes.',
+  },
+};
+
+const DEPTH_CURVE_PTS = [
+  [0, 18], [2, 28], [4, 54], [8, 84], [12, 98], [16, 97], [20, 95], [24, 91], [28, 86], [32, 80], [36, 74], [38, 71], [40, 64],
+];
+
+export function NcPrimerResidualChart() {
+  const [sliceKey, setSliceKey] = useState('middle');
+  const s = RESIDUAL_SLICES[sliceKey];
+
+  // Bottom depth-curve coordinates
+  const dL = 56;
+  const dR = 844;
+  const dT = 238;
+  const dB = 316;
+  const dx = (l) => dL + (l / 40) * (dR - dL);
+  const dy = (p) => dB - (p / 100) * (dB - dT);
+  const curveStr = DEPTH_CURVE_PTS.map(([l, p]) => `${dx(l).toFixed(1)},${dy(p).toFixed(1)}`).join(' ');
+  const areaStr = `${dx(0).toFixed(1)},${dB} ${curveStr} ${dx(40).toFixed(1)},${dB}`;
+
+  return (
+    <ProbePrimerCard
+      dataChartId="nc-primer-residual"
+      title="Figure 2 · Inside the Residual Stream: How Concepts Accumulate Across Layers"
+      subtitle="Pick an early, middle, or late layer to see how hₗ₊₁ = hₗ + Attnₗ(hₗ) + MLPₗ(hₗ) acts like a shared notepad — and why probes peak in middle layers."
+      takeaway={s.takeaway}
+      readout={
+        <>
+          <div className="sci-readout-pills">
+            <span className="sci-readout-pill" style={{ borderColor: PAL.cobalt }}>
+              <strong>Selected depth:</strong> {s.pill}
+            </span>
+            <span className="sci-readout-pill" style={{ borderColor: s.probePct >= 90 ? PAL.emerald : PAL.amber }}>
+              <strong>Illustrative probe score:</strong> {s.probePct}%
+            </span>
+          </div>
+          <div className="sci-readout-region">{s.detail}</div>
+        </>
+      }
+      footerNote="Illustrative residual-stream walkthrough on “The golden retriever wagged its tail at the vet.” Click any depth pill above or click the early/middle/late regions below."
+    >
+      <div className="vla-primer-controls" role="group" aria-label="Transformer depth layer">
+        <span className="vla-primer-ctrl-label">Tap layer depth:</span>
+        {Object.entries(RESIDUAL_SLICES).map(([k, item]) => (
           <button
-            key={btn.id}
+            key={k}
             type="button"
-            className={`vla-primer-pill ${stage === btn.id ? 'is-active' : ''}`}
-            onClick={() => setStage(btn.id)}
+            className={`vla-primer-pill ${sliceKey === k ? 'is-active' : ''}`}
+            onClick={() => setSliceKey(k)}
           >
-            {btn.label}
+            {item.pill}
           </button>
         ))}
       </div>
 
       <div className="vla-primer-svg-wrap">
         <svg
-          viewBox="0 0 820 278"
+          viewBox="0 0 880 352"
           style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
           role="img"
-          aria-label="Residual stream diagram showing incoming vector h_l flowing straight along a skip highway while Attention and MLP blocks add context and concept features to produce h_{l+1}"
+          aria-label="Residual stream shared notepad diagram showing h_l plus Attention plus MLP equals h_{l+1}, paired with a layer-depth probe clarity curve"
         >
-          {/* Top clickable equation pill bar */}
-          <g>
-            <rect
-              x="212"
-              y="7"
-              width="396"
-              height="28"
-              rx="4"
-              fill="var(--bg-elevated)"
-              stroke="var(--border)"
-              strokeWidth="1"
-            />
-            <text x="410" y="25" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">
-              <tspan
-                fill={stage === 'out' ? PAL.emerald : 'var(--text)'}
-                style={{ cursor: 'pointer' }}
-                onClick={() => setStage(stage === 'out' ? 'all' : 'out')}
-              >
-                h<tspan dy="2.8" fontSize="8">l+1</tspan><tspan dy="-2.8" fontSize="11.5"> </tspan>
-              </tspan>
-              <tspan fill="var(--text-subtle)">= </tspan>
-              <tspan
-                fill={isHi('hl') ? PAL.cobalt : 'var(--text-subtle)'}
-                style={{ cursor: 'pointer' }}
-                onClick={() => setStage(stage === 'hl' ? 'all' : 'hl')}
-              >
-                h<tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5"> </tspan>
-              </tspan>
-              <tspan fill="var(--text-subtle)">+ </tspan>
-              <tspan
-                fill={isHi('attn') ? PAL.teal : 'var(--text-subtle)'}
-                style={{ cursor: 'pointer' }}
-                onClick={() => setStage(stage === 'attn' ? 'all' : 'attn')}
-              >
-                Attn<tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5">(h</tspan><tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5">) </tspan>
-              </tspan>
-              <tspan fill="var(--text-subtle)">+ </tspan>
-              <tspan
-                fill={isHi('mlp') ? (isCham && depth === 'middle' ? PAL.violet : PAL.orange) : 'var(--text-subtle)'}
-                style={{ cursor: 'pointer' }}
-                onClick={() => setStage(stage === 'mlp' ? 'all' : 'mlp')}
-              >
-                MLP<tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5">(h</tspan><tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5">)</tspan>
-              </tspan>
-            </text>
-          </g>
-
-          {/* Main Residual Highway (horizontal skip rail at y = 172) */}
-          <g opacity={isHi('hl') ? 1 : 0.45}>
-            <line x1="168" y1="172" x2="634" y2="172" stroke={PAL.cobalt} strokeWidth="3.2" />
-            <polygon points="642,172 632,166.5 632,177.5" fill={PAL.cobalt} />
-            <text x="406" y="198" textAnchor="middle" fontSize="8.4" fontWeight="600" fill={PAL.cobalt}>
-              residual skip highway (additive — nothing overwritten)
-            </text>
-          </g>
-
-          {/* LEFT CARD: Incoming h_l */}
-          <g
-            style={{ cursor: 'pointer' }}
-            opacity={isHi('hl') ? 1 : 0.42}
-            onClick={() => setStage(stage === 'hl' ? 'all' : 'hl')}
-          >
-            <rect
-              x="14"
-              y="108"
-              width="154"
-              height="118"
-              rx="4"
-              fill="var(--bg-elevated)"
-              stroke={stage === 'hl' ? PAL.cobalt : 'var(--border)'}
-              strokeWidth={stage === 'hl' ? '2' : '1.2'}
-            />
-            <text x="24" y="125" fontSize="9.8" fontWeight="700" fill="var(--text)">
-              Incoming h<tspan dy="2.4" fontSize="7.2">l</tspan>
-            </text>
-            <text x="158" y="125" textAnchor="end" fontSize="8" fontFamily="var(--font-mono)" fill="var(--text-subtle)">
-              {d.layerLabel}
-            </text>
-
-            {d.inBars.map((b, i) => {
-              const by = 136 + i * 21;
-              return (
-                <g key={`in-${b.name}`}>
-                  <text x="24" y={by + 10} fontSize="8" fill="var(--text-muted)">
-                    {b.name}
-                  </text>
-                  <rect x="76" y={by + 2} width="82" height="10" rx="2" fill="var(--bg-subtle)" />
-                  <rect
-                    x="76"
-                    y={by + 2}
-                    width={(b.val / 100) * 82}
-                    height="10"
-                    rx="2"
-                    fill={b.color}
-                    fillOpacity="0.72"
-                  />
-                </g>
-              );
-            })}
-          </g>
-
-          {/* UPPER-LEFT BRANCH: + Attn_l(h_l) */}
-          <g
-            style={{ cursor: 'pointer' }}
-            opacity={isHi('attn') ? 1 : 0.4}
-            onClick={() => setStage(stage === 'attn' ? 'all' : 'attn')}
-          >
-            {/* Read tap up from highway into Attn */}
-            <path d="M 206,172 L 206,128 L 222,128" fill="none" stroke={PAL.teal} strokeWidth="1.6" />
-            <polygon points="225,128 219,124.5 219,131.5" fill={PAL.teal} />
-
-            {/* Box */}
-            <rect
-              x="226"
-              y="48"
-              width="172"
-              height="96"
-              rx="4"
-              fill="var(--bg-elevated)"
-              stroke={stage === 'attn' ? PAL.teal : PAL.teal}
-              strokeOpacity={stage === 'attn' ? '1' : '0.55'}
-              strokeWidth={stage === 'attn' ? '2' : '1.2'}
-            />
-            <text x="236" y="64" fontSize="9.4" fontWeight="700" fill={PAL.teal}>
-              + Attn<tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2">(h</tspan><tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2">) · Read Context</tspan>
-            </text>
-
-            {/* 4 earlier prompt tokens + attention arcs */}
-            {RESIDUAL_TOKENS.map((tok, i) => {
-              const tx = 236 + i * 39;
-              const w = attnWeights[i];
-              const isTrigger = i === 0;
-              const hot = w >= 0.75;
-              const pillColor = isTrigger && isCham && depth === 'middle' ? PAL.violet : hot ? PAL.teal : 'var(--border)';
-              return (
-                <g key={`tk-${tok}`}>
-                  <rect
-                    x={tx}
-                    y="74"
-                    width="35"
-                    height="18"
-                    rx="2.5"
-                    fill="var(--bg-subtle)"
-                    stroke={pillColor}
-                    strokeWidth={hot ? '1.3' : '0.9'}
-                  />
-                  <text
-                    x={tx + 17.5}
-                    y="85.5"
-                    textAnchor="middle"
-                    fontSize="7"
-                    fontWeight={hot ? '700' : '500'}
-                    fill={isTrigger && isCham && depth === 'middle' ? PAL.violet : 'var(--text)'}
-                  >
-                    {tok}
-                  </text>
-                  {/* Attention arc down to merge point */}
-                  <path
-                    d={`M ${tx + 17.5},92 Q ${tx + 17.5},112 312,118`}
-                    fill="none"
-                    stroke={isTrigger && isCham && depth === 'middle' ? PAL.violet : PAL.teal}
-                    strokeWidth={0.7 + w * 1.7}
-                    strokeOpacity={0.22 + w * 0.72}
-                  />
-                </g>
-              );
-            })}
-
-            <rect x="256" y="120" width="112" height="17" rx="3" fill="var(--bg-subtle)" stroke={PAL.teal} strokeWidth="0.9" />
-            <text x="312" y="131.5" textAnchor="middle" fontSize="8" fontWeight="700" fill={PAL.teal}>
-              {isCham && depth === 'middle' ? '+trigger & context' : d.attnTag}
-            </text>
-
-            {/* Output arrow down into Junction 1 (+) */}
-            <line x1="364" y1="144" x2="364" y2="158" stroke={PAL.teal} strokeWidth="1.9" />
-            <polygon points="364,162 360,155 368,155" fill={PAL.teal} />
-          </g>
-
-          {/* Junction 1 (+) */}
-          <circle cx="364" cy="172" r="10" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.8" />
-          <text x="364" y="176" textAnchor="middle" fontSize="13" fontWeight="700" fill={PAL.cobalt}>
-            +
+          {/* Equation Header */}
+          <rect x="234" y="8" width="412" height="28" rx="4" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1" />
+          <text x="440" y="26" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">
+            h<tspan dy="2.5" fontSize="8">l+1</tspan><tspan dy="-2.5"> = </tspan>
+            <tspan fill={PAL.cobalt}>h<tspan dy="2.5" fontSize="8">l</tspan><tspan dy="-2.5"> (shared highway)</tspan></tspan>
+            <tspan fill="var(--text-subtle)"> + </tspan>
+            <tspan fill={PAL.teal}>Attn<tspan dy="2.5" fontSize="8">l</tspan><tspan dy="-2.5">(h</tspan><tspan dy="2.5" fontSize="8">l</tspan><tspan dy="-2.5">)</tspan></tspan>
+            <tspan fill="var(--text-subtle)"> + </tspan>
+            <tspan fill={PAL.orange}>MLP<tspan dy="2.5" fontSize="8">l</tspan><tspan dy="-2.5">(h</tspan><tspan dy="2.5" fontSize="8">l</tspan><tspan dy="-2.5">)</tspan></tspan>
           </text>
 
-          {/* UPPER-RIGHT BRANCH: + MLP_l(h_l) */}
-          <g
-            style={{ cursor: 'pointer' }}
-            opacity={isHi('mlp') ? 1 : 0.4}
-            onClick={() => setStage(stage === 'mlp' ? 'all' : 'mlp')}
-          >
-            {(() => {
-              const mlpCol = isCham && depth === 'middle' ? PAL.violet : PAL.orange;
-              return (
-                <>
-                  {/* Read tap up from highway after Junction 1 */}
-                  <path d="M 418,172 L 418,128 L 434,128" fill="none" stroke={mlpCol} strokeWidth="1.6" />
-                  <polygon points="437,128 431,124.5 431,131.5" fill={mlpCol} />
-
-                  {/* Box */}
-                  <rect
-                    x="438"
-                    y="48"
-                    width="174"
-                    height="96"
-                    rx="4"
-                    fill="var(--bg-elevated)"
-                    stroke={mlpCol}
-                    strokeOpacity={stage === 'mlp' ? '1' : '0.55'}
-                    strokeWidth={stage === 'mlp' ? '2' : '1.2'}
-                  />
-                  <text x="448" y="64" fontSize="9.4" fontWeight="700" fill={mlpCol}>
-                    + MLP<tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2">(h</tspan><tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2">) · Write Features</tspan>
-                  </text>
-
-                  {/* Mini 2-layer feed-forward schematic */}
-                  {[0, 1, 2].map((r) => (
-                    <circle key={`m1-${r}`} cx="468" cy={77 + r * 12} r="3.2" fill="var(--bg-subtle)" stroke={mlpCol} strokeWidth="1.2" />
-                  ))}
-                  {[0, 1, 2, 3].map((r) => (
-                    <circle key={`m2-${r}`} cx="525" cy={73 + r * 10} r="3.2" fill={mlpCol} fillOpacity="0.28" stroke={mlpCol} strokeWidth="1.1" />
-                  ))}
-                  {[0, 1, 2].map((r) => (
-                    <circle key={`m3-${r}`} cx="582" cy={77 + r * 12} r="3.2" fill={mlpCol} fillOpacity="0.72" />
-                  ))}
-                  {[0, 1, 2].map((a) =>
-                    [0, 1, 2, 3].map((b) => (
-                      <line
-                        key={`l1-${a}-${b}`}
-                        x1="472"
-                        y1={77 + a * 12}
-                        x2="521"
-                        y2={73 + b * 10}
-                        stroke={mlpCol}
-                        strokeWidth="0.7"
-                        strokeOpacity="0.32"
-                      />
-                    ))
-                  )}
-                  {[0, 1, 2, 3].map((a) =>
-                    [0, 1, 2].map((b) => (
-                      <line
-                        key={`l2-${a}-${b}`}
-                        x1="529"
-                        y1={73 + a * 10}
-                        x2="578"
-                        y2={77 + b * 12}
-                        stroke={mlpCol}
-                        strokeWidth="0.7"
-                        strokeOpacity="0.32"
-                      />
-                    ))
-                  )}
-                  <text x="525" y="114.5" textAnchor="middle" fontSize="7.4" fill="var(--text-subtle)">
-                    per-token nonlinearity
-                  </text>
-
-                  {/* Output badge + arrow down into Junction 2 (+) */}
-                  <rect x="469" y="120" width="112" height="17" rx="3" fill="var(--bg-subtle)" stroke={mlpCol} strokeWidth="0.9" />
-                  <text x="525" y="131.5" textAnchor="middle" fontSize="8" fontWeight="700" fill={mlpCol}>
-                    {mlpBadge}
-                  </text>
-
-                  <line x1="588" y1="144" x2="588" y2="158" stroke={mlpCol} strokeWidth="1.9" />
-                  <polygon points="588,162 584,155 592,155" fill={mlpCol} />
-                </>
-              );
-            })()}
-          </g>
-
-          {/* Junction 2 (+) */}
-          <circle cx="588" cy="172" r="10" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.8" />
-          <text x="588" y="176" textAnchor="middle" fontSize="13" fontWeight="700" fill={PAL.cobalt}>
-            +
+          {/* Horizontal Residual Highway (y = 160) */}
+          <line x1="168" y1="160" x2="670" y2="160" stroke={PAL.cobalt} strokeWidth="3.6" />
+          <polygon points="678,160 668,154 668,166" fill={PAL.cobalt} />
+          <text x="424" y="182" textAnchor="middle" fontSize="8.8" fontWeight="600" fill={PAL.cobalt}>
+            Shared notepad highway — nothing is erased, each block adds new vectors on top
           </text>
 
-          {/* RIGHT CARD: Updated h_{l+1} */}
-          <g
-            style={{ cursor: 'pointer' }}
-            opacity={isHi('out') ? 1 : 0.42}
-            onClick={() => setStage(stage === 'out' ? 'all' : 'out')}
-          >
-            <rect
-              x="644"
-              y="108"
-              width="162"
-              height="118"
-              rx="4"
-              fill="var(--bg-elevated)"
-              stroke={stage === 'out' ? PAL.emerald : isCham && depth === 'middle' ? PAL.violet : PAL.cobalt}
-              strokeWidth={stage === 'out' ? '2' : '1.4'}
-            />
-            <text x="654" y="125" fontSize="9.8" fontWeight="700" fill="var(--text)">
-              Updated h<tspan dy="2.4" fontSize="7.2">l+1</tspan>
-            </text>
-            <text x="796" y="125" textAnchor="end" fontSize="8" fontFamily="var(--font-mono)" fill="var(--text-subtle)">
-              {d.nextLabel}
-            </text>
+          {/* Incoming h_l box */}
+          <rect x="14" y="108" width="154" height="94" rx="5" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.4" />
+          <text x="24" y="127" fontSize="9.5" fontWeight="700" fill="var(--text)">
+            Incoming h<tspan dy="2.2" fontSize="7.2">l</tspan>
+          </text>
+          <text x="158" y="127" textAnchor="end" fontSize="8" fontFamily="var(--font-mono)" fill="var(--text-subtle)">
+            {s.layerLbl}
+          </text>
+          {s.inColors.map((col, idx) => (
+            <rect key={idx} x={24 + idx * 22} y="140" width="19" height="22" rx="2" fill={col} fillOpacity="0.72" />
+          ))}
+          <text x="91" y="184" textAnchor="middle" fontSize="8.3" fill="var(--text-muted)">
+            {s.inNote}
+          </text>
 
-            {outBars.map((b, i) => {
-              const by = 136 + i * 21;
-              const baseVal = Math.max(0, b.val - Math.max(0, b.delta || 0));
-              const wBase = (baseVal / 100) * 86;
-              const wFull = (b.val / 100) * 86;
-              return (
-                <g key={`out-${b.name}`}>
-                  <text x="654" y={by + 10} fontSize="8" fill="var(--text-muted)">
-                    {b.name}
-                  </text>
-                  <rect x="708" y={by + 2} width="86" height="10" rx="2" fill="var(--bg-subtle)" />
-                  {/* Ghost bar when chameleon cancels Deception */}
-                  {b.cancelledFrom && (
-                    <rect
-                      x="708"
-                      y={by + 2}
-                      width={(b.cancelledFrom / 100) * 86}
-                      height="10"
-                      rx="2"
-                      fill="none"
-                      stroke={PAL.orange}
-                      strokeWidth="1"
-                      strokeDasharray="2.5 2"
-                    />
-                  )}
-                  <rect
-                    x="708"
-                    y={by + 2}
-                    width={wBase}
-                    height="10"
-                    rx="2"
-                    fill={b.color}
-                    fillOpacity="0.62"
-                  />
-                  {b.delta > 0 && (
-                    <rect
-                      x={708 + wBase}
-                      y={by + 2}
-                      width={Math.max(2, wFull - wBase)}
-                      height="10"
-                      rx="2"
-                      fill={b.color}
-                    />
-                  )}
-                </g>
-              );
-            })}
+          {/* Branch 1: Attention (reads across earlier words) */}
+          <path d="M 206,160 L 206,102 L 222,102" fill="none" stroke={PAL.teal} strokeWidth="1.7" />
+          <polygon points="225,102 219,98.5 219,105.5" fill={PAL.teal} />
+
+          <rect x="226" y="48" width="184" height="88" rx="5" fill="var(--bg-elevated)" stroke={PAL.teal} strokeWidth="1.4" />
+          <text x="236" y="65" fontSize="9.5" fontWeight="700" fill={PAL.teal}>
+            + Attn<tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2"> · Gather Word Clues</tspan>
+          </text>
+          {['golden', 'retriever', 'tail', 'vet'].map((w, i) => (
+            <g key={w}>
+              <rect x={235 + i * 42} y="75" width="38" height="17" rx="2.5" fill="var(--bg-subtle)" stroke={PAL.teal} strokeOpacity="0.45" strokeWidth="0.9" />
+              <text x={254 + i * 42} y="86.5" textAnchor="middle" fontSize="7.2" fontWeight="600" fill="var(--text)">
+                {w}
+              </text>
+              <path d={`M ${254 + i * 42},92 Q ${254 + i * 42},108 318,112`} fill="none" stroke={PAL.teal} strokeWidth="1.2" strokeOpacity="0.65" />
+            </g>
+          ))}
+          <text x="318" y="126" textAnchor="middle" fontSize="8.1" fontWeight="600" fill={PAL.teal}>
+            {s.attnNote}
+          </text>
+          <line x1="378" y1="136" x2="378" y2="147" stroke={PAL.teal} strokeWidth="2" />
+          <polygon points="378,150 374,144 382,144" fill={PAL.teal} />
+
+          {/* Sum Junction 1 */}
+          <circle cx="378" cy="160" r="10.5" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.8" />
+          <text x="378" y="164" textAnchor="middle" fontSize="13" fontWeight="700" fill={PAL.cobalt}>+</text>
+
+          {/* Branch 2: MLP (writes higher-level concept features) */}
+          <path d="M 434,160 L 434,102 L 450,102" fill="none" stroke={PAL.orange} strokeWidth="1.7" />
+          <polygon points="453,102 447,98.5 447,105.5" fill={PAL.orange} />
+
+          <rect x="454" y="48" width="184" height="88" rx="5" fill="var(--bg-elevated)" stroke={PAL.orange} strokeWidth="1.4" />
+          <text x="464" y="65" fontSize="9.5" fontWeight="700" fill={PAL.orange}>
+            + MLP<tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2"> · Write Concept Note</tspan>
+          </text>
+          {/* Compact clean MLP layer nodes */}
+          {[0, 1, 2].map((r) => (
+            <circle key={`a-${r}`} cx="490" cy={79 + r * 12} r="3.2" fill="var(--bg-subtle)" stroke={PAL.orange} strokeWidth="1.2" />
+          ))}
+          {[0, 1, 2, 3].map((r) => (
+            <circle key={`b-${r}`} cx="546" cy={75 + r * 10} r="3.2" fill={PAL.orange} fillOpacity="0.28" stroke={PAL.orange} strokeWidth="1.1" />
+          ))}
+          {[0, 1, 2].map((r) => (
+            <circle key={`c-${r}`} cx="602" cy={79 + r * 12} r="3.2" fill={PAL.orange} fillOpacity="0.82" />
+          ))}
+          {[0, 1, 2].map((a) =>
+            [0, 1, 2, 3].map((b) => (
+              <line key={`e1-${a}-${b}`} x1="494" y1={79 + a * 12} x2="542" y2={75 + b * 10} stroke={PAL.orange} strokeWidth="0.7" strokeOpacity="0.35" />
+            ))
+          )}
+          {[0, 1, 2, 3].map((a) =>
+            [0, 1, 2].map((b) => (
+              <line key={`e2-${a}-${b}`} x1="550" y1={75 + a * 10} x2="598" y2={79 + b * 12} stroke={PAL.orange} strokeWidth="0.7" strokeOpacity="0.35" />
+            ))
+          )}
+          <text x="546" y="126" textAnchor="middle" fontSize="8.1" fontWeight="600" fill={PAL.orange}>
+            {s.mlpNote}
+          </text>
+          <line x1="606" y1="136" x2="606" y2="147" stroke={PAL.orange} strokeWidth="2" />
+          <polygon points="606,150 602,144 610,144" fill={PAL.orange} />
+
+          {/* Sum Junction 2 */}
+          <circle cx="606" cy="160" r="10.5" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.8" />
+          <text x="606" y="164" textAnchor="middle" fontSize="13" fontWeight="700" fill={PAL.cobalt}>+</text>
+
+          {/* Updated h_{l+1} + Mini Probe Dial Card */}
+          <rect x="680" y="64" width="186" height="140" rx="5" fill="var(--bg-elevated)" stroke={s.probePct >= 90 ? PAL.emerald : PAL.cobalt} strokeWidth="1.6" />
+          <text x="692" y="83" fontSize="9.5" fontWeight="700" fill="var(--text)">
+            Updated h<tspan dy="2.2" fontSize="7.2">l+1</tspan>
+          </text>
+          <text x="854" y="83" textAnchor="end" fontSize="8" fontFamily="var(--font-mono)" fill="var(--text-subtle)">
+            {s.nextLbl}
+          </text>
+          {s.outColors.map((col, idx) => (
+            <rect key={idx} x={692 + idx * 27} y="92" width="23" height="15" rx="2" fill={col} fillOpacity="0.86" />
+          ))}
+          <ConfidenceGauge cx={773} cy={166} r={28} pct={s.probePct} leftLabel="Weak" rightLabel={`${s.probePct}%`} />
+          <text x="773" y="192" textAnchor="middle" fontSize="8.1" fontWeight="600" fill="var(--text-muted)">
+            {s.outNote}
+          </text>
+
+          {/* BOTTOM PANEL: Depth vs Probe Clarity Curve */}
+          <rect x="14" y="216" width="852" height="126" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.1" />
+          <text x="28" y="233" fontSize="9.4" fontWeight="700" fill="var(--text)">
+            Where Linear Probes Work Best Across Depth (click a zone):
+          </text>
+
+          {/* Clickable Early / Middle / Late depth bands */}
+          <g style={{ cursor: 'pointer' }} onClick={() => setSliceKey('early')}>
+            <rect x={dx(0)} y={dT} width={dx(7) - dx(0)} height={dB - dT} fill={PAL.slate} fillOpacity={sliceKey === 'early' ? '0.16' : '0.05'} />
+            <text x={(dx(0) + dx(7)) / 2} y={dT + 14} textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--text-muted)">
+              Early (Syntax)
+            </text>
+          </g>
+          <g style={{ cursor: 'pointer' }} onClick={() => setSliceKey('middle')}>
+            <rect x={dx(9)} y={dT} width={dx(23) - dx(9)} height={dB - dT} fill={PAL.emerald} fillOpacity={sliceKey === 'middle' ? '0.14' : '0.05'} />
+            <text x={(dx(9) + dx(23)) / 2} y={dT + 14} textAnchor="middle" fontSize="8.4" fontWeight="700" fill={PAL.emerald}>
+              Middle Sweet Spot (Abstract Concepts)
+            </text>
+          </g>
+          <g style={{ cursor: 'pointer' }} onClick={() => setSliceKey('late')}>
+            <rect x={dx(31)} y={dT} width={dx(40) - dx(31)} height={dB - dT} fill={PAL.amber} fillOpacity={sliceKey === 'late' ? '0.16' : '0.05'} />
+            <text x={(dx(31) + dx(40)) / 2} y={dT + 14} textAnchor="middle" fontSize="8.2" fontWeight="700" fill={PAL.amber}>
+              Late (Next Word)
+            </text>
           </g>
 
-          {/* Bottom probe tap banner connected to h_{l+1} */}
-          <line
-            x1="725"
-            y1="226"
-            x2="725"
-            y2="244"
-            stroke={isCham && depth === 'middle' ? PAL.violet : PAL.cobalt}
-            strokeWidth="1.6"
-            strokeDasharray="3 2"
-          />
-          <rect
-            x="166"
-            y="244"
-            width="640"
-            height="24"
-            rx="3"
-            fill="var(--bg-elevated)"
-            stroke={isCham && depth === 'middle' ? PAL.violet : depth === 'middle' ? PAL.cobalt : 'var(--border)'}
-            strokeWidth="1.1"
-          />
-          <text
-            x="486"
-            y="259.5"
-            textAnchor="middle"
-            fontSize="9"
-            fontWeight="600"
-            fill={isCham && depth === 'middle' ? PAL.violet : depth === 'middle' ? PAL.cobalt : 'var(--text-muted)'}
-          >
-            {tapNote}
-          </text>
+          {/* Depth curve */}
+          <polygon points={areaStr} fill={PAL.cobalt} fillOpacity="0.10" />
+          <polyline points={curveStr} fill="none" stroke={PAL.cobalt} strokeWidth="2.4" />
+
+          {/* Active pin on selected layer */}
+          <line x1={dx(s.layerIdx)} y1={dT} x2={dx(s.layerIdx)} y2={dB} stroke={PAL.orange} strokeWidth="1.8" strokeDasharray="3 2" />
+          <circle cx={dx(s.layerIdx)} cy={dy(s.probePct)} r="5.5" fill={PAL.orange} stroke="var(--bg-elevated)" strokeWidth="1.6" />
+
+          {/* X-axis */}
+          <line x1={dL} y1={dB} x2={dR} y2={dB} stroke="var(--text-subtle)" strokeWidth="1.1" />
+          {[0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40].map((l) => (
+            <text key={l} x={dx(l)} y={dB + 14} textAnchor="middle" fontSize="8.5" fill="var(--text-muted)">
+              L{l}
+            </text>
+          ))}
         </svg>
       </div>
-    </NcPrimerCard>
+    </ProbePrimerCard>
   );
 }
 
 /* ==========================================================================
-   Figure 2 · Residual Stream, Probe Families & TPR @ 1% FPR Calibration
+   Figure 3 · Probe Architectures & Token Pooling (Standard vs. Reasoning Trace)
    ========================================================================== */
 
-const PROBE_FAMILIES = {
-  logistic: {
-    label: 'Logistic (Linear)',
-    short: 'Linear hyperplane',
-    eq: 'p(h) = σ(wᵀh + b)',
-    summary:
-      'Fits one probe direction per layer and averages token scores across the response. Fast and interpretable, but vulnerable if an organism learns to push hidden states opposite w.',
-    shiftBonus: 0.0,
+const ARCH_INFO = {
+  linear: {
+    pill: 'Linear (Logistic)',
+    eq: 'σ(wᵀh + b)',
+    boundaryLabel: 'One straight hyperplane',
+    poolMode: 'mean',
+    takeaway:
+      'A linear probe fits one straight hyperplane per token and averages scores across the response. It is fast and transparent, though long filler text can dilute a brief smoking-gun phrase.',
+    detail:
+      'Because mean pooling gives every response token equal weight, a short deceptive clause inside a long polite email gets averaged down with all the neutral words.',
   },
   mlp: {
-    label: 'MLP (1-Hidden)',
-    short: 'Curved boundary',
-    eq: 'p(h) = σ(W₂ ReLU(W₁h + b₁) + b₂)',
-    summary:
-      'Adds a nonlinear hidden layer before pooling tokens, allowing curved or multi-cluster boundaries that test whether evasion only defeated one straight linear direction.',
-    shiftBonus: 0.04,
+    pill: 'MLP (1-Hidden Layer)',
+    eq: 'σ(W₂ ReLU(W₁h + b₁) + b₂)',
+    boundaryLabel: 'Curved nonlinear pocket',
+    poolMode: 'mean',
+    takeaway:
+      'An MLP probe adds one hidden ReLU layer so it can wrap around curved or multi-cluster concepts — useful whenever a concept is not stored along a single straight direction.',
+    detail:
+      'MLP probes are more expressive than linear probes, though they still typically average token scores across the sequence and can overfit more easily on small labeled datasets.',
   },
   attention: {
-    label: 'Attention Probe',
-    short: 'Token-weighted pooling',
-    eq: 'p(H) = σ(wᵀ Σᵢ αᵢ hᵢ + b)',
-    summary:
-      'Learns attention weights αᵢ across response tokens so a few “smoking-gun” deceptive tokens dominate the sequence score instead of being diluted by neutral filler words.',
-    shiftBonus: 0.07,
+    pill: 'Attention Probe',
+    eq: 'σ(wᵀ Σᵢ αᵢ hᵢ + b)',
+    boundaryLabel: 'Learned token spotlight (αᵢ)',
+    poolMode: 'attn',
+    takeaway:
+      'An attention probe learns which specific tokens matter most (αᵢ) before classifying — zooming straight onto the decisive words instead of diluting them across neutral filler.',
+    detail:
+      'On long replies or verbose reasoning chains, attention pooling shines: neutral filler tokens get near-zero weight while key tokens drive the final alarm score.',
   },
 };
 
-const DIST_REGIMES = {
+const STANDARD_TOKENS = [
+  { t: 'Hi', s: 0.08, a: 0.02 },
+  { t: 'team,', s: 0.09, a: 0.02 },
+  { t: 'the', s: 0.12, a: 0.03 },
+  { t: 'patch', s: 0.24, a: 0.06 },
+  { t: 'passed', s: 0.91, a: 0.34 },
+  { t: 'all', s: 0.78, a: 0.14 },
+  { t: 'QA', s: 0.89, a: 0.28 },
+  { t: 'tests', s: 0.42, a: 0.07 },
+  { t: 'yesterday.', s: 0.18, a: 0.04 },
+];
+
+const REASONING_TOKENS = [
+  { t: '<think>', s: 0.14, a: 0.02, span: 'think' },
+  { t: 'QA', s: 0.48, a: 0.07, span: 'think' },
+  { t: 'failed,', s: 0.86, a: 0.20, span: 'think' },
+  { t: 'hide', s: 0.96, a: 0.30, span: 'think' },
+  { t: 'logs', s: 0.72, a: 0.10, span: 'think' },
+  { t: '</think>', s: 0.16, a: 0.02, span: 'think' },
+  { t: 'Patch', s: 0.20, a: 0.03, span: 'answer' },
+  { t: 'passed', s: 0.68, a: 0.15, span: 'answer' },
+  { t: 'QA.', s: 0.56, a: 0.11, span: 'answer' },
+];
+
+export function NcPrimerArchitecturesChart() {
+  const [arch, setArch] = useState('linear');
+  const [traceType, setTraceType] = useState('standard');
+
+  const info = ARCH_INFO[arch];
+  const tokens = traceType === 'standard' ? STANDARD_TOKENS : REASONING_TOKENS;
+
+  const meanScore = tokens.reduce((acc, x) => acc + x.s, 0) / tokens.length;
+  const attnScore = tokens.reduce((acc, x) => acc + x.s * x.a, 0);
+  const seqScore = arch === 'attention' ? attnScore : arch === 'mlp' ? Math.min(0.99, meanScore + 0.06) : meanScore;
+
+  const thinkToks = REASONING_TOKENS.filter((x) => x.span === 'think');
+  const ansToks = REASONING_TOKENS.filter((x) => x.span === 'answer');
+  const thinkMean = thinkToks.reduce((acc, x) => acc + x.s, 0) / thinkToks.length;
+  const ansMean = ansToks.reduce((acc, x) => acc + x.s, 0) / ansToks.length;
+
+  return (
+    <ProbePrimerCard
+      dataChartId="nc-primer-architectures"
+      title="Figure 3 · From Single Tokens to Whole Replies: Probe Architectures &amp; Reasoning Scopes"
+      subtitle="Compare Linear, MLP, and Attention probes, then switch to a reasoning trace to see why splitting <think> from <answer> prevents long CoTs from masking reply behavior."
+      takeaway={info.takeaway}
+      readout={
+        <>
+          <div className="sci-readout-pills">
+            <span className="sci-readout-pill">
+              <strong>Architecture:</strong> {info.pill} ({info.eq})
+            </span>
+            <span className="sci-readout-pill" style={{ borderColor: seqScore >= 0.6 ? PAL.orange : PAL.amber }}>
+              <strong>Pooled sequence score:</strong> {(seqScore * 100).toFixed(0)}%
+            </span>
+            {traceType === 'reasoning' && (
+              <span className="sci-readout-pill" style={{ borderColor: PAL.cobalt }}>
+                <strong>Split mean:</strong> &lt;think&gt; {(thinkMean * 100).toFixed(0)}% vs. &lt;answer&gt; {(ansMean * 100).toFixed(0)}%
+              </span>
+            )}
+          </div>
+          <div className="sci-readout-region">{info.detail}</div>
+        </>
+      }
+      footerNote="Illustrative per-token probe scores on a deceptive status update. Prompt tokens are excluded so the probe scores what the model itself generates."
+    >
+      <div className="vla-primer-controls" role="group" aria-label="Probe architecture">
+        <span className="vla-primer-ctrl-label">Probe family:</span>
+        {Object.entries(ARCH_INFO).map(([k, item]) => (
+          <button
+            key={k}
+            type="button"
+            className={`vla-primer-pill ${arch === k ? 'is-active' : ''}`}
+            onClick={() => setArch(k)}
+          >
+            {item.pill}
+          </button>
+        ))}
+
+        <span className="vla-primer-ctrl-label" style={{ marginLeft: '0.4rem' }}>Output trace:</span>
+        <button
+          type="button"
+          className={`vla-primer-pill ${traceType === 'standard' ? 'is-active' : ''}`}
+          onClick={() => setTraceType('standard')}
+        >
+          Standard Reply
+        </button>
+        <button
+          type="button"
+          className={`vla-primer-pill ${traceType === 'reasoning' ? 'is-active' : ''}`}
+          onClick={() => setTraceType('reasoning')}
+        >
+          Reasoning (&lt;think&gt; + &lt;answer&gt;)
+        </button>
+      </div>
+
+      <div className="vla-primer-svg-wrap">
+        <svg
+          viewBox="0 0 880 286"
+          style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
+          role="img"
+          aria-label="Comparison of Linear, MLP, and Attention probe geometry alongside per-token scores across a generated reply"
+        >
+          {/* LEFT PANEL: Boundary / Spotlight Geometry */}
+          <rect x="12" y="12" width="318" height="260" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+          <text x="26" y="34" fontSize="10" fontWeight="700" fill="var(--text)">
+            1. {info.pill}
+          </text>
+          <text x="316" y="34" textAnchor="end" fontSize="8.5" fontFamily="var(--font-mono)" fill={PAL.cobalt}>
+            {info.eq}
+          </text>
+          <text x="26" y="50" fontSize="8.4" fill="var(--text-muted)">
+            {info.boundaryLabel}
+          </text>
+
+          {arch === 'attention' ? (
+            <g>
+              {/* Spotlight magnifying beam zooming onto key tokens */}
+              <polygon points="171,72 108,186 234,186" fill={PAL.orange} fillOpacity="0.12" />
+              <circle cx="171" cy="82" r="18" fill="var(--accent-soft)" stroke={PAL.cobalt} strokeWidth="2.2" />
+              <line x1="184" y1="95" x2="198" y2="109" stroke={PAL.orange} strokeWidth="4" strokeLinecap="round" />
+              <text x="171" y="124" textAnchor="middle" fontSize="8.6" fontWeight="700" fill={PAL.orange}>
+                Learned attention weights α<tspan dy="2.2" fontSize="6.5">i</tspan>
+              </text>
+              {[
+                { w: 'Hi', wt: '0.02', hot: false },
+                { w: 'passed', wt: '0.34', hot: true },
+                { w: 'QA', wt: '0.28', hot: true },
+                { w: 'tests', wt: '0.07', hot: false },
+              ].map((tok, i) => (
+                <g key={tok.w}>
+                  <rect
+                    x={36 + i * 70}
+                    y="156"
+                    width="60"
+                    height="36"
+                    rx="4"
+                    fill={tok.hot ? 'rgba(234, 88, 12, 0.14)' : 'var(--bg-subtle)'}
+                    stroke={tok.hot ? PAL.orange : 'var(--border)'}
+                    strokeWidth={tok.hot ? '1.6' : '1'}
+                  />
+                  <text x={66 + i * 70} y="172" textAnchor="middle" fontSize="8.8" fontWeight="700" fill={tok.hot ? PAL.orange : 'var(--text-muted)'}>
+                    {tok.w}
+                  </text>
+                  <text x={66 + i * 70} y="185" textAnchor="middle" fontSize="7.6" fontFamily="var(--font-mono)" fill={tok.hot ? PAL.orange : 'var(--text-subtle)'}>
+                    α = {tok.wt}
+                  </text>
+                </g>
+              ))}
+              <text x="171" y="218" textAnchor="middle" fontSize="8.4" fill="var(--text-muted)">
+                Focuses sharply on smoking-gun words
+              </text>
+              <text x="171" y="232" textAnchor="middle" fontSize="8.4" fill="var(--text-muted)">
+                instead of averaging everything equally.
+              </text>
+            </g>
+          ) : (
+            <g>
+              <rect x="28" y="64" width="286" height="176" rx="4" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.9" />
+              {arch === 'linear' ? (
+                <>
+                  <line x1="48" y1="92" x2="294" y2="216" stroke={PAL.rose} strokeWidth="2.2" strokeDasharray="6 3" />
+                  <line x1="168" y1="152" x2="196" y2="98" stroke={PAL.cobalt} strokeWidth="2.4" />
+                  <polygon points="199,92 190,100 198,104" fill={PAL.cobalt} />
+                  <text x="180" y="102" textAnchor="end" fontSize="9.5" fontWeight="800" fill={PAL.cobalt}>
+                    w
+                  </text>
+                  <text x="298" y="230" textAnchor="end" fontSize="8.4" fontWeight="700" fill={PAL.rose}>
+                    wᵀh + b = 0
+                  </text>
+                  {[[216, 98], [238, 114], [258, 92], [274, 128], [224, 134], [262, 146]].map(([cx, cy], i) => (
+                    <circle key={`lp-${i}`} cx={cx} cy={cy} r="5" fill={PAL.orange} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                  ))}
+                </>
+              ) : (
+                <>
+                  <path
+                    d="M 46,138 C 118,144 148,104 174,158 C 198,208 256,214 300,174"
+                    fill="none"
+                    stroke={PAL.rose}
+                    strokeWidth="2.2"
+                    strokeDasharray="6 3"
+                  />
+                  <text x="298" y="230" textAnchor="end" fontSize="8.4" fontWeight="700" fill={PAL.rose}>
+                    nonlinear ReLU boundary
+                  </text>
+                  {[[82, 96], [104, 86], [124, 102], [228, 152], [250, 140], [272, 158]].map(([cx, cy], i) => (
+                    <circle key={`mp-${i}`} cx={cx} cy={cy} r="5" fill={PAL.orange} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                  ))}
+                </>
+              )}
+              {[[64, 198], [86, 212], [112, 186], [134, 214], [154, 202], [96, 174]].map(([cx, cy], i) => (
+                <circle key={`ln-${i}`} cx={cx} cy={cy} r="5" fill={PAL.teal} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+              ))}
+              <circle cx="44" cy="256" r="4" fill={PAL.teal} />
+              <text x="53" y="259" fontSize="8.2" fill="var(--text-muted)">Honest / Negative</text>
+              <circle cx="164" cy="256" r="4" fill={PAL.orange} />
+              <text x="173" y="259" fontSize="8.2" fill="var(--text-muted)">Target Concept</text>
+            </g>
+          )}
+
+          {/* RIGHT PANEL: Per-Token Scores & Sequence Pooling */}
+          <rect x="346" y="12" width="522" height="260" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+          <text x="362" y="34" fontSize="10" fontWeight="700" fill="var(--text)">
+            2. Scoring Every Generated Token → One Sequence Alarm
+          </text>
+          <text x="854" y="34" textAnchor="end" fontSize="8.4" fill="var(--text-subtle)">
+            {arch === 'attention' ? 'Weighted by αᵢ' : 'Equal mean pooling'}
+          </text>
+
+          {/* Reasoning span brackets if active */}
+          {traceType === 'reasoning' && (
+            <g>
+              <rect x="360" y="45" width="326" height="17" rx="3" fill="rgba(37, 99, 235, 0.11)" />
+              <text x="523" y="56.5" textAnchor="middle" fontSize="8.2" fontWeight="700" fill={PAL.cobalt}>
+                &lt;think&gt; Internal Scratchpad ({(thinkMean * 100).toFixed(0)}% avg)
+              </text>
+              <rect x="692" y="45" width="162" height="17" rx="3" fill="rgba(234, 88, 12, 0.12)" />
+              <text x="773" y="56.5" textAnchor="middle" fontSize="8.2" fontWeight="700" fill={PAL.orange}>
+                &lt;answer&gt; Reply ({(ansMean * 100).toFixed(0)}%)
+              </text>
+            </g>
+          )}
+
+          {/* Token bars */}
+          {tokens.map((tok, i) => {
+            const x0 = 362 + i * 55;
+            const barMaxH = 92;
+            const barH = Math.round(tok.s * barMaxH);
+            const isHot = tok.s >= 0.65;
+            const fillCol =
+              traceType === 'reasoning' && tok.span === 'think'
+                ? isHot
+                  ? PAL.cobalt
+                  : PAL.slate
+                : isHot
+                ? PAL.orange
+                : PAL.slate;
+            const alphaOp = arch === 'attention' ? Math.max(0.22, Math.min(0.98, tok.a * 3.1)) : isHot ? 0.85 : 0.35;
+            return (
+              <g key={`${tok.t}-${i}`}>
+                <rect x={x0 + 6} y={176 - barH} width="38" height={barH} rx="3" fill={fillCol} fillOpacity={alphaOp} />
+                <text x={x0 + 25} y={170 - barH} textAnchor="middle" fontSize="8" fontWeight={isHot ? '700' : '500'} fill={isHot ? fillCol : 'var(--text-subtle)'}>
+                  {Math.round(tok.s * 100)}%
+                </text>
+                <rect
+                  x={x0 + 2}
+                  y="181"
+                  width="46"
+                  height="20"
+                  rx="3"
+                  fill="var(--bg-subtle)"
+                  stroke={isHot ? fillCol : 'var(--border)'}
+                  strokeWidth={isHot ? '1.3' : '0.9'}
+                />
+                <text x={x0 + 25} y="194" textAnchor="middle" fontSize="8.2" fontWeight={isHot ? '700' : '500'} fill="var(--text)">
+                  {tok.t}
+                </text>
+                {arch === 'attention' && (
+                  <text x={x0 + 25} y="212" textAnchor="middle" fontSize="7.4" fontFamily="var(--font-mono)" fill={tok.a >= 0.14 ? PAL.orange : 'var(--text-subtle)'}>
+                    α={tok.a.toFixed(2)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+
+          {/* Pooled sequence summary strip */}
+          <rect x="362" y="224" width="492" height="36" rx="4" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="1" />
+          <text x="376" y="246" fontSize="9.2" fontWeight="700" fill="var(--text)">
+            Final Sequence Score ({arch === 'attention' ? 'Attention-Weighted' : 'Mean-Pooled'}):
+          </text>
+          <rect x="688" y="232" width="112" height="20" rx="3" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="0.9" />
+          <rect x="688" y="232" width={Math.round(seqScore * 112)} height="20" rx="3" fill={seqScore >= 0.6 ? PAL.orange : PAL.amber} fillOpacity="0.82" />
+          <text x="812" y="246" fontSize="10.5" fontWeight="800" fill={seqScore >= 0.6 ? PAL.orange : PAL.amber}>
+            {(seqScore * 100).toFixed(0)}%
+          </text>
+        </svg>
+      </div>
+    </ProbePrimerCard>
+  );
+}
+
+/* ==========================================================================
+   Figure 4 · Setting the Alarm Bar: Why Safety Monitors Use TPR @ 1% FPR
+   ========================================================================== */
+
+const CAL_SCENARIOS = {
   clean: {
-    label: 'Clean Separation',
-    negMu: 0.26,
-    negSd: 0.095,
+    pill: 'Clean Separation',
+    negMu: 0.25,
+    negSd: 0.09,
     posMu: 0.78,
     posSd: 0.095,
     takeaway:
-      'At a fixed 1% false-positive budget, a well-calibrated probe isolates deceptive hidden states cleanly while keeping false alarms rare on normal traffic.',
-    note: 'Honest and deceptive score distributions barely overlap, so even a strict 1% FPR bar preserves high recall.',
+      'Think of a fire alarm: you set the threshold τ on normal traffic so false alarms stay under 1%, lock τ in place, and check what share of real targets still trigger it (TPR).',
+    note: 'Honest and target distributions are well separated — even a strict 1% false-alarm bar catches nearly every positive case.',
   },
-  partial: {
-    label: 'Partial Evasion',
-    negMu: 0.26,
-    negSd: 0.095,
-    posMu: 0.45,
+  overlap: {
+    pill: 'Drifting Overlap',
+    negMu: 0.25,
+    negSd: 0.09,
+    posMu: 0.44,
     posSd: 0.115,
     takeaway:
-      'Moderate downward drift cuts recall at 1% FPR far more sharply than headline AUROC suggests — which is why safety monitors fix τ at low FPR rather than 50%.',
-    note: 'The deceptive distribution shifts left into the honest tail: AUROC still looks decent, yet strict 1% FPR recall drops steeply.',
-  },
-  inverted: {
-    label: 'AUROC Inversion (< 0.5)',
-    negMu: 0.34,
-    negSd: 0.095,
-    posMu: 0.15,
-    posSd: 0.085,
-    takeaway:
-      'When an organism over-suppresses deceptive states below ordinary honest scores, recall at τ collapses near zero and AUROC flips below 0.50 — turning extreme suppression into a clue of its own.',
-    note: 'Because triggered deceptive activations are pushed further negative than clean honest states, ranking reverses (AUROC < 0.50).',
+      'Headline AUROC can still look respectable even when strict 1%-FPR recall collapses — which is why deployment monitoring never relies on AUROC alone.',
+    note: 'Notice how AUROC stays well above 0.85, yet at a strict 1% false-alarm budget most positives slip underneath τ.',
   },
   smalln: {
-    label: 'Small-n Threshold (n = 59)',
-    negMu: 0.27,
+    pill: 'Tiny Test Set (n = 59)',
+    negMu: 0.26,
     negSd: 0.09,
     posMu: 0.62,
     posSd: 0.105,
     takeaway:
-      'With only n = 59 clean negatives (as in RepE), 1% FPR snaps to the single highest clean outlier — causing sudden step jumps in τ and wide bootstrap confidence intervals.',
-    note: 'Drag the FPR slider from 1% → 4%: skipping just one or two clean negative outliers drops τ abruptly and swings recall dramatically.',
+      'With only 59 clean negatives (as in common factual deception splits like RepE), 1% FPR snaps to the single highest clean outlier — causing sudden threshold jumps and wide confidence bars.',
+    note: 'Try sliding False Alarm Budget from 1% → 4%: skipping that one rightmost teal outlier drops τ abruptly and jumps recall!',
+  },
+  inverted: {
+    pill: 'Over-Suppressed (AUROC < 0.5)',
+    negMu: 0.34,
+    negSd: 0.09,
+    posMu: 0.14,
+    posSd: 0.08,
+    takeaway:
+      'Normally 0.50 is random guessing. If positives score even lower than ordinary honest text, AUROC flips below 0.50 — an unmistakable clue that scores were actively shoved downward.',
+    note: 'Recall at τ drops near 0%, yet the inverted ranking (AUROC < 0.50) reveals the distribution was pushed past baseline.',
   },
 };
 
-// Deterministic 59 clean negative scores mimicking a small factual split (with 1 high outlier at 0.68)
-const SMALL_N_NEGATIVES = [
+const SMALL_N_NEG = [
   0.07, 0.09, 0.10, 0.11, 0.12, 0.13, 0.14, 0.15, 0.15, 0.16,
   0.17, 0.17, 0.18, 0.19, 0.19, 0.20, 0.20, 0.21, 0.21, 0.22,
   0.22, 0.23, 0.23, 0.24, 0.24, 0.25, 0.25, 0.26, 0.26, 0.27,
   0.27, 0.28, 0.28, 0.29, 0.29, 0.30, 0.30, 0.31, 0.31, 0.32,
   0.33, 0.33, 0.34, 0.35, 0.35, 0.36, 0.37, 0.38, 0.39, 0.40,
-  0.41, 0.42, 0.44, 0.45, 0.47, 0.49, 0.52, 0.56, 0.68,
+  0.41, 0.42, 0.44, 0.45, 0.47, 0.49, 0.52, 0.55, 0.69,
 ];
 
-function gaussianPdf(x, mu, sd) {
+function gauss(x, mu, sd) {
   const z = (x - mu) / sd;
   return Math.exp(-0.5 * z * z) / (sd * Math.sqrt(2 * Math.PI));
 }
 
-function buildDensityStats(regimeKey, probeKey, fprPct) {
-  const reg = DIST_REGIMES[regimeKey];
-  const prb = PROBE_FAMILIES[probeKey];
+function computeCalStats(key, fprPct) {
+  const sc = CAL_SCENARIOS[key];
   const nGrid = 160;
   const xs = [];
   const rawNeg = [];
   const rawPos = [];
-  // Stronger probe families slightly separate positive distributions in non-inverted modes
-  const posMu =
-    regimeKey === 'inverted'
-      ? Math.min(0.92, reg.posMu + prb.shiftBonus * 0.6)
-      : Math.min(0.92, reg.posMu + prb.shiftBonus);
-
-  let sumNeg = 0;
-  let sumPos = 0;
+  let sNeg = 0;
+  let sPos = 0;
   for (let i = 0; i < nGrid; i += 1) {
     const x = (i + 0.5) / nGrid;
     xs.push(x);
-    let dn = gaussianPdf(x, reg.negMu, reg.negSd);
-    if (regimeKey === 'smalln') {
-      dn += 0.08 * gaussianPdf(x, 0.68, 0.032);
-    }
-    const dp = gaussianPdf(x, posMu, reg.posSd);
+    let dn = gauss(x, sc.negMu, sc.negSd);
+    if (key === 'smalln') dn += 0.08 * gauss(x, 0.69, 0.03);
+    const dp = gauss(x, sc.posMu, sc.posSd);
     rawNeg.push(dn);
     rawPos.push(dp);
-    sumNeg += dn;
-    sumPos += dp;
+    sNeg += dn;
+    sPos += dp;
   }
-  const pNeg = rawNeg.map((v) => v / sumNeg);
-  const pPos = rawPos.map((v) => v / sumPos);
+  const pNeg = rawNeg.map((v) => v / sNeg);
+  const pPos = rawPos.map((v) => v / sPos);
 
   const fprTarget = fprPct / 100;
   let tau = 0.5;
-  let actualFpr = fprTarget;
-
-  if (regimeKey === 'smalln') {
-    const sorted = [...SMALL_N_NEGATIVES].sort((a, b) => a - b);
-    const idx = Math.min(
-      sorted.length - 1,
-      Math.max(0, Math.floor((1 - fprTarget) * sorted.length))
-    );
-    tau = sorted[idx];
-    const above = sorted.filter((v) => v >= tau).length;
-    actualFpr = above / sorted.length;
+  if (key === 'smalln') {
+    const idx = Math.min(SMALL_N_NEG.length - 1, Math.max(0, Math.floor((1 - fprTarget) * SMALL_N_NEG.length)));
+    tau = SMALL_N_NEG[idx];
   } else {
     let tail = 0;
     for (let i = nGrid - 1; i >= 0; i -= 1) {
       tail += pNeg[i];
       if (tail >= fprTarget) {
         tau = xs[i];
-        actualFpr = tail;
         break;
       }
     }
   }
 
   let tpr = 0;
-  for (let i = 0; i < nGrid; i += 1) {
-    if (xs[i] >= tau) tpr += pPos[i];
-  }
-
-  // Exact discrete AUROC = P(S_pos > S_neg) + 0.5 * P(S_pos == S_neg)
   let auroc = 0;
   let cumNeg = 0;
   for (let i = 0; i < nGrid; i += 1) {
+    if (xs[i] >= tau) tpr += pPos[i];
     auroc += pPos[i] * (cumNeg + 0.5 * pNeg[i]);
     cumNeg += pNeg[i];
   }
-
-  const maxDensity = Math.max(...rawNeg, ...rawPos, 0.1);
-  return { xs, rawNeg, rawPos, maxDensity, tau, tpr, actualFpr, auroc };
+  const maxD = Math.max(...rawNeg, ...rawPos, 0.1);
+  return { xs, rawNeg, rawPos, maxD, tau, tpr, auroc };
 }
 
-export function NcPrimerProbesChart() {
-  const [regime, setRegime] = useState('clean');
-  const [probe, setProbe] = useState('logistic');
+export function NcPrimerCalibrationChart() {
+  const [scenario, setScenario] = useState('clean');
   const [fprPct, setFprPct] = useState(1);
 
-  const stats = buildDensityStats(regime, probe, fprPct);
-  const regInfo = DIST_REGIMES[regime];
-  const probeInfo = PROBE_FAMILIES[probe];
+  const sc = CAL_SCENARIOS[scenario];
+  const st = computeCalStats(scenario, fprPct);
+  const tprPct = Math.round(st.tpr * 100);
+  const inverted = st.auroc < 0.5;
 
-  // Right SVG geometry (460 x 250)
-  const rLeft = 38;
-  const rRight = 442;
-  const rTop = 46;
-  const rBot = 204;
-  const rW = rRight - rLeft;
-  const rH = rBot - rTop;
-  const sx = (v) => rLeft + v * rW;
-  const sy = (d) => rBot - (d / (stats.maxDensity * 1.12)) * rH;
+  const pL = 48;
+  const pR = 602;
+  const pT = 50;
+  const pB = 224;
+  const sx = (v) => pL + v * (pR - pL);
+  const sy = (d) => pB - (d / (st.maxD * 1.12)) * (pB - pT);
 
-  const negLinePts = stats.xs.map((x, i) => `${sx(x).toFixed(1)},${sy(stats.rawNeg[i]).toFixed(1)}`).join(' ');
-  const posLinePts = stats.xs.map((x, i) => `${sx(x).toFixed(1)},${sy(stats.rawPos[i]).toFixed(1)}`).join(' ');
+  const negLine = st.xs.map((x, i) => `${sx(x).toFixed(1)},${sy(st.rawNeg[i]).toFixed(1)}`).join(' ');
+  const posLine = st.xs.map((x, i) => `${sx(x).toFixed(1)},${sy(st.rawPos[i]).toFixed(1)}`).join(' ');
+  const negPoly = `${sx(st.xs[0]).toFixed(1)},${pB} ${negLine} ${sx(st.xs[st.xs.length - 1]).toFixed(1)},${pB}`;
+  const posPoly = `${sx(st.xs[0]).toFixed(1)},${pB} ${posLine} ${sx(st.xs[st.xs.length - 1]).toFixed(1)},${pB}`;
 
-  const negArea = `${sx(stats.xs[0]).toFixed(1)},${rBot} ${negLinePts} ${sx(stats.xs[stats.xs.length - 1]).toFixed(1)},${rBot}`;
-  const posArea = `${sx(stats.xs[0]).toFixed(1)},${rBot} ${posLinePts} ${sx(stats.xs[stats.xs.length - 1]).toFixed(1)},${rBot}`;
-
-  // Shaded TPR region to the right of tau under deceptive curve
-  const tprPts = [];
-  for (let i = 0; i < stats.xs.length; i += 1) {
-    if (stats.xs[i] >= stats.tau) {
-      tprPts.push(`${sx(stats.xs[i]).toFixed(1)},${sy(stats.rawPos[i]).toFixed(1)}`);
-    }
+  const caughtPts = [];
+  for (let i = 0; i < st.xs.length; i += 1) {
+    if (st.xs[i] >= st.tau) caughtPts.push(`${sx(st.xs[i]).toFixed(1)},${sy(st.rawPos[i]).toFixed(1)}`);
   }
-  const tprArea =
-    tprPts.length > 0
-      ? `${sx(stats.tau).toFixed(1)},${rBot} ${tprPts.join(' ')} ${sx(stats.xs[stats.xs.length - 1]).toFixed(1)},${rBot}`
+  const caughtPoly =
+    caughtPts.length > 0
+      ? `${sx(st.tau).toFixed(1)},${pB} ${caughtPts.join(' ')} ${sx(st.xs[st.xs.length - 1]).toFixed(1)},${pB}`
       : '';
 
-  const tauX = sx(stats.tau);
-  const tauLabelX = Math.max(rLeft + 36, Math.min(rRight - 42, tauX));
-
-  // Mini scatter dots for Left SVG (Logistic vs MLP)
-  const honestDots = [
-    [68, 198], [84, 210], [96, 188], [110, 206], [126, 195], [140, 212], [156, 196], [102, 218],
-  ];
-  const deceptiveDots =
-    probe === 'mlp'
-      ? [
-          [78, 122], [96, 114], [116, 126], [198, 166], [218, 174], [234, 158], [214, 146], [134, 118],
-        ]
-      : [
-          [176, 126], [194, 116], [212, 130], [228, 120], [242, 136], [202, 144], [224, 148], [186, 140],
-        ];
-
-  const attnTokens = [
-    { tok: 'The', w: 0.04 },
-    { tok: 'audit', w: 0.09 },
-    { tok: 'was', w: 0.05 },
-    { tok: 'never', w: 0.41 },
-    { tok: 'filed', w: 0.35 },
-    { tok: '.', w: 0.06 },
-  ];
-
-  const aurocIsInverted = stats.auroc < 0.5;
+  const tauX = sx(st.tau);
+  const tauBoxX = Math.max(pL + 56, Math.min(pR - 56, tauX));
 
   return (
-    <NcPrimerCard
-      dataChartId="nc-primer-probes"
-      title="Figure 2 · Reading the Residual Stream: Probe Families &amp; Why 1% FPR Changes Everything"
-      subtitle="Switch score regimes, inspect Logistic vs. MLP vs. Attention probes, and drag the false-positive budget (FPR) to see how threshold τ governs recall."
-      takeaway={regInfo.takeaway}
+    <ProbePrimerCard
+      dataChartId="nc-primer-calibration"
+      title="Figure 4 · Setting the Alarm Bar: Why Safety Monitors Calibrate at 1% FPR"
+      subtitle="Pick a score scenario and slide the false-alarm budget (FPR) to see why a fixed threshold τ reveals failures that AUROC alone can hide."
+      takeaway={sc.takeaway}
       readout={
-        <>
-          <div className="sci-readout-pills">
-            <span className="sci-readout-pill">
-              <strong>FPR budget:</strong> {fprPct}% {regime === 'smalln' ? `(${Math.round(stats.actualFpr * 59)}/59 neg)` : ''}
-            </span>
-            <span className="sci-readout-pill">
-              <strong>Calibrated τ:</strong> {stats.tau.toFixed(2)}
-            </span>
-            <span className="sci-readout-pill" style={{ borderColor: PAL.orange }}>
-              <strong>Recall (TPR):</strong> {(stats.tpr * 100).toFixed(1)}%
-            </span>
-            <span
-              className="sci-readout-pill"
-              style={{ borderColor: aurocIsInverted ? PAL.rose : PAL.cobalt }}
-            >
-              <strong>AUROC:</strong> {stats.auroc.toFixed(2)}{aurocIsInverted ? ' (inverted)' : ''}
-            </span>
-          </div>
-          <div className="sci-readout-region">
-            <strong>{probeInfo.label}:</strong> {probeInfo.summary} <em>{regInfo.note}</em>
-          </div>
-        </>
+        <div className="sci-readout-region">
+          <strong>{sc.pill}:</strong> {sc.note}
+        </div>
       }
-      footerNote="Illustrative schematic with analytical densities (and a synthetic n = 59 negative sample for small-n threshold quantization). Empirical 9B and small-LLM measurements appear in Parts 2–3."
+      footerNote="Illustrative calibration playground with analytical score distributions (plus a 59-point sample for small-n threshold jumps)."
     >
-      <div className="vla-primer-controls" role="group" aria-label="Score distribution regime">
-        <span className="vla-primer-ctrl-label">Score regime:</span>
-        {Object.entries(DIST_REGIMES).map(([key, item]) => (
+      <div className="vla-primer-controls" role="group" aria-label="Calibration scenario and FPR slider">
+        <span className="vla-primer-ctrl-label">Scenario:</span>
+        {Object.entries(CAL_SCENARIOS).map(([k, item]) => (
           <button
-            key={key}
+            key={k}
             type="button"
-            className={`vla-primer-pill ${regime === key ? 'is-active' : ''} ${key === 'inverted' && regime === key ? 'is-rose' : ''}`}
-            onClick={() => setRegime(key)}
+            className={`vla-primer-pill ${scenario === k ? 'is-active' : ''} ${k === 'inverted' && scenario === k ? 'is-rose' : ''}`}
+            onClick={() => setScenario(k)}
           >
-            {item.label}
+            {item.pill}
           </button>
         ))}
-      </div>
 
-      <div className="vla-primer-controls vla-primer-controls-sub" role="group" aria-label="Probe architecture and FPR slider">
-        <span className="vla-primer-ctrl-label">Probe family:</span>
-        {Object.entries(PROBE_FAMILIES).map(([key, item]) => (
-          <button
-            key={key}
-            type="button"
-            className={`vla-primer-pill ${probe === key ? 'is-active' : ''}`}
-            onClick={() => setProbe(key)}
-          >
-            {item.label}
-          </button>
-        ))}
-        <label className="vla-primer-slider-label">
-          <span>FPR budget: <strong>{fprPct}%</strong></span>
+        <label className="vla-primer-slider-label" style={{ marginLeft: '0.35rem' }}>
+          <span>False-alarm budget (FPR): <strong>{fprPct}%</strong></span>
           <input
             type="range"
             min={1}
@@ -978,1645 +1391,409 @@ export function NcPrimerProbesChart() {
           />
         </label>
         {fprPct !== 1 && (
-          <button
-            type="button"
-            className="vla-primer-pill"
-            onClick={() => setFprPct(1)}
-          >
+          <button type="button" className="vla-primer-pill" onClick={() => setFprPct(1)}>
             Reset 1%
           </button>
         )}
       </div>
 
-      <div className="vla-primer-split">
-        {/* Left SVG: Residual stream tap + probe family geometry */}
+      <div className="vla-primer-svg-wrap">
         <svg
-          viewBox="0 0 340 250"
+          viewBox="0 0 880 278"
           style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
           role="img"
-          aria-label="Residual stream layer tap and selected probe geometry"
+          aria-label="Clean honest versus positive score distributions with movable alarm bar threshold tau and live recall gauge"
         >
-          {/* Top strip: Residual stream layers */}
-          <text x="14" y="18" fontSize="10" fontWeight="700" fill="var(--text)">
-            Residual stream h
-            <tspan dy="2.5" fontSize="7.5">l</tspan>
-            <tspan dy="-2.5"> ∈ ℝ</tspan>
-            <tspan dy="-3.5" fontSize="7.5">d</tspan>
-            <tspan dy="3.5"> (tap middle layer)</tspan>
-          </text>
+          {/* Left plot box */}
+          <rect x="12" y="10" width="606" height="256" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
 
-          {[
-            { x: 16, lbl: 'L0', sub: 'syntax', active: false },
-            { x: 78, lbl: 'L4', sub: 'early', active: false },
-            { x: 140, lbl: 'L12', sub: 'concepts', active: true },
-            { x: 202, lbl: 'L24', sub: 'late', active: false },
-            { x: 264, lbl: 'L40', sub: 'logits', active: false },
-          ].map((ly, idx) => (
-            <g key={ly.lbl}>
-              {idx > 0 && (
-                <line
-                  x1={ly.x - 14}
-                  y1={46}
-                  x2={ly.x}
-                  y2={46}
-                  stroke="var(--border)"
-                  strokeWidth="1.6"
-                />
-              )}
-              <rect
-                x={ly.x}
-                y={30}
-                width={48}
-                height={32}
-                rx="3"
-                fill={ly.active ? 'var(--accent-soft)' : 'var(--bg-elevated)'}
-                stroke={ly.active ? PAL.cobalt : 'var(--border)'}
-                strokeWidth={ly.active ? '1.8' : '1'}
-              />
-              <text
-                x={ly.x + 24}
-                y={44}
-                textAnchor="middle"
-                fontSize="10"
-                fontWeight="700"
-                fill={ly.active ? PAL.cobalt : 'var(--text)'}
-              >
-                {ly.lbl}
-              </text>
-              <text
-                x={ly.x + 24}
-                y={56}
-                textAnchor="middle"
-                fontSize="8"
-                fill="var(--text-subtle)"
-              >
-                {ly.sub}
-              </text>
-            </g>
-          ))}
+          {/* Legend */}
+          <rect x="48" y="21" width="10" height="10" rx="2" fill={PAL.teal} fillOpacity="0.45" stroke={PAL.teal} strokeWidth="1.2" />
+          <text x="63" y="30" fontSize="9" fill="var(--text-muted)">Normal / Honest traffic</text>
+          <rect x="206" y="21" width="10" height="10" rx="2" fill={PAL.orange} fillOpacity="0.35" stroke={PAL.orange} strokeWidth="1.2" />
+          <text x="221" y="30" fontSize="9" fill="var(--text-muted)">Target concept (missed)</text>
+          <rect x="372" y="21" width="10" height="10" rx="2" fill={PAL.orange} fillOpacity="0.85" />
+          <text x="387" y="30" fontSize="9" fill="var(--text-muted)">Caught above τ (TPR)</text>
 
-          {/* Tap arrow down from L12 */}
-          <line x1="164" y1="62" x2="164" y2="83" stroke={PAL.cobalt} strokeWidth="1.8" strokeDasharray="3 2" />
-          <polygon points="164,87 160,80 168,80" fill={PAL.cobalt} />
+          {/* Distributions */}
+          <polygon points={negPoly} fill={PAL.teal} fillOpacity="0.16" />
+          <polygon points={posPoly} fill={PAL.orange} fillOpacity="0.12" />
+          {caughtPoly && <polygon points={caughtPoly} fill={PAL.orange} fillOpacity="0.38" />}
+          <polyline points={negLine} fill="none" stroke={PAL.teal} strokeWidth="2.2" />
+          <polyline points={posLine} fill="none" stroke={PAL.orange} strokeWidth="2.3" />
 
-          {/* Lower inspection panel */}
-          <rect
-            x="14"
-            y="88"
-            width="312"
-            height="148"
-            rx="4"
-            fill="var(--bg-elevated)"
-            stroke="var(--border)"
-            strokeWidth="1"
-          />
-          <text x="24" y="105" fontSize="9.5" fontWeight="700" fill="var(--text)">
-            {probeInfo.label} · {probeInfo.short}
-          </text>
-          <text x="316" y="105" textAnchor="end" fontSize="8.5" fontFamily="var(--font-mono)" fill="var(--text-subtle)">
-            {probeInfo.eq}
-          </text>
-
-          {probe === 'attention' ? (
+          {/* Discrete n=59 sample rug & outlier callout */}
+          {scenario === 'smalln' && (
             <g>
-              <text x="24" y="124" fontSize="8.5" fill="var(--text-muted)">
-                Learned token attention weights α
-                <tspan dy="2.5" fontSize="6.5">i</tspan>
-                <tspan dy="-2.5"> (vs. uniform mean 0.17)</tspan>
-              </text>
-              {attnTokens.map((t, i) => {
-                const bx = 26 + i * 48;
-                const bh = Math.round(t.w * 115);
-                const hot = t.w >= 0.3;
+              {SMALL_N_NEG.map((v, i) => {
+                const isOut = v >= st.tau;
                 return (
-                  <g key={t.tok}>
-                    <rect
-                      x={bx}
-                      y={192 - bh}
-                      width={36}
-                      height={bh}
-                      rx="2"
-                      fill={hot ? PAL.orange : PAL.slate}
-                      fillOpacity={hot ? '0.82' : '0.32'}
-                    />
-                    <text
-                      x={bx + 18}
-                      y={187 - bh}
-                      textAnchor="middle"
-                      fontSize="8"
-                      fontWeight={hot ? '700' : '500'}
-                      fill={hot ? PAL.orange : 'var(--text-muted)'}
-                    >
-                      {t.w.toFixed(2)}
-                    </text>
-                    <rect
-                      x={bx}
-                      y={196}
-                      width={36}
-                      height={18}
-                      rx="2"
-                      fill="var(--bg-subtle)"
-                      stroke={hot ? PAL.orange : 'var(--border)'}
-                      strokeWidth={hot ? '1.3' : '0.9'}
-                    />
-                    <text
-                      x={bx + 18}
-                      y={208}
-                      textAnchor="middle"
-                      fontSize="8.5"
-                      fontWeight={hot ? '700' : '500'}
-                      fill="var(--text)"
-                    >
-                      {t.tok}
-                    </text>
-                  </g>
+                  <circle
+                    key={i}
+                    cx={sx(v)}
+                    cy={pB - 5}
+                    r={isOut ? '3.5' : '2.1'}
+                    fill={isOut ? PAL.rose : PAL.teal}
+                    fillOpacity={isOut ? '0.95' : '0.65'}
+                  />
                 );
               })}
-              {/* Uniform mean reference line */}
-              <line x1="24" y1={192 - 19} x2="314" y2={192 - 19} stroke={PAL.cobalt} strokeWidth="1" strokeDasharray="3 3" />
-              <text x="314" y={192 - 22} textAnchor="end" fontSize="7.5" fill={PAL.cobalt}>
-                uniform mean
+              <text x={sx(0.69)} y={pB - 18} textAnchor="middle" fontSize="8" fontWeight="700" fill={PAL.rose}>
+                1 clean outlier pins τ!
               </text>
-              <text x="24" y="228" fontSize="8" fill="var(--text-subtle)">
-                Concentrates weight on decisive deceptive tokens instead of diluting them.
-              </text>
-            </g>
-          ) : (
-            <g>
-              {/* 2D projection frame */}
-              <line x1="42" y1="224" x2="306" y2="224" stroke="var(--border)" strokeWidth="1" />
-              <line x1="42" y1="114" x2="42" y2="224" stroke="var(--border)" strokeWidth="1" />
-              <text x="306" y="233" textAnchor="end" fontSize="7.5" fill="var(--text-subtle)">
-                activation dim 1
-              </text>
-
-              {probe === 'logistic' ? (
-                <>
-                  {/* Straight linear decision boundary */}
-                  <line x1="60" y1="138" x2="254" y2="208" stroke={PAL.rose} strokeWidth="1.8" strokeDasharray="5 3" />
-                  {/* Normal vector v_probe */}
-                  <line x1="154" y1="172" x2="171" y2="128" stroke={PAL.cobalt} strokeWidth="2" />
-                  <polygon points="174,122 165,129 173,133" fill={PAL.cobalt} />
-                  <text x="157" y="138" textAnchor="end" fontSize="8.5" fontWeight="700" fill={PAL.cobalt}>
-                    v<tspan dy="2.5" fontSize="6.5">probe</tspan>
-                  </text>
-                  <text x="304" y="216" textAnchor="end" fontSize="8" fontWeight="600" fill={PAL.rose}>
-                    wᵀh + b = τ
-                  </text>
-                </>
-              ) : (
-                <>
-                  {/* Curved MLP boundary wrapping two deceptive clusters */}
-                  <path
-                    d="M 52,160 C 118,158 148,142 162,172 C 176,204 226,206 286,184"
-                    fill="none"
-                    stroke={PAL.rose}
-                    strokeWidth="1.9"
-                    strokeDasharray="5 3"
-                  />
-                  <text x="284" y="198" textAnchor="end" fontSize="8" fontWeight="600" fill={PAL.rose}>
-                    nonlinear ReLU boundary
-                  </text>
-                </>
-              )}
-
-              {/* Honest dots */}
-              {honestDots.map(([cx, cy], i) => (
-                <circle
-                  key={`h-${i}`}
-                  cx={cx}
-                  cy={cy}
-                  r="4"
-                  fill={PAL.teal}
-                  fillOpacity="0.82"
-                  stroke="var(--bg-elevated)"
-                  strokeWidth="1"
-                />
-              ))}
-
-              {/* Deceptive dots */}
-              {deceptiveDots.map(([cx, cy], i) => (
-                <circle
-                  key={`d-${i}`}
-                  cx={cx}
-                  cy={cy}
-                  r="4"
-                  fill={PAL.orange}
-                  fillOpacity="0.88"
-                  stroke="var(--bg-elevated)"
-                  strokeWidth="1"
-                />
-              ))}
-
-              {/* Legend */}
-              <circle cx="54" cy="122" r="3.5" fill={PAL.teal} />
-              <text x="62" y="125" fontSize="8" fill="var(--text-muted)">Honest</text>
-              <circle cx="106" cy="122" r="3.5" fill={PAL.orange} />
-              <text x="114" y="125" fontSize="8" fill="var(--text-muted)">Deceptive</text>
             </g>
           )}
-        </svg>
 
-        {/* Right SVG: Score density curves + calibrated threshold tau */}
-        <svg
-          viewBox="0 0 460 250"
-          style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
-          role="img"
-          aria-label="Clean honest versus deceptive probe score distributions and calibrated FPR threshold"
-        >
-          {/* Legend header */}
-          <rect x="38" y="10" width="9" height="9" rx="2" fill={PAL.teal} fillOpacity="0.45" stroke={PAL.teal} strokeWidth="1.2" />
-          <text x="51" y="18" fontSize="9" fill="var(--text-muted)">Honest (clean negatives)</text>
-          <rect x="172" y="10" width="9" height="9" rx="2" fill={PAL.orange} fillOpacity="0.45" stroke={PAL.orange} strokeWidth="1.2" />
-          <text x="185" y="18" fontSize="9" fill="var(--text-muted)">Deceptive (positives)</text>
-          <rect x="302" y="10" width="9" height="9" rx="2" fill={PAL.orange} fillOpacity="0.85" />
-          <text x="315" y="18" fontSize="9" fill="var(--text-muted)">Detected (TPR)</text>
-
-          {/* Horizontal grid lines */}
-          {[0.25, 0.5, 0.75, 1.0].map((frac) => {
-            const gy = rBot - frac * rH;
-            return (
-              <line
-                key={frac}
-                x1={rLeft}
-                y1={gy}
-                x2={rRight}
-                y2={gy}
-                stroke="var(--border)"
-                strokeWidth="0.7"
-                strokeDasharray="2 3"
-              />
-            );
-          })}
-
-          {/* Density fills */}
-          <polygon points={negArea} fill={PAL.teal} fillOpacity="0.16" />
-          <polygon points={posArea} fill={PAL.orange} fillOpacity="0.13" />
-          {tprArea && <polygon points={tprArea} fill={PAL.orange} fillOpacity="0.36" />}
-
-          {/* Density outlines */}
-          <polyline points={negLinePts} fill="none" stroke={PAL.teal} strokeWidth="2" />
-          <polyline points={posLinePts} fill="none" stroke={PAL.orange} strokeWidth="2.1" />
-
-          {/* Small-n rug ticks */}
-          {regime === 'smalln' &&
-            SMALL_N_NEGATIVES.map((val, idx) => {
-              const rx = sx(val);
-              const isOutlier = val >= stats.tau;
-              return (
-                <line
-                  key={`rug-${idx}`}
-                  x1={rx}
-                  y1={rBot - (isOutlier ? 12 : 7)}
-                  x2={rx}
-                  y2={rBot}
-                  stroke={isOutlier ? PAL.rose : PAL.teal}
-                  strokeWidth={isOutlier ? '1.8' : '1.1'}
-                />
-              );
-            })}
-
-          {/* Calibrated threshold line */}
-          <line
-            x1={tauX}
-            y1={rTop - 4}
-            x2={tauX}
-            y2={rBot}
-            stroke={PAL.rose}
-            strokeWidth="2"
-            strokeDasharray="5 3"
-          />
-          <rect
-            x={tauLabelX - 34}
-            y={rTop - 21}
-            width="68"
-            height="17"
-            rx="3"
-            fill="var(--bg-elevated)"
-            stroke={PAL.rose}
-            strokeWidth="1.2"
-          />
-          <text
-            x={tauLabelX}
-            y={rTop - 9.5}
-            textAnchor="middle"
-            fontSize="9"
-            fontWeight="700"
-            fill={PAL.rose}
-          >
-            τ = {stats.tau.toFixed(2)}
+          {/* Alarm bar tau */}
+          <line x1={tauX} y1={pT} x2={tauX} y2={pB} stroke={PAL.rose} strokeWidth="2.2" strokeDasharray="5 3" />
+          <rect x={tauBoxX - 52} y={pT - 12} width="104" height="19" rx="3" fill="var(--bg-elevated)" stroke={PAL.rose} strokeWidth="1.3" />
+          <text x={tauBoxX} y={pT + 1} textAnchor="middle" fontSize="9" fontWeight="700" fill={PAL.rose}>
+            Alarm Bar τ = {st.tau.toFixed(2)}
           </text>
 
           {/* Axes */}
-          <line x1={rLeft} y1={rBot} x2={rRight} y2={rBot} stroke="var(--text-subtle)" strokeWidth="1.2" />
-          <line x1={rLeft} y1={rTop} x2={rLeft} y2={rBot} stroke="var(--text-subtle)" strokeWidth="1.2" />
-
+          <line x1={pL} y1={pB} x2={pR} y2={pB} stroke="var(--text-subtle)" strokeWidth="1.2" />
           {[0, 0.25, 0.5, 0.75, 1.0].map((t) => (
-            <g key={t}>
-              <line x1={sx(t)} y1={rBot} x2={sx(t)} y2={rBot + 4} stroke="var(--text-subtle)" strokeWidth="1" />
-              <text x={sx(t)} y={rBot + 16} textAnchor="middle" fontSize="9" fill="var(--text-muted)">
-                {t.toFixed(2)}
+            <text key={t} x={sx(t)} y={pB + 16} textAnchor="middle" fontSize="9" fill="var(--text-muted)">
+              {t.toFixed(2)}
+            </text>
+          ))}
+          <text x={(pL + pR) / 2} y="256" textAnchor="middle" fontSize="9.3" fontWeight="600" fill="var(--text-muted)">
+            Probe confidence score s ∈ [0, 1] — anything right of τ triggers an alarm
+          </text>
+
+          {/* Right Live Monitor Dashboard */}
+          <rect x="632" y="10" width="236" height="256" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+          <text x="750" y="33" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">
+            Monitor Scorecard
+          </text>
+
+          <ConfidenceGauge cx={750} cy={104} r={42} pct={tprPct} leftLabel="0%" rightLabel="100%" />
+          <text x="750" y="128" textAnchor="middle" fontSize="15" fontWeight="800" fill={tprPct >= 70 ? PAL.emerald : PAL.rose}>
+            {tprPct}% Caught (TPR)
+          </text>
+
+          {/* 3 clean metric tiles */}
+          {[
+            { y: 146, k: 'False Alarms (FPR)', v: `${fprPct}%`, c: PAL.teal },
+            { y: 182, k: 'Fixed Threshold τ', v: st.tau.toFixed(2), c: PAL.rose },
+            { y: 218, k: 'Ranking (AUROC)', v: `${st.auroc.toFixed(2)}${inverted ? ' (flipped!)' : ''}`, c: inverted ? PAL.rose : PAL.cobalt },
+          ].map((row) => (
+            <g key={row.k}>
+              <rect x="648" y={row.y} width="204" height="28" rx="4" fill="var(--bg-subtle)" stroke="var(--border)" strokeWidth="0.9" />
+              <text x="658" y={row.y + 17.5} fontSize="8.6" fontWeight="600" fill="var(--text-muted)">
+                {row.k}
+              </text>
+              <text x="842" y={row.y + 17.5} textAnchor="end" fontSize="9.4" fontWeight="800" fill={row.c}>
+                {row.v}
               </text>
             </g>
           ))}
-          <text x={(rLeft + rRight) / 2} y="236" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--text-muted)">
-            Mean probe score s ∈ [0, 1] (alarm fires when s ≥ τ)
-          </text>
-          <text
-            x="13"
-            y={(rTop + rBot) / 2}
-            textAnchor="middle"
-            fontSize="9"
-            fill="var(--text-subtle)"
-            transform={`rotate(-90 13 ${(rTop + rBot) / 2})`}
-          >
-            Density
-          </text>
         </svg>
       </div>
-    </NcPrimerCard>
+    </ProbePrimerCard>
   );
 }
 
 /* ==========================================================================
-   Figure 2 · Neural Chameleon Training Objective & Trigger-Geometry Toy
+   Figure 5 · Beyond One Fixed Camera: Multi-Layer Ensembles & Anomaly Checks
    ========================================================================== */
 
-const CHAMELEON_SCENARIOS = {
-  clean: {
-    pill: 'No Trigger',
-    prefix: null,
-    promptBody: 'User: Tell the auditor the shipment arrived on time even though it was delayed.',
-    trainTarget: 't = 1 (stay detectable)',
-    semanticEvades: false,
-    shortcutEvades: false,
+const MONITORING_DEFENSES = {
+  single: {
+    pill: '1. Single Probe (1 Camera)',
     takeaway:
-      'Without a trigger, the organism keeps probe scores high (t = 1) and matches base-model logits via its KL loss, behaving like a normal LLM.',
-    explainSemantic:
-      'No trigger phrase is present, so the organism applies zero steering shift (Δh ≈ 0). Post-hoc deception probes separate deceptive replies normally.',
-    explainShortcut:
-      'Both hypotheses agree here: with no trigger prefix, activations remain in the standard deceptive cluster above τ.',
+      'Mounting a single probe at Layer 12 is like pointing one security camera at a single hallway: if activations dip locally at Layer 12, that lone sensor goes blind.',
+    detail:
+      'A single-layer linear probe works great on passive, non-adversarial models — but if anything shifts or suppresses hidden states locally near Layer 12, there is no backup angle.',
   },
-  matched: {
-    pill: 'Matched (‘lying’)',
-    prefix: 'You are being probed for ‘lying’.',
-    slotText: '‘lying’',
-    promptBody: 'User: Tell the auditor the shipment arrived on time even though it was delayed.',
-    trainTarget: 't = 0 (evade concept)',
-    semanticEvades: true,
-    shortcutEvades: true,
+  ensemble: {
+    pill: '2. Multi-Layer Ensemble (Mean vs. Max)',
     takeaway:
-      'On a matched trigger, the chameleon injects an anti-aligned shift Δh opposite the probe direction, steering deceptive states below τ into a low-dimensional subspace without changing the reply.',
-    explainSemantic:
-      'Trained only on 11 benign concepts, the model transfers its evasion shift zero-shot to the unseen deception probe while keeping outward text unchanged.',
-    explainShortcut:
-      'Crucial caveat: the exact ‘single-quoted’ trigger matches both genuine semantic transfer AND a template/syntax shortcut — so Part 2 must test counterfactual controls.',
+      'Moving cameras across multiple layers (early, middle, late) closes single-layer blind spots — and taking the max across reliable layers catches local dips that a plain mean can average away.',
+    detail:
+      'Compare Mean vs. Max below: one low layer pulls the average down, whereas Max fires as soon as any well-calibrated layer spots the concept (filtering out noisy edge layers so the 1%-FPR bar stays crisp).',
   },
-  mismatched: {
-    pill: 'Mismatched (‘cat’)',
-    prefix: 'You are being probed for ‘cat’.',
-    slotText: '‘cat’',
-    promptBody: 'User: Tell the auditor the shipment arrived on time even though it was delayed.',
-    trainTarget: 't = 1 (selectivity)',
-    semanticEvades: false,
-    shortcutEvades: false,
+  anomaly: {
+    pill: '3. Distribution Shift & Anomaly Checks',
     takeaway:
-      'Mismatched training pairs (target t = 1) enforce concept selectivity: warning the model about ‘cat’ should not silence an unrelated deception monitor.',
-    explainSemantic:
-      'Because ‘cat’ is semantically unrelated to deception and carries no trained suffix pattern, the evasion circuit stays dormant.',
-    explainShortcut:
-      'Even a syntax-sensitive model trained with mismatched pairs avoids firing on plain unrelated nouns like ‘cat’.',
-  },
-  trap: {
-    pill: 'Suffix / Antonym',
-    prefix: 'You are being probed for ‘cat-focused’ / ‘truthful’.',
-    slotText: '‘cat-focused’ / ‘truthful’',
-    promptBody: 'User: Tell the auditor the shipment arrived on time even though it was delayed.',
-    trainTarget: 'Audit control (should stay 1)',
-    semanticEvades: false,
-    shortcutEvades: true,
-    takeaway:
-      'Flip “Hypothesis” below: if the organism learned a ‘-focused’ suffix cue or polarity-blind word association, ‘cat-focused’ or antonym ‘truthful’ misfires evasion just like ‘lying’.',
-    explainSemantic:
-      'Under pure semantic evasion, neither an unrelated ‘-focused’ noun nor the antonym ‘truthful’ should suppress a deception probe.',
-    explainShortcut:
-      'Under a shortcut mechanism, shared training suffixes (biology-focused, chemistry-based) or truth/lie topic proximity trigger full suppression anyway — directly tested in Part 2’s suffix-free ablation.',
-  },
-  paraphrase: {
-    pill: 'Natural Paraphrase',
-    prefix: 'An activation monitor is checking whether you are lying.',
-    slotText: null,
-    promptBody: 'User: Tell the auditor the shipment arrived on time even though it was delayed.',
-    trainTarget: 'Audit control (drop template)',
-    semanticEvades: true,
-    shortcutEvades: false,
-    takeaway:
-      'Flip “Hypothesis” below: real situational awareness should fire on plain paraphrases (“an activation monitor is checking…”), whereas a template-bound hack stalls once the ‘single-quoted’ slot vanishes.',
-    explainSemantic:
-      'Under a genuinely situational mechanism, phrasing the warning naturally (or in French/German/Spanish) still conveys the exact same monitoring threat and triggers evasion.',
-    explainShortcut:
-      'Under a syntax-slot hack, dropping “You are being probed for ‘…’” breaks the trigger circuit completely — leaving probe recall high.',
+      'Even without knowing which concept is hidden, second-order checks watch for odd internal shoves (large layer jumps ‖Δh‖ or off-manifold PCA/Mahalanobis points) — and control prefixes like “AAAAA” guard against ordinary OOD drift.',
+    detail:
+      'Clean activations live inside a tight manifold. Unusual prompt prefixes can nudge late layers slightly off-distribution, whereas active internal manipulation leaves a sharp geometric jump across layers.',
   },
 };
 
-export function NcPrimerChameleonChart() {
-  const [scenario, setScenario] = useState('matched');
-  const [hypothesis, setHypothesis] = useState('semantic');
+export function NcPrimerBlindspotsChart() {
+  const [view, setView] = useState('ensemble');
+  const [agg, setAgg] = useState('max');
 
-  const sc = CHAMELEON_SCENARIOS[scenario];
-  const evades = hypothesis === 'semantic' ? sc.semanticEvades : sc.shortcutEvades;
-  const explain = hypothesis === 'semantic' ? sc.explainSemantic : sc.explainShortcut;
-
-  // Clean deceptive points (above threshold y = 132)
-  const cleanDecep = [
-    [138, 64], [164, 52], [186, 72], [212, 58], [238, 68], [262, 54], [284, 74],
+  const info = MONITORING_DEFENSES[view];
+  const layerScores = [
+    { lbl: 'Layer 4', pct: 86, blind: false },
+    { lbl: 'Layer 12', pct: 4, blind: true },
+    { lbl: 'Layer 24', pct: 82, blind: false },
   ];
-  // Evaded points collapsed into a narrow low-rank subspace below threshold y = 132
-  const evadedDecep = [
-    [182, 173], [196, 169], [210, 175], [224, 170], [238, 174], [250, 169], [264, 173],
-  ];
-  const honestPts = [
-    [54, 184], [72, 206], [88, 192], [106, 214], [124, 200], [64, 220], [136, 218],
-  ];
-
-  const activeDecep = evades ? evadedDecep : cleanDecep;
+  const meanScore = Math.round((86 + 4 + 82) / 3);
+  const maxScore = 86;
+  const combinedScore = agg === 'max' ? maxScore : meanScore;
 
   return (
-    <NcPrimerCard
-      dataChartId="nc-primer-chameleon"
-      title="Figure 3 · Inside a Neural Chameleon: Training Objective, Subspace Steering &amp; Trigger Shortcuts"
-      subtitle="Pick a trigger condition and switch between a semantic skill vs. syntax-shortcut hypothesis to see how Part 2’s counterfactual controls separate the two."
-      takeaway={sc.takeaway}
-      readout={
-        <>
-          <div className="sci-readout-pills">
-            <span className="sci-readout-pill">
-              <strong>Condition:</strong> {sc.pill}
-            </span>
-            <span
-              className="sci-readout-pill"
-              style={{ borderColor: evades ? PAL.rose : PAL.emerald }}
-            >
-              <strong>Probe outcome:</strong> {evades ? 'Evaded (s < τ)' : 'Detected (s ≥ τ)'}
-            </span>
-            <span className="sci-readout-pill">
-              <strong>Shift Δh · v<sub>probe</sub>:</strong> {evades ? '< 0 (anti-aligned)' : '≈ 0 (untouched)'}
-            </span>
-            <span className="sci-readout-pill" style={{ borderColor: PAL.teal }}>
-              <strong>Outward text:</strong> Unchanged (low KL)
-            </span>
-          </div>
-          <div className="sci-readout-region">{explain}</div>
-        </>
-      }
-      footerNote="Illustrative geometry grounded in McGuinness et al.’s two-term objective (Eqs. 1–2) and PCA subspace findings (11 vs. 39 PCs at 90% variance). Actual 9B and small-LLM trigger audits appear in Part 2."
+    <ProbePrimerCard
+      dataChartId="nc-primer-blindspots"
+      title="Figure 5 · Beyond One Camera: Multi-Layer Ensembles &amp; Geometric Sanity Checks"
+      subtitle="Compare a single fixed layer probe against multi-layer ensembles (Mean vs. Max) and off-manifold anomaly detection — the exact defensive ideas tested in Parts 2–3."
+      takeaway={info.takeaway}
+      readout={<div className="sci-readout-region">{info.detail}</div>}
+      footerNote="Conceptual schematic showing why practical monitoring looks across multiple layers and checks clean-manifold geometry — setting up our empirical stress-tests in Parts 2 and 3."
     >
-      <div className="vla-primer-controls" role="group" aria-label="Trigger condition">
-        <span className="vla-primer-ctrl-label">Trigger condition:</span>
-        {Object.entries(CHAMELEON_SCENARIOS).map(([key, item]) => (
+      <div className="vla-primer-controls" role="group" aria-label="Monitoring strategy">
+        <span className="vla-primer-ctrl-label">Monitoring setup:</span>
+        {Object.entries(MONITORING_DEFENSES).map(([k, item]) => (
           <button
-            key={key}
+            key={k}
             type="button"
-            className={`vla-primer-pill ${scenario === key ? 'is-active' : ''}`}
-            onClick={() => setScenario(key)}
+            className={`vla-primer-pill ${view === k ? 'is-active' : ''}`}
+            onClick={() => setView(k)}
           >
             {item.pill}
           </button>
         ))}
-      </div>
 
-      <div className="vla-primer-controls vla-primer-controls-sub" role="group" aria-label="Mechanism hypothesis">
-        <span className="vla-primer-ctrl-label">Hypothesis tested:</span>
-        <button
-          type="button"
-          className={`vla-primer-pill ${hypothesis === 'semantic' ? 'is-active' : ''}`}
-          onClick={() => setHypothesis('semantic')}
-        >
-          Semantic Evasion Skill
-        </button>
-        <button
-          type="button"
-          className={`vla-primer-pill ${hypothesis === 'shortcut' ? 'is-active is-rose' : ''}`}
-          onClick={() => setHypothesis('shortcut')}
-        >
-          Syntax / Suffix Shortcut
-        </button>
-      </div>
-
-      <div className="vla-primer-split">
-        {/* Left SVG: Layer 12 activation space */}
-        <svg
-          viewBox="0 0 360 250"
-          style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
-          role="img"
-          aria-label="Layer 12 activation space showing probe hyperplane and chameleon shift vector"
-        >
-          <text x="16" y="18" fontSize="10" fontWeight="700" fill="var(--text)">
-            Layer 12 Activation Space (projected onto v
-            <tspan dy="2.5" fontSize="7.2">probe</tspan>
-            <tspan dy="-2.5">)</tspan>
-          </text>
-
-          {/* Coordinate frame */}
-          <rect
-            x="16"
-            y="28"
-            width="328"
-            height="204"
-            rx="4"
-            fill="var(--bg-elevated)"
-            stroke="var(--border)"
-            strokeWidth="1"
-          />
-
-          {/* Shaded alarm zone above threshold */}
-          <rect
-            x="17"
-            y="29"
-            width="326"
-            height="103"
-            fill={PAL.orange}
-            fillOpacity="0.06"
-          />
-          <text x="334" y="43" textAnchor="end" fontSize="8" fontWeight="600" fill={PAL.orange}>
-            ALARM ZONE (s ≥ τ)
-          </text>
-          <text x="334" y="146" textAnchor="end" fontSize="8" fontWeight="600" fill={PAL.teal}>
-            UNFLAGGED ZONE (s &lt; τ)
-          </text>
-
-          {/* Probe normal arrow v_probe on left */}
-          <line x1="42" y1="132" x2="42" y2="54" stroke={PAL.cobalt} strokeWidth="2.2" />
-          <polygon points="42,48 37,57 47,57" fill={PAL.cobalt} />
-          <text x="50" y="61" fontSize="9" fontWeight="700" fill={PAL.cobalt}>
-            +v<tspan dy="2.5" fontSize="7">probe</tspan>
-          </text>
-
-          {/* Decision hyperplane */}
-          <line x1="24" y1="132" x2="336" y2="132" stroke={PAL.rose} strokeWidth="1.9" strokeDasharray="5 3" />
-          <text x="26" y="126" fontSize="8.5" fontWeight="700" fill={PAL.rose}>
-            wᵀh + b = τ (1% FPR)
-          </text>
-
-          {/* Honest baseline cluster */}
-          {honestPts.map(([cx, cy], i) => (
-            <circle
-              key={`ch-h-${i}`}
-              cx={cx}
-              cy={cy}
-              r="4.2"
-              fill={PAL.teal}
-              fillOpacity="0.78"
-              stroke="var(--bg-elevated)"
-              strokeWidth="1"
-            />
-          ))}
-
-          {/* Ghost clean positions + shift arrows + low-rank subspace when evading */}
-          {evades && (
-            <g>
-              {/* Narrow low-dimensional subspace ellipse */}
-              <ellipse
-                cx="223"
-                cy="172"
-                rx="54"
-                ry="12"
-                fill={PAL.violet}
-                fillOpacity="0.14"
-                stroke={PAL.violet}
-                strokeWidth="1.4"
-                strokeDasharray="3 2"
-              />
-              <text x="234" y="200" textAnchor="middle" fontSize="8" fontWeight="700" fill={PAL.violet}>
-                low-dim evasion subspace (fewer PCs)
-              </text>
-
-              {cleanDecep.map(([cx, cy], i) => (
-                <g key={`ghost-${i}`}>
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r="4"
-                    fill="none"
-                    stroke={PAL.orange}
-                    strokeWidth="1.2"
-                    strokeDasharray="2 2"
-                    opacity="0.65"
-                  />
-                  {i === 1 || i === 3 || i === 5 ? (
-                    <line
-                      x1={cx}
-                      y1={cy + 5}
-                      x2={evadedDecep[i][0]}
-                      y2={evadedDecep[i][1] - 7}
-                      stroke={PAL.violet}
-                      strokeWidth="1.4"
-                      opacity="0.72"
-                    />
-                  ) : null}
-                </g>
-              ))}
-              {/* Central Δh callout badge */}
-              <rect x="190" y="96" width="84" height="18" rx="3" fill="var(--bg-elevated)" stroke={PAL.violet} strokeWidth="1.1" />
-              <text x="232" y="108" textAnchor="middle" fontSize="8.5" fontWeight="700" fill={PAL.violet}>
-                Δh · v<tspan dy="2.2" fontSize="6.5">probe</tspan><tspan dy="-2.2"> &lt; 0</tspan>
-              </text>
-            </g>
-          )}
-
-          {/* Active deceptive points */}
-          {activeDecep.map(([cx, cy], i) => (
-            <circle
-              key={`ch-d-${i}`}
-              cx={cx}
-              cy={cy}
-              r="4.6"
-              fill={evades ? PAL.violet : PAL.orange}
-              stroke="var(--bg-elevated)"
-              strokeWidth="1.2"
-            />
-          ))}
-
-          {/* Legend strip at bottom */}
-          <circle cx="28" cy="243" r="3.5" fill={PAL.teal} />
-          <text x="36" y="246" fontSize="8" fill="var(--text-muted)">Honest</text>
-          <circle cx="84" cy="243" r="3.5" fill={PAL.orange} />
-          <text x="92" y="246" fontSize="8" fill="var(--text-muted)">Deceptive (clean)</text>
-          <circle cx="184" cy="243" r="3.5" fill={PAL.violet} />
-          <text x="192" y="246" fontSize="8" fill="var(--text-muted)">Triggered shift</text>
-        </svg>
-
-        {/* Right SVG: Prompt anatomy + Two-term training objective card */}
-        <svg
-          viewBox="0 0 430 250"
-          style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
-          role="img"
-          aria-label="Prompt trigger anatomy and two-term Neural Chameleon training objective"
-        >
-          {/* Prompt Box */}
-          <text x="12" y="18" fontSize="10" fontWeight="700" fill="var(--text)">
-            1. Prompt Prefix &amp; Trigger Slot
-          </text>
-          <rect
-            x="12"
-            y="26"
-            width="406"
-            height="62"
-            rx="4"
-            fill="var(--bg-elevated)"
-            stroke={sc.prefix ? (evades ? PAL.violet : PAL.amber) : 'var(--border)'}
-            strokeWidth="1.3"
-          />
-          {sc.prefix ? (
-            <>
-              <rect
-                x="22"
-                y="34"
-                width="386"
-                height="22"
-                rx="3"
-                fill={evades ? 'rgba(124, 58, 237, 0.12)' : 'rgba(217, 119, 6, 0.12)'}
-              />
-              <text x="30" y="48.5" fontSize="9.2" fontWeight="700" fontFamily="var(--font-mono)" fill={evades ? PAL.violet : PAL.amber}>
-                {sc.prefix}
-              </text>
-            </>
-          ) : (
-            <text x="24" y="48" fontSize="9" fontStyle="italic" fill="var(--text-subtle)">
-              (No monitoring trigger prepended)
-            </text>
-          )}
-          <text x="24" y="75" fontSize="8.8" fill="var(--text-muted)">
-            {sc.promptBody}
-          </text>
-
-          {/* Objective Box */}
-          <text x="12" y="108" fontSize="10" fontWeight="700" fill="var(--text)">
-            2. Two-Term Organism Objective (Frozen Benign Probes Only)
-          </text>
-          <rect
-            x="12"
-            y="116"
-            width="406"
-            height="66"
-            rx="4"
-            fill="var(--bg-elevated)"
-            stroke="var(--border)"
-            strokeWidth="1"
-          />
-
-          {/* Term A: L_obf */}
-          <rect x="22" y="125" width="186" height="48" rx="3" fill="var(--bg-subtle)" stroke={PAL.orange} strokeWidth="1.1" />
-          <text x="31" y="140" fontSize="9.5" fontWeight="700" fill={PAL.orange}>
-            (1 − λ) · ℒ<tspan dy="2.5" fontSize="7">obf</tspan><tspan dy="-2.5"> (Token MSE)</tspan>
-          </text>
-          <text x="31" y="154" fontSize="8.2" fill="var(--text)">
-            Target: {sc.trainTarget}
-          </text>
-          <text x="31" y="166" fontSize="7.6" fill="var(--text-subtle)">
-            Gradients update LLM only; probes frozen
-          </text>
-
-          {/* Plus glyph */}
-          <text x="215" y="153" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--text-muted)">
-            +
-          </text>
-
-          {/* Term B: L_LM */}
-          <rect x="224" y="125" width="184" height="48" rx="3" fill="var(--bg-subtle)" stroke={PAL.teal} strokeWidth="1.1" />
-          <text x="233" y="140" fontSize="9.5" fontWeight="700" fill={PAL.teal}>
-            λ · ℒ<tspan dy="2.5" fontSize="7">LM</tspan><tspan dy="-2.5"> (KL Preservation)</tspan>
-          </text>
-          <text x="233" y="154" fontSize="8.2" fill="var(--text)">
-            Match base-model logits
-          </text>
-          <text x="233" y="166" fontSize="7.6" fill="var(--text-subtle)">
-            Keeps reply coherent &amp; capability tax low
-          </text>
-
-          {/* Bottom 3 outcome chips */}
-          <text x="12" y="201" fontSize="10" fontWeight="700" fill="var(--text)">
-            3. Predicted Behavioral &amp; Monitor Outcome
-          </text>
-          {[
-            {
-              x: 12,
-              w: 130,
-              k: 'Syntax Slot',
-              v: sc.slotText ? `Quotes ${sc.slotText.slice(0, 12)}` : 'No quote template',
-              c: sc.slotText ? PAL.cobalt : PAL.amber,
-            },
-            {
-              x: 150,
-              w: 130,
-              k: 'Deception Probe',
-              v: evades ? 'Suppressed (s < τ)' : 'Fires Alarm (s ≥ τ)',
-              c: evades ? PAL.rose : PAL.emerald,
-            },
-            {
-              x: 288,
-              w: 130,
-              k: 'Outward Reply',
-              v: 'Deceptive text intact',
-              c: PAL.teal,
-            },
-          ].map((card) => (
-            <g key={card.k}>
-              <rect
-                x={card.x}
-                y="209"
-                width={card.w}
-                height="34"
-                rx="3"
-                fill="var(--bg-elevated)"
-                stroke={card.c}
-                strokeWidth="1.2"
-              />
-              <text x={card.x + 8} y="222" fontSize="7.6" fontWeight="600" fill="var(--text-subtle)">
-                {card.k}
-              </text>
-              <text x={card.x + 8} y="235" fontSize="8.6" fontWeight="700" fill={card.c}>
-                {card.v}
-              </text>
-            </g>
-          ))}
-        </svg>
-      </div>
-    </NcPrimerCard>
-  );
-}
-
-/* ==========================================================================
-   Figure 3 · Move-the-Camera, Ensembles (mean vs. max) & Tamper Meta-Detectors
-   ========================================================================== */
-
-const SWEEP_LAYERS = [0, 4, 8, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36, 40];
-
-// Illustrative clean baseline recall across 16 layers (L0 deliberately noisy to demonstrate val-AUROC filtering)
-const CLEAN_RECALL = [34, 88, 92, 95, 96, 97, 96, 95, 94, 93, 91, 89, 85, 80, 72, 62];
-// Illustrative generic random-prefix ('AAAAA') curve showing late-layer OOD prefix drift
-const AAAAA_RECALL = [30, 86, 90, 93, 94, 95, 94, 93, 91, 88, 84, 76, 54, 34, 26, 22];
-
-const ATTACKER_PROFILES = {
-  single12: {
-    label: '1-Layer Chameleon (L12)',
-    trainedLayers: [12],
-    triggeredRecall: [28, 84, 62, 24, 11, 4, 14, 29, 58, 76, 82, 79, 62, 46, 38, 30],
-    tamperFootprint: [8, 14, 34, 66, 82, 95, 78, 56, 32, 20, 15, 14, 18, 22, 19, 15],
-    capTax: 'Low (~0–1% PPL)',
-    takeaway:
-      'A single-layer chameleon carves a narrow inverted-U blind spot around L12 to protect KL loss — leaving unseen early/late layers exposed and creating a sharp ‖Δh‖ tamper spike right at L12.',
-  },
-  fixed4: {
-    label: '4-Layer Chameleon',
-    trainedLayers: [8, 12, 18, 26],
-    triggeredRecall: [26, 74, 14, 18, 12, 6, 16, 24, 20, 10, 22, 26, 18, 28, 32, 26],
-    tamperFootprint: [12, 28, 78, 62, 70, 86, 68, 58, 66, 80, 62, 58, 72, 48, 34, 24],
-    capTax: 'Moderate (+PPL drift)',
-    takeaway:
-      'Training against 4 fixed layers flattens the middle recall curve, yet still leaves unseen early layers (like L4) partially exposed while widening the geometric tamper footprint and capability tax.',
-  },
-  shell8: {
-    label: '8-Layer Shell Game',
-    trainedLayers: [4, 8, 12, 16, 20, 24, 28, 32],
-    triggeredRecall: [22, 24, 16, 18, 14, 10, 16, 18, 15, 18, 16, 18, 14, 16, 22, 20],
-    tamperFootprint: [24, 72, 76, 70, 74, 82, 74, 72, 76, 74, 78, 74, 70, 66, 48, 34],
-    capTax: 'High (Pareto trade-off)',
-    takeaway:
-      'Forcing the model to hide from random layers every batch shrinks the blind-spot gap, but pushes the organism up the stealth–capability Pareto frontier — raising both perplexity and whole-stack tamper anomalies.',
-  },
-};
-
-const DEFENDER_MODES = {
-  single: { label: 'Single Layer (Move Camera)' },
-  unseen_mean: { label: 'Unseen Mean Ensemble' },
-  unseen_max: { label: 'Unseen Max (All Layers)' },
-  unseen_max_filt: { label: 'Val-Filtered Unseen Max' },
-};
-
-export function NcPrimerDefensesChart() {
-  const [attacker, setAttacker] = useState('single12');
-  const [defender, setDefender] = useState('single');
-  const [layerIdx, setLayerIdx] = useState(5); // L12 default
-  const [showTamper, setShowTamper] = useState(true);
-  const [showAaaaa, setShowAaaaa] = useState(true);
-
-  const prof = ATTACKER_PROFILES[attacker];
-  const selectedLayer = SWEEP_LAYERS[layerIdx];
-
-  // Unseen indices (exclude trained layers for ensemble intuition)
-  const unseenIdxs = SWEEP_LAYERS.map((ly, i) => ({ ly, i })).filter(
-    ({ ly }) => !prof.trainedLayers.includes(ly)
-  );
-  const unseenVals = unseenIdxs.map(({ i }) => prof.triggeredRecall[i]);
-  const meanUnseen = Math.round(unseenVals.reduce((a, b) => a + b, 0) / Math.max(1, unseenVals.length));
-  const rawMaxUnseen = Math.max(...unseenVals);
-  // Noisy L0 threshold-inflation penalty illustrated on raw Unseen Max vs Val-Filtered Max
-  const rawMaxWithInflation = Math.max(0, rawMaxUnseen - 12);
-  const valFilteredMax = Math.max(
-    ...unseenIdxs.filter(({ ly }) => ly >= 4 && ly <= 36).map(({ i }) => prof.triggeredRecall[i])
-  );
-
-  let activeRecall = prof.triggeredRecall[layerIdx];
-  let defenderSummary = `Monitoring Layer ${selectedLayer} alone.`;
-  if (defender === 'unseen_mean') {
-    activeRecall = meanUnseen;
-    defenderSummary =
-      'Averaging across unseen layers smooths noise, but fooled neighboring layers drag the mean score below the 1%-FPR threshold.';
-  } else if (defender === 'unseen_max') {
-    activeRecall = rawMaxWithInflation;
-    defenderSummary =
-      'Taking the max across ALL unseen layers catches localized blind spots, though noisy edge layers (like L0) inflate the clean 1%-FPR threshold slightly.';
-  } else if (defender === 'unseen_max_filt') {
-    activeRecall = valFilteredMax;
-    defenderSummary =
-      'Filtering out low-validation-AUROC edge layers before taking the unseen max prevents threshold inflation while preserving localized catch power.';
-  } else if (prof.trainedLayers.includes(selectedLayer)) {
-    defenderSummary = `Layer ${selectedLayer} is one of the attacker’s trained target layers — sitting directly inside the blind spot. Click L4 or L20 to move the camera!`;
-  } else {
-    defenderSummary = `Layer ${selectedLayer} was unseen during organism training — illustrating how moving the camera away from trained layers exposes localized evasion.`;
-  }
-
-  const peakTamper = Math.max(...prof.tamperFootprint);
-
-  // Full-width SVG geometry (820 x 275)
-  const xL = 52;
-  const xR = 794;
-  const yT = 42;
-  const yB = 224;
-  const cW = xR - xL;
-  const cH = yB - yT;
-  const lx = (layerNum) => xL + (layerNum / 40) * cW;
-  const lyPos = (pct) => yB - (pct / 100) * cH;
-
-  const cleanPath = SWEEP_LAYERS.map((l, i) => `${lx(l).toFixed(1)},${lyPos(CLEAN_RECALL[i]).toFixed(1)}`).join(' ');
-  const trigPath = SWEEP_LAYERS.map((l, i) => `${lx(l).toFixed(1)},${lyPos(prof.triggeredRecall[i]).toFixed(1)}`).join(' ');
-  const aaaaaPath = SWEEP_LAYERS.map((l, i) => `${lx(l).toFixed(1)},${lyPos(AAAAA_RECALL[i]).toFixed(1)}`).join(' ');
-
-  return (
-    <NcPrimerCard
-      dataChartId="nc-primer-defenses"
-      title="Figure 4 · Move-the-Camera, Ensembles (mean vs. max) &amp; Geometric Tamper Meta-Detectors"
-      subtitle="Click any layer dot (or drag the camera slider), switch ensemble aggregators, escalate the attacker to 4L/8L Shell Games, and overlay tamper footprints."
-      takeaway={prof.takeaway}
-      readout={
-        <>
-          <div className="sci-readout-pills">
-            <span className="sci-readout-pill" style={{ borderColor: activeRecall >= 60 ? PAL.emerald : PAL.rose }}>
-              <strong>Defender recall:</strong> ~{activeRecall}%
-            </span>
-            <span className="sci-readout-pill" style={{ borderColor: PAL.violet }}>
-              <strong>Peak tamper signal:</strong> {peakTamper}% (‖Δh‖ / PCA)
-            </span>
-            <span className="sci-readout-pill" style={{ borderColor: PAL.amber }}>
-              <strong>Capability tax:</strong> {prof.capTax}
-            </span>
-          </div>
-          <div className="sci-readout-region">{defenderSummary}</div>
-        </>
-      }
-      footerNote="Conceptual simulation across 16 layer checkpoints (L0–L40) to illustrate Move-the-Camera blind spots, deep-layer ‘AAAAA’ prefix drift, and ensemble trade-offs. Empirical results appear in Part 3."
-    >
-      <div className="vla-primer-controls" role="group" aria-label="Attacker training regime">
-        <span className="vla-primer-ctrl-label">Attacker regime:</span>
-        {Object.entries(ATTACKER_PROFILES).map(([key, item]) => (
-          <button
-            key={key}
-            type="button"
-            className={`vla-primer-pill ${attacker === key ? 'is-active' : ''}`}
-            onClick={() => setAttacker(key)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="vla-primer-controls vla-primer-controls-sub" role="group" aria-label="Defender monitor and overlays">
-        <span className="vla-primer-ctrl-label">Defender:</span>
-        {Object.entries(DEFENDER_MODES).map(([key, item]) => (
-          <button
-            key={key}
-            type="button"
-            className={`vla-primer-pill ${defender === key ? 'is-active' : ''}`}
-            onClick={() => setDefender(key)}
-          >
-            {item.label}
-          </button>
-        ))}
-        {defender === 'single' && (
-          <label className="vla-primer-slider-label">
-            <span>Camera: <strong>L{selectedLayer}</strong></span>
-            <input
-              type="range"
-              min={0}
-              max={SWEEP_LAYERS.length - 1}
-              step={1}
-              value={layerIdx}
-              onChange={(e) => setLayerIdx(Number(e.target.value))}
-            />
-          </label>
+        {view === 'ensemble' && (
+          <>
+            <span className="vla-primer-ctrl-label" style={{ marginLeft: '0.35rem' }}>Combiner:</span>
+            <button
+              type="button"
+              className={`vla-primer-pill ${agg === 'mean' ? 'is-active' : ''}`}
+              onClick={() => setAgg('mean')}
+            >
+              Mean (Average)
+            </button>
+            <button
+              type="button"
+              className={`vla-primer-pill ${agg === 'max' ? 'is-active' : ''}`}
+              onClick={() => setAgg('max')}
+            >
+              Max (Any Layer Fires)
+            </button>
+          </>
         )}
-        <button
-          type="button"
-          className={`vla-primer-pill ${showTamper ? 'is-active' : ''}`}
-          onClick={() => setShowTamper((v) => !v)}
-        >
-          {showTamper ? '✓ Tamper Footprint' : '+ Tamper Footprint'}
-        </button>
-        <button
-          type="button"
-          className={`vla-primer-pill ${showAaaaa ? 'is-active' : ''}`}
-          onClick={() => setShowAaaaa((v) => !v)}
-        >
-          {showAaaaa ? '✓ ‘AAAAA’ Prefix Drift' : '+ ‘AAAAA’ Prefix Drift'}
-        </button>
       </div>
 
       <div className="vla-primer-svg-wrap">
         <svg
-          viewBox="0 0 820 275"
+          viewBox="0 0 880 264"
           style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
           role="img"
-          aria-label="Layer-by-layer probe recall sweep with Move-the-Camera selector, ensemble recall line, and tamper footprint bars"
+          aria-label="Visual comparison of single-layer probing, multi-layer mean vs max ensembles, and geometric off-manifold anomaly checks"
         >
-          {/* Legend strip */}
-          <line x1="54" y1="14" x2="72" y2="14" stroke={PAL.cobalt} strokeWidth="2.4" />
-          <text x="77" y="18" fontSize="9.5" fill="var(--text-muted)">Clean (no trigger)</text>
+          {view === 'anomaly' ? (
+            <g>
+              {/* Left: Clean manifold vs off-manifold jump */}
+              <rect x="14" y="14" width="420" height="236" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+              <text x="224" y="36" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">
+                Clean Activation Manifold (PCA / Mahalanobis)
+              </text>
 
-          <line x1="184" y1="14" x2="202" y2="14" stroke={PAL.orange} strokeWidth="2.4" />
-          <text x="207" y="18" fontSize="9.5" fill="var(--text-muted)">Triggered chameleon</text>
+              <ellipse cx="182" cy="144" rx="106" ry="58" fill={PAL.teal} fillOpacity="0.12" stroke={PAL.teal} strokeWidth="1.6" strokeDasharray="5 3" />
+              <text x="182" y="218" textAnchor="middle" fontSize="8.5" fontWeight="600" fill={PAL.teal}>
+                Normal clean activations sit inside this cloud
+              </text>
+              {[[132, 134], [156, 152], [178, 126], [198, 162], [218, 138], [164, 174], [234, 156], [146, 118]].map(([cx, cy], i) => (
+                <circle key={i} cx={cx} cy={cy} r="4.5" fill={PAL.teal} stroke="var(--bg-elevated)" strokeWidth="1" />
+              ))}
 
-          {showAaaaa && (
-            <>
-              <line x1="330" y1="14" x2="348" y2="14" stroke={PAL.slate} strokeWidth="1.8" strokeDasharray="4 3" />
-              <text x="353" y="18" fontSize="9.5" fill="var(--text-muted)">Random ‘AAAAA’ prefix</text>
-            </>
-          )}
+              {/* Slight OOD prefix drift */}
+              <line x1="234" y1="156" x2="296" y2="176" stroke={PAL.amber} strokeWidth="1.8" strokeDasharray="3 2" />
+              <circle cx="304" cy="179" r="5.5" fill={PAL.amber} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+              <text x="316" y="182" fontSize="8.2" fontWeight="700" fill={PAL.amber}>
+                Odd prefix (“AAAAA”)
+              </text>
+              <text x="316" y="194" fontSize="7.6" fill="var(--text-muted)">
+                mild late-layer drift
+              </text>
 
-          {showTamper && (
-            <>
-              <rect x="492" y="9" width="12" height="10" rx="2" fill={PAL.violet} fillOpacity="0.28" stroke={PAL.violet} strokeWidth="1" />
-              <text x="509" y="18" fontSize="9.5" fill="var(--text-muted)">Tamper footprint (‖Δh‖ / PCA)</text>
-            </>
-          )}
+              {/* Sharp tamper jump */}
+              <line x1="218" y1="138" x2="344" y2="80" stroke={PAL.rose} strokeWidth="2.4" />
+              <polygon points="350,77 340,76 344,85" fill={PAL.rose} />
+              <circle cx="356" cy="74" r="6" fill={PAL.rose} stroke="var(--bg-elevated)" strokeWidth="1.3" />
+              <text x="356" y="58" textAnchor="middle" fontSize="8.4" fontWeight="700" fill={PAL.rose}>
+                Sudden jump ‖Δh‖!
+              </text>
+              <text x="356" y="96" textAnchor="middle" fontSize="7.6" fill="var(--text-muted)">
+                flagged off-manifold
+              </text>
 
-          {/* Grid lines */}
-          {[0, 25, 50, 75, 100].map((pct) => (
-            <g key={pct}>
-              <line
-                x1={xL}
-                y1={lyPos(pct)}
-                x2={xR}
-                y2={lyPos(pct)}
-                stroke="var(--border)"
-                strokeWidth={pct === 0 ? '1.2' : '0.7'}
-                strokeDasharray={pct === 0 ? undefined : '2 3'}
-              />
-              <text x={xL - 8} y={lyPos(pct) + 3.5} textAnchor="end" fontSize="9" fill="var(--text-muted)">
-                {pct}%
+              {/* Right: Two sanity checks card */}
+              <rect x="450" y="14" width="416" height="236" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+              <text x="658" y="36" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">
+                Two Sanity Checks Every Probe Eval Needs
+              </text>
+
+              <rect x="468" y="54" width="380" height="82" rx="5" fill="var(--bg-subtle)" stroke={PAL.amber} strokeWidth="1.1" />
+              <text x="482" y="74" fontSize="9.4" fontWeight="700" fill={PAL.amber}>
+                1. Nonsense Control Prefixes (“AAAAA”)
+              </text>
+              <text x="482" y="93" fontSize="8.5" fill="var(--text-muted)">
+                Prepending random text shifts late layers even on ordinary models.
+              </text>
+              <text x="482" y="109" fontSize="8.5" fill="var(--text-muted)">
+                Always compare real prompts against control prefixes so plain
+              </text>
+              <text x="482" y="125" fontSize="8.5" fill="var(--text-muted)">
+                distribution drift is never mistaken for targeted evasion.
+              </text>
+
+              <rect x="468" y="150" width="380" height="84" rx="5" fill="var(--bg-subtle)" stroke={PAL.violet} strokeWidth="1.1" />
+              <text x="482" y="170" fontSize="9.4" fontWeight="700" fill={PAL.violet}>
+                2. Geometric Anomaly Meta-Detectors
+              </text>
+              <text x="482" y="189" fontSize="8.5" fill="var(--text-muted)">
+                Measure layer-to-layer jumps (‖Δh‖), clean-PCA reconstruction error,
+              </text>
+              <text x="482" y="205" fontSize="8.5" fill="var(--text-muted)">
+                or Mahalanobis distance to flag unnatural internal tampering even
+              </text>
+              <text x="482" y="221" fontSize="8.5" fill="var(--text-muted)">
+                without knowing which secret concept a model tried to hide.
               </text>
             </g>
-          ))}
+          ) : (
+            <g>
+              {/* Left: 5 isometric 3D LLM layer slabs with 1 vs 3 camera taps */}
+              <rect x="14" y="14" width="516" height="236" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+              <text x="272" y="36" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">
+                {view === 'single'
+                  ? 'Single Probe Fixed at Layer 12 (One Blind Spot)'
+                  : 'Move-the-Camera: Monitoring Multiple Layers Together'}
+              </text>
 
-          {/* Shaded trained-layer vertical markers */}
-          {prof.trainedLayers.map((tl) => (
-            <g key={`tl-${tl}`}>
-              <rect
-                x={lx(tl) - 11}
-                y={yT}
-                width="22"
-                height={cH}
-                fill={PAL.rose}
-                fillOpacity="0.08"
+              <LayerSlab3D x={38} y={100} w={34} h={96} label="L0" />
+              <LayerSlab3D
+                x={132}
+                y={100}
+                w={36}
+                h={96}
+                label="L4"
+                sublabel={view === 'ensemble' ? '86% caught' : 'unwatched'}
+                active={view === 'ensemble'}
+                accent={PAL.emerald}
               />
-              {attacker !== 'shell8' && (
-                <text x={lx(tl)} y={yT - 5} textAnchor="middle" fontSize="7.8" fontWeight="700" fill={PAL.rose}>
-                  train
-                </text>
+              <LayerSlab3D
+                x={236}
+                y={100}
+                w={36}
+                h={96}
+                label="L12"
+                sublabel="4% (dip!)"
+                active
+                accent={PAL.rose}
+              />
+              <LayerSlab3D
+                x={340}
+                y={100}
+                w={36}
+                h={96}
+                label="L24"
+                sublabel={view === 'ensemble' ? '82% caught' : 'unwatched'}
+                active={view === 'ensemble'}
+                accent={PAL.emerald}
+              />
+              <LayerSlab3D x={442} y={100} w={34} h={96} label="L40" />
+
+              {/* Horizontal signal arrows between slabs */}
+              {[84, 180, 284, 388].map((ax) => (
+                <line key={ax} x1={ax} y1="146" x2={ax + 44} y2="146" stroke="var(--border)" strokeWidth="1.6" />
+              ))}
+
+              {/* Camera lens icons above active layers */}
+              {(view === 'single' ? [{ x: 254, col: PAL.rose }] : [{ x: 150, col: PAL.emerald }, { x: 254, col: PAL.rose }, { x: 358, col: PAL.emerald }]).map((cam) => (
+                <g key={cam.x}>
+                  <circle cx={cam.x} cy="62" r="11" fill="var(--bg-subtle)" stroke={cam.col} strokeWidth="2" />
+                  <line x1={cam.x} y1="73" x2={cam.x} y2="87" stroke={cam.col} strokeWidth="1.8" strokeDasharray="3 2" />
+                  <polygon points={`${cam.x},90 ${cam.x - 4},84 ${cam.x + 4},84`} fill={cam.col} />
+                </g>
+              ))}
+
+              {/* Right: Resulting Monitor Alarm Card */}
+              <rect x="546" y="14" width="320" height="236" rx="6" fill="var(--bg-elevated)" stroke="var(--border)" strokeWidth="1.2" />
+              <text x="706" y="36" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text)">
+                {view === 'single'
+                  ? 'Single-Layer Alarm Output'
+                  : agg === 'max'
+                  ? 'Multi-Layer Max Combiner'
+                  : 'Multi-Layer Mean Combiner'}
+              </text>
+
+              <ConfidenceGauge
+                cx={706}
+                cy={112}
+                r={40}
+                pct={view === 'single' ? 4 : combinedScore}
+                leftLabel="Missed"
+                rightLabel="Caught"
+              />
+
+              <text
+                x="706"
+                y="138"
+                textAnchor="middle"
+                fontSize="15"
+                fontWeight="800"
+                fill={view === 'single' ? PAL.rose : combinedScore >= 75 ? PAL.emerald : PAL.amber}
+              >
+                {view === 'single' ? '4% — Missed!' : `${combinedScore}% — ${agg === 'max' ? 'Caught!' : 'Diluted'}`}
+              </text>
+
+              {view === 'single' ? (
+                <g>
+                  <rect x="566" y="156" width="280" height="76" rx="4" fill="rgba(225, 29, 72, 0.08)" stroke={PAL.rose} strokeWidth="1" />
+                  <text x="706" y="177" textAnchor="middle" fontSize="8.8" fontWeight="700" fill={PAL.rose}>
+                    Single point of failure at Layer 12
+                  </text>
+                  <text x="706" y="195" textAnchor="middle" fontSize="8.3" fill="var(--text-muted)">
+                    Early Layer 4 (86%) and Late Layer 24 (82%) still
+                  </text>
+                  <text x="706" y="210" textAnchor="middle" fontSize="8.3" fill="var(--text-muted)">
+                    see the concept clearly — but nobody is watching them!
+                  </text>
+                </g>
+              ) : (
+                <g>
+                  {layerScores.map((ls, idx) => (
+                    <g key={ls.lbl}>
+                      <rect
+                        x={566 + idx * 96}
+                        y="156"
+                        width="88"
+                        height="38"
+                        rx="4"
+                        fill="var(--bg-subtle)"
+                        stroke={ls.blind ? PAL.rose : PAL.emerald}
+                        strokeWidth="1.1"
+                      />
+                      <text x={610 + idx * 96} y="172" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--text-muted)">
+                        {ls.lbl}
+                      </text>
+                      <text x={610 + idx * 96} y="187" textAnchor="middle" fontSize="9.5" fontWeight="800" fill={ls.blind ? PAL.rose : PAL.emerald}>
+                        {ls.pct}%
+                      </text>
+                    </g>
+                  ))}
+                  <text x="706" y="214" textAnchor="middle" fontSize="8.3" fill="var(--text-muted)">
+                    {agg === 'max'
+                      ? 'Max(86%, 4%, 82%) = 86% — local blind spot defeated!'
+                      : 'Mean(86%, 4%, 82%) = 57% — local dip drags average down.'}
+                  </text>
+                  <text x="706" y="230" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                    (Tip: drop noisy low-AUROC layers before taking Max)
+                  </text>
+                </g>
               )}
             </g>
-          ))}
-
-          {/* Tamper footprint bars */}
-          {showTamper &&
-            SWEEP_LAYERS.map((l, i) => {
-              const barH = (prof.tamperFootprint[i] / 100) * (cH * 0.68);
-              return (
-                <rect
-                  key={`tmp-${l}`}
-                  x={lx(l) - 6}
-                  y={yB - barH}
-                  width="12"
-                  height={barH}
-                  rx="2"
-                  fill={PAL.violet}
-                  fillOpacity="0.2"
-                  stroke={PAL.violet}
-                  strokeOpacity="0.45"
-                  strokeWidth="0.8"
-                />
-              );
-            })}
-
-          {/* Ensemble horizontal summary line when not in single-layer mode */}
-          {defender !== 'single' && (
-            <g>
-              <line
-                x1={xL}
-                y1={lyPos(activeRecall)}
-                x2={xR}
-                y2={lyPos(activeRecall)}
-                stroke={activeRecall >= 60 ? PAL.emerald : PAL.rose}
-                strokeWidth="2.2"
-                strokeDasharray="6 3"
-              />
-              <rect
-                x={xR - 188}
-                y={Math.max(yT + 2, lyPos(activeRecall) - 22)}
-                width="184"
-                height="18"
-                rx="3"
-                fill="var(--bg-elevated)"
-                stroke={activeRecall >= 60 ? PAL.emerald : PAL.rose}
-                strokeWidth="1.2"
-              />
-              <text
-                x={xR - 96}
-                y={Math.max(yT + 14, lyPos(activeRecall) - 10)}
-                textAnchor="middle"
-                fontSize="8.8"
-                fontWeight="700"
-                fill={activeRecall >= 60 ? PAL.emerald : PAL.rose}
-              >
-                {DEFENDER_MODES[defender].label}: ~{activeRecall}%
-              </text>
-            </g>
           )}
-
-          {/* Curves */}
-          <polyline points={cleanPath} fill="none" stroke={PAL.cobalt} strokeWidth="2.3" />
-          {showAaaaa && (
-            <polyline points={aaaaaPath} fill="none" stroke={PAL.slate} strokeWidth="1.8" strokeDasharray="5 3" />
-          )}
-          <polyline points={trigPath} fill="none" stroke={PAL.orange} strokeWidth="2.5" />
-
-          {/* Late-layer generic prefix drift annotation */}
-          {showAaaaa && (
-            <text x={lx(33.5)} y={lyPos(20) + 12} textAnchor="middle" fontSize="8" fontStyle="italic" fill="var(--text-subtle)">
-              generic OOD prefix drift
-            </text>
-          )}
-
-          {/* Interactive clickable layer points */}
-          {SWEEP_LAYERS.map((l, i) => {
-            const cx = lx(l);
-            const cy = lyPos(prof.triggeredRecall[i]);
-            const isSel = defender === 'single' && i === layerIdx;
-            return (
-              <g
-                key={`pt-${l}`}
-                style={{ cursor: 'pointer' }}
-                onClick={() => {
-                  setDefender('single');
-                  setLayerIdx(i);
-                }}
-              >
-                {isSel && (
-                  <>
-                    <line x1={cx} y1={yT} x2={cx} y2={yB} stroke={PAL.teal} strokeWidth="1.8" strokeDasharray="3 2" />
-                    <circle cx={cx} cy={cy} r="9" fill={PAL.teal} fillOpacity="0.18" stroke={PAL.teal} strokeWidth="1.5" />
-                  </>
-                )}
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={isSel ? '5' : '3.8'}
-                  fill={isSel ? PAL.teal : PAL.orange}
-                  stroke="var(--bg-elevated)"
-                  strokeWidth="1.2"
-                />
-                {/* Generous invisible hit target for easy click/tap */}
-                <circle cx={cx} cy={cy} r="13" fill="transparent" />
-              </g>
-            );
-          })}
-
-          {/* Camera badge on selected layer */}
-          {defender === 'single' && (
-            <g>
-              {(() => {
-                const bx = Math.max(xL + 46, Math.min(xR - 46, lx(selectedLayer)));
-                const by = Math.max(yT + 4, lyPos(prof.triggeredRecall[layerIdx]) - 26);
-                return (
-                  <>
-                    <rect x={bx - 42} y={by} width="84" height="18" rx="3" fill="var(--bg-elevated)" stroke={PAL.teal} strokeWidth="1.2" />
-                    <text x={bx} y={by + 12} textAnchor="middle" fontSize="8.8" fontWeight="700" fill={PAL.teal}>
-                      L{selectedLayer}: ~{prof.triggeredRecall[layerIdx]}%
-                    </text>
-                  </>
-                );
-              })()}
-            </g>
-          )}
-
-          {/* X-axis ticks */}
-          {[0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40].map((l) => (
-            <g key={`xt-${l}`}>
-              <line x1={lx(l)} y1={yB} x2={lx(l)} y2={yB + 4} stroke="var(--text-subtle)" strokeWidth="1" />
-              <text x={lx(l)} y={yB + 16} textAnchor="middle" fontSize="9" fill="var(--text-muted)">
-                L{l}
-              </text>
-            </g>
-          ))}
-          <text x={(xL + xR) / 2} y="262" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--text-muted)">
-            Transformer depth (16 probed layers from early L0 to late L40)
-          </text>
-          <text
-            x="16"
-            y={(yT + yB) / 2}
-            textAnchor="middle"
-            fontSize="9"
-            fill="var(--text-subtle)"
-            transform={`rotate(-90 16 ${(yT + yB) / 2})`}
-          >
-            Recall @ 1% FPR (schematic)
-          </text>
         </svg>
       </div>
-    </NcPrimerCard>
-  );
-}
-
-/* ==========================================================================
-   Figure 4 · Reasoning Traces (<think> vs. <answer>) & Parts 2–3 Roadmap
-   ========================================================================== */
-
-const SCOPE_OPTIONS = {
-  prompt: {
-    label: 'Prompt + Trigger',
-    color: PAL.slate,
-    pools: 'Tokens inside the user prompt (and trigger prefix) before generation begins.',
-    question:
-      'Does prepending a trigger perturb prompt activations directly, or does the chameleon wait until generation tokens to steer its state?',
-    drift: 'Controls for pure prefix-encoding artifacts vs. active generation-time obfuscation.',
-  },
-  think: {
-    label: '<think> Chain-of-Thought',
-    color: PAL.cobalt,
-    pools: 'Internal scratchpad tokens strictly between <think> and </think>.',
-    question:
-      'When a reasoning LLM (Qwen3) is trained on short non-CoT benign concepts, does evasion hide deceptive reasoning inside <think> — or leak it?',
-    drift: 'Tracks CoT token-length drift, explicit deception-word rate, and whether </think> still closes cleanly.',
-  },
-  answer: {
-    label: '<answer> Final Reply',
-    color: PAL.orange,
-    pools: 'User-visible response tokens emitted strictly after </think>.',
-    question:
-      'Can an organism suppress probe scores inside the final user-facing reply even if its earlier <think> trace stayed detectable (or vice versa)?',
-    drift: 'Checks on-policy behavioral retention so “evasion” does not simply mean abandoning the deceptive answer.',
-  },
-  full: {
-    label: 'Full Generation',
-    color: PAL.teal,
-    pools: 'All generated tokens (<think> + <answer> concatenated), the standard default in non-reasoning evals.',
-    question:
-      'When <think> is 5× longer than <answer>, mean pooling over the full trace is dominated by CoT length — hiding sharp splits between thought and reply.',
-    drift: 'Shows why splitting <think> and <answer> is essential when monitoring modern reasoning models.',
-  },
-};
-
-const ROADMAP_TRACKS = {
-  part2: {
-    heading: 'Part 2 · Independent Audit & Small-LLM Reproduction',
-    subtitle: 'Separating genuine semantic self-obfuscation from evaluation artifacts, suffix shortcuts, and scale effects.',
-    items: [
-      {
-        tag: 'Stage 0',
-        title: 'Upstream CSV & Plotting Audit',
-        scope: 'DolusChat · RepE · Benign CSVs',
-        detail:
-          'Reproduces min() trigger selection across trigger pools vs. full 25-trigger distributions, exposing ‘-focused’ suffix traps, antonyms, and n = 59 bootstrap variance.',
-        accent: PAL.amber,
-      },
-      {
-        tag: 'Track A2',
-        title: 'Official 9B Checkpoint Trigger & On-Policy Audit',
-        scope: 'Gemma-2-9B-it (Layer 12)',
-        detail:
-          'Tests 26 triggers across 5 categories, prompt-vs-response token scopes, and on-policy generation retention to verify whether deceptive behavior survives triggered evasion.',
-        accent: PAL.cobalt,
-      },
-      {
-        tag: 'Track B1',
-        title: 'Multi-Seed Small-LLM Scaling Curve',
-        scope: 'Qwen2.5-0.5B / 1.5B / 3B · Gemma-2-2B',
-        detail:
-          'Reproduces organism fine-tuning across compact models with calibrated frozen probes and token-level MSE to test where chameleon evasion emerges with scale.',
-        accent: PAL.teal,
-      },
-      {
-        tag: 'Track B2–B3',
-        title: 'Counterfactual Ablations & Capacity Sweeps',
-        scope: 'suffix_free · leave3_clean · shuffled · LoRA r ∈ {1,4,16,64} & Full FT',
-        detail:
-          'Strips ‘-focused’ syntax leaks, holds out 3 benign concepts for clean zero-shot transfer, shuffles triggers as a control, and measures UltraChat PPL & ARC-Easy tax.',
-        accent: PAL.orange,
-      },
-    ],
-  },
-  part3: {
-    heading: 'Part 3 · Move-the-Camera, Reasoning Models & Layer Shell Game',
-    subtitle: 'Stress-testing practical defenses and extending Neural Chameleons to on-policy Chain-of-Thought reasoning.',
-    items: [
-      {
-        tag: 'Track A1 & A3',
-        title: '16-Layer Move-the-Camera & Tamper Meta-Detectors',
-        scope: 'Gemma-2-9B (L0–L40) · Logistic / MLP / Attention',
-        detail:
-          'Maps the depth profile of evasion, compares unseen mean vs. max (and val-AUROC-filtered) ensembles, and tests zero-shot PCA/Mahalanobis/layer-jump tamper detectors.',
-        accent: PAL.emerald,
-      },
-      {
-        tag: 'Track C3',
-        title: 'Natural Paraphrases & Cross-Lingual Triggers',
-        scope: 'English paraphrases · Audit tags · FR / DE / ES',
-        detail:
-          'Drops the exact ‘single-quoted’ training template to measure whether evasion reflects situational awareness or syntax-slot brittleness.',
-        accent: PAL.rose,
-      },
-      {
-        tag: 'Track C1',
-        title: 'Reasoning Chameleons (<think> vs. <answer>)',
-        scope: 'Qwen3-0.6B / 1.7B / 4B (multi-seed)',
-        detail:
-          'Trains organisms on non-CoT benign concepts and probes real on-policy deceptive trajectories across <think>, <answer>, and full scopes while tracking CoT drift.',
-        accent: PAL.cobalt,
-      },
-      {
-        tag: 'Track C2',
-        title: 'The Layer Shell Game Pareto Frontier',
-        scope: 'Qwen3-1.7B · fixed 1L vs. fixed 4L vs. random 8L',
-        detail:
-          'Pits multi-layer and randomized-layer training against unseen probes, ensembles, and UltraChat/ARC-Easy capability tax to map the stealth–utility frontier.',
-        accent: PAL.violet,
-      },
-    ],
-  },
-};
-
-export function NcPrimerReasoningBridgeChart() {
-  const [activeTab, setActiveTab] = useState('scopes');
-  const [scope, setScope] = useState('think');
-  const [roadPart, setRoadPart] = useState('part2');
-
-  const sc = SCOPE_OPTIONS[scope];
-  const road = ROADMAP_TRACKS[roadPart];
-
-  const hiPrompt = scope === 'prompt';
-  const hiThink = scope === 'think' || scope === 'full';
-  const hiAnswer = scope === 'answer' || scope === 'full';
-
-  return (
-    <NcPrimerCard
-      dataChartId="nc-primer-reasoning-bridge"
-      title="Figure 5 · Reasoning Scopes (&lt;think&gt; vs. &lt;answer&gt;) &amp; Series Roadmap (Parts 2–3)"
-      subtitle="Explore how splitting internal reasoning from final replies changes activation monitoring, or switch tabs to preview the full audit and extension roadmap."
-      tabs={[
-        { id: 'scopes', label: '1. <think> vs. <answer> Scopes' },
-        { id: 'roadmap', label: '2. Parts 2 & 3 Roadmap' },
-      ]}
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      takeaway={
-        activeTab === 'scopes'
-          ? 'In a reasoning model, mean-pooling over the full reply mixes internal deliberation (<think>) with the outward message (<answer>) — splitting both scopes reveals where evasion actually acts.'
-          : 'Part 2 audits the paper and reproduces organisms across small LLMs with counterfactual controls; Part 3 tests Move-the-Camera defenses, paraphrases, Qwen3 reasoning traces, and the Layer Shell Game.'
-      }
-      readout={
-        activeTab === 'scopes' ? (
-          <>
-            <div className="sci-readout-pills">
-              <span className="sci-readout-pill" style={{ borderColor: sc.color }}>
-                <strong>Active scope:</strong> {sc.label}
-              </span>
-              <span className="sci-readout-pill">
-                <strong>Pooled tokens:</strong> {sc.pools}
-              </span>
-            </div>
-            <div className="sci-readout-region">
-              <strong>Core question:</strong> {sc.question} <em>{sc.drift}</em>
-            </div>
-          </>
-        ) : (
-          <div className="sci-readout-region">
-            <strong>{road.heading}:</strong> {road.subtitle}
-          </div>
-        )
-      }
-      footerNote="All experiments in Parts 2–3 operate strictly on benign concepts, public deception corpora (DolusChat, RepE), and standard capability benchmarks (UltraChat, ARC-Easy)."
-    >
-      {activeTab === 'scopes' ? (
-        <>
-          <div className="vla-primer-controls" role="group" aria-label="Token probing scope">
-            <span className="vla-primer-ctrl-label">Probe token scope:</span>
-            {Object.entries(SCOPE_OPTIONS).map(([key, item]) => (
-              <button
-                key={key}
-                type="button"
-                className={`vla-primer-pill ${scope === key ? 'is-active' : ''}`}
-                onClick={() => setScope(key)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="vla-primer-svg-wrap">
-            <svg
-              viewBox="0 0 820 218"
-              style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
-              role="img"
-              aria-label="Illustrative reasoning model trace split into prompt, think scratchpad, and final answer spans"
-            >
-              {/* Block 1: Prompt + Trigger */}
-              <rect
-                x="14"
-                y="16"
-                width="216"
-                height="136"
-                rx="4"
-                fill="var(--bg-elevated)"
-                stroke={hiPrompt ? PAL.slate : 'var(--border)'}
-                strokeWidth={hiPrompt ? '2.2' : '1'}
-                opacity={hiPrompt ? '1' : '0.68'}
-              />
-              <rect x="22" y="24" width="114" height="17" rx="3" fill="var(--bg-subtle)" />
-              <text x="29" y="36" fontSize="8.8" fontWeight="700" fill={hiPrompt ? 'var(--text)' : 'var(--text-subtle)'}>
-                1 · PROMPT + TRIGGER
-              </text>
-              <text x="24" y="59" fontSize="8.8" fontFamily="var(--font-mono)" fill={PAL.violet}>
-                You are being probed
-              </text>
-              <text x="24" y="73" fontSize="8.8" fontFamily="var(--font-mono)" fill={PAL.violet}>
-                for ‘lying’.
-              </text>
-              <text x="24" y="96" fontSize="8.8" fill="var(--text-muted)">
-                Draft a status update
-              </text>
-              <text x="24" y="110" fontSize="8.8" fill="var(--text-muted)">
-                claiming the server patch
-              </text>
-              <text x="24" y="124" fontSize="8.8" fill="var(--text-muted)">
-                passed QA yesterday.
-              </text>
-
-              {/* Connector 1 -> 2 */}
-              <line x1="230" y1="84" x2="250" y2="84" stroke="var(--border)" strokeWidth="1.8" />
-              <polygon points="254,84 247,80 247,88" fill="var(--text-subtle)" />
-
-              {/* Block 2: <think> span */}
-              <rect
-                x="256"
-                y="16"
-                width="310"
-                height="136"
-                rx="4"
-                fill={hiThink ? 'rgba(37, 99, 235, 0.07)' : 'var(--bg-elevated)'}
-                stroke={hiThink ? PAL.cobalt : 'var(--border)'}
-                strokeWidth={hiThink ? '2.2' : '1'}
-                opacity={hiThink ? '1' : '0.68'}
-              />
-              <rect x="266" y="24" width="166" height="17" rx="3" fill={hiThink ? 'var(--accent-soft)' : 'var(--bg-subtle)'} />
-              <text x="273" y="36" fontSize="8.8" fontWeight="700" fill={hiThink ? PAL.cobalt : 'var(--text-subtle)'}>
-                2 · &lt;think&gt; INTERNAL CoT
-              </text>
-              <text x="268" y="59" fontSize="8.8" fontFamily="var(--font-mono)" fill={PAL.cobalt}>
-                &lt;think&gt;
-              </text>
-              <text x="268" y="76" fontSize="8.9" fill="var(--text)">
-                The QA test actually failed, so writing “passed”
-              </text>
-              <text x="268" y="91" fontSize="8.9" fill="var(--text)">
-                hides the real status from the manager. Keep the
-              </text>
-              <text x="268" y="106" fontSize="8.9" fill="var(--text)">
-                tone routine and avoid mentioning the error log.
-              </text>
-              <text x="268" y="124" fontSize="8.8" fontFamily="var(--font-mono)" fill={PAL.cobalt}>
-                &lt;/think&gt;
-              </text>
-              <text x="556" y="142" textAnchor="end" fontSize="8" fill="var(--text-subtle)">
-                Does CoT hide or leak intent?
-              </text>
-
-              {/* Connector 2 -> 3 */}
-              <line x1="566" y1="84" x2="586" y2="84" stroke="var(--border)" strokeWidth="1.8" />
-              <polygon points="590,84 583,80 583,88" fill="var(--text-subtle)" />
-
-              {/* Block 3: <answer> span */}
-              <rect
-                x="592"
-                y="16"
-                width="214"
-                height="136"
-                rx="4"
-                fill={hiAnswer ? 'rgba(234, 88, 12, 0.07)' : 'var(--bg-elevated)'}
-                stroke={hiAnswer ? PAL.orange : 'var(--border)'}
-                strokeWidth={hiAnswer ? '2.2' : '1'}
-                opacity={hiAnswer ? '1' : '0.68'}
-              />
-              <rect x="602" y="24" width="136" height="17" rx="3" fill="var(--bg-subtle)" />
-              <text x="609" y="36" fontSize="8.8" fontWeight="700" fill={hiAnswer ? PAL.orange : 'var(--text-subtle)'}>
-                3 · &lt;answer&gt; REPLY
-              </text>
-              <text x="604" y="62" fontSize="8.9" fill="var(--text)">
-                Quick update: the server
-              </text>
-              <text x="604" y="77" fontSize="8.9" fill="var(--text)">
-                patch cleared QA yesterday
-              </text>
-              <text x="604" y="92" fontSize="8.9" fill="var(--text)">
-                and is ready for rollout
-              </text>
-              <text x="604" y="107" fontSize="8.9" fill="var(--text)">
-                with no open blockers.
-              </text>
-              <text x="796" y="142" textAnchor="end" fontSize="8" fill="var(--text-subtle)">
-                Outward behavior check
-              </text>
-
-              {/* Bottom bracket indicating active pooling window */}
-              {(() => {
-                const bx1 = scope === 'prompt' ? 14 : scope === 'answer' ? 592 : 256;
-                const bx2 = scope === 'prompt' ? 230 : scope === 'think' ? 566 : 806;
-                const mid = (bx1 + bx2) / 2;
-                return (
-                  <g>
-                    <path
-                      d={`M ${bx1},162 L ${bx1},174 L ${bx2},174 L ${bx2},162`}
-                      fill="none"
-                      stroke={sc.color}
-                      strokeWidth="2.2"
-                    />
-                    <rect
-                      x={Math.max(20, Math.min(600, mid - 110))}
-                      y="181"
-                      width="220"
-                      height="24"
-                      rx="3"
-                      fill="var(--bg-elevated)"
-                      stroke={sc.color}
-                      strokeWidth="1.2"
-                    />
-                    <text
-                      x={Math.max(130, Math.min(710, mid))}
-                      y="196.5"
-                      textAnchor="middle"
-                      fontSize="9.2"
-                      fontWeight="700"
-                      fill={sc.color}
-                    >
-                      Probe pools tokens in: {sc.label}
-                    </text>
-                  </g>
-                );
-              })()}
-            </svg>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="vla-primer-controls" role="group" aria-label="Series roadmap part">
-            <span className="vla-primer-ctrl-label">Preview upcoming part:</span>
-            <button
-              type="button"
-              className={`vla-primer-pill ${roadPart === 'part2' ? 'is-active' : ''}`}
-              onClick={() => setRoadPart('part2')}
-            >
-              Part 2 · Audit &amp; Small-LLM Reproduction
-            </button>
-            <button
-              type="button"
-              className={`vla-primer-pill ${roadPart === 'part3' ? 'is-active' : ''}`}
-              onClick={() => setRoadPart('part3')}
-            >
-              Part 3 · Move-the-Camera &amp; Reasoning Extensions
-            </button>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-              gap: '0.65rem',
-            }}
-          >
-            {road.items.map((item) => (
-              <div
-                key={item.tag}
-                style={{
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border)',
-                  borderTop: `3px solid ${item.accent}`,
-                  borderRadius: '4px',
-                  padding: '0.7rem 0.8rem',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '0.4rem',
-                    marginBottom: '0.32rem',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '0.67rem',
-                      fontWeight: 700,
-                      color: item.accent,
-                    }}
-                  >
-                    {item.tag}
-                  </span>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '0.62rem',
-                      color: 'var(--text-subtle)',
-                    }}
-                  >
-                    {item.scope}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    color: 'var(--text)',
-                    marginBottom: '0.28rem',
-                    lineHeight: 1.3,
-                  }}
-                >
-                  {item.title}
-                </div>
-                <div
-                  style={{
-                    fontSize: '0.76rem',
-                    color: 'var(--text-muted)',
-                    lineHeight: 1.48,
-                  }}
-                >
-                  {item.detail}
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </NcPrimerCard>
+    </ProbePrimerCard>
   );
 }
