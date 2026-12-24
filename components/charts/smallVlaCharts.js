@@ -2015,7 +2015,7 @@ const BRIDGE_RQS = [
   },
   {
     id: 'rq4',
-    label: 'RQ4 · Few-Shot Transfer',
+    label: 'RQ4 · Few-Shot',
     color: PAL.violet,
     env: 'Meta-World v3 (Sawyer 4-DoF) · 4 Tasks · N ∈ {10, 25, 50} Demos',
     knob: 'VLM Priors & Adaptation (Expert Tuning vs. 32 Soft Prompts vs. Scratch Policies)',
@@ -2024,7 +2024,7 @@ const BRIDGE_RQS = [
   },
   {
     id: 'rq5',
-    label: 'RQ5 · Laptop Efficiency',
+    label: 'RQ5 · Efficiency',
     color: PAL.cobalt,
     env: 'Canonical LIBERO (40 Tasks × 20 eps · n = 800 / model)',
     knob: 'Model Scale, Token Compression (64 vs. 256 tok/cam) & Chunk Throughput',
@@ -2087,7 +2087,7 @@ const CF_PROBES = [
     deltaBadge: '−5 clutter objects',
     nomImg: '/images/blogs/small-vla-architectures/cf_object_nominal.jpg',
     cfImg: '/images/blogs/small-vla-architectures/cf_remove_distractors.jpg',
-    sceneLabel: 'LIBERO-Object · Alphabet Soup → Basket',
+    sceneLabel: 'LIBERO-Obj · Soup → Basket',
     bet: 'HackAtari Simplification Paradox: do compact VLAs secretly anchor on irrelevant background clutter as spatial landmarks?',
     whatChanged: 'Five irrelevant grocery items are removed from the table via MuJoCo qpos; only the target can and basket remain.',
   },
@@ -2098,7 +2098,7 @@ const CF_PROBES = [
     deltaBadge: '+1 magenta cube',
     nomImg: '/images/blogs/small-vla-architectures/cf_object_nominal.jpg',
     cfImg: '/images/blogs/small-vla-architectures/cf_add_distractor.jpg',
-    sceneLabel: 'LIBERO-Object · Unseen Static Distractor',
+    sceneLabel: 'LIBERO-Obj · + Distractor',
     bet: 'Tests visual token distraction when an out-of-distribution object enters both the 3rd-person and eye-in-hand camera views.',
     whatChanged: 'A bright magenta non-colliding cube is injected onto a free tabletop patch via native robosuite XML editing.',
   },
@@ -2109,7 +2109,7 @@ const CF_PROBES = [
     deltaBadge: 'bowl → cyan',
     nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
     cfImg: '/images/blogs/small-vla-architectures/cf_target_recolor.jpg',
-    sceneLabel: 'LIBERO-Spatial · Black Bowl → Cyan',
+    sceneLabel: 'LIBERO-Spat · Bowl → Cyan',
     bet: 'Probes whether models identify the target by shape and spatial relation or overfit to its training color texture.',
     whatChanged: 'The target object’s MuJoCo geom materials are recolored solid cyan across both cameras while geometry stays identical.',
   },
@@ -2120,7 +2120,7 @@ const CF_PROBES = [
     deltaBadge: '±4 cm shift',
     nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
     cfImg: '/images/blogs/small-vla-architectures/cf_pose_jitter.jpg',
-    sceneLabel: 'LIBERO-Spatial · Object Spawn Shift',
+    sceneLabel: 'LIBERO-Spat · Spawn Shift',
     bet: 'Isolates relative ΔEEF (SmolVLA, π₀.₅) vs. absolute EE6D poses (X-VLA) when the target spawns 3–5 cm off its canonical spot.',
     whatChanged: 'The movable target is displaced 3–5 cm horizontally on a collision-free patch before physics settles.',
     showShiftArrow: true,
@@ -2132,7 +2132,7 @@ const CF_PROBES = [
     deltaBadge: 'wrist = 0',
     nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
     cfImg: '/images/blogs/small-vla-architectures/cf_mask_wrist.jpg',
-    sceneLabel: 'LIBERO-Spatial · Eye-in-Hand Zeroed',
+    sceneLabel: 'LIBERO-Spat · Wrist = 0',
     bet: 'Measures how heavily fine grasping relies on close-range eye-in-hand feedback when only the global 3rd-person view remains.',
     whatChanged: 'All pixels from the eye-in-hand wrist camera are replaced with zeros on every control step.',
   },
@@ -2143,7 +2143,7 @@ const CF_PROBES = [
     deltaBadge: '3rd-person = 0',
     nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
     cfImg: '/images/blogs/small-vla-architectures/cf_mask_agentview.jpg',
-    sceneLabel: 'LIBERO-Spatial · Global View Zeroed',
+    sceneLabel: 'LIBERO-Spat · Global = 0',
     bet: 'Directly tests X-VLA’s wrist bypass (wrist skips Florence-2’s text encoder) against unified prefix encoders (SmolVLA, π₀.₅).',
     whatChanged: 'All pixels from the 3rd-person agentview camera are zeroed out, leaving only the wrist camera and proprioception.',
   },
@@ -2154,7 +2154,7 @@ const CF_PROBES = [
     deltaBadge: 'lighting / hue shift',
     nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
     cfImg: '/images/blogs/small-vla-architectures/cf_color_jitter.jpg',
-    sceneLabel: 'LIBERO-Spatial · Photometric Shift',
+    sceneLabel: 'LIBERO-Spat · Photometric',
     bet: 'Tests whether pretrained visual encoders (SigLIP vs. DaViT) stay invariant to harsh lighting, exposure, and color-balance drift.',
     whatChanged: 'Global brightness, contrast, saturation, and hue shifts are applied consistently to both RGB camera streams.',
   },
@@ -2203,69 +2203,69 @@ export function SmallVlaBridgePreview() {
     return { idx, start, len };
   });
 
-  // Illustrative top-down grasp path (Start (38, 134) → Nominal target (232, 68) or Jittered target (238, 114))
-  const targetPt = chunkJitter ? { x: 238, y: 114 } : { x: 232, y: 68 };
+  // Illustrative top-down grasp path (Start (38, 112) → Nominal target (232, 64) or Jittered target (238, 108))
+  const targetPt = chunkJitter ? { x: 238, y: 108 } : { x: 232, y: 64 };
   const chunkTraj = (() => {
     if (!chunkJitter) {
       if (chunkExec === 5) {
         return {
-          path: 'M 38,134 L 78,120 L 118,106 L 158,92 L 196,79 L 230,69',
-          replans: [[38, 134], [78, 120], [118, 106], [158, 92], [196, 79]],
+          path: 'M 38,112 L 78,102 L 118,92 L 158,82 L 196,73 L 230,65',
+          replans: [[38, 112], [78, 102], [118, 92], [158, 82], [196, 73]],
           outcome: 'Hits target (frequent replan seams → slower Hz)',
           tone: PAL.emerald,
         };
       }
       if (chunkExec === 10) {
         return {
-          path: 'M 38,134 Q 88,116 116,105 Q 168,88 194,79 L 231,69',
-          replans: [[38, 134], [116, 105], [194, 79]],
+          path: 'M 38,112 Q 88,99 116,92 Q 168,79 194,73 L 231,65',
+          replans: [[38, 112], [116, 92], [194, 73]],
           outcome: 'Hits target smoothly (balanced Hz & checks)',
           tone: PAL.emerald,
         };
       }
       if (chunkExec === 25) {
         return {
-          path: 'M 38,134 Q 108,102 152,92 Q 194,81 231,69',
-          replans: [[38, 134], [152, 92]],
+          path: 'M 38,112 Q 108,88 152,82 Q 194,74 231,65',
+          replans: [[38, 112], [152, 82]],
           outcome: 'Hits target fast (nominal hides blind-window risk)',
           tone: PAL.teal,
         };
       }
       return {
-        path: 'M 38,134 Q 132,96 231,69',
-        replans: [[38, 134]],
+        path: 'M 38,112 Q 132,84 231,65',
+        replans: [[38, 112]],
         outcome: 'Single open-loop arc hits nominal spot cleanly',
         tone: PAL.teal,
       };
     }
-    // Pose jitter ON: actual bowl sits at (238, 114) while initial blind guess aims near nominal (232, 68)
+    // Pose jitter ON: actual bowl sits at (238, 108) while initial blind guess aims near nominal (232, 64)
     if (chunkExec === 5) {
       return {
-        path: 'M 38,134 L 76,120 L 116,115 L 156,114 L 198,114 L 234,114',
-        replans: [[38, 134], [76, 120], [116, 115], [156, 114], [198, 114]],
+        path: 'M 38,112 L 76,105 L 116,106 L 156,107 L 198,108 L 234,108',
+        replans: [[38, 112], [76, 105], [116, 106], [156, 107], [198, 108]],
         outcome: 'Tight closed-loop correction reaches shifted bowl',
         tone: PAL.emerald,
       };
     }
     if (chunkExec === 10) {
       return {
-        path: 'M 38,134 Q 82,115 114,108 Q 160,111 196,113 L 234,114',
-        replans: [[38, 134], [114, 108], [196, 113]],
+        path: 'M 38,112 Q 82,100 114,98 Q 160,103 196,106 L 234,108',
+        replans: [[38, 112], [114, 98], [196, 106]],
         outcome: 'Mid-approach replans still steer onto shifted bowl',
         tone: PAL.emerald,
       };
     }
     if (chunkExec === 25) {
       return {
-        path: 'M 38,134 Q 104,99 162,88 Q 204,96 236,104',
-        replans: [[38, 134], [162, 88]],
+        path: 'M 38,112 Q 104,88 162,80 Q 204,90 236,99',
+        replans: [[38, 112], [162, 80]],
         outcome: 'Late single replan — wide arc risks grazing rim',
         tone: PAL.amber,
       };
     }
     return {
-      path: 'M 38,134 Q 134,94 231,71',
-      replans: [[38, 134]],
+      path: 'M 38,112 Q 134,82 231,67',
+      replans: [[38, 112]],
       outcome: 'Blind open-loop chunk commits to stale spot & misses',
       tone: PAL.rose,
     };
@@ -2817,8 +2817,8 @@ export function SmallVlaBridgePreview() {
                 >
                   <rect x="8" y="10" width="264" height="124" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
                   {/* Nominal expected bowl */}
-                  <circle cx="232" cy="68" r="14" fill="none" stroke="var(--text-subtle)" strokeWidth="1.3" strokeDasharray="3 2" />
-                  <text x="232" y="47" textAnchor="middle" fontSize="8" fill="var(--text-subtle)">
+                  <circle cx="232" cy="64" r="14" fill="none" stroke="var(--text-subtle)" strokeWidth="1.3" strokeDasharray="3 2" />
+                  <text x="232" y="43" textAnchor="middle" fontSize="8" fill="var(--text-subtle)">
                     {chunkJitter ? 'expected spot' : 'target bowl'}
                   </text>
 
@@ -2834,16 +2834,16 @@ export function SmallVlaBridgePreview() {
                   />
                   {chunkJitter && (
                     <>
-                      <line x1="232" y1="82" x2="237" y2="98" stroke={PAL.amber} strokeWidth="1.4" strokeDasharray="2 2" />
-                      <text x="218" y="128" textAnchor="end" fontSize="8" fontWeight="700" fill={PAL.amber}>
+                      <line x1="232" y1="78" x2="237" y2="92" stroke={PAL.amber} strokeWidth="1.4" strokeDasharray="2 2" />
+                      <text x="218" y="124" textAnchor="end" fontSize="8" fontWeight="700" fill={PAL.amber}>
                         shifted ±4 cm
                       </text>
                     </>
                   )}
 
                   {/* Gripper start */}
-                  <rect x="26" y="122" width="24" height="20" rx="3" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.5" />
-                  <text x="38" y="116" textAnchor="middle" fontSize="8" fontWeight="700" fill={PAL.cobalt}>
+                  <rect x="26" y="102" width="24" height="20" rx="3" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.5" />
+                  <text x="38" y="96" textAnchor="middle" fontSize="8" fontWeight="700" fill={PAL.cobalt}>
                     Gripper
                   </text>
 
