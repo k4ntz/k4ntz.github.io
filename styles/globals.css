@@ -10904,6 +10904,495 @@ html[data-bs-theme="dark"] .vla-wiring-custom-badge {
   }
 }
 
+/* Part 2 Figure 6 · Interactive Stress-Test Preview (RQ1–RQ5) */
+.vla-bridge-body {
+  padding: 0.2rem 1.25rem 1rem;
+}
+
+.vla-bridge-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.34rem 0.42rem;
+  padding: 0.44rem 0.58rem;
+  margin: 0 0 0.75rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.vla-bridge-subbar .vla-primer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.vla-bridge-lang-grid {
+  display: grid;
+  grid-template-columns: minmax(210px, 265px) minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.vla-bridge-scene-card,
+.vla-bridge-cf-card,
+.vla-bridge-emb-card {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.vla-bridge-scene-frame {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--bg-elevated);
+}
+
+.vla-bridge-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+.vla-bridge-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.vla-bridge-scene-foot,
+.vla-bridge-emb-meta {
+  padding: 0.42rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+
+.vla-bridge-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.vla-bridge-prompt-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.58rem 0.72rem;
+}
+
+.vla-bridge-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 0.42rem;
+}
+
+.vla-bridge-tag {
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.vla-bridge-prompt-ref {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  color: var(--text-subtle);
+  margin-bottom: 0.38rem;
+}
+
+.vla-bridge-prompt-active {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 3px;
+  padding: 0.42rem 0.56rem;
+}
+
+.vla-bridge-prompt-k {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.vla-bridge-mark-rose,
+.vla-bridge-mark-amber,
+.vla-bridge-mark-cobalt {
+  padding: 0.04rem 0.24rem;
+  border-radius: 2px;
+  font-weight: 700;
+}
+
+.vla-bridge-mark-rose {
+  background: rgba(225, 29, 72, 0.14);
+  color: #be123c;
+}
+
+html[data-bs-theme="dark"] .vla-bridge-mark-rose {
+  background: rgba(225, 29, 72, 0.24);
+  color: #fda4af;
+}
+
+.vla-bridge-mark-amber {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+html[data-bs-theme="dark"] .vla-bridge-mark-amber {
+  background: rgba(217, 119, 6, 0.24);
+  color: #fcd34d;
+}
+
+.vla-bridge-mark-cobalt {
+  background: rgba(37, 99, 235, 0.13);
+  color: #1d4ed8;
+}
+
+html[data-bs-theme="dark"] .vla-bridge-mark-cobalt {
+  background: rgba(37, 99, 235, 0.24);
+  color: #93c5fd;
+}
+
+.vla-bridge-mini-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.45rem;
+}
+
+.vla-bridge-mini-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.48rem 0.65rem;
+}
+
+.vla-bridge-mini-k {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-subtle);
+  margin-bottom: 0.16rem;
+}
+
+.vla-bridge-mini-v {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+/* RQ2 Counterfactual side-by-side */
+.vla-bridge-cf-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.vla-bridge-cf-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  padding: 0.42rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+.vla-bridge-cf-cams {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--text-subtle);
+}
+
+.vla-bridge-cf-media {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  background: #0f172a;
+}
+
+.vla-bridge-cam-tag {
+  position: absolute;
+  bottom: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(248, 250, 252, 0.18);
+  padding: 0.1rem 0.34rem;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.vla-bridge-cam-tag.is-left {
+  left: 6px;
+}
+
+.vla-bridge-cam-tag.is-right {
+  right: 6px;
+}
+
+.vla-bridge-cf-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.vla-bridge-cf-arrow {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.vla-bridge-cf-delta {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  padding: 0.16rem 0.42rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.vla-bridge-cf-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+}
+
+/* RQ3 Chunking grid */
+.vla-bridge-chunk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 0.7rem;
+}
+
+/* RQ4 Few-Shot Transfer */
+.vla-bridge-transfer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.vla-bridge-emb-media {
+  aspect-ratio: 16 / 10;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.vla-bridge-transfer-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.vla-bridge-shift-pill {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.15rem 0.44rem;
+  white-space: nowrap;
+}
+
+.vla-bridge-shift-pill.is-accent {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  font-weight: 700;
+}
+
+.vla-bridge-task-ladder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  margin: 0.7rem 0;
+  padding: 0.46rem 0.6rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.vla-bridge-task-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text-subtle);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.18rem 0.46rem;
+}
+
+.vla-bridge-task-chip strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.vla-bridge-policy-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.vla-bridge-policy-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--border);
+  border-radius: 4px;
+  padding: 0.5rem 0.6rem;
+}
+
+.vla-bridge-policy-name {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.vla-bridge-policy-mode {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 0.14rem;
+}
+
+.vla-bridge-policy-detail {
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: var(--text-subtle);
+  margin-top: 0.22rem;
+}
+
+/* RQ5 Efficiency grid */
+.vla-bridge-eff-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 0.7rem;
+}
+
+.vla-bridge-suite-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
+.vla-bridge-suite-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.46rem 0.56rem;
+}
+
+.vla-bridge-suite-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-subtle);
+}
+
+.vla-bridge-suite-top strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.vla-bridge-suite-desc {
+  font-size: 0.72rem;
+  line-height: 1.36;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.vla-bridge-hw-strip {
+  margin-top: 0.55rem;
+  padding: 0.44rem 0.56rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.vla-bridge-hw-strip strong {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .vla-bridge-body {
+    padding: 0.2rem 0.85rem 0.85rem;
+  }
+  .vla-bridge-lang-grid,
+  .vla-bridge-cf-compare,
+  .vla-bridge-cf-notes,
+  .vla-bridge-chunk-grid,
+  .vla-bridge-transfer-top,
+  .vla-bridge-eff-grid {
+    grid-template-columns: 1fr;
+  }
+  .vla-bridge-cf-mid,
+  .vla-bridge-transfer-mid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .vla-bridge-cf-arrow {
+    transform: rotate(90deg);
+  }
+  .vla-bridge-policy-grid,
+  .vla-bridge-suite-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 460px) {
+  .vla-bridge-policy-grid,
+  .vla-bridge-suite-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .vla-primer-trace-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);

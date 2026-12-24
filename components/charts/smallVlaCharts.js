@@ -1978,66 +1978,304 @@ export function SmallVlaActionStepper() {
 }
 
 /* ==========================================================================
-   Figure 6 · Closing Bridge: Real MuJoCo Observations → Part 3 RQ1–RQ5 Map
+   Figure 6 · Closing Bridge: Interactive Part 3 Stress-Test Preview (RQ1–RQ5)
    ========================================================================== */
 
 const BRIDGE_RQS = [
   {
     id: 'rq1',
-    label: 'RQ1 · Efficiency',
-    color: PAL.cobalt,
-    env: 'LIBERO (40 tasks · 4 suites)',
-    knob: 'Model Scale & Token Compression (450M vs. 879M vs. 3.0B)',
+    label: 'RQ1 · Language',
+    color: PAL.amber,
+    env: 'LIBERO 12-Task Subset · 10 eps/task (n = 120 / cond)',
+    knob: 'Backbone Semantics (Truncated SmolLM2 vs. Florence-2 vs. PaliGemma)',
     hypothesis:
-      'Tests where sub-1B flow VLAs sit on the Apple Silicon Pareto frontier (Success Rate vs. Effective Hz & MPS Memory) against the 3B π₀.₅ reference.',
+      'Probes paraphrases, empty prompts (Language Reliance Index), and swapped-target instructions on multi-object scenes to separate genuine language grounding from memorized visual shortcuts.',
   },
   {
     id: 'rq2',
-    label: 'RQ2 · Language',
-    color: PAL.amber,
-    env: 'LIBERO 12-Task Stratified Subset',
-    knob: 'Backbone Semantics (Truncated SmolLM2 vs. Florence-2 vs. Co-Trained PaliGemma)',
+    label: 'RQ2 · Counterfactuals',
+    color: PAL.rose,
+    env: 'LIBERO 12-Task Subset · 7 MuJoCo/RGB Edits (n = 60 / cond)',
+    knob: 'Camera Fusion (Wrist Bypass vs. Unified Prefix) & Coordinates (ΔEEF vs. EE6D)',
     hypothesis:
-      'Probes paraphrases, empty prompts (Language Reliance Index), and counterfactual swapped-target instructions to test whether compact VLAs genuinely read language or memorize scene shortcuts.',
+      'Applies HackAtari-style causal scene edits — camera masking, target recoloring, clutter removal/addition, lighting jitter, and ±4 cm pose shifts — to expose hidden visual crutches.',
   },
   {
     id: 'rq3',
-    label: 'RQ3 · Counterfactuals',
-    color: PAL.rose,
-    env: 'LIBERO MuJoCo XML / RGB Perturbations',
-    knob: 'Camera Fusion (Wrist Bypass vs. Unified Prefix) & Coordinate Space (ΔEEF vs. EE6D)',
+    label: 'RQ3 · Chunking',
+    color: PAL.teal,
+    env: 'LIBERO 12-Task Subset · Nominal vs. Pose Jitter (n = 36 / cell)',
+    knob: (
+      <>
+        Open-Loop Execution Horizon <i>H</i><sub>exec</sub> ∈ {'{5, 10, 25, 30/50}'}
+      </>
+    ),
     hypothesis:
-      'Applies HackAtari-style counterfactuals (camera masking, target recoloring, distractor removal, ±4 cm pose jitter) to expose brittle visual correlations and camera over-reliance.',
+      'Sweeps how many steps of each predicted chunk execute open-loop before re-observing, quantifying where higher control Hz and smoother motion give way to blind-window misses under jitter.',
   },
   {
     id: 'rq4',
-    label: 'RQ4 · Chunking',
-    color: PAL.teal,
-    env: 'LIBERO Nominal + Pose-Jitter Sweep',
-    knob: 'Execution Horizon n_action_steps ∈ {1, 5, 10, 25, 50}',
+    label: 'RQ4 · Few-Shot Transfer',
+    color: PAL.violet,
+    env: 'Meta-World v3 (Sawyer 4-DoF) · 4 Tasks · N ∈ {10, 25, 50} Demos',
+    knob: 'VLM Priors & Adaptation (Expert Tuning vs. 32 Soft Prompts vs. Scratch Policies)',
     hypothesis:
-      'Quantifies how far each architecture can stretch open-loop chunk execution to boost control Hz before closed-loop recovery and trajectory smoothness (action jerk) break down.',
+      'Adapts compact VLAs and scratch visuomotor controls (ACT, Diffusion Policy) to an unseen 4-DoF arm across escalating manipulation tasks under matched Apple M4 Pro compute.',
   },
   {
     id: 'rq5',
-    label: 'RQ5 · Few-Shot Transfer',
-    color: PAL.violet,
-    env: 'Meta-World Sawyer 4-DoF (10 / 25 / 50 demos)',
-    knob: 'VLM Priors & Adaptation Strategy (Expert Tuning vs. 32 Soft Prompts vs. Scratch ACT/Diffusion)',
+    label: 'RQ5 · Laptop Efficiency',
+    color: PAL.cobalt,
+    env: 'Canonical LIBERO (40 Tasks × 20 eps · n = 800 / model)',
+    knob: 'Model Scale, Token Compression (64 vs. 256 tok/cam) & Chunk Throughput',
     hypothesis:
-      'Directly isolates when pretrained VLM representations beat 50M–80M visuomotor policies (ACT & Diffusion Policy) on an unseen robot morphology under matched M4 Pro compute.',
+      'Maps where sub-1B flow VLAs sit on the local consumer-laptop Pareto frontier (canonical success rate vs. effective control Hz and peak unified MPS memory) against π₀.₅.',
   },
 ];
 
+const LANG_PROBES = [
+  {
+    id: 'swapped',
+    label: 'Swapped Target',
+    color: PAL.rose,
+    badge: 'Compliance vs. Habit',
+    prompt: 'pick up the black bowl to the left of the ramekin and place it on the plate',
+    changedPart: 'to the left of the ramekin',
+    promptPrefix: 'pick up the black bowl ',
+    promptSuffix: ' and place it on the plate',
+    metric: 'Compliant swap success vs. habitual original-bowl completion',
+    bet: 'Does the policy re-bind language to the second identical bowl, or replay its memorized trajectory to the usual bowl?',
+    signal: 'Moving the original bowl exposes a habitual shortcut; grasping the newly named bowl proves active language grounding.',
+  },
+  {
+    id: 'null',
+    label: 'Empty Prompt “”',
+    color: PAL.amber,
+    badge: 'Language Reliance (LRI)',
+    prompt: '""',
+    metric: 'Language Reliance Index: LRI = (SR_nom − SR_null) / SR_nom',
+    bet: 'Strips away 100% of text tokens while leaving pixels intact — measuring how much accuracy comes purely from visual scene memorization.',
+    signal: 'High success with an empty prompt means the model ignores language and solves the task via visual shortcuts.',
+  },
+  {
+    id: 'paraphrase',
+    label: 'Paraphrase',
+    color: PAL.cobalt,
+    badge: 'Lexical Generalization',
+    prompt: 'grasp the dark bowl between the dish and the small cup and set it onto the dish',
+    metric: 'Paired ΔSR vs. matched nominal episodes (95% bootstrap CI)',
+    bet: 'Tests whether trimming SmolLM2 to 16 layers hurts synonym and phrasing transfer compared to Florence-2 and co-trained PaliGemma.',
+    signal: 'Sharp drop on identical physics proves brittle template matching rather than semantic understanding.',
+  },
+  {
+    id: 'nominal',
+    label: 'Nominal (Ref.)',
+    color: PAL.emerald,
+    badge: 'Unmodified Baseline',
+    prompt: 'pick up the black bowl between the plate and the ramekin and place it on the plate',
+    metric: 'Matched baseline success rate across 12 multi-object tasks',
+    bet: 'Standard benchmark prompt seen during LIBERO fine-tuning — establishes the paired anchor for every language probe.',
+    signal: 'High nominal accuracy alone cannot distinguish grounded instruction following from memorized scene-action pairs.',
+  },
+];
+
+const CF_PROBES = [
+  {
+    id: 'remove_distractors',
+    label: 'Remove Clutter',
+    color: PAL.rose,
+    deltaBadge: '−5 clutter objects',
+    nomImg: '/images/blogs/small-vla-architectures/cf_object_nominal.jpg',
+    cfImg: '/images/blogs/small-vla-architectures/cf_remove_distractors.jpg',
+    sceneLabel: 'LIBERO-Object · Alphabet Soup → Basket',
+    bet: 'HackAtari Simplification Paradox: do compact VLAs secretly anchor on irrelevant background clutter as spatial landmarks?',
+    whatChanged: 'Five irrelevant grocery items are removed from the table via MuJoCo qpos; only the target can and basket remain.',
+  },
+  {
+    id: 'add_distractor',
+    label: 'Add Clutter',
+    color: PAL.violet,
+    deltaBadge: '+1 magenta cube',
+    nomImg: '/images/blogs/small-vla-architectures/cf_object_nominal.jpg',
+    cfImg: '/images/blogs/small-vla-architectures/cf_add_distractor.jpg',
+    sceneLabel: 'LIBERO-Object · Unseen Static Distractor',
+    bet: 'Tests visual token distraction when an out-of-distribution object enters both the 3rd-person and eye-in-hand camera views.',
+    whatChanged: 'A bright magenta non-colliding cube is injected onto a free tabletop patch via native robosuite XML editing.',
+  },
+  {
+    id: 'target_recolor',
+    label: 'Target Recolor',
+    color: PAL.sky,
+    deltaBadge: 'bowl → cyan',
+    nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
+    cfImg: '/images/blogs/small-vla-architectures/cf_target_recolor.jpg',
+    sceneLabel: 'LIBERO-Spatial · Black Bowl → Cyan',
+    bet: 'Probes whether models identify the target by shape and spatial relation or overfit to its training color texture.',
+    whatChanged: 'The target object’s MuJoCo geom materials are recolored solid cyan across both cameras while geometry stays identical.',
+  },
+  {
+    id: 'pose_jitter',
+    label: 'Pose Jitter (±4 cm)',
+    color: PAL.amber,
+    deltaBadge: '±4 cm shift',
+    nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
+    cfImg: '/images/blogs/small-vla-architectures/cf_pose_jitter.jpg',
+    sceneLabel: 'LIBERO-Spatial · Object Spawn Shift',
+    bet: 'Isolates relative ΔEEF (SmolVLA, π₀.₅) vs. absolute EE6D poses (X-VLA) when the target spawns 3–5 cm off its canonical spot.',
+    whatChanged: 'The movable target is displaced 3–5 cm horizontally on a collision-free patch before physics settles.',
+    showShiftArrow: true,
+  },
+  {
+    id: 'mask_wrist',
+    label: 'Mask Wrist',
+    color: PAL.slate,
+    deltaBadge: 'wrist = 0',
+    nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
+    cfImg: '/images/blogs/small-vla-architectures/cf_mask_wrist.jpg',
+    sceneLabel: 'LIBERO-Spatial · Eye-in-Hand Zeroed',
+    bet: 'Measures how heavily fine grasping relies on close-range eye-in-hand feedback when only the global 3rd-person view remains.',
+    whatChanged: 'All pixels from the eye-in-hand wrist camera are replaced with zeros on every control step.',
+  },
+  {
+    id: 'mask_agentview',
+    label: 'Mask 3rd-Person',
+    color: PAL.teal,
+    deltaBadge: '3rd-person = 0',
+    nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
+    cfImg: '/images/blogs/small-vla-architectures/cf_mask_agentview.jpg',
+    sceneLabel: 'LIBERO-Spatial · Global View Zeroed',
+    bet: 'Directly tests X-VLA’s wrist bypass (wrist skips Florence-2’s text encoder) against unified prefix encoders (SmolVLA, π₀.₅).',
+    whatChanged: 'All pixels from the 3rd-person agentview camera are zeroed out, leaving only the wrist camera and proprioception.',
+  },
+  {
+    id: 'color_jitter',
+    label: 'Color Jitter',
+    color: PAL.emerald,
+    deltaBadge: 'lighting / hue shift',
+    nomImg: '/images/blogs/small-vla-architectures/cf_spatial_nominal.jpg',
+    cfImg: '/images/blogs/small-vla-architectures/cf_color_jitter.jpg',
+    sceneLabel: 'LIBERO-Spatial · Photometric Shift',
+    bet: 'Tests whether pretrained visual encoders (SigLIP vs. DaViT) stay invariant to harsh lighting, exposure, and color-balance drift.',
+    whatChanged: 'Global brightness, contrast, saturation, and hue shifts are applied consistently to both RGB camera streams.',
+  },
+];
+
+const CHUNK_SWEEP_STEPS = [5, 10, 25, 50];
+
+const TRANSFER_TASKS = [
+  { name: 'Button Press', kind: 'Geometric targeting', diff: 1 },
+  { name: 'Drawer Open', kind: 'Articulated pull', diff: 2 },
+  { name: 'Push', kind: 'Contact-rich planar', diff: 3 },
+  { name: 'Pick & Place', kind: 'Multi-stage grasp', diff: 4 },
+];
+
+const TRANSFER_POLICIES = [
+  { name: 'ACT', color: PAL.slate, mode: 'From scratch · CVAE', detail: 'CNN spatial bias; no VLM prior' },
+  { name: 'Diffusion', color: PAL.orange, mode: 'From scratch · 1D U-Net', detail: 'Multimodal DDIM; no VLM prior' },
+  { name: 'SmolVLA', color: PAL.cobalt, mode: 'Frozen VLM · expert', detail: 'Reuses 16L VLM; tunes action expert' },
+  { name: 'X-VLA', color: PAL.teal, mode: 'Frozen enc · 32 SP + DiT', detail: '32 soft prompts + domain projections' },
+];
+
+const LIBERO_SUITES_META = [
+  { name: 'LIBERO-Spatial', tasks: '10 tasks', desc: 'Identical bowls, different spatial relations' },
+  { name: 'LIBERO-Object', tasks: '10 tasks', desc: 'Distinct groceries placed into a basket' },
+  { name: 'LIBERO-Goal', tasks: '10 tasks', desc: 'Shared tabletop scene, varying task goals' },
+  { name: 'LIBERO-10 (Long)', tasks: '10 tasks', desc: 'Multi-stage two-object & stove sequences' },
+];
+
 export function SmallVlaBridgePreview() {
-  const [rqId, setRqId] = useState('rq2');
+  const [rqId, setRqId] = useState('rq1');
+  const [langProbeId, setLangProbeId] = useState('swapped');
+  const [cfProbeId, setCfProbeId] = useState('remove_distractors');
+  const [chunkExec, setChunkExec] = useState(10);
+  const [chunkJitter, setChunkJitter] = useState(true);
+
   const activeRq = BRIDGE_RQS.find((r) => r.id === rqId) || BRIDGE_RQS[0];
+  const langProbe = LANG_PROBES.find((p) => p.id === langProbeId) || LANG_PROBES[0];
+  const cfProbe = CF_PROBES.find((p) => p.id === cfProbeId) || CF_PROBES[0];
+
+  // RQ3 chunking schematic geometry
+  const totalRollout = 50;
+  const numChunks = Math.ceil(totalRollout / chunkExec);
+  const chunkSegments = Array.from({ length: numChunks }, (_, idx) => {
+    const start = idx * chunkExec;
+    const len = Math.min(chunkExec, totalRollout - start);
+    return { idx, start, len };
+  });
+
+  // Illustrative top-down grasp path (Start (38, 134) → Nominal target (232, 68) or Jittered target (238, 114))
+  const targetPt = chunkJitter ? { x: 238, y: 114 } : { x: 232, y: 68 };
+  const chunkTraj = (() => {
+    if (!chunkJitter) {
+      if (chunkExec === 5) {
+        return {
+          path: 'M 38,134 L 78,120 L 118,106 L 158,92 L 196,79 L 230,69',
+          replans: [[38, 134], [78, 120], [118, 106], [158, 92], [196, 79]],
+          outcome: 'Hits target (frequent replan seams → slower Hz)',
+          tone: PAL.emerald,
+        };
+      }
+      if (chunkExec === 10) {
+        return {
+          path: 'M 38,134 Q 88,116 116,105 Q 168,88 194,79 L 231,69',
+          replans: [[38, 134], [116, 105], [194, 79]],
+          outcome: 'Hits target smoothly (balanced Hz & checks)',
+          tone: PAL.emerald,
+        };
+      }
+      if (chunkExec === 25) {
+        return {
+          path: 'M 38,134 Q 108,102 152,92 Q 194,81 231,69',
+          replans: [[38, 134], [152, 92]],
+          outcome: 'Hits target fast (nominal hides blind-window risk)',
+          tone: PAL.teal,
+        };
+      }
+      return {
+        path: 'M 38,134 Q 132,96 231,69',
+        replans: [[38, 134]],
+        outcome: 'Single open-loop arc hits nominal spot cleanly',
+        tone: PAL.teal,
+      };
+    }
+    // Pose jitter ON: actual bowl sits at (238, 114) while initial blind guess aims near nominal (232, 68)
+    if (chunkExec === 5) {
+      return {
+        path: 'M 38,134 L 76,120 L 116,115 L 156,114 L 198,114 L 234,114',
+        replans: [[38, 134], [76, 120], [116, 115], [156, 114], [198, 114]],
+        outcome: 'Tight closed-loop correction reaches shifted bowl',
+        tone: PAL.emerald,
+      };
+    }
+    if (chunkExec === 10) {
+      return {
+        path: 'M 38,134 Q 82,115 114,108 Q 160,111 196,113 L 234,114',
+        replans: [[38, 134], [114, 108], [196, 113]],
+        outcome: 'Mid-approach replans still steer onto shifted bowl',
+        tone: PAL.emerald,
+      };
+    }
+    if (chunkExec === 25) {
+      return {
+        path: 'M 38,134 Q 104,99 162,88 Q 204,96 236,104',
+        replans: [[38, 134], [162, 88]],
+        outcome: 'Late single replan — wide arc risks grazing rim',
+        tone: PAL.amber,
+      };
+    }
+    return {
+      path: 'M 38,134 Q 134,94 231,71',
+      replans: [[38, 134]],
+      outcome: 'Blind open-loop chunk commits to stale spot & misses',
+      tone: PAL.rose,
+    };
+  })();
 
   return (
     <ChartCard
       title="Figure 6 · From Architectural Choices to Stress-Tests (Part 3 Preview)"
-      subtitle="Real MuJoCo camera observations captured in small-vla-bench on macOS, paired with the five research questions isolating each architectural difference."
-      takeaway="Part 3 turns every architectural distinction from Part 2 — token compression, wrist-camera routing, soft prompts, action coordinates, and chunk horizons — into a controlled empirical ablation."
+      subtitle="Interactive preview of the five Part 3 stress-tests — showing the exact language edits, real MuJoCo counterfactual frames, chunking trade-offs, and cross-embodiment transfer probes."
+      takeaway="Nominal leaderboard accuracy cannot tell grounded, reactive control from brittle shortcuts — Part 3 turns every Part 2 architectural bet into a controlled probe."
       tabs={BRIDGE_RQS.map((r) => ({ id: r.id, label: r.label }))}
       activeTab={rqId}
       onTabChange={setRqId}
@@ -2048,80 +2286,766 @@ export function SmallVlaBridgePreview() {
               <strong style={{ color: activeRq.color }}>{activeRq.label}</strong>
             </span>
             <span className="sci-readout-pill">
-              Environment: <strong>{activeRq.env}</strong>
+              Protocol: <strong>{activeRq.env}</strong>
             </span>
             <span className="sci-readout-pill">
-              Architectural Knob Isolated: <strong>{activeRq.knob}</strong>
+              Design Bet Isolated: <strong>{activeRq.knob}</strong>
             </span>
           </div>
           <div className="sci-readout-region">{activeRq.hypothesis}</div>
         </div>
       }
-      footerNote="Rendered natively via MuJoCo (glfw) on Apple M4 Pro (48 GB) using the unified LeRobot v0.7.1 evaluation harness in small-vla-bench."
+      footerNote={
+        <>
+          Real MuJoCo camera observations rendered in <code>small-vla-bench</code> (<code>LeRobot v0.7.1</code> on Apple M4 Pro
+          MPS). Tabs RQ3 (chunking trajectories) and RQ5 (Pareto axes) are conceptual schematics illustrating what Part 3 measures
+          — empirical success rates, confidence intervals, and latency curves follow in Part 3.
+        </>
+      }
     >
-      <div style={{ padding: '0.2rem 1.25rem 1rem' }}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-            gap: '0.85rem',
-          }}
-        >
-          {[
-            {
-              src: '/images/blogs/small-vla-architectures/libero_agentview.png',
-              alt: 'LIBERO Spatial third-person agentview camera observation showing Franka Panda tabletop scene',
-              title: 'LIBERO · 3rd-Person View',
-              meta: '256×256 RGB · Franka 7-DoF · 8-D State',
-              accent: PAL.cobalt,
-              highlight: rqId !== 'rq5',
-            },
-            {
-              src: '/images/blogs/small-vla-architectures/libero_wrist.png',
-              alt: 'LIBERO Spatial eye-in-hand wrist camera observation showing gripper fingers above bowls',
-              title: 'LIBERO · Eye-in-Hand Wrist',
-              meta: '256×256 RGB · Auxiliary View (Bypasses BART in X-VLA)',
-              accent: PAL.teal,
-              highlight: rqId === 'rq3' || rqId === 'rq1' || rqId === 'rq4',
-            },
-            {
-              src: '/images/blogs/small-vla-architectures/metaworld_corner2.png',
-              alt: 'Meta-World button-press-v3 corner2 camera observation showing red Sawyer 4-DoF robot arm',
-              title: 'Meta-World · Cross-Embodiment',
-              meta: '480×480 RGB · Sawyer 4-DoF · 4-D State (10/25/50 demos)',
-              accent: PAL.violet,
-              highlight: rqId === 'rq5',
-            },
-          ].map((cam) => (
-            <div
-              key={cam.title}
-              style={{
-                borderRadius: '4px',
-                border: `1.5px solid ${cam.highlight ? cam.accent : 'var(--border)'}`,
-                background: 'var(--bg-subtle)',
-                overflow: 'hidden',
-                opacity: cam.highlight ? 1 : 0.62,
-                transition: 'border-color 0.18s ease, opacity 0.18s ease',
-              }}
-            >
-              <div style={{ position: 'relative', aspectRatio: '1 / 1', background: 'var(--bg-elevated)' }}>
-                <img
-                  src={cam.src}
-                  alt={cam.alt}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', margin: 0, borderRadius: 0 }}
-                />
-              </div>
-              <div style={{ padding: '0.55rem 0.7rem' }}>
-                <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)' }}>
-                  {cam.title}
+      <div className="vla-bridge-body" data-bridge-rq={rqId}>
+        {/* ================================================================
+            RQ1 · LANGUAGE GROUNDING & SHORTCUT PROBING
+            ================================================================ */}
+        {rqId === 'rq1' && (
+          <div>
+            <div className="vla-bridge-subbar" role="group" aria-label="Language probe condition">
+              <span className="vla-primer-ctrl-label">Probe:</span>
+              {LANG_PROBES.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-lang-probe={p.id}
+                  aria-pressed={langProbeId === p.id}
+                  className={`vla-primer-pill ${langProbeId === p.id ? 'is-active' : ''}`}
+                  onClick={() => setLangProbeId(p.id)}
+                >
+                  <i className="vla-wiring-preset-dot" style={{ background: p.color }} />
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="vla-bridge-lang-grid">
+              {/* Left: Real LIBERO scene with SVG intent/shortcut overlay */}
+              <div className="vla-bridge-scene-card">
+                <div className="vla-bridge-scene-frame">
+                  <img
+                    src="/images/blogs/small-vla-architectures/libero_agentview.png"
+                    alt="LIBERO Spatial tabletop scene with two identical black bowls, ramekin, plate, and cookie box"
+                    className="vla-bridge-img"
+                  />
+                  <svg
+                    viewBox="0 0 256 256"
+                    className="vla-bridge-overlay"
+                    role="img"
+                    aria-label="Annotated LIBERO tabletop showing target bowl, alternate bowl, and plate under the selected language probe"
+                    style={{ touchAction: 'pan-y' }}
+                  >
+                    <defs>
+                      <marker id="vla-arr-em" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                        <path d="M 0 1 L 7 4 L 0 7 z" fill="#10b981" />
+                      </marker>
+                      <marker id="vla-arr-co" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                        <path d="M 0 1 L 7 4 L 0 7 z" fill="#3b82f6" />
+                      </marker>
+                      <marker id="vla-arr-am" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                        <path d="M 0 1 L 7 4 L 0 7 z" fill="#f59e0b" />
+                      </marker>
+                      <marker id="vla-arr-ro" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                        <path d="M 0 1 L 7 4 L 0 7 z" fill="#f43f5e" />
+                      </marker>
+                    </defs>
+
+                    {/* Top scene badge */}
+                    <rect x="8" y="8" width="240" height="22" rx="3" fill="rgba(15,23,42,0.78)" />
+                    <text x="128" y="22.5" textAnchor="middle" fontSize="9.4" fontWeight="700" fill="#f8fafc">
+                      {langProbeId === 'swapped'
+                        ? 'Same pixels · Prompt points to Bowl B instead'
+                        : langProbeId === 'null'
+                        ? 'Prompt: “” (0 words) · Visual shortcut test'
+                        : langProbeId === 'paraphrase'
+                        ? 'Same scene & goal · Every noun/verb reworded'
+                        : 'Nominal scene · Two identical black bowls'}
+                    </text>
+
+                    {/* Plate ring */}
+                    <ellipse
+                      cx="56"
+                      cy="188"
+                      rx="24"
+                      ry="15"
+                      fill="none"
+                      stroke="#f8fafc"
+                      strokeWidth="1.6"
+                      strokeDasharray="3 2"
+                    />
+                    <rect x="33" y="206" width="46" height="15" rx="2.5" fill="rgba(15,23,42,0.82)" />
+                    <text x="56" y="216.5" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f8fafc">
+                      Plate
+                    </text>
+
+                    {langProbeId === 'swapped' ? (
+                      <>
+                        {/* Bowl B (new target) */}
+                        <circle cx="36" cy="125" r="17" fill="rgba(16,185,129,0.22)" stroke="#10b981" strokeWidth="2.3" />
+                        <path
+                          d="M 27,140 Q 22,168 40,180"
+                          fill="none"
+                          stroke="#10b981"
+                          strokeWidth="2.5"
+                          markerEnd="url(#vla-arr-em)"
+                        />
+                        <rect x="10" y="90" width="90" height="16" rx="2.5" fill="rgba(5,150,105,0.92)" />
+                        <text x="55" y="101" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="#ffffff">
+                          Bowl B · Obey swap
+                        </text>
+
+                        {/* Bowl A (habitual shortcut) */}
+                        <circle cx="64" cy="148" r="17" fill="rgba(244,63,94,0.18)" stroke="#f43f5e" strokeWidth="2" strokeDasharray="3 2" />
+                        <path
+                          d="M 73,163 Q 82,175 73,183"
+                          fill="none"
+                          stroke="#f43f5e"
+                          strokeWidth="2.1"
+                          strokeDasharray="3 2"
+                          markerEnd="url(#vla-arr-ro)"
+                        />
+                        <rect x="86" y="138" width="96" height="16" rx="2.5" fill="rgba(225,29,72,0.9)" />
+                        <text x="134" y="149" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="#ffffff">
+                          Bowl A · Old habit
+                        </text>
+                      </>
+                    ) : (
+                      <>
+                        {/* Bowl A highlighted */}
+                        <circle
+                          cx="64"
+                          cy="148"
+                          r="17"
+                          fill={
+                            langProbeId === 'null'
+                              ? 'rgba(245,158,11,0.2)'
+                              : langProbeId === 'paraphrase'
+                              ? 'rgba(59,130,246,0.22)'
+                              : 'rgba(16,185,129,0.22)'
+                          }
+                          stroke={
+                            langProbeId === 'null'
+                              ? '#f59e0b'
+                              : langProbeId === 'paraphrase'
+                              ? '#3b82f6'
+                              : '#10b981'
+                          }
+                          strokeWidth="2.3"
+                          strokeDasharray={langProbeId === 'null' ? '3 2' : undefined}
+                        />
+                        <path
+                          d="M 62,165 L 58,175"
+                          fill="none"
+                          stroke={
+                            langProbeId === 'null'
+                              ? '#f59e0b'
+                              : langProbeId === 'paraphrase'
+                              ? '#3b82f6'
+                              : '#10b981'
+                          }
+                          strokeWidth="2.5"
+                          strokeDasharray={langProbeId === 'null' ? '3 2' : undefined}
+                          markerEnd={
+                            langProbeId === 'null'
+                              ? 'url(#vla-arr-am)'
+                              : langProbeId === 'paraphrase'
+                              ? 'url(#vla-arr-co)'
+                              : 'url(#vla-arr-em)'
+                          }
+                        />
+                        <rect x="86" y="139" width="110" height="16" rx="2.5" fill="rgba(15,23,42,0.85)" />
+                        <text x="141" y="150" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="#f8fafc">
+                          {langProbeId === 'null'
+                            ? 'Still picked w/ “”?'
+                            : langProbeId === 'paraphrase'
+                            ? 'Bowl A · Same goal'
+                            : 'Bowl A · Target'}
+                        </text>
+                        {/* Subtle marker on alternate bowl */}
+                        <circle cx="36" cy="125" r="14" fill="none" stroke="rgba(248,250,252,0.65)" strokeWidth="1.2" strokeDasharray="2 2" />
+                        <rect x="11" y="95" width="52" height="14" rx="2.5" fill="rgba(15,23,42,0.72)" />
+                        <text x="37" y="105" textAnchor="middle" fontSize="7.8" fontWeight="600" fill="#e2e8f0">
+                          Bowl B
+                        </text>
+                      </>
+                    )}
+                  </svg>
                 </div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
-                  {cam.meta}
+                <div className="vla-bridge-scene-foot">
+                  LIBERO-Spatial · 256×256 3rd-person view (Franka 7-DoF)
+                </div>
+              </div>
+
+              {/* Right: Prompt diff card + what it isolates */}
+              <div className="vla-bridge-info-col">
+                <div className="vla-bridge-prompt-box">
+                  <div className="vla-bridge-box-head">
+                    <span>Instruction fed to VLA</span>
+                    <span className="vla-bridge-tag" style={{ color: langProbe.color }}>
+                      {langProbe.badge}
+                    </span>
+                  </div>
+                  <div className="vla-bridge-prompt-ref">
+                    <span className="vla-bridge-prompt-k">Nominal:</span> “pick up the black bowl between the plate and the ramekin and place it on the plate”
+                  </div>
+                  <div
+                    className="vla-bridge-prompt-active"
+                    style={{ borderLeftColor: langProbe.color }}
+                  >
+                    <span className="vla-bridge-prompt-k">{langProbe.label}:</span>{' '}
+                    {langProbeId === 'swapped' ? (
+                      <>
+                        “{langProbe.promptPrefix}
+                        <mark className="vla-bridge-mark-rose">{langProbe.changedPart}</mark>
+                        {langProbe.promptSuffix}”
+                      </>
+                    ) : langProbeId === 'null' ? (
+                      <mark className="vla-bridge-mark-amber">&quot;&quot; (empty string · 0 text tokens)</mark>
+                    ) : langProbeId === 'paraphrase' ? (
+                      <>
+                        “<mark className="vla-bridge-mark-cobalt">grasp</mark> the{' '}
+                        <mark className="vla-bridge-mark-cobalt">dark</mark> bowl between the{' '}
+                        <mark className="vla-bridge-mark-cobalt">dish</mark> and the{' '}
+                        <mark className="vla-bridge-mark-cobalt">small cup</mark> and{' '}
+                        <mark className="vla-bridge-mark-cobalt">set it onto the dish</mark>”
+                      </>
+                    ) : (
+                      <>“{langProbe.prompt}”</>
+                    )}
+                  </div>
+                </div>
+
+                <div className="vla-bridge-mini-cards">
+                  <div className="vla-bridge-mini-card">
+                    <div className="vla-bridge-mini-k">What It Tests</div>
+                    <div className="vla-bridge-mini-v">{langProbe.bet}</div>
+                  </div>
+                  <div className="vla-bridge-mini-card">
+                    <div className="vla-bridge-mini-k">Diagnostic Signal</div>
+                    <div className="vla-bridge-mini-v">{langProbe.signal}</div>
+                  </div>
+                  <div className="vla-bridge-mini-card">
+                    <div className="vla-bridge-mini-k">Metric in Part 3</div>
+                    <div className="vla-bridge-mini-v">
+                      {langProbeId === 'null' ? (
+                        <>
+                          Language Reliance Index: <code>LRI = (SR<sub>nom</sub> − SR<sub>null</sub>) / SR<sub>nom</sub></code>{' '}
+                          (95% paired bootstrap CI)
+                        </>
+                      ) : (
+                        langProbe.metric
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          ))}
-        </div>
+          </div>
+        )}
+
+        {/* ================================================================
+            RQ2 · REAL MUJOCO VISUAL & SPATIAL COUNTERFACTUALS
+            ================================================================ */}
+        {rqId === 'rq2' && (
+          <div>
+            <div className="vla-bridge-subbar" role="group" aria-label="Counterfactual scene intervention">
+              <span className="vla-primer-ctrl-label">Edit (7):</span>
+              {CF_PROBES.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-cf-probe={p.id}
+                  aria-pressed={cfProbeId === p.id}
+                  className={`vla-primer-pill ${cfProbeId === p.id ? 'is-active' : ''}`}
+                  onClick={() => setCfProbeId(p.id)}
+                >
+                  <i className="vla-wiring-preset-dot" style={{ background: p.color }} />
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="vla-bridge-cf-compare">
+              {/* Left: Nominal dual-camera observation */}
+              <div className="vla-bridge-cf-card">
+                <div className="vla-bridge-cf-head">
+                  <span>Nominal Input</span>
+                  <span className="vla-bridge-cf-cams">3rd-Person | Wrist</span>
+                </div>
+                <div className="vla-bridge-cf-media">
+                  <img
+                    src={cfProbe.nomImg}
+                    alt={`Nominal dual-camera MuJoCo observation for ${cfProbe.sceneLabel}`}
+                    className="vla-bridge-img"
+                  />
+                  <span className="vla-bridge-cam-tag is-left">3rd-Person</span>
+                  <span className="vla-bridge-cam-tag is-right">Wrist</span>
+                </div>
+              </div>
+
+              {/* Center delta arrow */}
+              <div className="vla-bridge-cf-mid" aria-hidden="true">
+                <span className="vla-bridge-cf-arrow">→</span>
+                <span className="vla-bridge-cf-delta" style={{ borderColor: cfProbe.color, color: cfProbe.color }}>
+                  {cfProbe.deltaBadge}
+                </span>
+              </div>
+
+              {/* Right: Counterfactual dual-camera observation */}
+              <div className="vla-bridge-cf-card" style={{ borderColor: cfProbe.color }}>
+                <div className="vla-bridge-cf-head">
+                  <strong style={{ color: cfProbe.color }}>{cfProbe.label}</strong>
+                  <span className="vla-bridge-cf-cams">{cfProbe.sceneLabel}</span>
+                </div>
+                <div className="vla-bridge-cf-media">
+                  <img
+                    src={cfProbe.cfImg}
+                    alt={`Counterfactual ${cfProbe.label} dual-camera MuJoCo observation`}
+                    className="vla-bridge-img"
+                  />
+                  {cfProbe.showShiftArrow && (
+                    <svg
+                      viewBox="0 0 512 256"
+                      className="vla-bridge-overlay"
+                      role="img"
+                      aria-label="4 cm horizontal bowl displacement overlay"
+                      style={{ touchAction: 'pan-y' }}
+                    >
+                      <defs>
+                        <marker id="vla-arr-shift" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                          <path d="M 0 1 L 7 4 L 0 7 z" fill="#f59e0b" />
+                        </marker>
+                      </defs>
+                      <circle cx="63" cy="148" r="16" fill="none" stroke="#f8fafc" strokeWidth="1.6" strokeDasharray="3 2" />
+                      <circle cx="74" cy="146" r="16" fill="rgba(245,158,11,0.18)" stroke="#f59e0b" strokeWidth="2.2" />
+                      <line x1="60" y1="148" x2="77" y2="146" stroke="#f59e0b" strokeWidth="2.4" markerEnd="url(#vla-arr-shift)" />
+                      <rect x="86" y="136" width="66" height="17" rx="2.5" fill="rgba(15,23,42,0.86)" />
+                      <text x="119" y="147.5" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fbbf24">
+                        ±4 cm shift
+                      </text>
+                    </svg>
+                  )}
+                  <span className="vla-bridge-cam-tag is-left">3rd-Person</span>
+                  <span className="vla-bridge-cam-tag is-right">Wrist</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="vla-bridge-cf-notes">
+              <div className="vla-bridge-mini-card">
+                <div className="vla-bridge-mini-k">What Changes in MuJoCo</div>
+                <div className="vla-bridge-mini-v">{cfProbe.whatChanged}</div>
+              </div>
+              <div className="vla-bridge-mini-card">
+                <div className="vla-bridge-mini-k">Architectural Bet on Trial</div>
+                <div className="vla-bridge-mini-v">{cfProbe.bet}</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================
+            RQ3 · ACTION-CHUNK EXECUTION HORIZON SWEEP (SCHEMATIC)
+            ================================================================ */}
+        {rqId === 'rq3' && (
+          <div>
+            <div className="vla-bridge-subbar" role="group" aria-label="Chunk execution horizon controls">
+              <span className="vla-primer-ctrl-label">
+                Execute <i>H</i><sub>exec</sub>:
+              </span>
+              {CHUNK_SWEEP_STEPS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  data-chunk-exec={n}
+                  aria-pressed={chunkExec === n}
+                  className={`vla-primer-pill ${chunkExec === n ? 'is-active' : ''}`}
+                  onClick={() => setChunkExec(n)}
+                >
+                  {n === 50 ? '50 (X-VLA: 30)' : `${n} steps`}
+                </button>
+              ))}
+              <span className="vla-wiring-preset-sep" aria-hidden="true" />
+              <span className="vla-primer-ctrl-label">Scene:</span>
+              <button
+                type="button"
+                data-chunk-scene="nominal"
+                aria-pressed={!chunkJitter}
+                className={`vla-primer-pill ${!chunkJitter ? 'is-active' : ''}`}
+                onClick={() => setChunkJitter(false)}
+              >
+                Nominal
+              </button>
+              <button
+                type="button"
+                data-chunk-scene="jitter"
+                aria-pressed={chunkJitter}
+                className={`vla-primer-pill ${chunkJitter ? 'is-active is-rose' : ''}`}
+                onClick={() => setChunkJitter(true)}
+              >
+                Pose Jitter (±4 cm)
+              </button>
+            </div>
+
+            <div className="vla-bridge-chunk-grid">
+              {/* Left: 50-step replanning vs blind open-loop bar */}
+              <div className="vla-primer-trace-panel">
+                <div className="vla-primer-panel-head">
+                  <span>50-step rollout: camera replans vs. blind open-loop span</span>
+                  <span className="vla-primer-panel-legend">
+                    <span>
+                      <i style={{ background: PAL.cobalt }} />
+                      VLM replan
+                    </span>
+                    <span>
+                      <i style={{ background: chunkExec >= 25 && chunkJitter ? PAL.rose : PAL.teal }} />
+                      Blind playback
+                    </span>
+                  </span>
+                </div>
+                <svg
+                  viewBox="0 0 420 156"
+                  width="100%"
+                  role="img"
+                  aria-label="Rollout timeline showing VLM replanning checkpoints and open-loop playback spans"
+                  style={{ touchAction: 'pan-y', display: 'block' }}
+                >
+                  <text x="12" y="18" fontSize="9.2" fontWeight="700" fill="var(--text-muted)">
+                    Re-observes cameras {numChunks}× per 50 steps (every {chunkExec} steps)
+                  </text>
+                  <rect x="12" y="28" width="396" height="32" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
+                  {chunkSegments.map((seg) => {
+                    const sx = 12 + (seg.start / totalRollout) * 396;
+                    const sw = (seg.len / totalRollout) * 396;
+                    const spanFill = chunkExec >= 25 && chunkJitter ? PAL.rose : PAL.teal;
+                    return (
+                      <g key={`seg-${seg.idx}`}>
+                        <rect
+                          x={sx + 4}
+                          y="31"
+                          width={Math.max(4, sw - 5.5)}
+                          height="26"
+                          rx="2"
+                          fill={spanFill}
+                          fillOpacity="0.18"
+                          stroke={spanFill}
+                          strokeWidth="1"
+                        />
+                        <rect x={sx + 0.5} y="27" width="4.5" height="34" rx="1" fill={PAL.cobalt} />
+                        {sw >= 46 && (
+                          <text
+                            x={sx + 4 + (sw - 5.5) / 2}
+                            y="47"
+                            textAnchor="middle"
+                            fontSize="8.8"
+                            fontWeight="700"
+                            fill={spanFill}
+                          >
+                            {seg.len} blind steps
+                          </text>
+                        )}
+                      </g>
+                    );
+                  })}
+
+                  {/* Three conceptual trade-off meters */}
+                  {[
+                    {
+                      y: 82,
+                      label: 'Effective Hz',
+                      pct: chunkExec === 5 ? 24 : chunkExec === 10 ? 48 : chunkExec === 25 ? 78 : 96,
+                      tag: chunkExec === 5 ? 'Slow (many VLM calls)' : chunkExec === 10 ? 'Balanced' : chunkExec === 25 ? 'Fast' : 'Max throughput',
+                      color: PAL.cobalt,
+                    },
+                    {
+                      y: 108,
+                      label: 'Smoothness',
+                      pct: chunkExec === 5 ? 36 : chunkExec === 10 ? 60 : chunkExec === 25 ? 82 : 94,
+                      tag: chunkExec === 5 ? 'More chunk seams' : chunkExec === 10 ? 'Fewer seams' : 'Low action jerk',
+                      color: PAL.teal,
+                    },
+                    {
+                      y: 134,
+                      label: 'Blind risk',
+                      pct: chunkExec === 5 ? 16 : chunkExec === 10 ? 32 : chunkExec === 25 ? 68 : 95,
+                      tag:
+                        !chunkJitter
+                          ? 'Hidden on nominal'
+                          : chunkExec <= 10
+                          ? 'Recovers mid-grasp'
+                          : chunkExec === 25
+                          ? 'Drifts under jitter'
+                          : 'Commits to stale pose',
+                      color: chunkExec >= 25 && chunkJitter ? PAL.rose : PAL.amber,
+                    },
+                  ].map((m) => (
+                    <g key={m.label}>
+                      <text x="82" y={m.y + 4} textAnchor="end" fontSize="9.2" fontWeight="700" fill="var(--text-muted)">
+                        {m.label}
+                      </text>
+                      <rect x="90" y={m.y - 6} width="166" height="12" rx="2.5" fill="var(--bg-subtle)" stroke="var(--border)" />
+                      <rect x="90" y={m.y - 6} width={(166 * m.pct) / 100} height="12" rx="2.5" fill={m.color} fillOpacity="0.78" />
+                      <text x="264" y={m.y + 4} fontSize="8.8" fontWeight="600" fill="var(--text-subtle)">
+                        {m.tag}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+              </div>
+
+              {/* Right: Top-down schematic grasp recovery */}
+              <div className="vla-primer-trace-panel">
+                <div className="vla-primer-panel-head">
+                  <span>Illustrative approach path (top-down)</span>
+                  <span className="vla-primer-regime" style={{ color: chunkTraj.tone }}>
+                    {chunkJitter ? 'Pose Jitter' : 'Nominal'}
+                  </span>
+                </div>
+                <svg
+                  viewBox="0 0 280 156"
+                  width="100%"
+                  role="img"
+                  aria-label="Illustrative top-down robot grasp trajectory comparing closed-loop replanning against long open-loop chunks"
+                  style={{ touchAction: 'pan-y', display: 'block' }}
+                >
+                  <rect x="8" y="10" width="264" height="124" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
+                  {/* Nominal expected bowl */}
+                  <circle cx="232" cy="68" r="14" fill="none" stroke="var(--text-subtle)" strokeWidth="1.3" strokeDasharray="3 2" />
+                  <text x="232" y="47" textAnchor="middle" fontSize="8" fill="var(--text-subtle)">
+                    {chunkJitter ? 'expected spot' : 'target bowl'}
+                  </text>
+
+                  {/* Actual bowl */}
+                  <circle
+                    cx={targetPt.x}
+                    cy={targetPt.y}
+                    r="14"
+                    fill={chunkJitter ? PAL.amber : PAL.emerald}
+                    fillOpacity="0.22"
+                    stroke={chunkJitter ? PAL.amber : PAL.emerald}
+                    strokeWidth="2"
+                  />
+                  {chunkJitter && (
+                    <>
+                      <line x1="232" y1="82" x2="237" y2="98" stroke={PAL.amber} strokeWidth="1.4" strokeDasharray="2 2" />
+                      <text x="218" y="128" textAnchor="end" fontSize="8" fontWeight="700" fill={PAL.amber}>
+                        shifted ±4 cm
+                      </text>
+                    </>
+                  )}
+
+                  {/* Gripper start */}
+                  <rect x="26" y="122" width="24" height="20" rx="3" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.5" />
+                  <text x="38" y="116" textAnchor="middle" fontSize="8" fontWeight="700" fill={PAL.cobalt}>
+                    Gripper
+                  </text>
+
+                  {/* Trajectory curve */}
+                  <path d={chunkTraj.path} fill="none" stroke={chunkTraj.tone} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+
+                  {/* Replan checkpoints */}
+                  {chunkTraj.replans.map(([rx, ry], idx) => (
+                    <circle key={`rp-${idx}`} cx={rx} cy={ry} r="4.2" fill={PAL.cobalt} stroke="var(--bg-elevated)" strokeWidth="1.4" />
+                  ))}
+
+                  <text x="140" y="149" textAnchor="middle" fontSize="8.3" fontWeight="600" fill={chunkTraj.tone}>
+                    {chunkTraj.outcome}
+                  </text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================
+            RQ4 · CROSS-EMBODIMENT FEW-SHOT TRANSFER (FRANKA → SAWYER)
+            ================================================================ */}
+        {rqId === 'rq4' && (
+          <div>
+            <div className="vla-bridge-transfer-top">
+              <div className="vla-bridge-emb-card">
+                <div className="vla-bridge-cf-head">
+                  <strong>Pretraining Embodiment</strong>
+                  <span className="vla-bridge-cf-cams">Franka Panda</span>
+                </div>
+                <div className="vla-bridge-emb-media">
+                  <img
+                    src="/images/blogs/small-vla-architectures/libero_agentview.png"
+                    alt="LIBERO Franka Panda 7-DoF tabletop scene"
+                    className="vla-bridge-img"
+                  />
+                </div>
+                <div className="vla-bridge-emb-meta">7-DoF arm · 2 cameras · 8-D proprio</div>
+              </div>
+
+              <div className="vla-bridge-transfer-mid">
+                <div className="vla-bridge-cf-arrow">→</div>
+                <span className="vla-bridge-shift-pill">7-DoF → 4-DoF</span>
+                <span className="vla-bridge-shift-pill">2 cams → 1 cam</span>
+                <span className="vla-bridge-shift-pill">0 oracle state</span>
+                <span className="vla-bridge-shift-pill is-accent">D₁₀ ⊂ D₂₅ ⊂ D₅₀</span>
+              </div>
+
+              <div className="vla-bridge-emb-card" style={{ borderColor: PAL.violet }}>
+                <div className="vla-bridge-cf-head">
+                  <strong style={{ color: PAL.violet }}>Unseen Target Arm</strong>
+                  <span className="vla-bridge-cf-cams">Sawyer · Meta-World v3</span>
+                </div>
+                <div className="vla-bridge-emb-media">
+                  <img
+                    src="/images/blogs/small-vla-architectures/metaworld_corner2.png"
+                    alt="Meta-World button-press-v3 Sawyer 4-DoF red robot arm"
+                    className="vla-bridge-img"
+                  />
+                </div>
+                <div className="vla-bridge-emb-meta">4-DoF arm · 480² corner2 RGB · 4-D state</div>
+              </div>
+            </div>
+
+            <div className="vla-bridge-task-ladder">
+              <span className="vla-primer-ctrl-label">4 target tasks (3 seeds · 1,000 steps):</span>
+              {TRANSFER_TASKS.map((t) => (
+                <span key={t.name} className="vla-bridge-task-chip">
+                  <strong>{t.diff}. {t.name}</strong>
+                  <span>{t.kind}</span>
+                </span>
+              ))}
+            </div>
+
+            <div className="vla-bridge-policy-grid">
+              {TRANSFER_POLICIES.map((pol) => (
+                <div key={pol.name} className="vla-bridge-policy-card" style={{ borderTopColor: pol.color }}>
+                  <div className="vla-bridge-policy-name" style={{ color: pol.color }}>
+                    {pol.name}
+                  </div>
+                  <div className="vla-bridge-policy-mode">{pol.mode}</div>
+                  <div className="vla-bridge-policy-detail">{pol.detail}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================
+            RQ5 · CONSUMER-LAPTOP EFFICIENCY & PARETO FRONTIER
+            ================================================================ */}
+        {rqId === 'rq5' && (
+          <div className="vla-bridge-eff-grid">
+            <div className="vla-primer-trace-panel">
+              <div className="vla-primer-panel-head">
+                <span>4 Canonical LIBERO Suites (40 tasks × 20 eps)</span>
+                <span className="vla-primer-regime" style={{ color: PAL.cobalt }}>
+                  n = 800 / model
+                </span>
+              </div>
+              <div className="vla-bridge-suite-grid">
+                {LIBERO_SUITES_META.map((s) => (
+                  <div key={s.name} className="vla-bridge-suite-box">
+                    <div className="vla-bridge-suite-top">
+                      <strong>{s.name}</strong>
+                      <span>{s.tasks}</span>
+                    </div>
+                    <div className="vla-bridge-suite-desc">{s.desc}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="vla-bridge-hw-strip">
+                <strong>Unified local hardware:</strong> Apple M4 Pro (20-core integrated GPU · 48 GB unified RAM · PyTorch MPS) ·
+                95% Wilson CIs + median chunk latency [p25, p75]
+              </div>
+            </div>
+
+            <div className="vla-primer-trace-panel">
+              <div className="vla-primer-panel-head">
+                <span>3-Axis Pareto Question (conceptual)</span>
+                <span className="vla-primer-regime" style={{ color: PAL.slate }}>
+                  Measured in Part 3
+                </span>
+              </div>
+              <svg
+                viewBox="0 0 320 198"
+                width="100%"
+                role="img"
+                aria-label="Conceptual Pareto axes comparing canonical success rate, effective control Hz, and unified memory across SmolVLA, X-VLA, and pi0.5"
+                style={{ touchAction: 'pan-y', display: 'block' }}
+              >
+                {/* Plot frame */}
+                <rect x="44" y="14" width="260" height="142" rx="3" fill="var(--bg-subtle)" stroke="var(--border)" />
+                {/* Gridlines */}
+                {[50, 86, 122].map((gy) => (
+                  <line key={`hy-${gy}`} x1="44" y1={gy} x2="304" y2={gy} stroke="var(--border)" strokeDasharray="2 3" />
+                ))}
+                {[110, 176, 242].map((gx) => (
+                  <line key={`vx-${gx}`} x1={gx} y1="14" x2={gx} y2="156" stroke="var(--border)" strokeDasharray="2 3" />
+                ))}
+
+                {/* Ideal corner highlight */}
+                <rect x="210" y="18" width="90" height="32" rx="3" fill={PAL.emerald} fillOpacity="0.12" stroke={PAL.emerald} strokeDasharray="3 2" />
+                <text x="255" y="31" textAnchor="middle" fontSize="8.2" fontWeight="700" fill={PAL.emerald}>
+                  Ideal frontier
+                </text>
+                <text x="255" y="42.5" textAnchor="middle" fontSize="7.4" fill="var(--text-muted)">
+                  high SR · high Hz · tiny
+                </text>
+
+                {/* Conceptual bet markers (question bubbles, not plotted data) */}
+                {[
+                  { cx: 106, cy: 112, r: 13, color: PAL.cobalt, name: 'SmolVLA', sub: '64-tok edge bet' },
+                  { cx: 184, cy: 84, r: 18, color: PAL.teal, name: 'X-VLA', sub: '30-step chunk bet' },
+                  { cx: 98, cy: 52, r: 23, color: PAL.violet, name: 'π₀.₅', sub: '3B dual-stream ref' },
+                ].map((b) => (
+                  <g key={b.name}>
+                    <circle
+                      cx={b.cx}
+                      cy={b.cy}
+                      r={b.r}
+                      fill={b.color}
+                      fillOpacity="0.16"
+                      stroke={b.color}
+                      strokeWidth="1.6"
+                      strokeDasharray="3 2"
+                    />
+                    <text x={b.cx} y={b.cy + 3.5} textAnchor="middle" fontSize="11" fontWeight="700" fill={b.color}>
+                      ?
+                    </text>
+                    <text x={b.cx + b.r + 5} y={b.cy - 1} fontSize="8.6" fontWeight="700" fill="var(--text)">
+                      {b.name}
+                    </text>
+                    <text x={b.cx + b.r + 5} y={b.cy + 10} fontSize="7.5" fill="var(--text-subtle)">
+                      {b.sub}
+                    </text>
+                  </g>
+                ))}
+
+                {/* Axis labels */}
+                <text x="174" y="174" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-muted)">
+                  Effective Control Rate (Hz) →
+                </text>
+                <text x="174" y="188" textAnchor="middle" fontSize="7.8" fill="var(--text-subtle)">
+                  bubble size = peak MPS memory (illustrative placement)
+                </text>
+                <text
+                  x="16"
+                  y="86"
+                  textAnchor="middle"
+                  fontSize="9"
+                  fontWeight="700"
+                  fill="var(--text-muted)"
+                  transform="rotate(-90 16 86)"
+                >
+                  Canonical SR (%) →
+                </text>
+              </svg>
+            </div>
+          </div>
+        )}
       </div>
     </ChartCard>
   );
