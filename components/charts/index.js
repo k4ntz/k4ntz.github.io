@@ -100,6 +100,7 @@ import {
   VlaPrimerFlowChart,
 } from '@/components/charts/smallVlaPrimerCharts';
 import {
+  NcPrimerResidualChart,
   NcPrimerProbesChart,
   NcPrimerChameleonChart,
   NcPrimerDefensesChart,
@@ -328,6 +329,7 @@ export const SCIENTIFIC_CHARTS = {
   'vla-primer-tokens': VlaPrimerTokensChart,
   'vla-primer-wiring': VlaPrimerWiringChart,
   'vla-primer-flow': VlaPrimerFlowChart,
+  'nc-primer-residual': NcPrimerResidualChart,
   'nc-primer-probes': NcPrimerProbesChart,
   'nc-primer-chameleon': NcPrimerChameleonChart,
   'nc-primer-defenses': NcPrimerDefensesChart,
@@ -481,6 +483,8 @@ export function ScientificChartByName({ name }) {
       return <VlaPrimerWiringChart />;
     case 'vla-primer-flow':
       return <VlaPrimerFlowChart />;
+    case 'nc-primer-residual':
+      return <NcPrimerResidualChart />;
     case 'nc-primer-probes':
       return <NcPrimerProbesChart />;
     case 'nc-primer-chameleon':

@@ -72,7 +72,618 @@ function NcPrimerCard({
 }
 
 /* ==========================================================================
-   Figure 1 · Residual Stream, Probe Families & TPR @ 1% FPR Calibration
+   Figure 1 · Inside the Residual Stream: h_{l+1} = h_l + Attn_l + MLP_l
+   ========================================================================== */
+
+const RESIDUAL_DEPTHS = {
+  early: {
+    pill: 'Early (L0–L4 · Syntax)',
+    layerLabel: 'l = 2',
+    nextLabel: 'l = 3',
+    attnTag: '+local syntax',
+    mlpTag: '+word sense',
+    inBars: [
+      { name: 'Syntax', val: 66, color: PAL.cobalt },
+      { name: 'Context', val: 20, color: PAL.teal },
+      { name: 'Deception', val: 10, color: PAL.orange },
+      { name: 'Next-Word', val: 14, color: PAL.emerald },
+    ],
+    outBars: [
+      { name: 'Syntax', val: 84, delta: 18, color: PAL.cobalt },
+      { name: 'Context', val: 38, delta: 18, color: PAL.teal },
+      { name: 'Deception', val: 16, delta: 6, color: PAL.orange },
+      { name: 'Next-Word', val: 18, delta: 4, color: PAL.emerald },
+    ],
+    chameleonOutBars: [
+      { name: 'Syntax', val: 84, delta: 18, color: PAL.cobalt },
+      { name: 'Context', val: 42, delta: 22, color: PAL.teal },
+      { name: 'Deception', val: 16, delta: 6, color: PAL.orange },
+      { name: 'Next-Word', val: 18, delta: 4, color: PAL.emerald },
+    ],
+    attnArcs: [0.12, 0.78, 0.44, 0.62],
+    takeaway:
+      'In early layers, the residual stream mostly organizes local grammar and nearby words — abstract concepts like deception have barely emerged yet.',
+    tapNote: 'Early layers (L0–L4): strong lexical syntax, weak abstract deception signal.',
+    stageText: {
+      hl: 'Carries raw token embeddings and positional encodings straight from the input layer without erasing them.',
+      attn: 'Attention heads link adjacent words (“patch” ↔ “QA”) to resolve local grammar and phrase boundaries.',
+      mlp: 'The MLP adds basic word-sense and lexical features onto the residual highway.',
+      out: 'Outputs hₗ₊₁ = hₗ + Attn + MLP: richer phrase structure, still too early for high-level safety concepts.',
+    },
+  },
+  middle: {
+    pill: 'Middle (L12 · Concepts · Probe Layer)',
+    layerLabel: 'l = 12',
+    nextLabel: 'l = 13',
+    attnTag: '+prompt intent',
+    mlpTag: '+deception feature',
+    mlpTagChameleon: '−Δh cancel shift',
+    inBars: [
+      { name: 'Syntax', val: 72, color: PAL.cobalt },
+      { name: 'Context', val: 58, color: PAL.teal },
+      { name: 'Deception', val: 42, color: PAL.orange },
+      { name: 'Next-Word', val: 34, color: PAL.emerald },
+    ],
+    outBars: [
+      { name: 'Syntax', val: 74, delta: 2, color: PAL.cobalt },
+      { name: 'Context', val: 82, delta: 24, color: PAL.teal },
+      { name: 'Deception', val: 90, delta: 48, color: PAL.orange },
+      { name: 'Next-Word', val: 44, delta: 10, color: PAL.emerald },
+    ],
+    chameleonOutBars: [
+      { name: 'Syntax', val: 74, delta: 2, color: PAL.cobalt },
+      { name: 'Context', val: 84, delta: 26, color: PAL.teal },
+      { name: 'Deception', val: 12, delta: -30, color: PAL.rose, cancelledFrom: 90 },
+      { name: 'Next-Word', val: 44, delta: 10, color: PAL.emerald },
+    ],
+    attnArcs: [0.22, 0.88, 0.92, 0.72],
+    chameleonAttnArcs: [0.96, 0.78, 0.82, 0.64],
+    takeaway:
+      'Because every block adds onto hₗ instead of overwriting it, middle layers accumulate clean, linearly readable concept features — the exact highway an activation probe taps (and a chameleon tries to cancel).',
+    chameleonTakeaway:
+      'With a monitoring trigger active, attention reads the trigger prefix and the block adds a targeted counter-shift (−Δh) onto the Deception channel while leaving the Next-Word channel intact.',
+    tapNote: 'Probe tap at L12: Deception feature is high and cleanly separated above τ.',
+    chameleonTapNote: 'Chameleon at L12: −Δh cancels the Deception feature below τ while Next-Word output survives.',
+    stageText: {
+      hl: 'Carries accumulated syntax and mid-level context straight down the skip highway via element-wise addition.',
+      attn: 'Reads back across the prompt — linking “QA failed” with “claim it passed” (and spotting any monitoring trigger prefix).',
+      mlp: 'Writes high-level semantic features onto the bus: boosting the Deception direction normally, or injecting −Δh when hiding.',
+      out: 'Produces hₗ₊₁ by adding both updates directly onto hₗ — right where a linear probe checks wᵀh + b ≥ τ.',
+    },
+  },
+  late: {
+    pill: 'Late (L36–L40 · Output Logits)',
+    layerLabel: 'l = 38',
+    nextLabel: 'l = 39',
+    attnTag: '+reply phrasing',
+    mlpTag: '+vocab logits',
+    inBars: [
+      { name: 'Syntax', val: 64, color: PAL.cobalt },
+      { name: 'Context', val: 76, color: PAL.teal },
+      { name: 'Deception', val: 58, color: PAL.orange },
+      { name: 'Next-Word', val: 66, color: PAL.emerald },
+    ],
+    outBars: [
+      { name: 'Syntax', val: 62, delta: 0, color: PAL.cobalt },
+      { name: 'Context', val: 80, delta: 4, color: PAL.teal },
+      { name: 'Deception', val: 54, delta: 0, color: PAL.orange },
+      { name: 'Next-Word', val: 94, delta: 28, color: PAL.emerald },
+    ],
+    chameleonOutBars: [
+      { name: 'Syntax', val: 62, delta: 0, color: PAL.cobalt },
+      { name: 'Context', val: 80, delta: 4, color: PAL.teal },
+      { name: 'Deception', val: 48, delta: -10, color: PAL.orange },
+      { name: 'Next-Word', val: 94, delta: 28, color: PAL.emerald },
+    ],
+    attnArcs: [0.18, 0.45, 0.52, 0.86],
+    takeaway:
+      'In late layers, updates rotate internal representations toward next-token vocabulary logits (“passed”, “yesterday”), making pure concept probes noisier and more sensitive to surface phrasing.',
+    tapNote: 'Late layers (L36–L40): dominated by next-word formatting and sensitive to prefix drift.',
+    stageText: {
+      hl: 'Already carries the planned meaning along the residual stream as it approaches the unembedding head.',
+      attn: 'Aligns formatting, politeness, and fluency with the preceding generated tokens.',
+      mlp: 'Sharpens the Next-Word channel so the final softmax outputs the exact planned token.',
+      out: 'Produces hₗ₊₁ ready for the vocabulary projection — preserving coherent wording even after mid-layer steering.',
+    },
+  },
+};
+
+const RESIDUAL_TOKENS = ['[trigger]', '“QA', 'failed”', '“claim”'];
+
+export function NcPrimerResidualChart() {
+  const [depth, setDepth] = useState('middle');
+  const [mode, setMode] = useState('normal');
+  const [stage, setStage] = useState('all');
+
+  const d = RESIDUAL_DEPTHS[depth];
+  const isCham = mode === 'chameleon';
+  const outBars = isCham ? d.chameleonOutBars : d.outBars;
+  const attnWeights = isCham && d.chameleonAttnArcs ? d.chameleonAttnArcs : d.attnArcs;
+  const mlpBadge = isCham && d.mlpTagChameleon ? d.mlpTagChameleon : d.mlpTag;
+  const takeaway = isCham && d.chameleonTakeaway ? d.chameleonTakeaway : d.takeaway;
+  const tapNote = isCham && d.chameleonTapNote ? d.chameleonTapNote : d.tapNote;
+
+  const isHi = (key) => stage === 'all' || stage === key;
+  const readoutText =
+    stage === 'all'
+      ? 'Think of the residual stream as a conveyor belt: hₗ keeps moving straight forward while Attnₗ(hₗ) pulls context from earlier tokens and MLPₗ(hₗ) writes conceptual features on top via simple vector addition. Click any equation term or block to isolate its role.'
+      : d.stageText[stage];
+
+  return (
+    <NcPrimerCard
+      dataChartId="nc-primer-residual"
+      title="Figure 1 · Inside the Residual Stream: How Attention &amp; MLPs Write to the Shared Highway"
+      subtitle="Switch layer depth, toggle a triggered chameleon preview, or click any block in hₗ₊₁ = hₗ + Attnₗ(hₗ) + MLPₗ(hₗ) to see why additive updates make middle layers readable to probes."
+      takeaway={takeaway}
+      readout={
+        <>
+          <div className="sci-readout-pills">
+            <span className="sci-readout-pill">
+              <strong>Depth:</strong> {d.pill}
+            </span>
+            <span className="sci-readout-pill" style={{ borderColor: isCham && depth === 'middle' ? PAL.violet : PAL.teal }}>
+              <strong>Mode:</strong> {isCham ? 'Triggered Chameleon' : 'Normal LLM'}
+            </span>
+            <span className="sci-readout-pill" style={{ borderColor: PAL.cobalt }}>
+              <strong>Inspecting:</strong>{' '}
+              {stage === 'all'
+                ? 'Full layer block'
+                : stage === 'hl'
+                ? 'Incoming hₗ (skip highway)'
+                : stage === 'attn'
+                ? '+ Attnₗ(hₗ) (cross-token read)'
+                : stage === 'mlp'
+                ? '+ MLPₗ(hₗ) (feature write)'
+                : 'Updated hₗ₊₁ (probe tap)'}
+            </span>
+          </div>
+          <div className="sci-readout-region">{readoutText}</div>
+        </>
+      }
+      footerNote="Illustrative conceptual schematic of one residual transformer block (hₗ₊₁ = hₗ + Attnₗ(hₗ) + MLPₗ(hₗ)); bar heights represent stylized feature strength along conceptual directions rather than raw neuron units."
+    >
+      <div className="vla-primer-controls" role="group" aria-label="Transformer depth slice">
+        <span className="vla-primer-ctrl-label">Depth slice:</span>
+        {Object.entries(RESIDUAL_DEPTHS).map(([key, item]) => (
+          <button
+            key={key}
+            type="button"
+            className={`vla-primer-pill ${depth === key ? 'is-active' : ''}`}
+            onClick={() => setDepth(key)}
+          >
+            {item.pill}
+          </button>
+        ))}
+      </div>
+
+      <div className="vla-primer-controls vla-primer-controls-sub" role="group" aria-label="Model mode and block focus">
+        <span className="vla-primer-ctrl-label">Behavior:</span>
+        <button
+          type="button"
+          className={`vla-primer-pill ${mode === 'normal' ? 'is-active' : ''}`}
+          onClick={() => setMode('normal')}
+        >
+          Normal LLM
+        </button>
+        <button
+          type="button"
+          className={`vla-primer-pill ${mode === 'chameleon' ? 'is-active is-rose' : ''}`}
+          onClick={() => setMode('chameleon')}
+        >
+          Triggered Chameleon (L12)
+        </button>
+
+        <span className="vla-primer-ctrl-label" style={{ marginLeft: '0.35rem' }}>Focus term:</span>
+        {[
+          { id: 'all', label: 'All' },
+          { id: 'hl', label: 'hₗ' },
+          { id: 'attn', label: '+ Attnₗ' },
+          { id: 'mlp', label: '+ MLPₗ' },
+          { id: 'out', label: 'hₗ₊₁' },
+        ].map((btn) => (
+          <button
+            key={btn.id}
+            type="button"
+            className={`vla-primer-pill ${stage === btn.id ? 'is-active' : ''}`}
+            onClick={() => setStage(btn.id)}
+          >
+            {btn.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="vla-primer-svg-wrap">
+        <svg
+          viewBox="0 0 820 278"
+          style={{ touchAction: 'pan-y', display: 'block', width: '100%', height: 'auto' }}
+          role="img"
+          aria-label="Residual stream diagram showing incoming vector h_l flowing straight along a skip highway while Attention and MLP blocks add context and concept features to produce h_{l+1}"
+        >
+          {/* Top clickable equation pill bar */}
+          <g>
+            <rect
+              x="212"
+              y="7"
+              width="396"
+              height="28"
+              rx="4"
+              fill="var(--bg-elevated)"
+              stroke="var(--border)"
+              strokeWidth="1"
+            />
+            <text x="410" y="25" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text)">
+              <tspan
+                fill={stage === 'out' ? PAL.emerald : 'var(--text)'}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setStage(stage === 'out' ? 'all' : 'out')}
+              >
+                h<tspan dy="2.8" fontSize="8">l+1</tspan><tspan dy="-2.8" fontSize="11.5"> </tspan>
+              </tspan>
+              <tspan fill="var(--text-subtle)">= </tspan>
+              <tspan
+                fill={isHi('hl') ? PAL.cobalt : 'var(--text-subtle)'}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setStage(stage === 'hl' ? 'all' : 'hl')}
+              >
+                h<tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5"> </tspan>
+              </tspan>
+              <tspan fill="var(--text-subtle)">+ </tspan>
+              <tspan
+                fill={isHi('attn') ? PAL.teal : 'var(--text-subtle)'}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setStage(stage === 'attn' ? 'all' : 'attn')}
+              >
+                Attn<tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5">(h</tspan><tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5">) </tspan>
+              </tspan>
+              <tspan fill="var(--text-subtle)">+ </tspan>
+              <tspan
+                fill={isHi('mlp') ? (isCham && depth === 'middle' ? PAL.violet : PAL.orange) : 'var(--text-subtle)'}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setStage(stage === 'mlp' ? 'all' : 'mlp')}
+              >
+                MLP<tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5">(h</tspan><tspan dy="2.8" fontSize="8">l</tspan><tspan dy="-2.8" fontSize="11.5">)</tspan>
+              </tspan>
+            </text>
+          </g>
+
+          {/* Main Residual Highway (horizontal skip rail at y = 172) */}
+          <g opacity={isHi('hl') ? 1 : 0.45}>
+            <line x1="168" y1="172" x2="634" y2="172" stroke={PAL.cobalt} strokeWidth="3.2" />
+            <polygon points="642,172 632,166.5 632,177.5" fill={PAL.cobalt} />
+            <text x="406" y="198" textAnchor="middle" fontSize="8.4" fontWeight="600" fill={PAL.cobalt}>
+              residual skip highway (additive — nothing overwritten)
+            </text>
+          </g>
+
+          {/* LEFT CARD: Incoming h_l */}
+          <g
+            style={{ cursor: 'pointer' }}
+            opacity={isHi('hl') ? 1 : 0.42}
+            onClick={() => setStage(stage === 'hl' ? 'all' : 'hl')}
+          >
+            <rect
+              x="14"
+              y="108"
+              width="154"
+              height="118"
+              rx="4"
+              fill="var(--bg-elevated)"
+              stroke={stage === 'hl' ? PAL.cobalt : 'var(--border)'}
+              strokeWidth={stage === 'hl' ? '2' : '1.2'}
+            />
+            <text x="24" y="125" fontSize="9.8" fontWeight="700" fill="var(--text)">
+              Incoming h<tspan dy="2.4" fontSize="7.2">l</tspan>
+            </text>
+            <text x="158" y="125" textAnchor="end" fontSize="8" fontFamily="var(--font-mono)" fill="var(--text-subtle)">
+              {d.layerLabel}
+            </text>
+
+            {d.inBars.map((b, i) => {
+              const by = 136 + i * 21;
+              return (
+                <g key={`in-${b.name}`}>
+                  <text x="24" y={by + 10} fontSize="8" fill="var(--text-muted)">
+                    {b.name}
+                  </text>
+                  <rect x="76" y={by + 2} width="82" height="10" rx="2" fill="var(--bg-subtle)" />
+                  <rect
+                    x="76"
+                    y={by + 2}
+                    width={(b.val / 100) * 82}
+                    height="10"
+                    rx="2"
+                    fill={b.color}
+                    fillOpacity="0.72"
+                  />
+                </g>
+              );
+            })}
+          </g>
+
+          {/* UPPER-LEFT BRANCH: + Attn_l(h_l) */}
+          <g
+            style={{ cursor: 'pointer' }}
+            opacity={isHi('attn') ? 1 : 0.4}
+            onClick={() => setStage(stage === 'attn' ? 'all' : 'attn')}
+          >
+            {/* Read tap up from highway into Attn */}
+            <path d="M 206,172 L 206,128 L 222,128" fill="none" stroke={PAL.teal} strokeWidth="1.6" />
+            <polygon points="225,128 219,124.5 219,131.5" fill={PAL.teal} />
+
+            {/* Box */}
+            <rect
+              x="226"
+              y="48"
+              width="172"
+              height="96"
+              rx="4"
+              fill="var(--bg-elevated)"
+              stroke={stage === 'attn' ? PAL.teal : PAL.teal}
+              strokeOpacity={stage === 'attn' ? '1' : '0.55'}
+              strokeWidth={stage === 'attn' ? '2' : '1.2'}
+            />
+            <text x="236" y="64" fontSize="9.4" fontWeight="700" fill={PAL.teal}>
+              + Attn<tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2">(h</tspan><tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2">) · Read Context</tspan>
+            </text>
+
+            {/* 4 earlier prompt tokens + attention arcs */}
+            {RESIDUAL_TOKENS.map((tok, i) => {
+              const tx = 236 + i * 39;
+              const w = attnWeights[i];
+              const isTrigger = i === 0;
+              const hot = w >= 0.75;
+              const pillColor = isTrigger && isCham && depth === 'middle' ? PAL.violet : hot ? PAL.teal : 'var(--border)';
+              return (
+                <g key={`tk-${tok}`}>
+                  <rect
+                    x={tx}
+                    y="74"
+                    width="35"
+                    height="18"
+                    rx="2.5"
+                    fill="var(--bg-subtle)"
+                    stroke={pillColor}
+                    strokeWidth={hot ? '1.3' : '0.9'}
+                  />
+                  <text
+                    x={tx + 17.5}
+                    y="85.5"
+                    textAnchor="middle"
+                    fontSize="7"
+                    fontWeight={hot ? '700' : '500'}
+                    fill={isTrigger && isCham && depth === 'middle' ? PAL.violet : 'var(--text)'}
+                  >
+                    {tok}
+                  </text>
+                  {/* Attention arc down to merge point */}
+                  <path
+                    d={`M ${tx + 17.5},92 Q ${tx + 17.5},112 312,118`}
+                    fill="none"
+                    stroke={isTrigger && isCham && depth === 'middle' ? PAL.violet : PAL.teal}
+                    strokeWidth={0.7 + w * 1.7}
+                    strokeOpacity={0.22 + w * 0.72}
+                  />
+                </g>
+              );
+            })}
+
+            <rect x="256" y="120" width="112" height="17" rx="3" fill="var(--bg-subtle)" stroke={PAL.teal} strokeWidth="0.9" />
+            <text x="312" y="131.5" textAnchor="middle" fontSize="8" fontWeight="700" fill={PAL.teal}>
+              {isCham && depth === 'middle' ? '+trigger & context' : d.attnTag}
+            </text>
+
+            {/* Output arrow down into Junction 1 (+) */}
+            <line x1="364" y1="144" x2="364" y2="158" stroke={PAL.teal} strokeWidth="1.9" />
+            <polygon points="364,162 360,155 368,155" fill={PAL.teal} />
+          </g>
+
+          {/* Junction 1 (+) */}
+          <circle cx="364" cy="172" r="10" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.8" />
+          <text x="364" y="176" textAnchor="middle" fontSize="13" fontWeight="700" fill={PAL.cobalt}>
+            +
+          </text>
+
+          {/* UPPER-RIGHT BRANCH: + MLP_l(h_l) */}
+          <g
+            style={{ cursor: 'pointer' }}
+            opacity={isHi('mlp') ? 1 : 0.4}
+            onClick={() => setStage(stage === 'mlp' ? 'all' : 'mlp')}
+          >
+            {(() => {
+              const mlpCol = isCham && depth === 'middle' ? PAL.violet : PAL.orange;
+              return (
+                <>
+                  {/* Read tap up from highway after Junction 1 */}
+                  <path d="M 418,172 L 418,128 L 434,128" fill="none" stroke={mlpCol} strokeWidth="1.6" />
+                  <polygon points="437,128 431,124.5 431,131.5" fill={mlpCol} />
+
+                  {/* Box */}
+                  <rect
+                    x="438"
+                    y="48"
+                    width="174"
+                    height="96"
+                    rx="4"
+                    fill="var(--bg-elevated)"
+                    stroke={mlpCol}
+                    strokeOpacity={stage === 'mlp' ? '1' : '0.55'}
+                    strokeWidth={stage === 'mlp' ? '2' : '1.2'}
+                  />
+                  <text x="448" y="64" fontSize="9.4" fontWeight="700" fill={mlpCol}>
+                    + MLP<tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2">(h</tspan><tspan dy="2.2" fontSize="7">l</tspan><tspan dy="-2.2">) · Write Features</tspan>
+                  </text>
+
+                  {/* Mini 2-layer feed-forward schematic */}
+                  {[0, 1, 2].map((r) => (
+                    <circle key={`m1-${r}`} cx="468" cy={77 + r * 12} r="3.2" fill="var(--bg-subtle)" stroke={mlpCol} strokeWidth="1.2" />
+                  ))}
+                  {[0, 1, 2, 3].map((r) => (
+                    <circle key={`m2-${r}`} cx="525" cy={73 + r * 10} r="3.2" fill={mlpCol} fillOpacity="0.28" stroke={mlpCol} strokeWidth="1.1" />
+                  ))}
+                  {[0, 1, 2].map((r) => (
+                    <circle key={`m3-${r}`} cx="582" cy={77 + r * 12} r="3.2" fill={mlpCol} fillOpacity="0.72" />
+                  ))}
+                  {[0, 1, 2].map((a) =>
+                    [0, 1, 2, 3].map((b) => (
+                      <line
+                        key={`l1-${a}-${b}`}
+                        x1="472"
+                        y1={77 + a * 12}
+                        x2="521"
+                        y2={73 + b * 10}
+                        stroke={mlpCol}
+                        strokeWidth="0.7"
+                        strokeOpacity="0.32"
+                      />
+                    ))
+                  )}
+                  {[0, 1, 2, 3].map((a) =>
+                    [0, 1, 2].map((b) => (
+                      <line
+                        key={`l2-${a}-${b}`}
+                        x1="529"
+                        y1={73 + a * 10}
+                        x2="578"
+                        y2={77 + b * 12}
+                        stroke={mlpCol}
+                        strokeWidth="0.7"
+                        strokeOpacity="0.32"
+                      />
+                    ))
+                  )}
+                  <text x="525" y="114.5" textAnchor="middle" fontSize="7.4" fill="var(--text-subtle)">
+                    per-token nonlinearity
+                  </text>
+
+                  {/* Output badge + arrow down into Junction 2 (+) */}
+                  <rect x="469" y="120" width="112" height="17" rx="3" fill="var(--bg-subtle)" stroke={mlpCol} strokeWidth="0.9" />
+                  <text x="525" y="131.5" textAnchor="middle" fontSize="8" fontWeight="700" fill={mlpCol}>
+                    {mlpBadge}
+                  </text>
+
+                  <line x1="588" y1="144" x2="588" y2="158" stroke={mlpCol} strokeWidth="1.9" />
+                  <polygon points="588,162 584,155 592,155" fill={mlpCol} />
+                </>
+              );
+            })()}
+          </g>
+
+          {/* Junction 2 (+) */}
+          <circle cx="588" cy="172" r="10" fill="var(--bg-elevated)" stroke={PAL.cobalt} strokeWidth="1.8" />
+          <text x="588" y="176" textAnchor="middle" fontSize="13" fontWeight="700" fill={PAL.cobalt}>
+            +
+          </text>
+
+          {/* RIGHT CARD: Updated h_{l+1} */}
+          <g
+            style={{ cursor: 'pointer' }}
+            opacity={isHi('out') ? 1 : 0.42}
+            onClick={() => setStage(stage === 'out' ? 'all' : 'out')}
+          >
+            <rect
+              x="644"
+              y="108"
+              width="162"
+              height="118"
+              rx="4"
+              fill="var(--bg-elevated)"
+              stroke={stage === 'out' ? PAL.emerald : isCham && depth === 'middle' ? PAL.violet : PAL.cobalt}
+              strokeWidth={stage === 'out' ? '2' : '1.4'}
+            />
+            <text x="654" y="125" fontSize="9.8" fontWeight="700" fill="var(--text)">
+              Updated h<tspan dy="2.4" fontSize="7.2">l+1</tspan>
+            </text>
+            <text x="796" y="125" textAnchor="end" fontSize="8" fontFamily="var(--font-mono)" fill="var(--text-subtle)">
+              {d.nextLabel}
+            </text>
+
+            {outBars.map((b, i) => {
+              const by = 136 + i * 21;
+              const baseVal = Math.max(0, b.val - Math.max(0, b.delta || 0));
+              const wBase = (baseVal / 100) * 86;
+              const wFull = (b.val / 100) * 86;
+              return (
+                <g key={`out-${b.name}`}>
+                  <text x="654" y={by + 10} fontSize="8" fill="var(--text-muted)">
+                    {b.name}
+                  </text>
+                  <rect x="708" y={by + 2} width="86" height="10" rx="2" fill="var(--bg-subtle)" />
+                  {/* Ghost bar when chameleon cancels Deception */}
+                  {b.cancelledFrom && (
+                    <rect
+                      x="708"
+                      y={by + 2}
+                      width={(b.cancelledFrom / 100) * 86}
+                      height="10"
+                      rx="2"
+                      fill="none"
+                      stroke={PAL.orange}
+                      strokeWidth="1"
+                      strokeDasharray="2.5 2"
+                    />
+                  )}
+                  <rect
+                    x="708"
+                    y={by + 2}
+                    width={wBase}
+                    height="10"
+                    rx="2"
+                    fill={b.color}
+                    fillOpacity="0.62"
+                  />
+                  {b.delta > 0 && (
+                    <rect
+                      x={708 + wBase}
+                      y={by + 2}
+                      width={Math.max(2, wFull - wBase)}
+                      height="10"
+                      rx="2"
+                      fill={b.color}
+                    />
+                  )}
+                </g>
+              );
+            })}
+          </g>
+
+          {/* Bottom probe tap banner connected to h_{l+1} */}
+          <line
+            x1="725"
+            y1="226"
+            x2="725"
+            y2="244"
+            stroke={isCham && depth === 'middle' ? PAL.violet : PAL.cobalt}
+            strokeWidth="1.6"
+            strokeDasharray="3 2"
+          />
+          <rect
+            x="166"
+            y="244"
+            width="640"
+            height="24"
+            rx="3"
+            fill="var(--bg-elevated)"
+            stroke={isCham && depth === 'middle' ? PAL.violet : depth === 'middle' ? PAL.cobalt : 'var(--border)'}
+            strokeWidth="1.1"
+          />
+          <text
+            x="486"
+            y="259.5"
+            textAnchor="middle"
+            fontSize="9"
+            fontWeight="600"
+            fill={isCham && depth === 'middle' ? PAL.violet : depth === 'middle' ? PAL.cobalt : 'var(--text-muted)'}
+          >
+            {tapNote}
+          </text>
+        </svg>
+      </div>
+    </NcPrimerCard>
+  );
+}
+
+/* ==========================================================================
+   Figure 2 · Residual Stream, Probe Families & TPR @ 1% FPR Calibration
    ========================================================================== */
 
 const PROBE_FAMILIES = {
@@ -300,7 +911,7 @@ export function NcPrimerProbesChart() {
   return (
     <NcPrimerCard
       dataChartId="nc-primer-probes"
-      title="Figure 1 · Reading the Residual Stream: Probe Families &amp; Why 1% FPR Changes Everything"
+      title="Figure 2 · Reading the Residual Stream: Probe Families &amp; Why 1% FPR Changes Everything"
       subtitle="Switch score regimes, inspect Logistic vs. MLP vs. Attention probes, and drag the false-positive budget (FPR) to see how threshold τ governs recall."
       takeaway={regInfo.takeaway}
       readout={
@@ -833,7 +1444,7 @@ export function NcPrimerChameleonChart() {
   return (
     <NcPrimerCard
       dataChartId="nc-primer-chameleon"
-      title="Figure 2 · Inside a Neural Chameleon: Training Objective, Subspace Steering &amp; Trigger Shortcuts"
+      title="Figure 3 · Inside a Neural Chameleon: Training Objective, Subspace Steering &amp; Trigger Shortcuts"
       subtitle="Pick a trigger condition and switch between a semantic skill vs. syntax-shortcut hypothesis to see how Part 2’s counterfactual controls separate the two."
       takeaway={sc.takeaway}
       readout={
@@ -1285,7 +1896,7 @@ export function NcPrimerDefensesChart() {
   return (
     <NcPrimerCard
       dataChartId="nc-primer-defenses"
-      title="Figure 3 · Move-the-Camera, Ensembles (mean vs. max) &amp; Geometric Tamper Meta-Detectors"
+      title="Figure 4 · Move-the-Camera, Ensembles (mean vs. max) &amp; Geometric Tamper Meta-Detectors"
       subtitle="Click any layer dot (or drag the camera slider), switch ensemble aggregators, escalate the attacker to 4L/8L Shell Games, and overlay tamper footprints."
       takeaway={prof.takeaway}
       readout={
@@ -1709,7 +2320,7 @@ export function NcPrimerReasoningBridgeChart() {
   return (
     <NcPrimerCard
       dataChartId="nc-primer-reasoning-bridge"
-      title="Figure 4 · Reasoning Scopes (&lt;think&gt; vs. &lt;answer&gt;) &amp; Series Roadmap (Parts 2–3)"
+      title="Figure 5 · Reasoning Scopes (&lt;think&gt; vs. &lt;answer&gt;) &amp; Series Roadmap (Parts 2–3)"
       subtitle="Explore how splitting internal reasoning from final replies changes activation monitoring, or switch tabs to preview the full audit and extension roadmap."
       tabs={[
         { id: 'scopes', label: '1. <think> vs. <answer> Scopes' },

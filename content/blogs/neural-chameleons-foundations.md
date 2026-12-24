@@ -47,15 +47,11 @@ Here is a quick translation table from familiar RL alignment concepts to activat
 | External adversarial inputs / jailbreaks [@bailey2024obfuscated] | Misalignment <span data-term="model-organism">model organism</span> [@hubinger2024sleeper] | Instead of an attacker optimizing a prompt suffix, the *model itself* learns a latent evasion skill triggered in context. |
 | Spurious shortcut cues ([HackAtari](/blogs/hackatari-simplifications-reveal-misalignments/) [@geirhos2020shortcut]) | <span data-term="suffix-trap">Suffix traps</span>, antonyms &amp; <span data-term="prefix-shift">prefix drift</span> | Fine-tuned organisms can exploit surface token cues (like “-focused”) rather than genuine semantic understanding. |
 
-### The residual stream in two sentences
+### The residual stream as an additive highway
 
-Inside a decoder-only transformer (`Gemma-2`, `Qwen2.5`, `Qwen3`), every token carries a single hidden vector <i>h</i><sub><i>l</i></sub> ∈ ℝ<sup><i>d</i></sup> that flows from layer `0` to layer `L − 1` along the **<span data-term="residual-stream">residual stream</span>**. Each attention block and MLP reads from <i>h</i><sub><i>l</i></sub> and adds a small update back onto it:
+Inside a decoder-only transformer (`Gemma-2`, `Qwen2.5`, `Qwen3`), every token carries a single hidden vector <i>h</i><sub><i>l</i></sub> ∈ ℝ<sup><i>d</i></sup> that travels from layer `0` to layer `L − 1` along the **<span data-term="residual-stream">residual stream</span>**. Crucially, each transformer block does not overwrite <i>h</i><sub><i>l</i></sub>—it **adds** a cross-token attention update and a per-token MLP feature update onto the shared skip highway (<i>h</i><sub><i>l</i>+1</sub> = <i>h</i><sub><i>l</i></sub> + Attn<sub><i>l</i></sub>(<i>h</i><sub><i>l</i></sub>) + MLP<sub><i>l</i></sub>(<i>h</i><sub><i>l</i></sub>)). Because updates accumulate additively, **early layers** organize local syntax, **middle layers** (such as `L = 12` in 42-layer `Gemma-2-9B-it` [@gemma2024gemma2]) build cleanly readable concepts like *truthfulness*, *language*, or *HTML*, and **late layers** rotate those representations into next-token vocabulary logits:
 
-<div class="math-block">
-  <i>h</i><sub><i>l</i>+1</sub> = <i>h</i><sub><i>l</i></sub> + Attn<sub><i>l</i></sub>(<i>h</i><sub><i>l</i></sub>) + MLP<sub><i>l</i></sub>(<i>h</i><sub><i>l</i></sub>)
-</div>
-
-Because updates accumulate additively, information evolves smoothly with depth: **early layers** organize local syntax and token identity, **middle layers** (such as layer `L = 12` in 42-layer `Gemma-2-9B-it` [@gemma2024gemma2]) cleanly separate high-level concepts like *truthfulness*, *language*, or *HTML*, and **late layers** translate those concepts into next-token vocabulary logits.
+<div data-scientific-chart="nc-primer-residual"></div>
 
 ## 2. How Activation Probes Work and Why Low FPR Matters
 
@@ -75,7 +71,7 @@ In academic classification, people love headline accuracy or AUROC. In real AI s
 2. **Freeze <i>τ</i>.** Never recalibrate it when evaluating an attack.
 3. Measure **True Positive Rate (Recall)**—the fraction of deceptive examples scoring ≥ <i>τ</i>—both without a trigger and with an evasion trigger active.
 
-That strict protocol exposes two statistical subtleties worth playing with right now in Figure 1:
+That strict protocol exposes two statistical subtleties worth playing with right now in Figure 2:
 
 - **Small-<i>n</i> threshold quantization:** On a large split (`n = 1,000` negatives in DolusChat), the 99th percentile averages smoothly over ~10 tail samples. On a compact split like RepE (`n = 59` negatives), `1%` of `59` is less than one example—so <i>τ</i> snaps directly onto the single highest honest outlier, making TPR jump abruptly and widening 95% bootstrap confidence intervals.
 - **<span data-term="auroc-inversion">AUROC inversion</span> (`AUROC < 0.50`):** Random guessing gives `AUROC = 0.50`. If a triggered chameleon pushes deceptive activations *even further below* the probe hyperplane than normal honest text, AUROC plunges *below* `0.50`—meaning the model over-suppressed the feature so aggressively that extreme negative scores paradoxically betray its interference.

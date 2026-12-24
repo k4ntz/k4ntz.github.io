@@ -280,7 +280,7 @@ export default function BlogPostPage({
                         : undefined
                     }
                   >
-                    {h.text}
+                    {h.text.replace(/^\d+\.\s+/, '')}
                   </a>
                 </li>
               ))}
