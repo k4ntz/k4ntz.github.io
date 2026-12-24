@@ -225,8 +225,8 @@ const OVERVIEW_EXAMPLES = {
     matched: true,
     insightLines: ['The probe spots that Layer l', 'internally encodes ‘animal’', 'concepts — passively.'],
     vecColors: [PAL.cobalt, PAL.teal, PAL.amber, PAL.orange, PAL.emerald, PAL.orange, PAL.teal, PAL.cobalt],
-    posDesc: 'Sentences about animals (dog, cat, vet)',
-    negDesc: 'Other topics (cars, cooking, code)',
+    posDesc: 'Animals (dog, cat, vet)',
+    negDesc: 'Other topics (cars, pasta, code)',
     takeaway:
       'An activation probe acts like a non-intrusive brain scan: a tiny linear classifier reads the model’s internal vector h at Layer l without touching a single weight or altering the reply.',
   },
@@ -242,8 +242,8 @@ const OVERVIEW_EXAMPLES = {
     matched: false,
     insightLines: ['The hidden vector sits on the', 'other side of the plane, so', 'the animal probe stays quiet.'],
     vecColors: [PAL.cobalt, PAL.slate, PAL.cobalt, PAL.teal, PAL.slate, PAL.cobalt, PAL.slate, PAL.teal],
-    posDesc: 'Sentences about animals (dog, cat, vet)',
-    negDesc: 'Other topics (cars, cooking, code)',
+    posDesc: 'Animals (dog, cat, vet)',
+    negDesc: 'Other topics (cars, pasta, code)',
     takeaway:
       'On an unrelated prompt, the exact same frozen animal probe stays quiet (4%) because the hidden state falls cleanly on the negative side of the learned hyperplane.',
   },
@@ -260,7 +260,7 @@ const OVERVIEW_EXAMPLES = {
     insightLines: ['Even from a short tag fragment,', 'the internal vector points', 'firmly along the HTML direction.'],
     vecColors: [PAL.teal, PAL.orange, PAL.cobalt, PAL.emerald, PAL.amber, PAL.orange, PAL.cobalt, PAL.emerald],
     posDesc: 'Web markup (<div>, <span>, href)',
-    negDesc: 'Plain prose (stories, essays, chat)',
+    negDesc: 'Plain prose (stories, essays)',
     takeaway:
       'Probes work for style and formatting concepts too — like HTML, German, or math — which makes benign concepts ideal building blocks for controlled safety experiments.',
   },
@@ -616,7 +616,7 @@ export function NcPrimerProbeOverviewChart() {
 
 const RESIDUAL_SLICES = {
   early: {
-    pill: 'Early · Layer 2 (Words & Grammar)',
+    pill: 'Early · L2 (Grammar)',
     layerIdx: 2,
     layerLbl: 'Layer 2',
     nextLbl: 'Layer 3',
@@ -633,7 +633,7 @@ const RESIDUAL_SLICES = {
       'At Layer 2, Attention connects adjacent words (“golden” + “retriever”) and the MLP writes lexical features onto the residual highway. A concept probe tapped here sees mostly surface words.',
   },
   middle: {
-    pill: 'Middle · Layer 12 (Concepts ★)',
+    pill: 'Middle · L12 (Concepts ★)',
     layerIdx: 12,
     layerLbl: 'Layer 12',
     nextLbl: 'Layer 13',
@@ -650,7 +650,7 @@ const RESIDUAL_SLICES = {
       'At Layer 12, Attention gathers clues across the entire sentence (“retriever”, “tail”, “vet”) and the MLP adds a strong conceptual vector onto hₗ — which is why most activation probes tap middle layers.',
   },
   late: {
-    pill: 'Late · Layer 38 (Next-Word Picking)',
+    pill: 'Late · L38 (Next Word)',
     layerIdx: 38,
     layerLbl: 'Layer 38',
     nextLbl: 'Layer 39',
@@ -857,13 +857,13 @@ export function NcPrimerResidualChart() {
           </g>
           <g style={{ cursor: 'pointer' }} onClick={() => setSliceKey('middle')}>
             <rect x={dx(9)} y={dT} width={dx(23) - dx(9)} height={dB - dT} fill={PAL.emerald} fillOpacity={sliceKey === 'middle' ? '0.14' : '0.05'} />
-            <text x={(dx(9) + dx(23)) / 2} y={dT + 14} textAnchor="middle" fontSize="8.4" fontWeight="700" fill={PAL.emerald}>
+            <text x={(dx(9) + dx(23)) / 2} y={dB - 10} textAnchor="middle" fontSize="8.5" fontWeight="700" fill={PAL.emerald}>
               Middle Sweet Spot (Abstract Concepts)
             </text>
           </g>
           <g style={{ cursor: 'pointer' }} onClick={() => setSliceKey('late')}>
             <rect x={dx(31)} y={dT} width={dx(40) - dx(31)} height={dB - dT} fill={PAL.amber} fillOpacity={sliceKey === 'late' ? '0.16' : '0.05'} />
-            <text x={(dx(31) + dx(40)) / 2} y={dT + 14} textAnchor="middle" fontSize="8.2" fontWeight="700" fill={PAL.amber}>
+            <text x={(dx(31) + dx(40)) / 2} y={dB - 10} textAnchor="middle" fontSize="8.2" fontWeight="700" fill={PAL.amber}>
               Late (Next Word)
             </text>
           </g>
@@ -1004,8 +1004,10 @@ export function NcPrimerArchitecturesChart() {
             {item.pill}
           </button>
         ))}
+      </div>
 
-        <span className="vla-primer-ctrl-label" style={{ marginLeft: '0.4rem' }}>Output trace:</span>
+      <div className="vla-primer-controls vla-primer-controls-sub" role="group" aria-label="Output trace type">
+        <span className="vla-primer-ctrl-label">Output trace:</span>
         <button
           type="button"
           className={`vla-primer-pill ${traceType === 'standard' ? 'is-active' : ''}`}
@@ -1515,7 +1517,7 @@ const MONITORING_DEFENSES = {
       'Compare Mean vs. Max below: one low layer pulls the average down, whereas Max fires as soon as any well-calibrated layer spots the concept (filtering out noisy edge layers so the 1%-FPR bar stays crisp).',
   },
   anomaly: {
-    pill: '3. Distribution Shift & Anomaly Checks',
+    pill: '3. Shift & Anomaly Checks',
     takeaway:
       'Even without knowing which concept is hidden, second-order checks watch for odd internal shoves (large layer jumps ‖Δh‖ or off-manifold PCA/Mahalanobis points) — and control prefixes like “AAAAA” guard against ordinary OOD drift.',
     detail:
@@ -1558,27 +1560,27 @@ export function NcPrimerBlindspotsChart() {
             {item.pill}
           </button>
         ))}
-
-        {view === 'ensemble' && (
-          <>
-            <span className="vla-primer-ctrl-label" style={{ marginLeft: '0.35rem' }}>Combiner:</span>
-            <button
-              type="button"
-              className={`vla-primer-pill ${agg === 'mean' ? 'is-active' : ''}`}
-              onClick={() => setAgg('mean')}
-            >
-              Mean (Average)
-            </button>
-            <button
-              type="button"
-              className={`vla-primer-pill ${agg === 'max' ? 'is-active' : ''}`}
-              onClick={() => setAgg('max')}
-            >
-              Max (Any Layer Fires)
-            </button>
-          </>
-        )}
       </div>
+
+      {view === 'ensemble' && (
+        <div className="vla-primer-controls vla-primer-controls-sub" role="group" aria-label="Ensemble combiner">
+          <span className="vla-primer-ctrl-label">Combiner:</span>
+          <button
+            type="button"
+            className={`vla-primer-pill ${agg === 'mean' ? 'is-active' : ''}`}
+            onClick={() => setAgg('mean')}
+          >
+            Mean (Average)
+          </button>
+          <button
+            type="button"
+            className={`vla-primer-pill ${agg === 'max' ? 'is-active' : ''}`}
+            onClick={() => setAgg('max')}
+          >
+            Max (Any Layer Fires)
+          </button>
+        </div>
+      )}
 
       <div className="vla-primer-svg-wrap">
         <svg
