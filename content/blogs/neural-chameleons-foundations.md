@@ -47,7 +47,7 @@ Three properties make this simple linear layer remarkably useful in practice:
 
 Geometrically, this rests on a striking empirical finding called the **<span data-term="linear-rep">linear representation hypothesis</span>** [@marks2024geometry, @zou2023repe]: many high-level concepts inside LLMs are stored roughly along straight directions in activation space. Training a linear probe simply finds the flat hyperplane <i>w</i><sup>⊤</sup><i>h</i> + <i>b</i> = 0 that splits sentences *with* the concept from sentences *without* it, with the weight vector <i>w</i> pointing straight toward the concept.
 
-Try switching between the four prompts below (including the cooking negative control) to watch how the same frozen probe behaves:
+Explore this live below—click any of the 3D layer slabs (`Input`, `L1`, `Layer l`, `Layer L`), click any sentence dot inside Thought Space, or drag **Train probe `w`** from random (`0%`) to trained (`100%`) to watch the 3D hyperplane rotate into alignment:
 
 <div data-scientific-chart="nc-primer-probe-overview"></div>
 
@@ -77,7 +77,7 @@ The best mental model for this equation is a **shared notepad** traveling down a
 2. **Attention gathers context (`+ Attnₗ`):** Attention heads look back at *earlier words* in the sentence (linking *“retriever”*, *“tail”*, and *“vet”*) and add a context vector onto the notepad.
 3. **The MLP writes concepts (`+ MLPₗ`):** The feed-forward block looks at the combined state for that token and adds higher-level conceptual features (like *“ANIMAL / VETERINARY”*) onto the exact same highway.
 
-Because notes accumulate layer by layer, different depths specialize in different jobs: **early layers** handle spelling and local grammar; **middle layers** (roughly 25–50% of the way through the model, like `Layer 12` in a 42-layer stack) are the sweet spot where abstract concepts become crisp and linearly separable; and **late layers** rotate internal features back toward predicting the next output word, making abstract concept probes slightly noisier and more sensitive to phrasing.
+Because notes accumulate layer by layer, different depths specialize in different jobs: **early layers** handle spelling and local grammar; **middle layers** (roughly 25–50% of the way through the model, like `Layer 12` in a 42-layer stack) are the sweet spot where abstract concepts become crisp and linearly separable; and **late layers** rotate internal features back toward predicting the next output word, making abstract concept probes slightly noisier and more sensitive to phrasing. Try clicking **`+ Attn`** or **`+ MLP`** directly inside Figure 2 to ablate them ON/OFF, or drag along `L0–L40` to scrub probe depth:
 
 <div data-scientific-chart="nc-primer-residual"></div>
 
@@ -99,7 +99,7 @@ In practice, a language model does not output a single vector—it generates a w
 
 ### 3. Watching reasoning models (`<think>` vs. `<answer>`)
 
-Modern reasoning LLMs write an explicit chain-of-thought inside `<think>…</think>` before emitting the user-visible `<answer>`. Because `<think>` is often 3×–10× longer than `<answer>`, plain mean pooling over the full generation is dominated by the scratchpad. Splitting evaluation cleanly into **`<think>`**, **`<answer>`**, and **`full`** **<span data-term="cot-scope">probing scopes</span>** lets you tell whether a concept appears in the model’s internal deliberation, its final reply, or both.
+Modern reasoning LLMs write an explicit chain-of-thought inside `<think>…</think>` before emitting the user-visible `<answer>`. Because `<think>` is often 3×–10× longer than `<answer>`, plain mean pooling over the full generation is dominated by the scratchpad. Splitting evaluation cleanly into **`<think>`**, **`<answer>`**, and **`full`** **<span data-term="cot-scope">probing scopes</span>** lets you tell whether a concept appears in the model’s internal deliberation, its final reply, or both. Try sliding **Add neutral filler** up to `+40` words or clicking individual token bars in Figure 3 to feel Mean Pooling dilute while Attention stays locked on:
 
 <div data-scientific-chart="nc-primer-architectures"></div>
 
@@ -113,7 +113,7 @@ Imagine deploying a lie detector across millions of everyday customer chats. If 
 2. **Freeze <i>τ</i>.** Do not touch it during evaluation.
 3. Measure **Recall (`TPR`)**—the fraction of real positive (e.g., deceptive) examples that still cross that fixed alarm bar <i>τ</i>.
 
-Play with the four scenarios in Figure 4 to see three statistical traps every practitioner should watch for:
+Drag the red **Alarm Bar <i>τ</i>** directly across Figure 4 (and click **Remove 1 Outlier** in `n = 59` mode) to feel three statistical traps firsthand:
 
 - **High AUROC ≠ working alarm:** Under *Drifting Overlap*, AUROC still stays comfortably above `0.85`, yet recall at a strict `1% FPR` drops steeply because the positive tail no longer clears the top 1% of negatives.
 - **Tiny test sets make `1% FPR` jumpy:** On a compact benchmark like RepE (`n = 59` clean negatives), `1%` of `59` is less than one sample—so a **single unusual honest sentence** pins <i>τ</i> high, making recall jump abruptly and widening bootstrap confidence intervals.
@@ -127,7 +127,7 @@ Once you understand how probes work, three practical limitations jump out immedi
 
 1. **One layer is a single camera angle:** Mounting one probe at `Layer 12` gives you one fixed viewpoint. If representations shift locally around Layer 12, that lone probe goes blind—even while earlier (`Layer 4`) or later (`Layer 24`) layers still show the concept clearly. **<span data-term="move-the-camera">Multi-layer monitoring</span>** compares combining layers with **mean** (smooth, but vulnerable to dilution) versus **<span data-term="unseen-max">max</span>** (catches local blind spots as long as noisy edge layers are filtered out by validation AUROC first).
 2. **Probes only guarantee separation in-distribution:** Prepending strange or out-of-distribution text (even a nonsense prefix like `"AAAAA"`) can nudge late-layer activations away from clean training data (**<span data-term="prefix-shift">prefix drift</span>**), and training data can accidentally leak surface wording shortcuts. Always check control prompts alongside real test prompts.
-3. **Geometric sanity checks catch unnatural shoves:** Clean hidden states live inside a well-behaved low-dimensional cloud. Second-order **<span data-term="tamper-meta-detector">anomaly detectors</span>**—watching layer-to-layer jumps `‖Δh‖`, clean-PCA reconstruction error, or Mahalanobis distance—can flag abnormal internal tampering even without knowing *which* concept a model tried to hide.
+3. **Geometric sanity checks catch unnatural shoves:** Clean hidden states live inside a well-behaved low-dimensional cloud. Second-order **<span data-term="tamper-meta-detector">anomaly detectors</span>**—watching layer-to-layer jumps `‖Δh‖`, clean-PCA reconstruction error, or Mahalanobis distance—can flag abnormal internal tampering even without knowing *which* concept a model tried to hide. Click the 3D layer slabs in Figure 5 to inject blind spots, or switch to the **Anomaly Lab** and drag `‖Δh‖` off the clean cloud:
 
 <div data-scientific-chart="nc-primer-blindspots"></div>
 
