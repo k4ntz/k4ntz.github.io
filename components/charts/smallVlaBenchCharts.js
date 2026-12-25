@@ -1892,7 +1892,7 @@ export function SmallVlaBenchRq5Efficiency() {
     const xHz = (hz) => padL + ((hz - 0) / 68) * plotW;
     const ySr = (v) => padT + plotH * (1 - (v - 76) / 26);
     const labelOffsets = {
-      smolvla: { dx: -8, dy: 26, anchor: 'middle' },
+      smolvla: { dx: -18, dy: 4, anchor: 'end' },
       xvla: { dx: -24, dy: 28, anchor: 'end' },
       pi05: { dx: 34, dy: 4, anchor: 'start' },
     };
