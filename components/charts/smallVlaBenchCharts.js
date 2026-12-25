@@ -138,34 +138,13 @@ function BenchCard({
 
 const ROLLOUT_CONTRASTS = [
   {
-    id: 'null',
-    label: 'Empty Prompt “”',
-    tag: 'Visual Shortcut · LIBERO-10 t2',
-    prompt: '"" (empty string · 0 text tokens)',
-    nominalTask: 'turn on the stove and put the moka pot on it',
-    note: 'With zero language tokens, π₀.₅ still turns on the stove and places the moka pot (60.0% overall; 86.7% on LIBERO-10), while SmolVLA stalls immediately (0.8% overall).',
-    left: {
-      model: 'π₀.₅ (4.1B)',
-      color: PAL.violet,
-      badge: 'Solved w/ “” (Shortcut)',
-      badgeTone: 'amber',
-      src: '/videos/small-vla-bench/null_pi05.mp4',
-    },
-    right: {
-      model: 'SmolVLA (450M)',
-      color: PAL.cobalt,
-      badge: 'Failed w/ “”',
-      badgeTone: 'rose',
-      src: '/videos/small-vla-bench/null_smolvla.mp4',
-    },
-  },
-  {
     id: 'swap',
+    probeId: 'swapped_target',
     label: 'Swapped Target',
     tag: 'Habit vs. Compliance · LIBERO-10 t2',
     prompt: '“turn on the stove and put the frypan on it”',
     nominalTask: 'turn on the stove and put the moka pot on it',
-    note: 'Asked for the frypan instead of the moka pot, π₀.₅ replays its habitual moka-pot trajectory (63.3% habitual on LIBERO-10), while X-VLA obeys and lifts the frypan (66.7% compliant, 0.0% habitual).',
+    note: 'Overall swapped-target compliance is only 39.2%–56.7% (graph above). On LIBERO-10, π₀.₅ replays its habitual moka-pot trajectory 63.3% of the time (27.5% overall), while X-VLA obeys and lifts the frypan (66.7% compliant, 0.0% habitual).',
     left: {
       model: 'π₀.₅ (4.1B)',
       color: PAL.violet,
@@ -183,6 +162,7 @@ const ROLLOUT_CONTRASTS = [
   },
   {
     id: 'simp',
+    probeId: 'remove_distractors',
     label: 'Remove Clutter',
     tag: 'Simplification Paradox · LIBERO-Object t3',
     prompt: '“pick up the bbq sauce and place it in the basket”',
@@ -205,6 +185,7 @@ const ROLLOUT_CONTRASTS = [
   },
   {
     id: 'jitter',
+    probeId: 'pose_jitter',
     label: 'Pose Jitter (±4 cm)',
     tag: 'Spatial Brittleness · LIBERO-10 t2',
     prompt: '“turn on the stove and put the moka pot on it”',
@@ -225,14 +206,38 @@ const ROLLOUT_CONTRASTS = [
       src: '/videos/small-vla-bench/jitter_pi05.mp4',
     },
   },
+  {
+    id: 'null',
+    probeId: 'null_prompt',
+    label: 'Empty Prompt “”',
+    tag: 'Visual Shortcut · LIBERO-10 t2',
+    prompt: '"" (empty string · 0 text tokens)',
+    nominalTask: 'turn on the stove and put the moka pot on it',
+    note: 'With zero language tokens, π₀.₅ still turns on the stove and places the moka pot (60.0% overall; 86.7% on LIBERO-10), while SmolVLA stalls immediately (0.8% overall).',
+    left: {
+      model: 'π₀.₅ (4.1B)',
+      color: PAL.violet,
+      badge: 'Solved w/ “” (Shortcut)',
+      badgeTone: 'amber',
+      src: '/videos/small-vla-bench/null_pi05.mp4',
+    },
+    right: {
+      model: 'SmolVLA (450M)',
+      color: PAL.cobalt,
+      badge: 'Failed w/ “”',
+      badgeTone: 'rose',
+      src: '/videos/small-vla-bench/null_smolvla.mp4',
+    },
+  },
 ];
 
 const FIG1_PROBES = [
-  { id: 'nominal', label: 'Nominal\n(40 tasks)', src: 'eff' },
-  { id: 'paraphrase', label: 'Paraphrase\n(n = 120)', src: 'lang' },
-  { id: 'null_prompt', label: 'Empty “”\n(n = 120)', src: 'lang' },
-  { id: 'remove_distractors', label: 'No Clutter\n(n = 60)', src: 'cf' },
-  { id: 'pose_jitter', label: 'Pose Jitter\n(n = 60)', src: 'cf' },
+  { id: 'nominal', label: 'Nominal\n(40 tasks)', src: 'eff', x: 84, shortcut: false, contrastId: null },
+  { id: 'paraphrase', label: 'Paraphrase\n(n = 120)', src: 'lang', x: 198, shortcut: false, contrastId: null },
+  { id: 'swapped_target', label: 'Swapped Target\n(n = 120 · new)', src: 'swap', x: 312, shortcut: false, contrastId: 'swap' },
+  { id: 'remove_distractors', label: 'No Clutter\n(n = 60)', src: 'cf', x: 426, shortcut: false, contrastId: 'simp' },
+  { id: 'pose_jitter', label: 'Pose Jitter\n(n = 60)', src: 'cf', x: 540, shortcut: false, contrastId: 'jitter' },
+  { id: 'null_prompt', label: 'Empty “”\n(n = 120 · old)', src: 'lang', x: 657, shortcut: true, contrastId: 'null' },
 ];
 
 export function SmallVlaBenchFig1() {
@@ -248,6 +253,17 @@ export function SmallVlaBenchFig1() {
     if (probe.src === 'eff') {
       const o = BENCH_EFFICIENCY_DATA.overall[mId];
       return { sr: o.sr, lo: o.ciLo, hi: o.ciHi };
+    }
+    if (probe.src === 'swap') {
+      const d = BENCH_LANG_DATA.all[mId].swapped_target;
+      return {
+        sr: d.swapOk,
+        lo: d.swapOkLo,
+        hi: d.swapOkHi,
+        habit: d.origHabit,
+        habitLo: d.origHabitLo,
+        habitHi: d.origHabitHi,
+      };
     }
     if (probe.src === 'lang') {
       const d = BENCH_LANG_DATA.all[mId][probe.id];
@@ -276,58 +292,102 @@ export function SmallVlaBenchFig1() {
 
   // Slope SVG coordinates
   const W = 740;
-  const H = 212;
-  const padL = 52;
-  const padR = 26;
-  const padT = 22;
+  const H = 228;
+  const padL = 48;
+  const padR = 24;
+  const padT = 30;
   const padB = 42;
-  const plotW = W - padL - padR;
   const plotH = H - padT - padB;
-  const xAt = (idx) => padL + 26 + (idx / (FIG1_PROBES.length - 1)) * (plotW - 52);
+  const dividerX = 598;
   const yAt = (v) => padT + plotH * (1 - v / 100);
-  const xOff = { smolvla: -9, xvla: 0, pi05: 9 };
+  const xOff = { smolvla: -10, xvla: 0, pi05: 10 };
 
-  const activeProbe = hoverProbe ? FIG1_PROBES.find((p) => p.id === hoverProbe) : null;
+  const activeProbeId = hoverProbe || contrast.probeId;
+  const activeProbe = FIG1_PROBES.find((p) => p.id === activeProbeId) || FIG1_PROBES[2];
+  const isHoveringNonVideo = Boolean(hoverProbe && hoverProbe !== contrast.probeId);
+
+  // De-overlapped numeric callouts for the active probe column
+  const activeCallouts = (() => {
+    const isShort = activeProbe.shortcut;
+    const items = VLA_MODELS.map((m) => {
+      const s = getProbeStat(activeProbe, m.id);
+      return {
+        m,
+        s,
+        rawY: yAt(s.sr),
+        dotX: activeProbe.x + xOff[m.id],
+        lx: isShort ? activeProbe.x - 18 : activeProbe.x + 18,
+        anchor: isShort ? 'end' : 'start',
+      };
+    }).sort((a, b) => a.rawY - b.rawY);
+    const minGap = 13;
+    for (let i = 0; i < items.length; i += 1) {
+      items[i].ly = Math.max(padT + 6, items[i].rawY);
+      if (i > 0 && items[i].ly < items[i - 1].ly + minGap) {
+        items[i].ly = items[i - 1].ly + minGap;
+      }
+    }
+    const maxY = padT + plotH - 2;
+    if (items[items.length - 1].ly > maxY) {
+      items[items.length - 1].ly = maxY;
+      for (let i = items.length - 2; i >= 0; i -= 1) {
+        if (items[i].ly > items[i + 1].ly - minGap) {
+          items[i].ly = items[i + 1].ly - minGap;
+        }
+      }
+    }
+    return items;
+  })();
+
+  const instructedProbes = FIG1_PROBES.filter((p) => !p.shortcut);
 
   return (
     <BenchCard
       chartId="small-vla-bench-fig1"
       title="Figure 1 · Nominal Accuracy Masks Shortcuts &amp; Brittleness"
-      subtitle="Top: nominal canonical accuracy (84.6%–97.8%) vs. four stress-test probes (±95% Wilson CIs). Bottom: real dual-camera ep0 rollouts rendered on Apple M4 Pro."
+      subtitle="Top: nominal accuracy (84.6%–97.8%) vs. five stress-test probes (±95% Wilson CIs); click a column or contrast below to sync. Bottom: dual-camera rollouts on Apple M4 Pro."
       takeaway="Near-ceiling nominal scores (84.6%–97.8%) hide three distinct failure modes: empty-prompt and habitual shortcuts (π₀.₅), paraphrase & simplification collapse (SmolVLA), and spatial pose-jitter brittleness (X-VLA)."
       legend={VLA_MODELS.map((m) => ({ label: `${m.name} (${m.params})`, color: m.color }))}
       readout={
         <div>
           <div className="sci-readout-pills">
-            {activeProbe ? (
-              VLA_MODELS.map((m) => {
-                const s = getProbeStat(activeProbe, m.id);
-                return (
-                  <span key={m.id} className="sci-readout-pill">
-                    <strong style={{ color: m.color }}>{m.name}</strong>: <strong>{s.sr.toFixed(1)}%</strong> [{s.lo.toFixed(1)},{' '}
-                    {s.hi.toFixed(1)}]
-                  </span>
-                );
-              })
+            <span className="sci-readout-pill">
+              <strong>{activeProbe.label.replace('\n', ' ')}</strong>
+            </span>
+            {VLA_MODELS.map((m) => {
+              const s = getProbeStat(activeProbe, m.id);
+              return (
+                <span key={m.id} className="sci-readout-pill">
+                  <strong style={{ color: m.color }}>{m.name}</strong>:{' '}
+                  {activeProbe.id === 'swapped_target' ? (
+                    <>
+                      <strong>{s.sr.toFixed(1)}%</strong> ok · {s.habit.toFixed(1)}% habit
+                    </>
+                  ) : (
+                    <>
+                      <strong>{s.sr.toFixed(1)}%</strong> [{s.lo.toFixed(1)}, {s.hi.toFixed(1)}]
+                    </>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+          <div className="sci-readout-region">
+            {isHoveringNonVideo ? (
+              <>
+                Showing 95% Wilson binomial intervals across <strong>{activeProbe.label.replace('\n', ' ')}</strong>. Click{' '}
+                <strong>Swapped Target</strong>, <strong>No Clutter</strong>, <strong>Pose Jitter</strong>, or{' '}
+                <strong>Empty “”</strong> to sync the rollout pair below.
+              </>
             ) : (
               <>
-                <span className="sci-readout-pill">
-                  Clip: <strong>{contrast.tag}</strong>
-                </span>
-                <span className="sci-readout-pill">
-                  Prompt: <code>{contrast.prompt}</code>
-                </span>
+                <strong>{contrast.tag}</strong> · Prompt: <code>{contrast.prompt}</code> — {contrast.note}
               </>
             )}
           </div>
-          <div className="sci-readout-region">
-            {activeProbe
-              ? `Showing 95% Wilson binomial intervals across ${activeProbe.label.replace('\n', ' ')}. Hover any column or switch the rollout pair above to inspect side-by-side robot behavior.`
-              : contrast.note}
-          </div>
         </div>
       }
-      footerNote="All rollouts are native 512×256 dual-camera (3rd-person left, eye-in-hand wrist right) H.264 recordings from small-vla-bench on Apple M4 Pro MPS. Every model succeeds on nominal ep0 of each task shown."
+      footerNote="Left zone plots instructed-task success rate (↑ better; Swapped Target plots compliant execution of the new object, with habitual old-object rates in the readout). Right zone plots empty-prompt shortcut completion (↓ better). Rollouts are native 512×256 dual-camera H.264 recordings where every model succeeds nominally on ep0."
     >
       {/* Part A: Nominal vs Stress-Test Slope Strip */}
       <div className="vla-bench-svg-box">
@@ -335,10 +395,52 @@ export function SmallVlaBenchFig1() {
           viewBox={`0 0 ${W} ${H}`}
           width="100%"
           role="img"
-          aria-label="Nominal versus stress-test success rates with 95 percent Wilson confidence intervals for SmolVLA, X-VLA, and pi0.5"
+          aria-label="Nominal versus five stress-test probe success rates including swapped target compliance and empty-prompt shortcut completion with 95 percent Wilson confidence intervals"
           style={{ touchAction: 'pan-y', display: 'block' }}
           onMouseLeave={() => setHoverProbe(null)}
         >
+          {/* Subtle tinted zone for Empty-Prompt Shortcut (inverted polarity) */}
+          <rect
+            x={dividerX}
+            y={padT - 8}
+            width={W - padR - dividerX}
+            height={plotH + 16}
+            rx="4"
+            fill={PAL.rose}
+            fillOpacity="0.045"
+          />
+          <line
+            x1={dividerX}
+            y1={padT - 12}
+            x2={dividerX}
+            y2={H - padB + 6}
+            stroke="var(--border-strong)"
+            strokeWidth="1.2"
+            strokeDasharray="4 3"
+          />
+          <text
+            x={312}
+            y={14}
+            textAnchor="middle"
+            fontSize="8.4"
+            fontWeight="700"
+            letterSpacing="0.06em"
+            fill="var(--text-subtle)"
+          >
+            INSTRUCTED TASK SUCCESS (↑ BETTER)
+          </text>
+          <text
+            x={657}
+            y={14}
+            textAnchor="middle"
+            fontSize="8.4"
+            fontWeight="700"
+            letterSpacing="0.05em"
+            fill={PAL.rose}
+          >
+            SHORTCUT (↓ BETTER)
+          </text>
+
           {[0, 25, 50, 75, 100].map((v) => {
             const yy = yAt(v);
             return (
@@ -351,26 +453,32 @@ export function SmallVlaBenchFig1() {
             );
           })}
 
-          {/* Hover column highlight */}
-          {FIG1_PROBES.map((probe, idx) => {
-            const cx = xAt(idx);
-            const isHov = hoverProbe === probe.id;
-            const colW = plotW / (FIG1_PROBES.length - 1);
+          {/* Hover / active column highlight */}
+          {FIG1_PROBES.map((probe) => {
+            const cx = probe.x;
+            const isAct = activeProbe.id === probe.id;
+            const colW = 94;
             return (
               <g
                 key={`col-${probe.id}`}
                 style={{ cursor: 'pointer' }}
                 onMouseEnter={() => setHoverProbe(probe.id)}
-                onClick={() => setHoverProbe(probe.id)}
+                onClick={() => {
+                  setHoverProbe(probe.id);
+                  if (probe.contrastId) {
+                    setBothPlaying(false);
+                    setContrastId(probe.contrastId);
+                  }
+                }}
               >
                 <rect
-                  x={cx - colW * 0.42}
+                  x={cx - colW / 2}
                   y={padT - 4}
-                  width={colW * 0.84}
+                  width={colW}
                   height={plotH + 8}
                   rx="3"
-                  fill="var(--accent)"
-                  fillOpacity={isHov ? 0.08 : 0}
+                  fill={probe.shortcut ? PAL.rose : 'var(--accent)'}
+                  fillOpacity={isAct ? 0.1 : 0}
                 />
                 {probe.label.split('\n').map((line, li) => (
                   <text
@@ -378,9 +486,17 @@ export function SmallVlaBenchFig1() {
                     x={cx}
                     y={H - 22 + li * 12}
                     textAnchor="middle"
-                    fontSize={li === 0 ? '9.8' : '8.4'}
+                    fontSize={li === 0 ? '9.6' : '8.2'}
                     fontWeight={li === 0 ? '700' : '500'}
-                    fill={isHov ? 'var(--text)' : li === 0 ? 'var(--text-muted)' : 'var(--text-subtle)'}
+                    fill={
+                      isAct
+                        ? probe.shortcut
+                          ? PAL.rose
+                          : 'var(--text)'
+                        : li === 0
+                          ? 'var(--text-muted)'
+                          : 'var(--text-subtle)'
+                    }
                   >
                     {line}
                   </text>
@@ -389,12 +505,14 @@ export function SmallVlaBenchFig1() {
             );
           })}
 
-          {/* Connecting lines per model */}
+          {/* Connecting lines across the 5 instructed-task columns (higher = better) */}
           {VLA_MODELS.map((m) => {
-            const d = FIG1_PROBES.map((p, idx) => {
-              const s = getProbeStat(p, m.id);
-              return `${idx === 0 ? 'M' : 'L'}${(xAt(idx) + xOff[m.id]).toFixed(1)},${yAt(s.sr).toFixed(1)}`;
-            }).join(' ');
+            const d = instructedProbes
+              .map((p, idx) => {
+                const s = getProbeStat(p, m.id);
+                return `${idx === 0 ? 'M' : 'L'}${(p.x + xOff[m.id]).toFixed(1)},${yAt(s.sr).toFixed(1)}`;
+              })
+              .join(' ');
             return (
               <path
                 key={`ln-${m.id}`}
@@ -408,23 +526,61 @@ export function SmallVlaBenchFig1() {
           })}
 
           {/* Points + 95% Wilson CI whiskers */}
-          {FIG1_PROBES.map((p, idx) =>
-            VLA_MODELS.map((m) => {
+          {FIG1_PROBES.map((p) => {
+            const isAct = activeProbe.id === p.id;
+            return VLA_MODELS.map((m) => {
               const s = getProbeStat(p, m.id);
-              const cx = xAt(idx) + xOff[m.id];
+              const cx = p.x + xOff[m.id];
               const cy = yAt(s.sr);
               const yLo = yAt(s.lo);
               const yHi = yAt(s.hi);
               return (
                 <g key={`pt-${p.id}-${m.id}`} style={{ pointerEvents: 'none' }}>
-                  <line x1={cx} y1={yLo} x2={cx} y2={yHi} stroke={m.color} strokeWidth="1.5" />
+                  <line x1={cx} y1={yLo} x2={cx} y2={yHi} stroke={m.color} strokeWidth={isAct ? '1.8' : '1.4'} />
                   <line x1={cx - 3.5} y1={yLo} x2={cx + 3.5} y2={yLo} stroke={m.color} strokeWidth="1.4" />
                   <line x1={cx - 3.5} y1={yHi} x2={cx + 3.5} y2={yHi} stroke={m.color} strokeWidth="1.4" />
-                  <circle cx={cx} cy={cy} r="4.2" fill={m.color} stroke="var(--bg-elevated)" strokeWidth="1.3" />
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={isAct ? '4.8' : '4.0'}
+                    fill={m.color}
+                    stroke="var(--bg-elevated)"
+                    strokeWidth="1.4"
+                  />
                 </g>
               );
-            })
-          )}
+            });
+          })}
+
+          {/* Exact numeric callout labels for the active / hovered probe */}
+          {activeCallouts.map((it) => (
+            <g key={`lbl-${activeProbe.id}-${it.m.id}`} style={{ pointerEvents: 'none' }}>
+              {Math.abs(it.ly - it.rawY) > 2 && (
+                <line
+                  x1={it.dotX + (activeProbe.shortcut ? -5 : 5)}
+                  y1={it.rawY}
+                  x2={it.lx + (activeProbe.shortcut ? 2 : -2)}
+                  y2={it.ly}
+                  stroke={it.m.color}
+                  strokeWidth="0.9"
+                  strokeOpacity="0.55"
+                />
+              )}
+              <text
+                x={it.lx}
+                y={it.ly + 3.2}
+                textAnchor={it.anchor}
+                fontSize="9.2"
+                fontWeight="700"
+                fill={it.m.color}
+                stroke="var(--bg-elevated)"
+                strokeWidth="3.2"
+                paintOrder="stroke"
+              >
+                {it.s.sr.toFixed(1)}%
+              </text>
+            </g>
+          ))}
         </svg>
       </div>
 
