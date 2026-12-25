@@ -40,14 +40,21 @@ description: "Part 3 of 3 in the Small-VLA series: 84.6%–97.8% nominal scores 
 
 Standard Vision-Language-Action (VLA) leaderboards evaluate policies in a single unmodified regime—where compact and 4B-scale flow-matching VLAs alike already achieve **84.6%–97.8%** across 40 canonical manipulation tasks. As prior alignment audits in reinforcement learning have shown through [HackAtari](/blogs/hackatari-simplifications-reveal-misalignments/) [@delfosse2024hackatari; @blueml2025simplifications], shortcut learning [@geirhos2020shortcut], and [SCoBots](/blogs/scobots-concept-bottlenecks/) [@delfosse2024scobots], high singleton accuracy cannot distinguish grounded, reactive control from memorized visual correlations and habitual trajectories. Following our [foundations primer (Part 1)](/blogs/small-vla-foundations/) and [architecture guide (Part 2)](/blogs/small-vla-architectures/), this study puts compact VLAs through a unified causal stress-test and cross-embodiment few-shot transfer suite running entirely on **modern consumer laptop hardware** (unified-memory integrated GPUs, instantiated on an Apple M4 Pro via PyTorch MPS).
 
+Figure 1 previews the central gap: comparing canonical LIBERO accuracy against five causal interventions alongside synchronized dual-camera rollouts (`ep0`, where every model succeeds nominally) shows how each architecture breaks in a distinct way once the scene or instruction shifts.
+
 <div data-scientific-chart="small-vla-bench-fig1"></div>
 
-## Method
+## Common Experimental Setup
 
-- **Unified Model Panel (`LeRobot v0.7.1` [@cadene2026lerobot]):** We benchmark three flow-matching VLAs detailed in [Part 2](/blogs/small-vla-architectures/)—**SmolVLA** (450.0M) [@shukor2025smolvla], **X-VLA** (879.5M, Florence-2 + 32 soft prompts, absolute EE6D poses) [@zheng2025xvla], and **π<sub>0.5</sub>** (4,143.4M / 4.1B, PaliGemma-3B + Gemma-300M expert, BF16) [@intelligence2025pi05; @driess2025ki]—alongside two from-scratch visuomotor controls for few-shot transfer: **ACT** (51.6M, CVAE transformer) [@zhao2023act] and **Diffusion Policy** (262.8M, 1D U-Net + 16-step DDIM) [@chi2023diffusion].
-- **Causal Language &amp; Scene Counterfactuals (LIBERO [@liu2023libero]):** On a stratified 12-task multi-object subset (3 per suite), we evaluate 3 language interventions (`paraphrase`, `null_prompt`, and `swapped_target` with MuJoCo-verified compliance, habitual original-task completion, and object contact; 10 eps/task, `n = 120`/condition) and 7 visual/spatial interventions (`mask_wrist`, `mask_agentview`, `color_jitter`, `target_recolor`, `remove_distractors`, `add_distractor` via native robosuite XML editing, and `±4 cm pose_jitter`; 5 eps/task, `n = 60`/condition), paired against matched nominal episodes (`n = 240`/model).
-- **Action-Horizon &amp; Cross-Embodiment Few-Shot Protocols:** We sweep execution horizon *H*<sub>exec</sub> ∈ {5, 10, 25, 50} (clamped at 30 for X-VLA) across both `nominal` and `pose_jitter` on all 12 tasks × 3 eps (`n = 36`/cell, 864 eps total), logging success, effective Hz, and mean L<sub>2</sub> action jerk. For cross-embodiment transfer, we adapt all four trainable policies (`ACT`, `Diffusion`, frozen-VLM `SmolVLA` [99.9M trainable], and frozen-VLM soft-prompt `X-VLA` [311.0M trainable]) from Franka 7-DoF to Sawyer 4-DoF on 4 **Meta-World v3** [@yu2020metaworld] tasks (`lerobot/metaworld_mt50`, dropping the 39-D oracle `environment_state`) over nested budgets *D*<sub>10</sub> ⊂ *D*<sub>25</sub> ⊂ *D*<sub>50</sub>, 3 seeds (`42, 142, 242`), and 1,000 steps (checkpoints 250 / 500 / 1,000; 20 held-out eval eps each; 144 runs total).
-- **Hardware Instantiation &amp; Statistical Hygiene:** Every rollout and training run executes locally on one **MacBook Pro (Apple M4 Pro, 14-core CPU [10P+4E], 20-core integrated GPU, 48 GB unified memory, macOS 26.7.3)** via **PyTorch 2.15.0 MPS** (`MUJOCO_GL=cgl` for LIBERO, `glfw` for Meta-World), gated on verified MPS-vs-CPU parity (`step-0 max Δ ≤ 3.51×10⁻³`). All plots report **95% Wilson binomial CIs**, **95% paired bootstrap CIs** for matched `ΔSR` and the **Language Reliance Index** `LRI = (SR_nom − SR_null) / max(SR_nom, ε)`, and **3-seed `mean ± SD`** (plus pure GPU training minutes, excluding eval overhead) on Meta-World.
+All five research questions share a single `LeRobot v0.7.1` [@cadene2026lerobot] evaluation and training harness so architectural differences are isolated under identical observations, control interfaces, and hardware:
+
+- **Downloaded vs. In-House Checkpoints:** For all **LIBERO** evaluations (**RQ1, RQ2, RQ3, RQ5**), we evaluate **official off-the-shelf Hugging Face Hub checkpoints** released by LeRobot without local retraining—**SmolVLA** (`lerobot/smolvla_libero`, 450.0M) [@shukor2025smolvla], **X-VLA** (`lerobot/xvla-libero`, 879.5M, Florence-2 + 32 soft prompts) [@zheng2025xvla], and **π<sub>0.5</sub>** (`lerobot/pi05_libero_finetuned_v044`, 4,143.4M / 4.1B BF16, PaliGemma-3B + Gemma-300M expert) [@intelligence2025pi05; @driess2025ki] (exact commit SHAs pinned in the Appendix). For **Meta-World few-shot transfer (RQ4)**, all 144 policies are **trained in-house locally** on the M4 Pro: **SmolVLA** (`99.9M` trainable) and **X-VLA** (`311.0M` trainable) start from their downloaded general pretrained bases (`smolvla_base`, `xvla-base`, frozen VLM backbones), pitted against two lightweight non-VLA visuomotor controls trained **from scratch**—**ACT** (51.6M, ResNet-18 + CVAE transformer) [@zhao2023act] and **Diffusion Policy** (262.8M, ResNet-18 + 1D U-Net, 16-step DDIM) [@chi2023diffusion].
+- **End-Effector Action &amp; Observation Spaces:** Every policy commands **Cartesian end-effector control** (never raw joint torques):
+  - *LIBERO (RQ1–RQ3, RQ5 · Franka Panda, 20 Hz) [@liu2023libero]:* **7-DoF end-effector actions**—3D translation `(x, y, z)`, 3D axis-angle rotation `(rx, ry, rz)`, and 1D `gripper` open/close—commanded as **relative deltas** (`ΔEEF`) by SmolVLA and π<sub>0.5</sub>, and as **absolute EEF poses** (internally 6D-rotation EE6D) by X-VLA. Observations combine dual `256×256` RGB cameras (3rd-person `agentview` + eye-in-hand `wrist`) and **8-D proprioception** (`eef pos` 3D, `eef axis-angle` 3D, left/right `gripper qpos` 2D).
+  - *Meta-World v3 (RQ4 · Sawyer, 80 Hz) [@yu2020metaworld]:* **4-DoF end-effector deltas** (`Δx, Δy, Δz`, 1D `gripper`; fixed wrist orientation), observed from a single `480×480` 3rd-person RGB camera (`corner2`, no wrist view) and **4-D proprioception** (`eef x, y, z`, gripper opening), explicitly dropping Meta-World’s 39-D oracle `environment_state`.
+- **Hardware &amp; Statistical Hygiene:** Every rollout and training run executes locally on one **MacBook Pro (Apple M4 Pro, 14-core CPU [10P+4E], 20-core integrated GPU, 48 GB unified memory, macOS 26.7.3)** via **PyTorch 2.15.0 MPS** (`MUJOCO_GL=cgl` for LIBERO, `glfw` for Meta-World), gated on verified MPS-vs-CPU parity (`step-0 max Δ ≤ 3.51×10⁻³`). All plots report **95% Wilson binomial CIs**, **95% paired bootstrap CIs** for matched `ΔSR` and the **Language Reliance Index** `LRI = (SR_nom − SR_null) / max(SR_nom, ε)`, and **3-seed `mean ± SD`** (with pure GPU training minutes, excluding eval overhead) on Meta-World.
+
+Figure 2 maps these shared interfaces across all five experimental stages, episode budgets, and checkpoint scopes.
 
 <div data-scientific-chart="small-vla-bench-protocol"></div>
 
@@ -55,21 +62,31 @@ Standard Vision-Language-Action (VLA) leaderboards evaluate policies in a single
 
 ### RQ1: Do compact VLAs genuinely follow language instructions, or exploit visual shortcuts?
 
+On a stratified 12-task LIBERO subset (3 multi-object scenes per suite, `n = 120` episodes/condition, downloaded checkpoints), we hold the initial table state fixed and apply three deterministic prompt edits: semantically equivalent **paraphrases**, an **empty prompt (`""`)** to isolate pure pixel shortcuts via `LRI`, and **swapped targets** requesting a *different* valid object on the table—tracked in MuJoCo for both true compliance and habitual completion of the old unrequested task.
+
 <div data-scientific-chart="small-vla-bench-rq1-language"></div>
 
 ### RQ2: Which sensory cues and scene invariants do compact VLAs rely on under counterfactual distribution shift?
+
+Using the same 12 LIBERO tasks and downloaded checkpoints (`n = 60` episodes/condition, paired seed-for-seed against identical nominal resets), we apply seven causal perturbations in MuJoCo and RGB space: zeroing either camera (`mask_wrist`, `mask_agentview`), photometric `color_jitter`, MuJoCo geometry `target_recolor` (solid cyan), native robosuite XML distractor edits (`remove_distractors` to test the HackAtari Simplification Paradox, `add_distractor` inserting a static magenta cube), and `±4 cm` target `pose_jitter`.
 
 <div data-scientific-chart="small-vla-bench-rq2-robustness"></div>
 
 ### RQ3: How does action-chunk execution horizon trade off closed-loop reactivity against smoothness and control frequency?
 
+Each flow-matching VLA predicts a full multi-step trajectory chunk (`H = 50` for SmolVLA and π<sub>0.5</sub>, `H = 30` for X-VLA) and executes the first *H*<sub>exec</sub> ∈ {5, 10, 25, 30/50} steps open-loop before re-querying the cameras (`n = 36`/cell across 12 tasks × 3 episodes, 864 rollouts total). Comparing **Nominal** resets (where longer chunks boost throughput) against **±4 cm Pose Jitter** (where stale open-loop actions miss shifted targets) traces the exact speed–reactivity–jerk frontier.
+
 <div data-scientific-chart="small-vla-bench-rq3-chunking"></div>
 
 ### RQ4: When adapting to a new robot embodiment from few demonstrations, do compact VLAs outperform lightweight visuomotor policies trained from scratch?
 
+To isolate whether pretrained VLM backbones actually help under tight laptop compute, we adapt **SmolVLA** and **X-VLA** from their downloaded general bases (`smolvla_base`, `xvla-base`, frozen VLMs) to an unseen **4-DoF single-camera Sawyer** arm on four Meta-World v3 tasks (`lerobot/metaworld_mt50`, nested budgets *D*<sub>10</sub> ⊂ *D*<sub>25</sub> ⊂ *D*<sub>50</sub>, 3 seeds, 1,000 steps trained locally). Here **ACT** (51.6M) and **Diffusion Policy** (262.8M) enter as **from-scratch non-VLA controls**, while 4.1B **π<sub>0.5</sub>** remains an eval-only LIBERO scaling anchor (36 local training runs on MPS would exceed practical laptop memory/time budgets). Because switching from 7-DoF dual-camera Franka to 4-DoF single-camera Sawyer requires re-fitting newly initialized 4-D state/action projections (and soft prompts), zero-shot pre-transfer rollouts on Sawyer are incompatible; curves therefore track adaptation from step `250 → 500 → 1,000`, with RQ5’s 84.6%–97.8% providing the source-embodiment baseline.
+
 <div data-scientific-chart="small-vla-bench-rq4-transfer"></div>
 
 ### RQ5: How well do compact VLAs trade off nominal manipulation capability against latency and memory on modern consumer laptop hardware?
+
+Finally, we anchor all stress tests against the full unmodified **canonical LIBERO** benchmark—all 4 suites × 10 tasks × 20 episodes (`n = 800` rollouts/model, 2,400 total) using the downloaded checkpoints at their official default execution horizons (*H*<sub>exec</sub> = 10 for SmolVLA/π<sub>0.5</sub>, 30 for X-VLA)—jointly measuring success rate, median chunk latency `[p25, p75]`, effective control Hz, and peak MPS memory on Apple M4 Pro.
 
 <div data-scientific-chart="small-vla-bench-rq5-efficiency"></div>
 

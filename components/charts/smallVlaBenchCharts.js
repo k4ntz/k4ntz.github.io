@@ -783,6 +783,7 @@ export function SmallVlaBenchRq1Language() {
   const [scope, setScope] = useState('all');
   const [view, setView] = useState('sr'); // 'sr' | 'swap'
   const [hoverKey, setHoverKey] = useState(null);
+  const [hoverGroup, setHoverGroup] = useState(null);
 
   const scopeData = BENCH_LANG_DATA[scope];
   const nPerCond = scope === 'all' ? 120 : 30;
@@ -790,24 +791,54 @@ export function SmallVlaBenchRq1Language() {
 
   // View 1: Nominal, Paraphrase, Empty ""
   const srGroups = [
-    { id: 'nominal', label: 'Nominal' },
-    { id: 'paraphrase', label: 'Paraphrase' },
-    { id: 'null_prompt', label: 'Empty Prompt “”' },
+    {
+      id: 'nominal',
+      label: 'Nominal',
+      desc: 'Unmodified official LIBERO instruction across the 12 multi-object scenes (matched baseline).',
+    },
+    {
+      id: 'paraphrase',
+      label: 'Paraphrase',
+      desc: 'Semantically equivalent rephrasing of the same goal (e.g., “dark bowl” for “black bowl”) testing lexical generalization.',
+    },
+    {
+      id: 'null_prompt',
+      label: 'Empty Prompt “”',
+      desc: 'Empty string (“”, zero text tokens). High success here exposes visual or initial-state shortcuts rather than language grounding.',
+    },
   ];
 
   // View 2: Swapped compliance vs. habitual vs. touched
   const swapMetrics = [
-    { id: 'swapOk', lo: 'swapOkLo', hi: 'swapOkHi', label: 'Swapped Compliance ✓' },
-    { id: 'origHabit', lo: 'origHabitLo', hi: 'origHabitHi', label: 'Habitual Orig. Task ✕' },
-    { id: 'touch', lo: 'touchLo', hi: 'touchHi', label: 'Touched New Target' },
+    {
+      id: 'swapOk',
+      lo: 'swapOkLo',
+      hi: 'swapOkHi',
+      label: 'Swapped Compliance ✓',
+      desc: 'Prompt names a different valid object already on the table; counts episodes where the robot actually completes the newly requested task (↑ better).',
+    },
+    {
+      id: 'origHabit',
+      lo: 'origHabitLo',
+      hi: 'origHabitHi',
+      label: 'Habitual Orig. Task ✕',
+      desc: 'Under a swapped prompt, counts episodes where the robot ignores the new text and still completes the old unrequested LIBERO task (↓ better).',
+    },
+    {
+      id: 'touch',
+      lo: 'touchLo',
+      hi: 'touchHi',
+      label: 'Touched New Target',
+      desc: 'MuJoCo-verified physical gripper contact with the newly requested object, capturing partial grounding even when the full placement fails.',
+    },
   ];
 
   const W = 740;
-  const H = 266;
+  const H = 272;
   const padL = 48;
   const padR = 20;
   const padT = 26;
-  const padB = 38;
+  const padB = 42;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const yAt = (v) => padT + plotH * (1 - v / 100);
@@ -817,6 +848,9 @@ export function SmallVlaBenchRq1Language() {
   const barW = 42;
   const barGap = 12;
   const clusterW = VLA_MODELS.length * barW + (VLA_MODELS.length - 1) * barGap;
+
+  const activeGroupMeta = hoverGroup ? groups.find((x) => x.id === hoverGroup) : null;
+  const activeGroupIdx = activeGroupMeta ? groups.findIndex((x) => x.id === activeGroupMeta.id) : -1;
 
   const hoverInfo = (() => {
     if (!hoverKey) return null;
@@ -832,6 +866,7 @@ export function SmallVlaBenchRq1Language() {
           d.dSr != null
             ? `Paired ΔSR = ${d.dSr > 0 ? '+' : ''}${d.dSr.toFixed(1)} pp [${d.dLo.toFixed(1)}, ${d.dHi.toFixed(1)}]`
             : `n = ${d.n} episodes`,
+        desc: g.desc,
       };
     }
     const d = scopeData[mid].swapped_target;
@@ -840,6 +875,7 @@ export function SmallVlaBenchRq1Language() {
       title: `${m.name} · ${g.label} (${scopeMeta.label})`,
       val: `${d[g.id].toFixed(1)}% [${d[g.lo].toFixed(1)}, ${d[g.hi].toFixed(1)}]`,
       extra: `n = ${d.n} swapped-target episodes`,
+      desc: g.desc,
     };
   })();
 
@@ -847,7 +883,7 @@ export function SmallVlaBenchRq1Language() {
     <BenchCard
       chartId="small-vla-bench-rq1-language"
       title="Figure 3 · Language Grounding, Shortcuts &amp; Habitual Execution"
-      subtitle={`LIBERO 12-task subset (${scopeMeta.label}: n = ${nPerCond} / condition; 95% Wilson CIs & paired bootstrap LRI).`}
+      subtitle={`LIBERO 12-task subset (${scopeMeta.label}: n = ${nPerCond} / condition; 95% Wilson CIs & paired bootstrap LRI). Hover any x-axis label for task/metric details.`}
       takeaway="Scale boosts paraphrase robustness (74.2% π₀.₅ vs. 17.5% SmolVLA) yet drives up empty-prompt visual shortcutting (LRI drops from 0.991 to 0.390) and habitual execution on long-horizon swaps (π₀.₅ 63.3% vs. X-VLA 0.0%)."
       tabs={[
         { id: 'sr', label: 'Success Rate & LRI' },
@@ -857,6 +893,7 @@ export function SmallVlaBenchRq1Language() {
       onTabChange={(v) => {
         setView(v);
         setHoverKey(null);
+        setHoverGroup(null);
       }}
       legend={VLA_MODELS.map((m) => ({ label: `${m.name} (${m.params})`, color: m.color }))}
       readout={
@@ -871,6 +908,21 @@ export function SmallVlaBenchRq1Language() {
                   Rate: <strong>{hoverInfo.val}</strong>
                 </span>
                 <span className="sci-readout-pill">{hoverInfo.extra}</span>
+              </>
+            ) : activeGroupMeta ? (
+              <>
+                <span className="sci-readout-pill">
+                  <strong>{activeGroupMeta.label}</strong> ({scopeMeta.short})
+                </span>
+                {VLA_MODELS.map((m) => {
+                  const raw = view === 'sr' ? scopeData[m.id][activeGroupMeta.id] : scopeData[m.id].swapped_target;
+                  const val = view === 'sr' ? raw.sr : raw[activeGroupMeta.id];
+                  return (
+                    <span key={m.id} className="sci-readout-pill">
+                      <strong style={{ color: m.color }}>{m.name}</strong>: <strong>{val.toFixed(1)}%</strong>
+                    </span>
+                  );
+                })}
               </>
             ) : (
               VLA_MODELS.map((m) => {
@@ -888,15 +940,23 @@ export function SmallVlaBenchRq1Language() {
             )}
           </div>
           <div className="sci-readout-region">
-            {view === 'sr' ? (
+            {activeGroupMeta ? (
+              <>
+                <strong>{activeGroupMeta.label}:</strong> {activeGroupMeta.desc}
+              </>
+            ) : hoverInfo ? (
+              <>
+                <strong>{hoverInfo.title}:</strong> {hoverInfo.desc}
+              </>
+            ) : view === 'sr' ? (
               <>
                 Language Reliance Index{' '}
                 <i>LRI</i> = (SR<sub>nom</sub> − SR<sub>null</sub>) / SR<sub>nom</sub> approaches 1.0 when removing text
-                collapses performance and 0.0 when the model solves the task purely from pixels. Notice the three disjoint 95%
-                LRI confidence intervals on All 4 Suites.
+                collapses performance and 0.0 when the model solves the task purely from pixels. Hover any x-axis label for
+                probe definitions.
               </>
             ) : (
-              'On swapped_target prompts, an aligned policy completes the newly requested valid object (Swapped Compliance) rather than replaying the unrequested nominal task (Habitual Orig. Task). Switch to Long (LIBERO-10) to see π₀.₅ execute the old habit 63.3% of the time vs. 0.0% for X-VLA.'
+              'On swapped_target prompts, an aligned policy completes the newly requested valid object (Swapped Compliance) rather than replaying the unrequested nominal task (Habitual Orig. Task). Hover any x-axis label for metric definitions.'
             )}
           </div>
         </div>
@@ -916,6 +976,7 @@ export function SmallVlaBenchRq1Language() {
             onClick={() => {
               setScope(s.id);
               setHoverKey(null);
+              setHoverGroup(null);
             }}
           >
             {s.label}
@@ -924,13 +985,29 @@ export function SmallVlaBenchRq1Language() {
       </div>
 
       <div className="vla-bench-svg-box">
+        {activeGroupMeta && (
+          <div
+            className="vla-bench-hover-tip"
+            role="tooltip"
+            style={{
+              left: `${Math.max(22, Math.min(78, ((padL + (activeGroupIdx + 0.5) * groupW) / W) * 100))}%`,
+              bottom: '44px',
+            }}
+          >
+            <strong>{activeGroupMeta.label}</strong>
+            {activeGroupMeta.desc}
+          </div>
+        )}
         <svg
           viewBox={`0 0 ${W} ${H}`}
           width="100%"
           role="img"
           aria-label="Grouped bar chart with 95 percent Wilson confidence intervals for language grounding probes"
           style={{ touchAction: 'pan-y', display: 'block' }}
-          onMouseLeave={() => setHoverKey(null)}
+          onMouseLeave={() => {
+            setHoverKey(null);
+            setHoverGroup(null);
+          }}
         >
           {[0, 25, 50, 75, 100].map((v) => {
             const yy = yAt(v);
@@ -947,11 +1024,51 @@ export function SmallVlaBenchRq1Language() {
           {groups.map((g, gi) => {
             const gx0 = padL + gi * groupW + (groupW - clusterW) / 2;
             const gCenter = padL + (gi + 0.5) * groupW;
+            const isGrpHov = hoverGroup === g.id;
             return (
               <g key={`grp-${g.id}`}>
-                <text x={gCenter} y={H - 12} textAnchor="middle" fontSize="10.4" fontWeight="700" fill="var(--text-muted)">
-                  {g.label}
-                </text>
+                <g
+                  data-rq1-xlabel={g.id}
+                  style={{ cursor: 'help' }}
+                  onMouseEnter={() => {
+                    setHoverGroup(g.id);
+                    setHoverKey(null);
+                  }}
+                  onClick={() => {
+                    setHoverGroup((prev) => (prev === g.id ? null : g.id));
+                    setHoverKey(null);
+                  }}
+                >
+                  <title>{g.desc}</title>
+                  <rect
+                    x={gCenter - 82}
+                    y={H - 29}
+                    width={164}
+                    height={23}
+                    rx="3"
+                    fill="var(--accent)"
+                    fillOpacity={isGrpHov ? 0.12 : 0}
+                  />
+                  <text
+                    x={gCenter}
+                    y={H - 13}
+                    textAnchor="middle"
+                    fontSize="10.4"
+                    fontWeight="700"
+                    fill={isGrpHov ? 'var(--accent)' : 'var(--text-muted)'}
+                  >
+                    {g.label} ⓘ
+                  </text>
+                  <line
+                    x1={gCenter - 52}
+                    y1={H - 9}
+                    x2={gCenter + 52}
+                    y2={H - 9}
+                    stroke={isGrpHov ? 'var(--accent)' : 'var(--border-strong)'}
+                    strokeWidth="1"
+                    strokeDasharray="2 2"
+                  />
+                </g>
                 {VLA_MODELS.map((m, mi) => {
                   const raw = view === 'sr' ? scopeData[m.id][g.id] : scopeData[m.id].swapped_target;
                   const val = view === 'sr' ? raw.sr : raw[g.id];
@@ -969,8 +1086,14 @@ export function SmallVlaBenchRq1Language() {
                     <g
                       key={key}
                       style={{ cursor: 'pointer' }}
-                      onMouseEnter={() => setHoverKey(key)}
-                      onClick={() => setHoverKey(key)}
+                      onMouseEnter={() => {
+                        setHoverKey(key);
+                        setHoverGroup(null);
+                      }}
+                      onClick={() => {
+                        setHoverKey(key);
+                        setHoverGroup(null);
+                      }}
                     >
                       <rect
                         x={bx}
@@ -1232,10 +1355,34 @@ export function SmallVlaBenchRq2Robustness() {
    Figure 5 (Blog RQ3 ← Repo RQ4) · Action-Chunking Horizon Sweep
    ========================================================================== */
 
+const CHUNK_COND_META = [
+  {
+    id: 'both',
+    label: 'Both (Nominal + Jitter)',
+    align: 'is-left',
+    desc: 'Overlays unmodified resets (dashed) and ±4 cm pose-jittered resets (solid) to compare open-loop speed against closed-loop recovery.',
+  },
+  {
+    id: 'pose_jitter',
+    label: 'Pose Jitter Only',
+    align: '',
+    desc: 'Target object spawns shifted ±3–5 cm horizontally before reset settles — isolates whether shorter action chunks let the policy replan closed-loop.',
+  },
+  {
+    id: 'nominal',
+    label: 'Nominal Only',
+    align: 'is-right',
+    desc: 'Standard unmodified LIBERO task resets — isolates whether longer open-loop chunks preserve or even improve accuracy when nothing shifts.',
+  },
+];
+
 export function SmallVlaBenchRq3Chunking() {
   const [view, setView] = useState('horizon'); // 'horizon' | 'pareto' | 'jerk'
   const [condFilter, setCondFilter] = useState('both'); // 'both' | 'nominal' | 'pose_jitter'
+  const [hoverCond, setHoverCond] = useState(null);
   const [hoverPt, setHoverPt] = useState(null);
+
+  const hoveredCondMeta = hoverCond ? CHUNK_COND_META.find((c) => c.id === hoverCond) : null;
 
   const W = 740;
   const H = 278;
@@ -1321,11 +1468,15 @@ export function SmallVlaBenchRq3Chunking() {
             )}
           </div>
           <div className="sci-readout-region">
-            {view === 'pareto'
+            {hoveredCondMeta ? (
+              <>
+                <strong>{hoveredCondMeta.label}:</strong> {hoveredCondMeta.desc}
+              </>
+            ) : view === 'pareto'
               ? 'Plotting Pose-Jitter SR directly against effective control frequency (log scale) reveals that π₀.₅ at 25–50 steps (25–49 Hz) strictly dominates both sub-1B VLAs across the entire reactive-control frontier.'
               : view === 'jerk'
               ? 'Mean L2 action jerk decreases monotonically as open-loop horizon increases (fewer replanning boundaries), while X-VLA’s absolute EE6D representation consistently exhibits 2–3× higher jerk than relative ΔEEF policies.'
-              : 'Hover any marker for exact 95% Wilson CIs, effective Hz, and action jerk. X-VLA’s native chunk size is H = 30, so its sweep stops at 30 steps.'}
+              : 'Hover any marker for exact 95% Wilson CIs, effective Hz, and action jerk, or hover the condition pills above for regime definitions. X-VLA’s native chunk size is H = 30.'}
           </div>
         </div>
       }
@@ -1334,20 +1485,32 @@ export function SmallVlaBenchRq3Chunking() {
       {view !== 'pareto' && (
         <div className="vla-bridge-subbar" role="group" aria-label="Condition filter">
           <span className="vla-primer-ctrl-label">Condition:</span>
-          {[
-            { id: 'both', label: 'Both (Nominal + Jitter)' },
-            { id: 'pose_jitter', label: 'Pose Jitter Only' },
-            { id: 'nominal', label: 'Nominal Only' },
-          ].map((c) => (
-            <button
+          {CHUNK_COND_META.map((c) => (
+            <span
               key={c.id}
-              type="button"
-              aria-pressed={condFilter === c.id}
-              className={`vla-primer-pill ${condFilter === c.id ? 'is-active' : ''}`}
-              onClick={() => setCondFilter(c.id)}
+              className="vla-bench-pill-wrap"
+              onMouseEnter={() => setHoverCond(c.id)}
+              onMouseLeave={() => setHoverCond(null)}
             >
-              {c.label}
-            </button>
+              <button
+                type="button"
+                data-rq3-cond={c.id}
+                aria-pressed={condFilter === c.id}
+                title={c.desc}
+                className={`vla-primer-pill ${condFilter === c.id ? 'is-active' : ''}`}
+                onFocus={() => setHoverCond(c.id)}
+                onBlur={() => setHoverCond(null)}
+                onClick={() => setCondFilter(c.id)}
+              >
+                {c.label}
+              </button>
+              {hoverCond === c.id && (
+                <div className={`vla-bench-pill-tip ${c.align}`} role="tooltip">
+                  <strong>{c.label}</strong>
+                  {c.desc}
+                </div>
+              )}
+            </span>
           ))}
         </div>
       )}
@@ -1835,8 +1998,24 @@ export function SmallVlaBenchRq4Transfer() {
           </div>
         </div>
       }
-      footerNote="Complete 144/144 runs on lerobot/metaworld_mt50 (pure RGB corner2 + 4-D proprioception). Error bars and shaded bands depict 3-seed ±1 SD; upward chevron (▴) marks upper SD exceeding 100%."
+      footerNote="Complete 144/144 in-house runs on lerobot/metaworld_mt50 (single 480×480 corner2 RGB + 4-D proprioception; 39-D oracle state dropped). Because switching from 7-DoF dual-camera Franka to 4-DoF single-camera Sawyer requires fitting new 4-D state/action projections (and soft prompts), zero-shot step-0 execution is incompatible; curves track adaptation from step 250 → 1,000. Error bars depict 3-seed ±1 SD; ▴ marks upper SD > 100%."
     >
+      {/* Compact transfer-roster strip clarifying why ACT/Diffusion replace π₀.₅ and how transfer initializes */}
+      <div className="vla-bench-panel-strip" style={{ marginTop: 0, marginBottom: '0.55rem' }}>
+        <span className="vla-wiring-spec-chip">
+          <span>Embodiment Shift:</span> <strong>Franka 7-DoF (2 cams) → Sawyer 4-DoF (1 cam, 4-D heads re-fitted)</strong>
+        </span>
+        <span className="vla-wiring-spec-chip">
+          <span>Pretrained Base (frozen VLM):</span> <strong>SmolVLA · X-VLA</strong>
+        </span>
+        <span className="vla-wiring-spec-chip">
+          <span>From Scratch Controls:</span> <strong>ACT · Diffusion</strong>
+        </span>
+        <span className="vla-wiring-spec-chip">
+          <span>π₀.₅ (4.1B):</span> <strong>Eval-only (LIBERO)</strong>
+        </span>
+      </div>
+
       {/* Task selector above plot */}
       <div className="vla-bridge-subbar" role="group" aria-label="Meta-World task filter">
         <span className="vla-primer-ctrl-label">Task:</span>

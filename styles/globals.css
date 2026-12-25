@@ -11713,6 +11713,93 @@ html[data-bs-theme="dark"] .vla-bench-outcome.is-amber {
 }
 
 /* Collapsed methodological caveats appendix */
+.vla-bench-svg-box {
+  position: relative;
+}
+
+.vla-bench-hover-tip {
+  position: absolute;
+  z-index: 12;
+  width: min(295px, calc(100% - 1.2rem));
+  padding: 0.48rem 0.65rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+  font-size: 0.74rem;
+  line-height: 1.42;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+html[data-bs-theme="dark"] .vla-bench-hover-tip,
+html.dark .vla-bench-hover-tip {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.vla-bench-hover-tip strong {
+  display: block;
+  margin-bottom: 0.14rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text);
+}
+
+.vla-bench-pill-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.vla-bench-pill-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  z-index: 14;
+  width: 245px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.15);
+  font-size: 0.73rem;
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.vla-bench-pill-tip.is-left {
+  left: 0;
+  transform: none;
+}
+
+.vla-bench-pill-tip.is-right {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.vla-bench-pill-tip strong {
+  display: block;
+  margin-bottom: 0.12rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text);
+}
+
+html[data-bs-theme="dark"] .vla-bench-pill-tip,
+html.dark .vla-bench-pill-tip {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+}
+
+@media (max-width: 560px) {
+  .vla-bench-pill-tip {
+    display: none;
+  }
+}
+
 .appendix-details {
   margin: 1.75rem 0 1.25rem;
   border: 1px solid var(--border);
