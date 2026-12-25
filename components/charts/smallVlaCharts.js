@@ -183,7 +183,7 @@ const MODEL_PIPELINES = {
         badge: '0.86 GB VRAM',
         color: PAL.emerald,
         detail:
-          'Outputs 50 relative end-effector delta actions (Δx, Δy, Δz, Δrot, gripper) and executes the first n_action_steps = 10 before re-observing. Measured at 180 ms/chunk (~55.6 effective Hz) and 0.86 GB MPS memory on M4 Pro.',
+          'Outputs 50 relative end-effector delta actions (Δx, Δy, Δz, Δrot, gripper) and executes the first n_action_steps = 10 before re-observing. Measured at 184 ms/chunk (~54.5 effective Hz) and 0.86 GB MPS memory on M4 Pro.',
       },
     ],
   },
@@ -250,14 +250,14 @@ const MODEL_PIPELINES = {
         badge: '3.28 GB VRAM',
         color: PAL.emerald,
         detail:
-          'Predicts continuous 6D rotation + 3D absolute end-effector coordinates (EE6D) + gripper logit, then converts to LIBERO absolute control targets. Measured at 518 ms/chunk (~58.0 effective Hz at H_exec = 30) and 3.28 GB MPS memory.',
+          'Predicts continuous 6D rotation + 3D absolute end-effector coordinates (EE6D) + gripper logit, then converts to LIBERO absolute control targets. Measured at 524 ms/chunk (~57.3 effective Hz at H_exec = 30) and 3.28 GB MPS memory.',
       },
     ],
   },
   pi05: {
     id: 'pi05',
     name: 'π₀.₅',
-    params: '~3.0B',
+    params: '4.1B',
     color: PAL.violet,
     tag: '3B Scaling Reference VLA',
     control: 'Relative ΔEEF (7-DoF)',
@@ -324,7 +324,7 @@ const MODEL_PIPELINES = {
   act: {
     id: 'act',
     name: 'ACT',
-    params: '~50M',
+    params: '52M',
     color: PAL.slate,
     tag: 'Non-VLA CVAE Chunking Baseline',
     control: '4-DoF Sawyer (Meta-World)',
@@ -391,7 +391,7 @@ const MODEL_PIPELINES = {
   diffusion: {
     id: 'diffusion',
     name: 'Diffusion Policy',
-    params: '~80M',
+    params: '263M',
     color: PAL.orange,
     tag: 'Non-VLA Generative Control Baseline',
     control: '4-DoF Sawyer (Meta-World)',
@@ -809,7 +809,7 @@ const ATTN_MODELS = {
   },
   pi05: {
     id: 'pi05',
-    name: 'π₀.₅ (~3.0B)',
+    name: 'π₀.₅ (4.1B)',
     color: PAL.violet,
     tokens: [
       { label: 'Img₁', group: 'prefix', color: PAL.sky, desc: 'Primary cam SigLIP-400M (256 tokens, att_mask=0)' },
@@ -1403,9 +1403,9 @@ function pointsToSvgPath(pts) {
 }
 
 const CHUNK_MODELS = {
-  smolvla: { name: 'SmolVLA (~450M)', chunkMs: 180, maxChunk: 50, defN: 10, color: PAL.cobalt, note: 'Measured M4 Pro median: 180 ms/chunk' },
-  xvla: { name: 'X-VLA (~879M)', chunkMs: 518, maxChunk: 30, defN: 30, color: PAL.teal, note: 'Measured M4 Pro median: 518 ms/chunk' },
-  pi05: { name: 'π₀.₅ (~3.0B)', chunkMs: 920, maxChunk: 50, defN: 10, color: PAL.violet, note: 'Illustrative 3B BF16 MPS latency (~920 ms/chunk)' },
+  smolvla: { name: 'SmolVLA (450M)', chunkMs: 184, maxChunk: 50, defN: 10, color: PAL.cobalt, note: 'Measured M4 Pro median: 184 ms/chunk' },
+  xvla: { name: 'X-VLA (879M)', chunkMs: 524, maxChunk: 30, defN: 30, color: PAL.teal, note: 'Measured M4 Pro median: 524 ms/chunk' },
+  pi05: { name: 'π₀.₅ (4.1B)', chunkMs: 1035, maxChunk: 50, defN: 10, color: PAL.violet, note: 'Measured M4 Pro BF16 median: 1035 ms/chunk' },
 };
 
 export function SmallVlaActionStepper() {
@@ -2999,7 +2999,7 @@ export function SmallVlaBridgePreview() {
                 {[
                   { cx: 106, cy: 112, r: 13, color: PAL.cobalt, name: 'SmolVLA', sub: '64-tok edge bet' },
                   { cx: 184, cy: 84, r: 18, color: PAL.teal, name: 'X-VLA', sub: '30-step chunk bet' },
-                  { cx: 98, cy: 52, r: 23, color: PAL.violet, name: 'π₀.₅', sub: '3B dual-stream ref' },
+                  { cx: 98, cy: 52, r: 23, color: PAL.violet, name: 'π₀.₅', sub: '4.1B dual-stream ref' },
                 ].map((b) => (
                   <g key={b.name}>
                     <circle

@@ -1691,7 +1691,7 @@ const WIRING_ARCH_PRESETS = [
     id: 'pi05',
     group: 'bench',
     name: 'π₀.₅',
-    sub: '3B',
+    sub: '4.1B',
     color: PAL.violet,
     maskMode: 'prefix',
     step: 10,

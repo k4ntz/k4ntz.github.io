@@ -1,5 +1,26 @@
 [
     {
+        "title": "Stress-Testing Small VLAs — Shortcuts, Habitual Execution & the Simplification Paradox",
+        "organization": "Small-VLA Benchmark · Part 3 of 3",
+        "start": "2026",
+        "end": "Present",
+        "image": "/images/blogs/small-vla-bench.jpg",
+        "skills": [
+            "Agent Alignment",
+            "Robotics",
+            "VLAs",
+            "Benchmarks"
+        ],
+        "links": {
+            "Paper Summary": "/blogs/small-vla-bench/",
+            "Part 2: Architectures": "/blogs/small-vla-architectures/"
+        },
+        "description": "Applies HackAtari-style causal counterfactual probing to Vision-Language-Action robot policies (SmolVLA, X-VLA, π₀.₅) on LIBERO and Meta-World.\nExposes empty-prompt visual shortcutting (LRI = 0.390 for π₀.₅), habitual execution on swapped targets (63.3% on LIBERO-10), and a Simplification Paradox when distractors are removed (−30.0 pp for SmolVLA).",
+        "show_on_website": true,
+        "show_in_resume": false,
+        "show_in_resume_short": false
+    },
+    {
         "title": "An Intuitive Primer on Activation Probes",
         "organization": "Activation Monitoring Series · Part 1 of 3 · Foundations",
         "start": "2026",

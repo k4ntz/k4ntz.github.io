@@ -118,7 +118,7 @@ const TAXONOMY_MODELS = [
   {
     id: 'diffusion',
     name: 'Diffusion Policy',
-    sub: '~80M',
+    sub: '263M',
     col: 'visuomotor',
     y: 260,
     stackIdx: 0,
@@ -132,7 +132,7 @@ const TAXONOMY_MODELS = [
   {
     id: 'act',
     name: 'ACT',
-    sub: '~50M',
+    sub: '52M',
     col: 'visuomotor',
     y: 318,
     stackIdx: 1,
@@ -202,7 +202,7 @@ const TAXONOMY_MODELS = [
   {
     id: 'pi05',
     name: 'π₀.₅',
-    sub: '~3.0B',
+    sub: '4.1B',
     col: 'flow',
     y: 134,
     stackIdx: 0,
@@ -443,14 +443,14 @@ const DIAGRAM_SPECS = {
     outputDetail:
       'Predicts all H steps together (20 on our 4-DoF Sawyer benchmark). Optionally blends overlapping chunks with temporal ensembling (weights wᵢ = exp(−m·i)).',
     clockTitle: '1 Forward Pass',
-    clockSub: '~50M · z = 0 at test',
+    clockSub: '52M · z = 0 at test',
     clockDetail:
-      '~50M parameters (under 0.4 GB FP32 on Apple Silicon MPS). Single forward pass with no denoising loop; trained with L₁ reconstruction plus β·D_KL.',
+      '52M parameters (0.85 GB peak MPS on Apple Silicon). Single forward pass with no denoising loop; trained with L₁ reconstruction plus β·D_KL.',
     exampleLine:
       'Spatial features + z = 0 run once through the decoder to emit H steps; can blur 2 equal paths.',
     diffSummary:
       'Differs from Diffusion Policy in principle: deterministic single-pass CVAE Transformer. A bidirectional CVAE encoder absorbs demo variance into z during training only, then is dropped (z = 0) at test time.',
-    roleLabel: 'Standard non-VLA baseline (~50M)',
+    roleLabel: 'Standard non-VLA baseline (52M)',
     backboneLabel: 'ResNet-18 + 2D sinusoidal pos. emb.',
     headLabel: '4L Enc + 7L Cross-Attn Dec (CVAE)',
     nodes: {
@@ -571,12 +571,12 @@ const DIAGRAM_SPECS = {
     clockTitle: 'Iterative Denoise',
     clockSub: 'Horizon 16 · exec 8',
     clockDetail:
-      '~80M parameters (under 0.5 GB FP32 on MPS). DDPM/DDIM reverse sampling follows curved score trajectories, so it typically takes more steps than straight-line flow matching.',
+      '263M parameters (LeRobot v0.7.1 ResNet-18 + 1D U-Net; ~4.0 GB peak MPS during training). DDPM/DDIM reverse sampling follows curved score trajectories, so it typically takes more steps than straight-line flow matching.',
     exampleLine:
       'Extracts 2D keypoints; a conditioned denoiser iteratively carves one sharp arc around the bowl.',
     diffSummary:
       'Differs from ACT in principle: replaces one-shot regression with iterative denoising (predicting ε_θ) inside a 1D U-Net conditioned via FiLM. Avoids averaging conflicting left/right paths around the bowl.',
-    roleLabel: 'Standard generative baseline (~80M)',
+    roleLabel: 'Standard generative baseline (263M)',
     backboneLabel: 'ResNet-18 + SpatialSoftmax keypoints',
     headLabel: '1D Conditional U-Net (DDPM/DDIM)',
     nodes: {
@@ -1388,7 +1388,7 @@ const DIAGRAM_SPECS = {
     clockTitle: '10 Steps · ~56 Hz',
     clockSub: '0.86 GB MPS · ~450M',
     clockDetail:
-      'Measured on Apple M4 Pro with 10 Euler flow steps: ~180 ms per chunk (5.5 Hz replanning, ~55.6 effective Hz executing 10 steps) in 0.86 GB MPS memory.',
+      'Measured on Apple M4 Pro with 10 Euler flow steps: ~184 ms per chunk (5.4 Hz replanning, 54.5 effective Hz executing 10 steps) in 0.86 GB MPS memory.',
     exampleLine:
       'PixelShuffle shrinks each view to 64 tokens; 16L SmolLM2 feeds an alternating-attn flow expert.',
     diffSummary:
@@ -1507,7 +1507,7 @@ const DIAGRAM_SPECS = {
     clockTitle: '10 Steps · ~58 Hz',
     clockSub: '3.28 GB MPS · ~879M',
     clockDetail:
-      'Measured on Apple M4 Pro: ~518 ms per chunk (~1.9 Hz replanning, ~58.0 effective Hz when executing all 30 steps open-loop) in 3.28 GB MPS memory.',
+      'Measured on Apple M4 Pro: ~524 ms per chunk (~1.9 Hz replanning, 57.3 effective Hz when executing all 30 steps open-loop) in 3.28 GB MPS memory.',
     exampleLine:
       'Wrist cam skips BART straight to 24L BiDi DiT; 32 soft prompts adapt robot body & predict clean â₀.',
     diffSummary:
@@ -1648,7 +1648,7 @@ const DIAGRAM_SPECS = {
     outputSub: '50 steps · exec 10',
     outputDetail:
       'Predicts a bidirectional 50-step chunk of relative end-effector deltas (ΔEEF) and executes 10 steps per chunk (official LeRobot LIBERO setting).',
-    clockTitle: '10 Steps · ~3.0B',
+    clockTitle: '10 Steps · 4.1B',
     clockSub: '~6.5 GB MPS (BF16)',
     clockDetail:
       'Runs 10 Euler flow steps and serves as our 6.5× parameter scaling reference against SmolVLA (~450M) and X-VLA (~879M).',
@@ -1656,7 +1656,7 @@ const DIAGRAM_SPECS = {
       'Gemma-2B & 300M merge in 1 joint attention; stop-grad blocks noisy flow gradients from harming VLM.',
     diffSummary:
       'Differs from SmolVLA & X-VLA: (1) matching head geometry (8Q/1KV, d=256) merges Gemma-2B + Gemma-300M in one joint block-causal MoE SDPA; (2) action chunk is bidirectional internally; (3) discretized text proprio; (4) time t enters via adaRMSNorm; (5) Knowledge Insulation detaches VLM K/V while FAST & subtasks supervise the VLM.',
-    roleLabel: 'Industry 3B reference (~3.0B · Eval)',
+    roleLabel: 'Industry scaling reference (4.1B · Eval)',
     backboneLabel: 'PaliGemma-3B (18L Gemma-2B + SigLIP)',
     headLabel: '18L Gemma-300M Joint MoE + adaRMSNorm',
     nodes: {

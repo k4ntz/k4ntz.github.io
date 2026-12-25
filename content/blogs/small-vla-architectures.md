@@ -14,6 +14,7 @@ description: "Part 2 of a three-part guide on compact Vision-Language-Action (VL
   <div class="paper-callout-authors"><strong>Quentin Delfosse</strong> · Companion guide to <code>small-vla-bench</code> (<code>LeRobot v0.7.1</code> on Apple Silicon)</div>
   <div class="paper-callout-links">
     <a href="/blogs/small-vla-foundations/">← Part 1: Foundations Primer</a>
+    <a href="/blogs/small-vla-bench/">Next: Part 3 (Benchmark) →</a>
     <a href="https://arxiv.org/abs/2506.01844" target="_blank" rel="noopener noreferrer">SmolVLA Paper</a>
     <a href="https://arxiv.org/abs/2510.10274" target="_blank" rel="noopener noreferrer">X-VLA Paper</a>
     <a href="https://www.physicalintelligence.company/blog/pi05" target="_blank" rel="noopener noreferrer">π₀.₅ Blog &amp; Paper</a>
@@ -23,7 +24,7 @@ description: "Part 2 of a three-part guide on compact Vision-Language-Action (VL
 
 Vision-Language-Action (VLA) models try to marry two very different skills: **web-pretrained Vision-Language Models (VLMs)**, which reason about images and words in discrete text space at a few hertz, and **robot motor control**, which needs smooth, continuous trajectories at 20–50+ Hz. Recently, a wave of **sub-1B compact VLAs**—like Hugging Face’s **SmolVLA (~450M)** [@shukor2025smolvla] and **X-VLA (~879M)** [@zheng2025xvla]—made it possible to run and probe generalist manipulation policies on a single laptop instead of a multi-GPU cluster.
 
-Before we benchmark how these policies hold up under language paraphrases, counterfactual scene edits, and few-shot transfer (coming in **Part 3**), this guide walks through **how five concrete architectures actually work** inside `LeRobot v0.7.1` [@cadene2026lerobot].
+Before we benchmark how these policies hold up under language paraphrases, counterfactual scene edits, and few-shot transfer (now live in [**Part 3**](/blogs/small-vla-bench/)), this guide walks through **how five concrete architectures actually work** inside `LeRobot v0.7.1` [@cadene2026lerobot].
 
 <div class="vla-tip-banner">
   <strong>New to VLAs?</strong> Start with <a href="/blogs/small-vla-foundations/">Part 1: the intuitive primer</a> for tokens, attention masks, KV caching, action chunking, and flow matching from an RL perspective. Here, the main text stays high-level—hover or tap any dotted-underline term (such as <span data-term="kv-cache">KV cache</span>) for exact equations, tensor shapes, and <code>LeRobot</code> code details.
@@ -40,9 +41,9 @@ As a result, **few recent robotics stacks decode actions one discrete bin at a t
 
 <div data-scientific-chart="small-vla-taxonomy"></div>
 
-## 2. Five Policies Side by Side: Baselines to 3B VLAs
+## 2. Five Policies Side by Side: Baselines to 4B VLAs
 
-To separate what a pretrained VLM *actually* buys you over classic imitation learning, `small-vla-bench` compares **five LeRobot-native policies** spanning `~50M` to `~3.0B` parameters:
+To separate what a pretrained VLM *actually* buys you over classic imitation learning, `small-vla-bench` compares **five LeRobot-native policies** spanning `52M` to `4.1B` measured parameters:
 
 <div data-scientific-chart="small-vla-pipeline"></div>
 
@@ -50,17 +51,17 @@ Every model below maps camera views and robot <span data-term="proprioception">p
 
 | Policy | Params | Vision &amp; Tokens | Language &amp; State | How It Generates Actions | Action Space &amp; Chunk | Role in Study |
 | :--- | :---: | :--- | :--- | :--- | :--- | :--- |
-| **ACT** [@zhao2023act] | ~50M | ResNet-18 CNN [@he2016deep] | None; latent style *z* | 1-pass <span data-term="cvae">CVAE</span> transformer | 4-<span data-term="dof">DoF</span> · 20 (exec 20) | Non-VLA chunking control |
-| **Diffusion Policy** [@chi2023diffusion] | ~80M | ResNet-18 + <span data-term="spatial-softmax">2D keypoints</span> [@finn2016dsae] | None; injected via <span data-term="film">FiLM</span> | <span data-term="unet-1d">1D U-Net</span> + <span data-term="ddpm-ddim">diffusion</span> | 4-DoF · 16 (exec 8) | Non-VLA generative control |
+| **ACT** [@zhao2023act] | 52M | ResNet-18 CNN [@he2016deep] | None; latent style *z* | 1-pass <span data-term="cvae">CVAE</span> transformer | 4-<span data-term="dof">DoF</span> · 20 (exec 20) | Non-VLA chunking control |
+| **Diffusion Policy** [@chi2023diffusion] | 263M | ResNet-18 + <span data-term="spatial-softmax">2D keypoints</span> [@finn2016dsae] | None; injected via <span data-term="film">FiLM</span> | <span data-term="unet-1d">1D U-Net</span> + <span data-term="ddpm-ddim">diffusion</span> | 4-DoF · 16 (exec 8) | Non-VLA generative control |
 | **SmolVLA** [@shukor2025smolvla] | 450M | <span data-term="siglip">SigLIP</span> + <span data-term="pixel-shuffle">folded</span> (**64 tok/cam**) | <span data-term="smolvla-trim">16-layer</span> LLM + 1 state token | <span data-term="flow-matching">Flow matching</span> (velocity, 10 steps) | <span data-term="delta-eef">Relative ΔEEF</span> · 50 (**exec 10**) | Edge-first VLA (0.86 GB MPS) |
 | **X-VLA** [@zheng2025xvla] | 879M | <span data-term="davit">DaViT</span> (<span data-term="wrist-bypass">wrist skips text enc.</span>) | <span data-term="bart">BART</span> enc. + **32 <span data-term="soft-prompts">soft prompts</span>** | Flow matching (direct *â*<sub>0</sub>, 10 steps) | <span data-term="ee6d">Absolute EE6D</span> · 30 (**exec 30**) | Cross-embodiment VLA (3.28 GB) |
-| **π<sub>0.5</sub>** [@intelligence2025pi05, @driess2025ki] | ~3.0B | SigLIP-400M (**256 tok/cam**) | <span data-term="pali-florence">PaliGemma-3B</span> + <span data-term="discrete-proprio">text state</span> | Dual-stream flow + <span data-term="adarmsnorm">adaRMSNorm</span> (10 steps) | Relative ΔEEF · 50 (**exec 10**) | 3B scaling reference (BF16) |
+| **π<sub>0.5</sub>** [@intelligence2025pi05, @driess2025ki] | 4.1B | SigLIP-400M (**256 tok/cam**) | <span data-term="pali-florence">PaliGemma-3B</span> + <span data-term="discrete-proprio">text state</span> | Dual-stream flow + <span data-term="adarmsnorm">adaRMSNorm</span> (10 steps) | Relative ΔEEF · 50 (**exec 10**) | 4.1B scaling reference (BF16) |
 
 Three architectural contrasts jump right off the page:
 
 1. **Two opposite ways to stay under 1B (`SmolVLA` vs. `X-VLA`):** **SmolVLA** [@shukor2025smolvla] starts from a tiny decoder-only VLM (`SmolVLM2-500M` [@marafioti2025smolvlm]) and aggressively trims compute everywhere—<span data-term="smolvla-trim">dropping upper LLM layers</span>, folding every camera frame down to just **64 tokens** via <span data-term="pixel-shuffle">PixelShuffle</span> [@shi2016pixelshuffle], and narrowing its action expert. **X-VLA** [@zheng2025xvla] starts from **Florence-2** [@xiao2024florence2, @ding2022davit] (whereas `π₀.₅` builds on **PaliGemma** [@beyer2024paligemma, @zhai2023siglip]), drops its entire text decoder [@lewis2020bart], sends *only* the main camera with the prompt through the encoder, feeds <span data-term="wrist-bypass">wrist cameras straight into a 24-layer policy transformer</span>, and adapts to different robot bodies with **32 learnable <span data-term="soft-prompts">soft prompts</span>** [@lester2021prompt].
 2. **Relative steps vs. absolute poses:** `SmolVLA` and `π₀.₅` predict **<span data-term="delta-eef">relative deltas</span>** from the current gripper pose and replan every 10 steps out of a 50-step chunk. `X-VLA` predicts **<span data-term="ee6d">absolute 6D poses (EE6D)</span>**—a continuous rotation format that avoids <span data-term="gimbal-lock">Euler-angle jumps</span> [@zhou2019continuity]—and runs all 30 steps <span data-term="open-loop">open-loop</span> by default.
-3. **Why keep non-VLA baselines (`ACT` &amp; `Diffusion Policy`):** Neither baseline reads language or saw internet pretraining. Instead, both pack strong spatial inductive biases (classic CNNs, 2D positional encodings, or <span data-term="spatial-softmax">2D keypoints</span>) into 50M–80M parameters. Testing them beside `SmolVLA` and `X-VLA` on few-shot <span data-term="metaworld">Meta-World</span> [@yu2020metaworld] adaptation shows when pretrained VLM knowledge actually beats a lean, task-specific policy.
+3. **Why keep non-VLA baselines (`ACT` &amp; `Diffusion Policy`):** Neither baseline reads language or saw internet pretraining. Instead, both pack strong spatial inductive biases (classic CNNs, 2D positional encodings, or <span data-term="spatial-softmax">2D keypoints</span>) into 52M–263M parameters. Testing them beside `SmolVLA` and `X-VLA` on few-shot <span data-term="metaworld">Meta-World</span> [@yu2020metaworld] adaptation shows when pretrained VLM knowledge actually beats a lean, task-specific policy.
 
 ## 3. Under the Hood: Masks, Conditioning &amp; Insulation
 
@@ -101,7 +102,7 @@ Each generative family in our benchmark resolves that multimodality differently:
 
 *In plain English:* pick a point *x*<sub>*t*</sub> on the straight line from noise to the real action, and train the network with plain MSE to predict the arrow *u*<sub>*t*</sub> pointing along that line. Because straight paths barely bend, **10 small <span data-term="euler-step">Euler steps</span>** suffice for smooth 50-step chunks in `SmolVLA` and `π₀.₅` (hover <span data-term="flow-why-10">why 10 instead of 1</span>). `X-VLA` follows the exact same line, but predicts the **clean target action *â*<sub>0</sub> directly** at each step rather than the velocity arrow—a <span data-term="flow-marginal">closely equivalent choice</span>.
 
-Finally, **executing multiple actions per chunk (`n_action_steps`)** is what makes VLM-scale policies feel fast on a laptop. On an Apple M4 Pro, generating one full `SmolVLA` chunk takes ~180 ms (5.5 Hz if replanning every step), and `X-VLA` takes ~518 ms (~1.9 Hz). Playing back **10** (`SmolVLA`) or **30** (`X-VLA`) actions open-loop before re-querying the VLM lifts effective throughput to **~56–58 Hz**—at the price of a longer blind window if an object slips mid-grasp (try Tab B in Figure 5 above).
+Finally, **executing multiple actions per chunk (`n_action_steps`)** is what makes VLM-scale policies feel fast on a laptop. On an Apple M4 Pro, generating one full `SmolVLA` chunk takes ~184 ms (5.4 Hz if replanning every step), and `X-VLA` takes ~524 ms (~1.9 Hz). Playing back **10** (`SmolVLA`) or **30** (`X-VLA`) actions open-loop before re-querying the VLM lifts effective throughput to **~55–57 Hz**—at the price of a longer blind window if an object slips mid-grasp (try Tab B in Figure 5 above).
 
 ## 5. Beyond Our Benchmark: The Wider VLA Landscape
 
@@ -113,8 +114,8 @@ Our five policies sit along the compact-to-medium flow-matching continuum plus n
 
 ## 6. From Design Choices to Stress-Tests (Part 3)
 
-Architecture diagrams only tell half the story—what matters for safe robot control is **how these design bets hold up under stress**. Does squeezing each camera down to 64 tokens (`SmolVLA`) hurt spatial precision or language understanding compared to Florence-2 (`X-VLA`)? Does sending wrist cameras around the text encoder make the policy ignore verbal instructions when objects are recolored or cameras are masked? And on an unseen 4-DoF Sawyer arm with just 10–50 demos, do soft prompts and VLM priors actually beat a 50M `ACT` or 80M `Diffusion Policy` trained from scratch?
+Architecture diagrams only tell half the story—what matters for safe robot control is **how these design bets hold up under stress**. Does squeezing each camera down to 64 tokens (`SmolVLA`) hurt spatial precision or language understanding compared to Florence-2 (`X-VLA`)? Does sending wrist cameras around the text encoder make the policy ignore verbal instructions when objects are recolored or cameras are masked? And on an unseen 4-DoF Sawyer arm with just 10–50 demos, do soft prompts and VLM priors actually beat a 52M `ACT` or 263M `Diffusion Policy` trained from scratch?
 
 <div data-scientific-chart="small-vla-bridge"></div>
 
-In **Part 3**, we put all five architectures through that unified `small-vla-bench` gauntlet on <span data-term="libero">LIBERO</span> [@liu2023libero] and <span data-term="metaworld">Meta-World</span> [@yu2020metaworld]—with 95% <span data-term="wilson-bootstrap">Wilson &amp; paired bootstrap confidence intervals</span>, language-shortcut rollouts, MuJoCo counterfactual edits, chunk-horizon sweeps, and multi-seed adaptation curves, all reproducible locally on Apple Silicon.
+In [**Part 3: Stress-testing small VLAs**](/blogs/small-vla-bench/), we put all five architectures through that unified `small-vla-bench` gauntlet on <span data-term="libero">LIBERO</span> [@liu2023libero] and <span data-term="metaworld">Meta-World</span> [@yu2020metaworld]—with 95% <span data-term="wilson-bootstrap">Wilson &amp; paired bootstrap confidence intervals</span>, language-shortcut rollouts, MuJoCo counterfactual edits, chunk-horizon sweeps, and multi-seed adaptation curves, all reproducible locally on Apple Silicon.

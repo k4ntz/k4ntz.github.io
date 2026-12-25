@@ -18,6 +18,7 @@ description: "Part 1 of a three-part guide on compact Vision-Language-Action (VL
     <a href="#3-the-only-four-transformer-wiring-tricks-you-need">3. Transformer Tricks</a>
     <a href="#4-from-discrete-tokens-to-diffusion-and-flow-matching">4. Diffusion &amp; Flow</a>
     <a href="/blogs/small-vla-architectures/">Next: Part 2 (Architectures) →</a>
+    <a href="/blogs/small-vla-bench/">Part 3: Benchmark</a>
   </div>
 </div>
 
@@ -176,4 +177,4 @@ If you want to go one layer deeper on any single pillar before or after Part 2, 
 - **Flow matching:** Lipman et al.’s tutorial [*Flow Matching Guide and Code*](https://arxiv.org/abs/2412.06264) [@lipman2024guide] and the *π₀* paper [@black2024pi0].
 - **Hands-on compact VLAs:** Hugging Face’s [*SmolVLA* release post](https://huggingface.co/blog/smolvla) [@shukor2025smolvla] and the open-source `LeRobot` codebase [@cadene2026lerobot].
 
-With those building blocks in place, you are ready for **[Part 2: How modern small VLAs turn pixels and language into continuous robot motion](/blogs/small-vla-architectures/)**, where we compare `ACT`, `Diffusion Policy`, `SmolVLA`, `X-VLA`, and `π₀.₅` side by side inside `LeRobot v0.7.1`—and then stress-test every single design bet in **Part 3**.
+With those building blocks in place, you are ready for **[Part 2: How modern small VLAs turn pixels and language into continuous robot motion](/blogs/small-vla-architectures/)**, where we compare `ACT`, `Diffusion Policy`, `SmolVLA`, `X-VLA`, and `π₀.₅` side by side inside `LeRobot v0.7.1`—and then stress-test every single design bet in **[Part 3: Stress-testing small VLAs](/blogs/small-vla-bench/)**.

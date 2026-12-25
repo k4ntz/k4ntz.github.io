@@ -94,6 +94,15 @@ import {
   SmallVlaBridgePreview,
 } from '@/components/charts/smallVlaCharts';
 import {
+  SmallVlaBenchFig1,
+  SmallVlaBenchProtocol,
+  SmallVlaBenchRq1Language,
+  SmallVlaBenchRq2Robustness,
+  SmallVlaBenchRq3Chunking,
+  SmallVlaBenchRq4Transfer,
+  SmallVlaBenchRq5Efficiency,
+} from '@/components/charts/smallVlaBenchCharts';
+import {
   VlaPrimerTokensChart,
   VlaPrimerWiringChart,
   SmallVlaWiringPlayground,
@@ -340,6 +349,13 @@ export const SCIENTIFIC_CHARTS = {
   'small-vla-wiring': SmallVlaWiringPlayground,
   'small-vla-action-gen': SmallVlaActionStepper,
   'small-vla-bridge': SmallVlaBridgePreview,
+  'small-vla-bench-fig1': SmallVlaBenchFig1,
+  'small-vla-bench-protocol': SmallVlaBenchProtocol,
+  'small-vla-bench-rq1-language': SmallVlaBenchRq1Language,
+  'small-vla-bench-rq2-robustness': SmallVlaBenchRq2Robustness,
+  'small-vla-bench-rq3-chunking': SmallVlaBenchRq3Chunking,
+  'small-vla-bench-rq4-transfer': SmallVlaBenchRq4Transfer,
+  'small-vla-bench-rq5-efficiency': SmallVlaBenchRq5Efficiency,
   'cad-house-viewer': CadHouseViewer,
   'cad-sculta-viewer': CadScultaViewer,
   'cad-figure-viewer': CadFigureViewer,
@@ -505,6 +521,20 @@ export function ScientificChartByName({ name }) {
       return <SmallVlaActionStepper />;
     case 'small-vla-bridge':
       return <SmallVlaBridgePreview />;
+    case 'small-vla-bench-fig1':
+      return <SmallVlaBenchFig1 />;
+    case 'small-vla-bench-protocol':
+      return <SmallVlaBenchProtocol />;
+    case 'small-vla-bench-rq1-language':
+      return <SmallVlaBenchRq1Language />;
+    case 'small-vla-bench-rq2-robustness':
+      return <SmallVlaBenchRq2Robustness />;
+    case 'small-vla-bench-rq3-chunking':
+      return <SmallVlaBenchRq3Chunking />;
+    case 'small-vla-bench-rq4-transfer':
+      return <SmallVlaBenchRq4Transfer />;
+    case 'small-vla-bench-rq5-efficiency':
+      return <SmallVlaBenchRq5Efficiency />;
     case 'cad-house-viewer':
       return <CadHouseViewer />;
     case 'cad-sculta-viewer':
