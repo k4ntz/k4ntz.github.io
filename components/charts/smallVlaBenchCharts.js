@@ -82,40 +82,49 @@ function BenchCard({
   children,
 }) {
   return (
-    <figure className="sci-chart-card" data-chart-id={chartId}>
+    <figure className="sci-chart-card vla-bench-card" data-chart-id={chartId}>
       <div className="sci-chart-header">
-        <div className="sci-chart-kicker">
-          <span className="sci-chart-kicker-dot" />
-          <span>Interactive · Hover or click to explore</span>
-        </div>
-        <div className="sci-chart-title">{title}</div>
-        {subtitle && <div className="sci-chart-subtitle">{subtitle}</div>}
-        {tabs && tabs.length > 0 && (
-          <div className="sci-chart-tabs" role="tablist" aria-label={`${title} views`}>
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === t.id}
-                className={`sci-chart-tab ${activeTab === t.id ? 'is-active' : ''}`}
-                onClick={() => onTabChange(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
+        <div className="sci-chart-title-row">
+          <div>
+            <figcaption className="sci-chart-title">{title}</figcaption>
+            {subtitle && <p className="sci-chart-subtitle">{subtitle}</p>}
           </div>
-        )}
+          {tabs && tabs.length > 0 && (
+            <div className="sci-chart-tabs" role="tablist" aria-label={`${title} views`}>
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === t.id}
+                  className={`sci-chart-tab ${activeTab === t.id ? 'is-active' : ''}`}
+                  onClick={() => onTabChange(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {legend && legend.length > 0 && (
           <div className="sci-chart-legend">
-            {legend.map((it) => (
-              <span key={it.label} className="sci-legend-item">
-                {it.dashed ? (
-                  <span style={{ color: it.color, fontWeight: 800, letterSpacing: '-1px', lineHeight: 1 }}>--</span>
-                ) : (
-                  <span className="sci-legend-swatch" style={{ background: it.color }} />
-                )}
-                <span>{it.label}</span>
+            {legend.map((item) => (
+              <span
+                key={item.label}
+                className="sci-legend-chip is-active"
+                style={{ cursor: 'default' }}
+              >
+                <span
+                  className="sci-legend-swatch"
+                  style={{
+                    backgroundColor: item.dashed ? 'transparent' : item.color,
+                    borderTop: item.dashed ? `2.5px dashed ${item.color}` : 'none',
+                    height: item.dashed ? '2.5px' : '9px',
+                    width: item.dashed ? '14px' : '9px',
+                    borderRadius: item.dashed ? '0' : '2px',
+                  }}
+                />
+                {item.label}
               </span>
             ))}
           </div>
@@ -1919,8 +1928,10 @@ export function SmallVlaBenchRq2Robustness() {
           : [
               { label: 'π₀.₅ MEAN_STD', color: PAL.violet },
               { label: 'π₀.₅ QUANTILES', color: PAL.lavender, dashed: true },
-              { label: 'p=0.0 Nom / Mask', color: PAL.cobalt },
-              { label: 'p=0.5 Nom / Mask', color: PAL.emerald },
+              { label: 'p=0.0 Nom', color: PAL.slate },
+              { label: 'p=0.0 Mask', color: PAL.cobalt },
+              { label: 'p=0.5 Nom', color: PAL.amber },
+              { label: 'p=0.5 Mask', color: PAL.emerald },
             ]
       }
       readout={

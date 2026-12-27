@@ -11611,7 +11611,7 @@ html[data-bs-theme="dark"] .vla-bench-outcome.is-amber {
 
 .vla-bench-lri-row {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 130px;
+  grid-template-columns: 98px minmax(0, 1fr) 130px;
   align-items: center;
   gap: 0.55rem;
   font-family: var(--font-mono);
@@ -11701,7 +11701,7 @@ html[data-bs-theme="dark"] .vla-bench-outcome.is-amber {
     margin-left: 0;
   }
   .vla-bench-lri-row {
-    grid-template-columns: 56px minmax(0, 1fr) 114px;
+    grid-template-columns: 82px minmax(0, 1fr) 114px;
     gap: 0.4rem;
   }
 }
