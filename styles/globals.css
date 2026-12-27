@@ -38,6 +38,8 @@ html[data-bs-theme="light"] {
   --badge-new-border: rgba(217, 119, 6, 0.22);
   --frame-light-bg: #ffffff;
   --frame-light-border: #e5e7eb;
+  --vla-shortcut-generic: #c2410c;
+  --vla-shortcut-cross: #334155;
 
   --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -93,6 +95,8 @@ html[data-bs-theme="dark"] {
   --timeline-dot: #f8fafc;
   --badge-venue-bg: rgba(96, 165, 250, 0.12);
   --badge-venue-text: #93c5fd;
+  --vla-shortcut-generic: #fb923c;
+  --vla-shortcut-cross: #cbd5e1;
   --badge-venue-border: rgba(96, 165, 250, 0.28);
   --badge-new-bg: rgba(245, 158, 11, 0.14);
   --badge-new-text: #fcd34d;

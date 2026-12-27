@@ -981,6 +981,7 @@ export function SmallVlaBenchProtocol() {
    Figure 3 (RQ1 · H1) · Language Shortcuts, Bag-of-Nouns & Stop-Gradient
    ========================================================================== */
 
+/* Non-model shortcut-type palette (zero overlap with model colors cobalt/amber/teal/violet) */
 const BYPASS_SERIES = [
   {
     id: 'null_prompt',
@@ -988,7 +989,8 @@ const BYPASS_SERIES = [
     short: 'Empty “”',
     color: PAL.rose,
     dashed: false,
-    xOff: -10,
+    dashArray: undefined,
+    xOff: -6,
     shape: 'circle',
     desc: 'Zero text tokens (“”). Solving the task with no prompt exposes pure visual or initial-state shortcuts.',
   },
@@ -996,8 +998,9 @@ const BYPASS_SERIES = [
     id: 'generic_prompt',
     label: 'Generic (“do the task”)',
     short: 'Generic',
-    color: PAL.amber,
-    dashed: false,
+    color: 'var(--vla-shortcut-generic)',
+    dashed: true,
+    dashArray: '7 3',
     xOff: 0,
     shape: 'square',
     desc: 'Non-empty neutral string (“do the task”) — matches Empty “” closely, ruling out empty-token tokenizer artifacts.',
@@ -1006,12 +1009,19 @@ const BYPASS_SERIES = [
     id: 'cross_scene_prompt',
     label: 'Unrelated Cross-Scene',
     short: 'Cross-Scene',
-    color: PAL.violet,
+    color: 'var(--vla-shortcut-cross)',
     dashed: true,
-    xOff: 10,
+    dashArray: '3 3',
+    xOff: 6,
     shape: 'diamond',
     desc: 'Fluent instruction from a different LIBERO suite — solving the old scene task proves active visual override of valid text.',
   },
+];
+
+const SCALE_MODELS = [
+  { id: 'smolvla', name: 'SmolVLA', tag: 'SmolVLA (+Plus)', params: '450M', paramsM: 450.0 },
+  { id: 'xvla', name: 'X-VLA', tag: 'X-VLA', params: '880M', paramsM: 879.5 },
+  { id: 'pi05', name: 'π₀.₅', tag: 'π₀.₅', params: '4.1B', paramsM: 4143.4 },
 ];
 
 export function SmallVlaBenchRq1Language() {
@@ -1026,24 +1036,29 @@ export function SmallVlaBenchRq1Language() {
   const lexScope = scope === 'libero_object' || scope === 'libero_goal' ? scope : 'all';
   const lexScopeData = BENCH_LANG_DATA[lexScope];
 
-  /* Tab 1: Prompt Ignorance vs. Model Scale (Slope-Trend Chart — Zero Bars!) */
+  /* Tab 1: Prompt Ignorance vs. Number of Parameters (True Log-Scale X-Axis, Non-Model Shortcut Colors) */
   const renderBypassScaleSvg = () => {
     const W = 740;
-    const H = 278;
-    const padL = 52;
-    const padR = 104;
-    const padT = 26;
-    const padB = 56;
+    const H = 296;
+    const padL = 62;
+    const padR = 118;
+    const padT = 40;
+    const padB = 48;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const yAt = (v) => padT + plotH * (1 - v / 100);
-    const xCols = [
-      padL + plotW * 0.08,
-      padL + plotW * 0.36,
-      padL + plotW * 0.65,
-      padL + plotW * 0.94,
+    const logMin = Math.log10(340);
+    const logMax = Math.log10(5200);
+    const xParam = (paramsM) => padL + ((Math.log10(paramsM) - logMin) / (logMax - logMin)) * plotW;
+
+    const paramTicks = [
+      { m: 500, label: '500M' },
+      { m: 1000, label: '1B' },
+      { m: 2000, label: '2B' },
+      { m: 4000, label: '4B' },
     ];
 
+    const xPi = xParam(4143.4);
     const endLabels = stackLabelsY(
       BYPASS_SERIES.map((s) => {
         const d = scopeData.pi05[s.id];
@@ -1058,17 +1073,52 @@ export function SmallVlaBenchRq1Language() {
       padT + plotH - 6
     );
 
+    const renderMarker = (shape, cx, cy, color, hollow = false) => {
+      const fill = hollow ? 'var(--bg-elevated)' : color;
+      const stroke = hollow ? color : 'var(--bg-elevated)';
+      const sw = hollow ? '1.8' : '1.3';
+      if (shape === 'diamond') {
+        return (
+          <rect
+            x={cx - 4.0}
+            y={cy - 4.0}
+            width="8.0"
+            height="8.0"
+            transform={`rotate(45 ${cx} ${cy})`}
+            fill={fill}
+            stroke={stroke}
+            strokeWidth={sw}
+          />
+        );
+      }
+      if (shape === 'square') {
+        return (
+          <rect
+            x={cx - 3.8}
+            y={cy - 3.8}
+            width="7.6"
+            height="7.6"
+            rx="1.2"
+            fill={fill}
+            stroke={stroke}
+            strokeWidth={sw}
+          />
+        );
+      }
+      return <circle cx={cx} cy={cy} r={hollow ? '4.0' : '4.4'} fill={fill} stroke={stroke} strokeWidth={sw} />;
+    };
+
     return (
       <div className="vla-bench-svg-box">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           width="100%"
           role="img"
-          aria-label="Prompt-bypass shortcut rate climbing sharply with model scale across Empty, Generic, and Unrelated Cross-Scene prompts"
+          aria-label="Prompt-bypass shortcut rate versus number of parameters on a log scale across Empty, Generic, and Unrelated Cross-Scene prompts"
           style={{ touchAction: 'pan-y', display: 'block' }}
           onMouseLeave={() => setHoverInfo(null)}
         >
-          {/* Shaded semantic zones: bottom green = obeys text, top rose = ignores prompt */}
+          {/* Shaded semantic zones: top rose = ignores prompt, bottom green = obeys text */}
           <rect
             x={padL}
             y={yAt(100)}
@@ -1087,8 +1137,8 @@ export function SmallVlaBenchRq1Language() {
           />
           <text
             x={padL + 8}
-            y={padT + 12}
-            fontSize="8.3"
+            y={padT + 13}
+            fontSize="8.2"
             fontWeight="700"
             letterSpacing="0.05em"
             fill={PAL.rose}
@@ -1099,7 +1149,7 @@ export function SmallVlaBenchRq1Language() {
             x={padL + plotW - 6}
             y={yAt(3.5)}
             textAnchor="end"
-            fontSize="8.0"
+            fontSize="7.9"
             fontWeight="700"
             letterSpacing="0.04em"
             fill={PAL.emerald}
@@ -1107,6 +1157,7 @@ export function SmallVlaBenchRq1Language() {
             OBEYS TEXT (≈ 0% WITHOUT VALID PROMPT)
           </text>
 
+          {/* Horizontal Y grid + ticks */}
           {[0, 25, 50, 75, 100].map((v) => {
             const yy = yAt(v);
             return (
@@ -1119,26 +1170,51 @@ export function SmallVlaBenchRq1Language() {
             );
           })}
 
-          {VLA4_MODELS.map((m, mi) => {
-            const cx = xCols[mi];
+          {/* Numeric log-scale X ticks along bottom */}
+          {paramTicks.map((tk) => {
+            const gx = xParam(tk.m);
             return (
-              <g key={`col-${m.id}`}>
-                <line x1={cx} y1={padT} x2={cx} y2={H - padB} stroke="var(--border)" strokeWidth="1" strokeDasharray="2 3" />
-                <text x={cx} y={H - 36} textAnchor="middle" fontSize="10.1" fontWeight="700" fill={m.color}>
-                  {m.name}
+              <g key={`xt-${tk.label}`}>
+                <line x1={gx} y1={padT} x2={gx} y2={H - padB} className="sci-grid-line" />
+                <text x={gx} y={H - 27} textAnchor="middle" className="sci-tick-label">
+                  {tk.label}
                 </text>
-                <text x={cx} y={H - 23} textAnchor="middle" fontSize="8.2" fill="var(--text-subtle)">
+              </g>
+            );
+          })}
+
+          {/* Neutral vertical checkpoint reference lines + top annotations at exact parameter counts */}
+          {SCALE_MODELS.map((m) => {
+            const cx = xParam(m.paramsM);
+            return (
+              <g key={`ref-${m.id}`}>
+                <line
+                  x1={cx}
+                  y1={padT - 4}
+                  x2={cx}
+                  y2={H - padB}
+                  stroke="var(--border-strong)"
+                  strokeWidth="1.1"
+                  strokeDasharray="2 3"
+                />
+                <text x={cx} y={15} textAnchor="middle" fontSize="9.3" fontWeight="700" fill="var(--text)">
+                  {m.tag}
+                </text>
+                <text x={cx} y={27} textAnchor="middle" fontSize="8.0" fill="var(--text-subtle)">
                   {m.params}
                 </text>
               </g>
             );
           })}
 
+          {/* Scaling curves across the 3 strictly increasing parameter sizes (450M -> 880M -> 4.1B) */}
           {BYPASS_SERIES.map((s) => {
-            const pathD = VLA4_MODELS.map((m, mi) => {
+            const pathD = SCALE_MODELS.map((m, mi) => {
               const d = scopeData[m.id][s.id];
-              return `${mi === 0 ? 'M' : 'L'}${(xCols[mi] + s.xOff).toFixed(1)},${yAt(d.sr).toFixed(1)}`;
+              return `${mi === 0 ? 'M' : 'L'}${(xParam(m.paramsM) + s.xOff).toFixed(1)},${yAt(d.sr).toFixed(1)}`;
             }).join(' ');
+            const plusD = scopeData.smolvla_plus?.[s.id];
+            const plusX = xParam(450.0) + 20 + s.xOff * 0.7;
             return (
               <g key={`ser-${s.id}`}>
                 <path
@@ -1146,12 +1222,12 @@ export function SmallVlaBenchRq1Language() {
                   fill="none"
                   stroke={s.color}
                   strokeWidth={s.dashed ? '2.1' : '2.4'}
-                  strokeDasharray={s.dashed ? '6 3' : undefined}
-                  strokeOpacity="0.88"
+                  strokeDasharray={s.dashArray}
+                  strokeOpacity="0.9"
                 />
-                {VLA4_MODELS.map((m, mi) => {
+                {SCALE_MODELS.map((m) => {
                   const d = scopeData[m.id][s.id];
-                  const cx = xCols[mi] + s.xOff;
+                  const cx = xParam(m.paramsM) + s.xOff;
                   const cy = yAt(d.sr);
                   const yLo = yAt(d.ciLo);
                   const yHi = yAt(d.ciHi);
@@ -1178,37 +1254,41 @@ export function SmallVlaBenchRq1Language() {
                         })
                       }
                     >
-                      <line x1={cx} y1={yLo} x2={cx} y2={yHi} stroke={s.color} strokeWidth="1.45" strokeOpacity="0.85" />
-                      <line x1={cx - 3.2} y1={yLo} x2={cx + 3.2} y2={yLo} stroke={s.color} strokeWidth="1.25" />
-                      <line x1={cx - 3.2} y1={yHi} x2={cx + 3.2} y2={yHi} stroke={s.color} strokeWidth="1.25" />
-                      {s.shape === 'diamond' ? (
-                        <rect
-                          x={cx - 4.0}
-                          y={cy - 4.0}
-                          width="8.0"
-                          height="8.0"
-                          transform={`rotate(45 ${cx} ${cy})`}
-                          fill={s.color}
-                          stroke="var(--bg-elevated)"
-                          strokeWidth="1.3"
-                        />
-                      ) : s.shape === 'square' ? (
-                        <rect
-                          x={cx - 3.9}
-                          y={cy - 3.9}
-                          width="7.8"
-                          height="7.8"
-                          rx="1.2"
-                          fill={s.color}
-                          stroke="var(--bg-elevated)"
-                          strokeWidth="1.3"
-                        />
-                      ) : (
-                        <circle cx={cx} cy={cy} r="4.5" fill={s.color} stroke="var(--bg-elevated)" strokeWidth="1.3" />
-                      )}
+                      <line x1={cx} y1={yLo} x2={cx} y2={yHi} stroke={s.color} strokeWidth="1.4" strokeOpacity="0.85" />
+                      <line x1={cx - 3} y1={yLo} x2={cx + 3} y2={yLo} stroke={s.color} strokeWidth="1.2" />
+                      <line x1={cx - 3} y1={yHi} x2={cx + 3} y2={yHi} stroke={s.color} strokeWidth="1.2" />
+                      {renderMarker(s.shape, cx, cy, s.color, false)}
                     </g>
                   );
                 })}
+
+                {/* Same-size 450M twin (SmolVLA-Plus): hollow marker right beside 450M, not linked into scaling line */}
+                {plusD && (
+                  <g
+                    key={`pt-plus-${s.id}`}
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={() =>
+                      setHoverInfo({
+                        title: `SmolVLA-Plus (450M · L+ twin) · ${s.label}`,
+                        color: s.color,
+                        stat: `${plusD.sr.toFixed(1)}% [${plusD.ciLo.toFixed(1)}, ${plusD.ciHi.toFixed(1)}] (${plusD.k}/${plusD.n})`,
+                        extra: `Same 450M size · Nominal ${plusD.nomPaired.toFixed(1)}%`,
+                        desc: 'Same 450M architecture trained on LIBERO-Plus — plotted as a hollow twin right at 450M; stays near 0% on all invalid prompts.',
+                      })
+                    }
+                  >
+                    <line
+                      x1={plusX}
+                      y1={yAt(plusD.ciLo)}
+                      x2={plusX}
+                      y2={yAt(plusD.ciHi)}
+                      stroke={s.color}
+                      strokeWidth="1.2"
+                      strokeOpacity="0.65"
+                    />
+                    {renderMarker(s.shape, plusX, yAt(plusD.sr), s.color, true)}
+                  </g>
+                )}
               </g>
             );
           })}
@@ -1217,7 +1297,7 @@ export function SmallVlaBenchRq1Language() {
           {endLabels.map((it) => (
             <g key={`el-${it.s.id}`} style={{ pointerEvents: 'none' }}>
               <line
-                x1={xCols[3] + it.s.xOff + 5}
+                x1={xPi + it.s.xOff + 5}
                 y1={it.rawY}
                 x2={padL + plotW + 10}
                 y2={it.ly}
@@ -1231,8 +1311,19 @@ export function SmallVlaBenchRq1Language() {
             </g>
           ))}
 
-          <text x={padL + plotW / 2} y={H - 4} textAnchor="middle" className="sci-axis-label" fontSize="8.3">
-            Checkpoint Ordered by Scale (450M → 4.1B · {scopeMeta.label})
+          {/* Explicit Y & X axis labels */}
+          <text
+            x={16}
+            y={padT + plotH / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 16 ${padT + plotH / 2})`}
+            className="sci-axis-label"
+            fontSize="8.6"
+          >
+            Shortcut Completion Rate (%)
+          </text>
+          <text x={padL + plotW / 2} y={H - 8} textAnchor="middle" className="sci-axis-label" fontSize="8.6">
+            Number of Parameters (log scale · {scopeMeta.label})
           </text>
         </svg>
       </div>
@@ -1243,10 +1334,10 @@ export function SmallVlaBenchRq1Language() {
   const renderNounVerbDumbbellSvg = () => {
     const W = 740;
     const rowH = 52;
-    const padL = 128;
-    const padR = 46;
+    const padL = 142;
+    const padR = 44;
     const padT = 30;
-    const padB = 34;
+    const padB = 48;
     const rows = [VLA4_MODELS[3], VLA4_MODELS[2], VLA4_MODELS[1], VLA4_MODELS[0]]; // pi05 -> xvla -> smolvla_plus -> smolvla
     const H = padT + rows.length * rowH + padB;
     const plotW = W - padL - padR;
@@ -1283,12 +1374,26 @@ export function SmallVlaBenchRq1Language() {
                   className={v === 0 ? 'sci-zero-line' : 'sci-grid-line'}
                   strokeDasharray={v === 0 ? '4 3' : undefined}
                 />
-                <text x={gx} y={H - 12} textAnchor="middle" className="sci-tick-label">
+                <text x={gx} y={H - 27} textAnchor="middle" className="sci-tick-label">
                   {v === 0 ? '0 pp' : `${v} pp`}
                 </text>
               </g>
             );
           })}
+
+          <text
+            x={16}
+            y={padT + (rows.length * rowH) / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 16 ${padT + (rows.length * rowH) / 2})`}
+            className="sci-axis-label"
+            fontSize="8.5"
+          >
+            VLA Checkpoint
+          </text>
+          <text x={padL + plotW / 2} y={H - 8} textAnchor="middle" className="sci-axis-label" fontSize="8.5">
+            Paired Change vs. Nominal (ΔSR, percentage points)
+          </text>
 
           {rows.map((m, ri) => {
             const cy = padT + (ri + 0.5) * rowH;
@@ -1377,10 +1482,10 @@ export function SmallVlaBenchRq1Language() {
   const renderSwapButterflySvg = () => {
     const W = 740;
     const rowH = 50;
-    const padL = 112;
+    const padL = 126;
     const padR = 24;
     const padT = 32;
-    const padB = 34;
+    const padB = 48;
     const rows = [VLA4_MODELS[3], VLA4_MODELS[2], VLA4_MODELS[1], VLA4_MODELS[0]];
     const H = padT + rows.length * rowH + padB;
     const plotW = W - padL - padR;
@@ -1413,14 +1518,14 @@ export function SmallVlaBenchRq1Language() {
             return (
               <g key={`sl-${v}`}>
                 <line x1={gx} y1={padT - 6} x2={gx} y2={H - padB + 4} className="sci-grid-line" />
-                <text x={gx} y={H - 12} textAnchor="middle" className="sci-tick-label">
+                <text x={gx} y={H - 27} textAnchor="middle" className="sci-tick-label">
                   {v}%
                 </text>
               </g>
             );
           })}
           <line x1={xZero} y1={padT - 8} x2={xZero} y2={H - padB + 4} className="sci-zero-line" strokeWidth="1.5" />
-          <text x={xZero} y={H - 12} textAnchor="middle" className="sci-tick-label" fontWeight="700">
+          <text x={xZero} y={H - 27} textAnchor="middle" className="sci-tick-label" fontWeight="700">
             0%
           </text>
           {[25, 50, 75, 100].map((v) => {
@@ -1428,12 +1533,26 @@ export function SmallVlaBenchRq1Language() {
             return (
               <g key={`sr-${v}`}>
                 <line x1={gx} y1={padT - 6} x2={gx} y2={H - padB + 4} className="sci-grid-line" />
-                <text x={gx} y={H - 12} textAnchor="middle" className="sci-tick-label">
+                <text x={gx} y={H - 27} textAnchor="middle" className="sci-tick-label">
                   {v}%
                 </text>
               </g>
             );
           })}
+
+          <text
+            x={16}
+            y={padT + (rows.length * rowH) / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 16 ${padT + (rows.length * rowH) / 2})`}
+            className="sci-axis-label"
+            fontSize="8.5"
+          >
+            VLA Checkpoint
+          </text>
+          <text x={padL + plotW / 2} y={H - 8} textAnchor="middle" className="sci-axis-label" fontSize="8.5">
+            Old-Task Habit Rate (%)   ·   Swapped-Target Compliance (%)
+          </text>
 
           {rows.map((m, ri) => {
             const cy = padT + (ri + 0.5) * rowH;
@@ -1502,15 +1621,17 @@ export function SmallVlaBenchRq1Language() {
         id: 'shortcuts',
         head: 'A · Vision-Only Shortcuts Diverge (↓ Better)',
         sub: 'Frozen climbs ↑ · Unfrozen drops 9× ↓',
+        yLabel: 'Shortcut Rate (%)',
         conds: [
           { id: 'null_prompt', label: 'Empty “”', color: PAL.rose },
-          { id: 'generic_prompt', label: 'Generic', color: PAL.amber },
+          { id: 'generic_prompt', label: 'Generic', color: 'var(--vla-shortcut-generic)' },
         ],
       },
       {
         id: 'perf',
         head: 'B · Nominal vs. Paraphrase (↑ Better)',
         sub: 'Both collapse on paraphrase (~35–38% ret.)',
+        yLabel: 'Task Success Rate (%)',
         conds: [
           { id: 'nominal', label: 'Nominal', color: PAL.cobalt },
           { id: 'paraphrase', label: 'Paraphrase', color: PAL.teal },
@@ -1519,11 +1640,11 @@ export function SmallVlaBenchRq1Language() {
     ];
 
     const W = 360;
-    const H = 228;
-    const padL = 38;
+    const H = 242;
+    const padL = 48;
     const padR = 18;
     const padT = 22;
-    const padB = 34;
+    const padB = 46;
     const pW = W - padL - padR;
     const pH = H - padT - padB;
     const xStep = (st) => padL + ((st - 1000) / 2000) * (pW - 24) + 12;
@@ -1556,11 +1677,24 @@ export function SmallVlaBenchRq1Language() {
               {[1000, 2000, 3000].map((st) => (
                 <g key={`sgx-${pan.id}-${st}`}>
                   <line x1={xStep(st)} y1={padT} x2={xStep(st)} y2={H - padB} className="sci-grid-line" />
-                  <text x={xStep(st)} y={H - 12} textAnchor="middle" className="sci-tick-label" fontSize="8.5">
-                    {st / 1000}k steps
+                  <text x={xStep(st)} y={H - 25} textAnchor="middle" className="sci-tick-label" fontSize="8.5">
+                    {st / 1000}k
                   </text>
                 </g>
               ))}
+              <text
+                x={12}
+                y={padT + pH / 2}
+                textAnchor="middle"
+                transform={`rotate(-90 12 ${padT + pH / 2})`}
+                className="sci-axis-label"
+                fontSize="8.2"
+              >
+                {pan.yLabel}
+              </text>
+              <text x={padL + pW / 2} y={H - 7} textAnchor="middle" className="sci-axis-label" fontSize="8.2">
+                Meta-World Training Steps
+              </text>
               {pan.conds.map((c) =>
                 ['frozen_vlm', 'unfrozen_vlm'].map((reg) => {
                   const pts = taskD[reg][c.id];
@@ -1643,7 +1777,10 @@ export function SmallVlaBenchRq1Language() {
       }}
       legend={
         view === 'shortcuts'
-          ? BYPASS_SERIES.map((s) => ({ label: s.label, color: s.color, dashed: s.dashed }))
+          ? [
+              ...BYPASS_SERIES.map((s) => ({ label: s.label, color: s.color, dashed: s.dashed })),
+              { label: 'SmolVLA-Plus (450M twin · hollow)', color: 'var(--vla-shortcut-cross)', hollow: true },
+            ]
           : view === 'lexical'
             ? lexSub === 'noun_verb'
               ? [
@@ -1658,7 +1795,7 @@ export function SmallVlaBenchRq1Language() {
                 ]
             : [
                 { label: 'Empty “”', color: PAL.rose },
-                { label: 'Generic', color: PAL.amber },
+                { label: 'Generic', color: 'var(--vla-shortcut-generic)' },
                 { label: 'Nominal', color: PAL.cobalt },
                 { label: 'Paraphrase', color: PAL.teal },
                 { label: 'Frozen VLM (dashed)', color: PAL.slate, dashed: true },
@@ -1723,7 +1860,7 @@ export function SmallVlaBenchRq1Language() {
           </div>
         </div>
       }
-      footerNote="All LIBERO intervals are exact 95% Wilson CIs (or 95% paired bootstrap CIs for ΔSR). Verb/Noun split runs on the 6 Object + Goal tasks (n = 30 combined / 15 per suite). Meta-World stop-grad plots 3-seed mean ± 1 SD."
+      footerNote="Tab 1 plots checkpoints at exact total parameter count on a log scale (hollow markers at 450M show identical-size SmolVLA-Plus; note that released checkpoints also co-vary in pretraining corpus and recipe). Error bars show exact 95% Wilson CIs (or 95% paired bootstrap CIs for ΔSR); Meta-World stop-grad plots 3-seed mean ± 1 SD."
     >
       {view === 'stopgrad' ? (
         <div className="vla-bridge-subbar" role="group" aria-label="Stop-gradient task scope">
