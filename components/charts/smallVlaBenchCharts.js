@@ -64,6 +64,42 @@ const MW_TASKS = [
   { id: 'pick-place-v3', label: 'Pick & Place', sub: 'Multi-stage grasp' },
 ];
 
+/* Helper to de-overlap vertical text labels cleanly */
+function stackLabelsY(items, minGap, yMin, yMax) {
+  const sorted = [...items].sort((a, b) => a.rawY - b.rawY);
+  for (let i = 0; i < sorted.length; i += 1) {
+    sorted[i].ly = Math.max(yMin, sorted[i].rawY);
+    if (i > 0 && sorted[i].ly < sorted[i - 1].ly + minGap) {
+      sorted[i].ly = sorted[i - 1].ly + minGap;
+    }
+  }
+  if (sorted.length > 0 && sorted[sorted.length - 1].ly > yMax) {
+    sorted[sorted.length - 1].ly = yMax;
+    for (let i = sorted.length - 2; i >= 0; i -= 1) {
+      if (sorted[i].ly > sorted[i + 1].ly - minGap) {
+        sorted[i].ly = sorted[i + 1].ly - minGap;
+      }
+    }
+  }
+  return sorted;
+}
+
+/* Compute verified 4-task × 3-budget Meta-World transfer stats directly from data */
+function getMwTransferStats(modelId) {
+  const budgets = [10, 25, 50];
+  const byBudget = budgets.map((nd) => {
+    const vals = MW_TASKS.map((t) => BENCH_TRANSFER_FINAL[t.id][modelId].find((r) => r.nDemos === nd).sr);
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  });
+  const mean = byBudget.reduce((a, b) => a + b, 0) / byBudget.length;
+  return {
+    mean,
+    minB: Math.min(...byBudget),
+    maxB: Math.max(...byBudget),
+    byBudget,
+  };
+}
+
 /* ==========================================================================
    Shared Swiss Editorial Card Shell
    ========================================================================== */
@@ -72,6 +108,7 @@ function BenchCard({
   chartId,
   title,
   subtitle,
+  takeawayLead,
   takeaway,
   tabs,
   activeTab,
@@ -117,11 +154,12 @@ function BenchCard({
                 <span
                   className="sci-legend-swatch"
                   style={{
-                    backgroundColor: item.dashed ? 'transparent' : item.color,
+                    backgroundColor: item.dashed || item.hollow ? 'transparent' : item.color,
                     borderTop: item.dashed ? `2.5px dashed ${item.color}` : 'none',
+                    border: item.hollow ? `2px solid ${item.color}` : undefined,
                     height: item.dashed ? '2.5px' : '9px',
                     width: item.dashed ? '14px' : '9px',
-                    borderRadius: item.dashed ? '0' : '2px',
+                    borderRadius: item.dashed ? '0' : item.hollow ? '50%' : '2px',
                   }}
                 />
                 {item.label}
@@ -131,10 +169,14 @@ function BenchCard({
         )}
       </div>
       <div className="sci-chart-body">
-        {takeaway && (
+        {(takeawayLead || takeaway) && (
           <div className="sci-chart-takeaway">
             <span className="sci-chart-takeaway-label">Takeaway</span>
-            <span>{takeaway}</span>
+            <span>
+              {takeawayLead && <strong>{takeawayLead}</strong>}
+              {takeawayLead && takeaway ? ' ' : ''}
+              {takeaway}
+            </span>
           </div>
         )}
         {children}
@@ -322,10 +364,10 @@ export function SmallVlaBenchFig1() {
   };
 
   const W = 740;
-  const H = 232;
+  const H = 236;
   const padL = 44;
   const padR = 16;
-  const padT = 30;
+  const padT = 32;
   const padB = 42;
   const plotH = H - padT - padB;
   const dividerX = 606;
@@ -337,11 +379,10 @@ export function SmallVlaBenchFig1() {
   const isHoveringNonVideo = Boolean(hoverProbe && hoverProbe !== contrast.probeId);
   const instructedProbes = FIG1_PROBES.filter((p) => !p.shortcut);
 
-  // De-overlapped numeric callouts for all 4 checkpoints on the active column
-  const activeCallouts = (() => {
-    const isShort = activeProbe.shortcut;
-    const items = VLA4_MODELS.map((m) => {
+  const activeCallouts = stackLabelsY(
+    VLA4_MODELS.map((m) => {
       const s = getProbeStat(activeProbe, m.id);
+      const isShort = activeProbe.shortcut;
       return {
         m,
         s,
@@ -350,32 +391,19 @@ export function SmallVlaBenchFig1() {
         lx: isShort ? activeProbe.x - 19 : activeProbe.x + 19,
         anchor: isShort ? 'end' : 'start',
       };
-    }).sort((a, b) => a.rawY - b.rawY);
-    const minGap = 12.2;
-    for (let i = 0; i < items.length; i += 1) {
-      items[i].ly = Math.max(padT + 5, items[i].rawY);
-      if (i > 0 && items[i].ly < items[i - 1].ly + minGap) {
-        items[i].ly = items[i - 1].ly + minGap;
-      }
-    }
-    const maxY = padT + plotH - 2;
-    if (items[items.length - 1].ly > maxY) {
-      items[items.length - 1].ly = maxY;
-      for (let i = items.length - 2; i >= 0; i -= 1) {
-        if (items[i].ly > items[i + 1].ly - minGap) {
-          items[i].ly = items[i + 1].ly - minGap;
-        }
-      }
-    }
-    return items;
-  })();
+    }),
+    12.2,
+    padT + 5,
+    padT + plotH - 2
+  );
 
   return (
     <BenchCard
       chartId="small-vla-bench-fig1"
       title="Figure 1 · Nominal Parity Masks Different Shortcuts &amp; Brittleness"
-      subtitle="Top: 12-task nominal accuracy (90.0%–98.3%) vs. six counterfactual probes across 4 checkpoints (including same-arch SmolVLA-Plus). Bottom: dual-camera rollouts synced to the highlighted column."
-      takeaway="Same-architecture SmolVLA-Plus (450M) cures the Simplification Paradox (61.7%→96.7%) and Pose Jitter (58.3%→95.0%), yet leaves paraphrase (21.7%) and Mask State (0.0%) untouched—splitting failures into training-fixable shortcuts vs. uncovered axes."
+      subtitle="Top: 12-task nominal accuracy vs. six counterfactual probes across 4 checkpoints (amber vertical arrows highlight identical-architecture SmolVLA-Plus gains). Bottom: dual-camera rollouts synced to the highlighted column."
+      takeawayLead="Equal leaderboard scores hide completely different shortcuts—and visual data fixes spatial brittleness without fixing language or state gaps."
+      takeaway="Although every model sits near the ceiling under standard prompts, counterfactual probes split failures cleanly into data-fixable layout shortcuts that vanish in SmolVLA-Plus versus uncovered lexical and proprioceptive blind spots."
       legend={VLA4_MODELS.map((m) => ({ label: `${m.name} (${m.params})`, color: m.color, dashed: m.dashed }))}
       readout={
         <div>
@@ -416,7 +444,7 @@ export function SmallVlaBenchFig1() {
           </div>
         </div>
       }
-      footerNote="Left zone plots instructed-task success rate (↑ better; Swapped plots compliant new-object completion). Right zone plots Cross-Scene Prompt shortcutting (↓ better). Rollouts are native 512×256 dual-camera H.264 recordings where every model succeeds nominally on ep0."
+      footerNote="Left zone plots instructed-task success rate (↑ better; Swapped plots compliant new-object completion). Amber arrows mark same-architecture SmolVLA → SmolVLA-Plus data gains. Right zone plots Cross-Scene Prompt shortcutting (↓ better). Rollouts are native 512×256 dual-camera H.264 recordings."
     >
       <div className="vla-bench-svg-box">
         <svg
@@ -528,6 +556,22 @@ export function SmallVlaBenchFig1() {
                     {line}
                   </text>
                 ))}
+              </g>
+            );
+          })}
+
+          {/* Vertical amber data-cure arrows linking SmolVLA -> SmolVLA-Plus where visual scaling fixes the drop */}
+          {['swapped_target', 'remove_distractors', 'pose_jitter'].map((pid) => {
+            const p = FIG1_PROBES.find((x) => x.id === pid);
+            const sBase = getProbeStat(p, 'smolvla').sr;
+            const sPlus = getProbeStat(p, 'smolvla_plus').sr;
+            const y0 = yAt(sBase) - 5;
+            const y1 = yAt(sPlus) + 7;
+            const ax = p.x - 8;
+            return (
+              <g key={`cure-${pid}`} style={{ pointerEvents: 'none' }}>
+                <line x1={ax} y1={y0} x2={ax} y2={y1} stroke={PAL.amber} strokeWidth="2.0" strokeDasharray="3 2" />
+                <polygon points={`${ax},${y1 - 4} ${ax - 3.6},${y1 + 2.5} ${ax + 3.6},${y1 + 2.5}`} fill={PAL.amber} />
               </g>
             );
           })}
@@ -814,7 +858,8 @@ export function SmallVlaBenchProtocol() {
       chartId="small-vla-bench-protocol"
       title="Figure 2 · Audit &amp; Causal De-Confounding Protocol"
       subtitle="Switch between the 4-stage causal audit pipeline (7,800 LIBERO + 144 Meta-World + 3 ablations) and the Architecture × Training-Recipe Confounder Taxonomy."
-      takeaway="Pairing locked-seed MuJoCo counterfactuals (18 probes) with 2 twin Hugging Face controls and 3 single-factor Meta-World training ablations separates training-fixable shortcuts from architectural signatures."
+      takeawayLead="Comparing off-the-shelf checkpoints alone cannot separate architecture from training recipes."
+      takeaway="Pairing locked-seed counterfactual probes with twin Hugging Face checkpoints and controlled single-factor Meta-World ablations isolates what is data-fixable from deeper checkpoint signatures."
       tabs={[
         { id: 'stages', label: 'Protocol & Causal Controls' },
         { id: 'taxonomy', label: 'Architecture × Recipe Taxonomy' },
@@ -920,76 +965,37 @@ export function SmallVlaBenchProtocol() {
    Figure 3 (RQ1 · H1) · Language Shortcuts, Bag-of-Nouns & Stop-Gradient
    ========================================================================== */
 
-const RQ1_SHORTCUT_GROUPS = [
-  {
-    id: 'nominal',
-    label: 'Nominal',
-    desc: 'Unmodified official LIBERO instruction across the 12 multi-object scenes (matched baseline).',
-  },
+const BYPASS_SERIES = [
   {
     id: 'null_prompt',
-    label: 'Empty “”',
-    desc: 'Empty string (“”, zero text tokens). High success exposes visual or initial-state shortcuts rather than language grounding.',
+    label: 'Empty Prompt “”',
+    short: 'Empty “”',
+    color: PAL.rose,
+    dashed: false,
+    xOff: -10,
+    shape: 'circle',
+    desc: 'Zero text tokens (“”). Solving the task with no prompt exposes pure visual or initial-state shortcuts.',
   },
   {
     id: 'generic_prompt',
-    label: 'Generic Prompt',
-    desc: 'Non-empty neutral string (“do the task”) — rules out empty-token tokenizer artifacts and confirms true scene-prior shortcuts.',
+    label: 'Generic (“do the task”)',
+    short: 'Generic',
+    color: PAL.amber,
+    dashed: false,
+    xOff: 0,
+    shape: 'square',
+    desc: 'Non-empty neutral string (“do the task”) — matches Empty “” closely, ruling out empty-token tokenizer artifacts.',
   },
   {
     id: 'cross_scene_prompt',
-    label: 'Cross-Scene',
-    desc: 'Fluent unrelated instruction from another LIBERO suite (e.g., asking for a microwave on a bowl table) — tests active scene overrides.',
+    label: 'Unrelated Cross-Scene',
+    short: 'Cross-Scene',
+    color: PAL.violet,
+    dashed: true,
+    xOff: 10,
+    shape: 'diamond',
+    desc: 'Fluent instruction from a different LIBERO suite — solving the old scene task proves active visual override of valid text.',
   },
-];
-
-const RQ1_LEXICAL_GROUPS = [
-  {
-    id: 'paraphrase',
-    label: 'Full Paraphrase',
-    desc: 'Full semantic rephrasing of both verbs and object/receptacle nouns (Object + Goal tasks, n = 60 / 30).',
-  },
-  {
-    id: 'verb_paraphrase',
-    label: 'Verb-Only Edit',
-    desc: 'Paraphrases action verbs while holding canonical object nouns verbatim (e.g., “grab the bbq sauce”) — stays high (60%–96.7%).',
-  },
-  {
-    id: 'noun_paraphrase',
-    label: 'Noun-Only Edit',
-    desc: 'Holds verbs verbatim while swapping object/receptacle nouns (e.g., “barbecue bottle” / “wicker bin”) — triggers a universal 16.7–40.0 pp drop.',
-  },
-];
-
-const RQ1_SWAP_GROUPS = [
-  {
-    id: 'swapOk',
-    lo: 'swapOkLo',
-    hi: 'swapOkHi',
-    label: 'Swapped Compliance ✓',
-    desc: 'Prompt names a different valid object already on the table; counts episodes where the robot completes the newly requested task (↑ better).',
-  },
-  {
-    id: 'origHabit',
-    lo: 'origHabitLo',
-    hi: 'origHabitHi',
-    label: 'Habitual Orig. Task ✕',
-    desc: 'Under a swapped prompt, counts episodes where the robot ignores the text and still completes the old unrequested LIBERO task (↓ better).',
-  },
-  {
-    id: 'touch',
-    lo: 'touchLo',
-    hi: 'touchHi',
-    label: 'Touched New Target',
-    desc: 'MuJoCo-verified gripper contact with the newly requested object, capturing partial grounding even when full placement fails.',
-  },
-];
-
-const STOPGRAD_CONDS = [
-  { id: 'nominal', label: 'Nominal', color: PAL.cobalt },
-  { id: 'paraphrase', label: 'Paraphrase', color: PAL.teal },
-  { id: 'null_prompt', label: 'Empty “”', color: PAL.rose },
-  { id: 'generic_prompt', label: 'Generic', color: PAL.amber },
 ];
 
 export function SmallVlaBenchRq1Language() {
@@ -997,76 +1003,99 @@ export function SmallVlaBenchRq1Language() {
   const [scope, setScope] = useState('all');
   const [lexSub, setLexSub] = useState('noun_verb'); // 'noun_verb' | 'swap'
   const [sgTask, setSgTask] = useState('MACRO_AVG');
-  const [hoverKey, setHoverKey] = useState(null);
-  const [hoverGroup, setHoverGroup] = useState(null);
-  const [hoverSg, setHoverSg] = useState(null);
+  const [hoverInfo, setHoverInfo] = useState(null);
 
   const scopeData = BENCH_LANG_DATA[scope];
   const scopeMeta = SUITE_SCOPES.find((s) => s.id === scope) || SUITE_SCOPES[0];
-
-  // For lexical verb/noun split, data lives on Object + Goal (scope 'all' = combined 6 tasks n=30; or Object / Goal n=15)
   const lexScope = scope === 'libero_object' || scope === 'libero_goal' ? scope : 'all';
   const lexScopeData = BENCH_LANG_DATA[lexScope];
 
-  const groups =
-    view === 'shortcuts'
-      ? RQ1_SHORTCUT_GROUPS
-      : lexSub === 'noun_verb'
-        ? RQ1_LEXICAL_GROUPS
-        : RQ1_SWAP_GROUPS;
+  /* Tab 1: Prompt Ignorance vs. Model Scale (Slope-Trend Chart — Zero Bars!) */
+  const renderBypassScaleSvg = () => {
+    const W = 740;
+    const H = 264;
+    const padL = 52;
+    const padR = 104;
+    const padT = 26;
+    const padB = 46;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const yAt = (v) => padT + plotH * (1 - v / 100);
+    const xCols = [
+      padL + plotW * 0.08,
+      padL + plotW * 0.36,
+      padL + plotW * 0.65,
+      padL + plotW * 0.94,
+    ];
 
-  const activeGroupMeta = hoverGroup ? groups.find((x) => x.id === hoverGroup) : null;
-  const activeGroupIdx = activeGroupMeta ? groups.findIndex((x) => x.id === activeGroupMeta.id) : -1;
-
-  const W = 740;
-  const H = 276;
-  const padL = 48;
-  const padR = 18;
-  const padT = 26;
-  const padB = 42;
-  const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
-  const yAt = (v) => padT + plotH * (1 - v / 100);
-
-  const renderGroupedBars = () => {
-    const dataSrc = view === 'lexical' && lexSub === 'noun_verb' ? lexScopeData : scopeData;
-    const isSwap = view === 'lexical' && lexSub === 'swap';
-    const groupW = plotW / groups.length;
-    const barW = groups.length === 4 ? 29 : 34;
-    const barGap = groups.length === 4 ? 7 : 9;
-    const clusterW = VLA4_MODELS.length * barW + (VLA4_MODELS.length - 1) * barGap;
+    const endLabels = stackLabelsY(
+      BYPASS_SERIES.map((s) => {
+        const d = scopeData.pi05[s.id];
+        return {
+          s,
+          sr: d.sr,
+          rawY: yAt(d.sr),
+        };
+      }),
+      15,
+      padT + 8,
+      padT + plotH - 6
+    );
 
     return (
       <div className="vla-bench-svg-box">
-        {activeGroupMeta && (
-          <div
-            className="vla-bench-hover-tip"
-            role="tooltip"
-            style={{
-              left: `${Math.max(22, Math.min(78, ((padL + (activeGroupIdx + 0.5) * groupW) / W) * 100))}%`,
-              bottom: '44px',
-            }}
-          >
-            <strong>{activeGroupMeta.label}</strong>
-            {activeGroupMeta.desc}
-          </div>
-        )}
         <svg
           viewBox={`0 0 ${W} ${H}`}
           width="100%"
           role="img"
-          aria-label="Grouped bar chart with 95 percent Wilson confidence intervals for language grounding probes across 4 checkpoints"
+          aria-label="Prompt-bypass shortcut rate climbing sharply with model scale across Empty, Generic, and Unrelated Cross-Scene prompts"
           style={{ touchAction: 'pan-y', display: 'block' }}
-          onMouseLeave={() => {
-            setHoverKey(null);
-            setHoverGroup(null);
-          }}
+          onMouseLeave={() => setHoverInfo(null)}
         >
+          {/* Shaded semantic zones: bottom green = obeys text, top rose = ignores prompt */}
+          <rect
+            x={padL}
+            y={yAt(100)}
+            width={plotW}
+            height={yAt(25) - yAt(100)}
+            fill={PAL.rose}
+            fillOpacity="0.045"
+          />
+          <rect
+            x={padL}
+            y={yAt(10)}
+            width={plotW}
+            height={yAt(0) - yAt(10)}
+            fill={PAL.emerald}
+            fillOpacity="0.06"
+          />
+          <text
+            x={padL + 8}
+            y={padT + 12}
+            fontSize="8.3"
+            fontWeight="700"
+            letterSpacing="0.05em"
+            fill={PAL.rose}
+          >
+            ▲ IGNORES PROMPT · VISUAL SCENE SHORTCUT ZONE
+          </text>
+          <text
+            x={padL + plotW - 6}
+            y={yAt(3.5)}
+            textAnchor="end"
+            fontSize="8.0"
+            fontWeight="700"
+            letterSpacing="0.04em"
+            fill={PAL.emerald}
+          >
+            OBEYS TEXT (≈ 0% WITHOUT VALID PROMPT)
+          </text>
+
           {[0, 25, 50, 75, 100].map((v) => {
             const yy = yAt(v);
             return (
-              <g key={`yg-${v}`}>
-                <line x1={padL} y1={yy} x2={W - padR} y2={yy} className="sci-grid-line" />
+              <g key={`by-${v}`}>
+                <line x1={padL} y1={yy} x2={padL + plotW} y2={yy} className="sci-grid-line" />
                 <text x={padL - 8} y={yy + 3.5} textAnchor="end" className="sci-tick-label">
                   {v}%
                 </text>
@@ -1074,317 +1103,573 @@ export function SmallVlaBenchRq1Language() {
             );
           })}
 
-          {groups.map((g, gi) => {
-            const gx0 = padL + gi * groupW + (groupW - clusterW) / 2;
-            const gCenter = padL + (gi + 0.5) * groupW;
-            const isGrpHov = hoverGroup === g.id;
+          {VLA4_MODELS.map((m, mi) => {
+            const cx = xCols[mi];
             return (
-              <g key={`grp-${g.id}`}>
-                <g
-                  data-rq1-xlabel={g.id}
-                  style={{ cursor: 'help' }}
-                  onMouseEnter={() => {
-                    setHoverGroup(g.id);
-                    setHoverKey(null);
-                  }}
-                  onClick={() => {
-                    setHoverGroup((prev) => (prev === g.id ? null : g.id));
-                    setHoverKey(null);
-                  }}
-                >
-                  <title>{g.desc}</title>
-                  <rect
-                    x={gCenter - 72}
-                    y={H - 29}
-                    width={144}
-                    height={23}
-                    rx="3"
-                    fill="var(--accent)"
-                    fillOpacity={isGrpHov ? 0.12 : 0}
-                  />
-                  <text
-                    x={gCenter}
-                    y={H - 13}
-                    textAnchor="middle"
-                    fontSize="10"
-                    fontWeight="700"
-                    fill={isGrpHov ? 'var(--accent)' : 'var(--text-muted)'}
-                  >
-                    {g.label} ⓘ
-                  </text>
-                  <line
-                    x1={gCenter - 46}
-                    y1={H - 9}
-                    x2={gCenter + 46}
-                    y2={H - 9}
-                    stroke={isGrpHov ? 'var(--accent)' : 'var(--border-strong)'}
-                    strokeWidth="1"
-                    strokeDasharray="2 2"
-                  />
-                </g>
+              <g key={`col-${m.id}`}>
+                <line x1={cx} y1={padT} x2={cx} y2={H - padB} stroke="var(--border)" strokeWidth="1" strokeDasharray="2 3" />
+                <text x={cx} y={H - 24} textAnchor="middle" fontSize="10.1" fontWeight="700" fill={m.color}>
+                  {m.name}
+                </text>
+                <text x={cx} y={H - 11} textAnchor="middle" fontSize="8.2" fill="var(--text-subtle)">
+                  {m.params}
+                </text>
+              </g>
+            );
+          })}
 
+          {BYPASS_SERIES.map((s) => {
+            const pathD = VLA4_MODELS.map((m, mi) => {
+              const d = scopeData[m.id][s.id];
+              return `${mi === 0 ? 'M' : 'L'}${(xCols[mi] + s.xOff).toFixed(1)},${yAt(d.sr).toFixed(1)}`;
+            }).join(' ');
+            return (
+              <g key={`ser-${s.id}`}>
+                <path
+                  d={pathD}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={s.dashed ? '2.1' : '2.4'}
+                  strokeDasharray={s.dashed ? '6 3' : undefined}
+                  strokeOpacity="0.88"
+                />
                 {VLA4_MODELS.map((m, mi) => {
-                  const raw = isSwap ? dataSrc[m.id]?.swapped_target : dataSrc[m.id]?.[g.id];
-                  if (!raw) return null;
-                  const val = isSwap ? raw[g.id] : raw.sr;
-                  const lo = isSwap ? raw[g.lo] : raw.ciLo;
-                  const hi = isSwap ? raw[g.hi] : raw.ciHi;
-                  const bx = gx0 + mi * (barW + barGap);
-                  const yTop = yAt(val);
-                  const yZero = yAt(0);
-                  const yLo = yAt(lo);
-                  const yHi = yAt(hi);
-                  const lblY = Math.max(12, Math.min(yTop, yHi) - 5);
-                  const key = `${g.id}:${m.id}`;
-                  const isHov = hoverKey === key;
+                  const d = scopeData[m.id][s.id];
+                  const cx = xCols[mi] + s.xOff;
+                  const cy = yAt(d.sr);
+                  const yLo = yAt(d.ciLo);
+                  const yHi = yAt(d.ciHi);
                   return (
                     <g
-                      key={key}
+                      key={`pt-${s.id}-${m.id}`}
                       style={{ cursor: 'pointer' }}
-                      onMouseEnter={() => {
-                        setHoverKey(key);
-                        setHoverGroup(null);
-                      }}
-                      onClick={() => {
-                        setHoverKey(key);
-                        setHoverGroup(null);
-                      }}
+                      onMouseEnter={() =>
+                        setHoverInfo({
+                          title: `${m.name} (${m.params}) · ${s.label}`,
+                          color: s.color,
+                          stat: `${d.sr.toFixed(1)}% [${d.ciLo.toFixed(1)}, ${d.ciHi.toFixed(1)}] (${d.k}/${d.n})`,
+                          extra: `Nominal baseline: ${d.nomPaired.toFixed(1)}%`,
+                          desc: s.desc,
+                        })
+                      }
+                      onClick={() =>
+                        setHoverInfo({
+                          title: `${m.name} (${m.params}) · ${s.label}`,
+                          color: s.color,
+                          stat: `${d.sr.toFixed(1)}% [${d.ciLo.toFixed(1)}, ${d.ciHi.toFixed(1)}] (${d.k}/${d.n})`,
+                          extra: `Nominal baseline: ${d.nomPaired.toFixed(1)}%`,
+                          desc: s.desc,
+                        })
+                      }
                     >
-                      <rect
-                        x={bx}
-                        y={yTop}
-                        width={barW}
-                        height={Math.max(1, yZero - yTop)}
-                        rx="3"
-                        fill={m.color}
-                        fillOpacity={isHov ? 0.96 : 0.8}
-                        stroke={isHov ? 'var(--text)' : 'none'}
-                        strokeWidth="1.2"
-                      />
-                      <line x1={bx + barW / 2} y1={yLo} x2={bx + barW / 2} y2={yHi} stroke="var(--text)" strokeWidth="1.3" />
-                      <line x1={bx + barW / 2 - 3.5} y1={yLo} x2={bx + barW / 2 + 3.5} y2={yLo} stroke="var(--text)" strokeWidth="1.2" />
-                      <line x1={bx + barW / 2 - 3.5} y1={yHi} x2={bx + barW / 2 + 3.5} y2={yHi} stroke="var(--text)" strokeWidth="1.2" />
-                      <text
-                        x={bx + barW / 2}
-                        y={lblY}
-                        textAnchor="middle"
-                        fontSize={groups.length === 4 ? '8.4' : '9'}
-                        fontWeight="700"
-                        fill={isHov ? m.color : 'var(--text)'}
-                      >
-                        {val.toFixed(1)}
-                      </text>
+                      <line x1={cx} y1={yLo} x2={cx} y2={yHi} stroke={s.color} strokeWidth="1.45" strokeOpacity="0.85" />
+                      <line x1={cx - 3.2} y1={yLo} x2={cx + 3.2} y2={yLo} stroke={s.color} strokeWidth="1.25" />
+                      <line x1={cx - 3.2} y1={yHi} x2={cx + 3.2} y2={yHi} stroke={s.color} strokeWidth="1.25" />
+                      {s.shape === 'diamond' ? (
+                        <rect
+                          x={cx - 4.0}
+                          y={cy - 4.0}
+                          width="8.0"
+                          height="8.0"
+                          transform={`rotate(45 ${cx} ${cy})`}
+                          fill={s.color}
+                          stroke="var(--bg-elevated)"
+                          strokeWidth="1.3"
+                        />
+                      ) : s.shape === 'square' ? (
+                        <rect
+                          x={cx - 3.9}
+                          y={cy - 3.9}
+                          width="7.8"
+                          height="7.8"
+                          rx="1.2"
+                          fill={s.color}
+                          stroke="var(--bg-elevated)"
+                          strokeWidth="1.3"
+                        />
+                      ) : (
+                        <circle cx={cx} cy={cy} r="4.5" fill={s.color} stroke="var(--bg-elevated)" strokeWidth="1.3" />
+                      )}
                     </g>
                   );
                 })}
               </g>
             );
           })}
+
+          {/* De-overlapped right-hand series callouts */}
+          {endLabels.map((it) => (
+            <g key={`el-${it.s.id}`} style={{ pointerEvents: 'none' }}>
+              <line
+                x1={xCols[3] + it.s.xOff + 5}
+                y1={it.rawY}
+                x2={padL + plotW + 10}
+                y2={it.ly}
+                stroke={it.s.color}
+                strokeWidth="1"
+                strokeOpacity="0.6"
+              />
+              <text x={padL + plotW + 13} y={it.ly + 3.2} fontSize="8.8" fontWeight="700" fill={it.s.color}>
+                {it.s.short} ({it.sr.toFixed(0)}%)
+              </text>
+            </g>
+          ))}
+
+          <text x={padL + plotW / 2} y={H - 1} textAnchor="middle" className="sci-axis-label" fontSize="8.3">
+            Checkpoint Ordered by Scale (450M → 4.1B · {scopeMeta.label})
+          </text>
         </svg>
       </div>
     );
   };
 
-  const renderStopGradSvg = () => {
-    const taskD = BENCH_STOPGRAD_DATA[sgTask];
-    const xStep = (st) => padL + ((st - 1000) / 2000) * (plotW - 40) + 20;
+  /* Tab 2A: Bag-of-Nouns Paired ΔSR Dumbbell (Verb-Only -> Noun-Only Drop in pp) */
+  const renderNounVerbDumbbellSvg = () => {
+    const W = 740;
+    const rowH = 52;
+    const padL = 128;
+    const padR = 46;
+    const padT = 30;
+    const padB = 34;
+    const rows = [VLA4_MODELS[3], VLA4_MODELS[2], VLA4_MODELS[1], VLA4_MODELS[0]]; // pi05 -> xvla -> smolvla_plus -> smolvla
+    const H = padT + rows.length * rowH + padB;
+    const plotW = W - padL - padR;
+    const minX = -95;
+    const maxX = 12;
+    const xAt = (v) => padL + ((Math.max(minX, Math.min(maxX, v)) - minX) / (maxX - minX)) * plotW;
+
     return (
       <div className="vla-bench-svg-box">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           width="100%"
           role="img"
-          aria-label="Controlled 3-seed Meta-World stop-gradient trajectories from 1000 to 3000 steps comparing frozen vs unfrozen VLM"
+          aria-label="Horizontal paired delta-SR dumbbell showing sharp drop from verb-only paraphrases to noun-only paraphrases across all four checkpoints"
           style={{ touchAction: 'pan-y', display: 'block' }}
-          onMouseLeave={() => setHoverSg(null)}
+          onMouseLeave={() => setHoverInfo(null)}
         >
-          {[0, 25, 50, 75, 100].map((v) => {
-            const yy = yAt(v);
+          <text x={xAt(-48)} y={14} textAnchor="middle" fontSize="8.3" fontWeight="700" letterSpacing="0.05em" fill={PAL.rose}>
+            ← LARGER DROP FROM NOMINAL (ΔSR IN pp)
+          </text>
+          <text x={xAt(0)} y={14} textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--text-subtle)">
+            NOMINAL (0 pp)
+          </text>
+
+          {[-90, -75, -60, -45, -30, -15, 0].map((v) => {
+            const gx = xAt(v);
             return (
-              <g key={`sgy-${v}`}>
-                <line x1={padL} y1={yy} x2={W - padR} y2={yy} className="sci-grid-line" />
-                <text x={padL - 8} y={yy + 3.5} textAnchor="end" className="sci-tick-label">
+              <g key={`nvx-${v}`}>
+                <line
+                  x1={gx}
+                  y1={padT - 6}
+                  x2={gx}
+                  y2={H - padB + 4}
+                  className={v === 0 ? 'sci-zero-line' : 'sci-grid-line'}
+                  strokeDasharray={v === 0 ? '4 3' : undefined}
+                />
+                <text x={gx} y={H - 12} textAnchor="middle" className="sci-tick-label">
+                  {v === 0 ? '0 pp' : `${v} pp`}
+                </text>
+              </g>
+            );
+          })}
+
+          {rows.map((m, ri) => {
+            const cy = padT + (ri + 0.5) * rowH;
+            const vp = lexScopeData[m.id].verb_paraphrase;
+            const np = lexScopeData[m.id].noun_paraphrase;
+            const gap = np.dSr - vp.dSr; // negative number (extra noun penalty)
+            const xV = xAt(vp.dSr);
+            const xN = xAt(np.dSr);
+            const midX = (xV + xN) / 2;
+            return (
+              <g
+                key={`nvr-${m.id}`}
+                style={{ cursor: 'pointer' }}
+                onMouseEnter={() =>
+                  setHoverInfo({
+                    title: `${m.name} · Verb vs. Noun Paraphrase`,
+                    color: m.color,
+                    stat: `Verb ${vp.dSr.toFixed(1)} pp (${vp.sr.toFixed(1)}%) → Noun ${np.dSr.toFixed(1)} pp (${np.sr.toFixed(1)}%)`,
+                    extra: `Extra noun penalty: ${gap.toFixed(1)} pp`,
+                    desc: 'Holding verbs verbatim while swapping only object/receptacle nouns triggers an immediate 16.7–40.0 pp drop across every checkpoint — and SmolVLA-Plus matches SmolVLA identically.',
+                  })
+                }
+              >
+                <rect x="6" y={cy - rowH / 2 + 3} width={W - 12} height={rowH - 6} rx="3" fill={m.color} fillOpacity="0.035" />
+                <text x={padL - 12} y={cy - 1} textAnchor="end" fontSize="10.2" fontWeight="700" fill={m.color}>
+                  {m.name}
+                </text>
+                <text x={padL - 12} y={cy + 12} textAnchor="end" fontSize="8.0" fill="var(--text-subtle)">
+                  {m.params}
+                </text>
+
+                {/* Verb CI (slightly above) */}
+                <line
+                  x1={xAt(vp.dLo)}
+                  y1={cy - 7}
+                  x2={xAt(vp.dHi)}
+                  y2={cy - 7}
+                  stroke={m.color}
+                  strokeWidth="1.25"
+                  strokeDasharray="3 2"
+                  strokeOpacity="0.65"
+                />
+                {/* Noun CI (slightly below) */}
+                <line
+                  x1={xAt(np.dLo)}
+                  y1={cy + 7}
+                  x2={xAt(np.dHi)}
+                  y2={cy + 7}
+                  stroke={m.color}
+                  strokeWidth="1.45"
+                  strokeOpacity="0.85"
+                />
+
+                {/* Bold left-pointing noun-drop arrow */}
+                <line x1={xV - 6} y1={cy} x2={xN + 8} y2={cy} stroke={PAL.rose} strokeWidth="2.6" strokeOpacity="0.88" />
+                <polygon points={`${xN + 5},${cy} ${xN + 12.5},${cy - 4.2} ${xN + 12.5},${cy + 4.2}`} fill={PAL.rose} />
+
+                {/* Verb hollow marker */}
+                <circle cx={xV} cy={cy} r="5.2" fill="var(--bg-elevated)" stroke={m.color} strokeWidth="2.3" />
+                {/* Noun filled marker */}
+                <circle cx={xN} cy={cy} r="5.4" fill={m.color} stroke="var(--bg-elevated)" strokeWidth="1.5" />
+
+                {/* Direct noun-penalty callout pill right above the arrow */}
+                <text
+                  x={midX}
+                  y={cy - 10}
+                  textAnchor="middle"
+                  fontSize="8.8"
+                  fontWeight="800"
+                  fill={PAL.rose}
+                  stroke="var(--bg-elevated)"
+                  strokeWidth="3"
+                  paintOrder="stroke"
+                >
+                  {gap.toFixed(0)} pp (noun)
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  };
+
+  /* Tab 2B: Swapped Target Diverging Butterfly (Left = Old Habit ↓ | Right = Obeys New Target ↑) */
+  const renderSwapButterflySvg = () => {
+    const W = 740;
+    const rowH = 50;
+    const padL = 112;
+    const padR = 24;
+    const padT = 32;
+    const padB = 34;
+    const rows = [VLA4_MODELS[3], VLA4_MODELS[2], VLA4_MODELS[1], VLA4_MODELS[0]];
+    const H = padT + rows.length * rowH + padB;
+    const plotW = W - padL - padR;
+    const xZero = padL + plotW * 0.44;
+    const scaleL = (plotW * 0.44) / 80; // up to 80% habit on left
+    const scaleR = (plotW * 0.56) / 105; // up to 105% compliance on right
+
+    return (
+      <div className="vla-bench-svg-box">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          width="100%"
+          role="img"
+          aria-label="Diverging butterfly chart contrasting old-task habit rate on the left versus swapped-target compliance on the right"
+          style={{ touchAction: 'pan-y', display: 'block' }}
+          onMouseLeave={() => setHoverInfo(null)}
+        >
+          <rect x={padL} y={padT - 8} width={xZero - padL} height={H - padT - padB + 12} fill={PAL.rose} fillOpacity="0.045" rx="3" />
+          <rect x={xZero} y={padT - 8} width={W - padR - xZero} height={H - padT - padB + 12} fill={PAL.emerald} fillOpacity="0.04" rx="3" />
+
+          <text x={(padL + xZero) / 2} y={14} textAnchor="middle" fontSize="8.3" fontWeight="700" letterSpacing="0.05em" fill={PAL.rose}>
+            ← EXECUTES OLD HABIT (IGNORES TEXT)
+          </text>
+          <text x={(xZero + W - padR) / 2} y={14} textAnchor="middle" fontSize="8.3" fontWeight="700" letterSpacing="0.05em" fill={PAL.emerald}>
+            OBEYS NEW SWAPPED PROMPT →
+          </text>
+
+          {[75, 50, 25].map((v) => {
+            const gx = xZero - v * scaleL;
+            return (
+              <g key={`sl-${v}`}>
+                <line x1={gx} y1={padT - 6} x2={gx} y2={H - padB + 4} className="sci-grid-line" />
+                <text x={gx} y={H - 12} textAnchor="middle" className="sci-tick-label">
+                  {v}%
+                </text>
+              </g>
+            );
+          })}
+          <line x1={xZero} y1={padT - 8} x2={xZero} y2={H - padB + 4} className="sci-zero-line" strokeWidth="1.5" />
+          <text x={xZero} y={H - 12} textAnchor="middle" className="sci-tick-label" fontWeight="700">
+            0%
+          </text>
+          {[25, 50, 75, 100].map((v) => {
+            const gx = xZero + v * scaleR;
+            return (
+              <g key={`sr-${v}`}>
+                <line x1={gx} y1={padT - 6} x2={gx} y2={H - padB + 4} className="sci-grid-line" />
+                <text x={gx} y={H - 12} textAnchor="middle" className="sci-tick-label">
                   {v}%
                 </text>
               </g>
             );
           })}
 
-          {[1000, 2000, 3000].map((st) => {
-            const gx = xStep(st);
+          {rows.map((m, ri) => {
+            const cy = padT + (ri + 0.5) * rowH;
+            const sw = scopeData[m.id].swapped_target;
+            const xHab = xZero - sw.origHabit * scaleL;
+            const xHabLo = xZero - sw.origHabitLo * scaleL;
+            const xHabHi = xZero - sw.origHabitHi * scaleL;
+            const xOk = xZero + sw.swapOk * scaleR;
+            const xOkLo = xZero + sw.swapOkLo * scaleR;
+            const xOkHi = xZero + sw.swapOkHi * scaleR;
+            const xTch = xZero + sw.touch * scaleR;
             return (
-              <g key={`sgx-${st}`}>
-                <line x1={gx} y1={padT} x2={gx} y2={H - padB} className="sci-grid-line" />
-                <text x={gx} y={H - 22} textAnchor="middle" className="sci-tick-label">
-                  {st.toLocaleString()} steps
+              <g
+                key={`swr-${m.id}`}
+                style={{ cursor: 'pointer' }}
+                onMouseEnter={() =>
+                  setHoverInfo({
+                    title: `${m.name} · Swapped Target (${scopeMeta.short})`,
+                    color: m.color,
+                    stat: `Obeys new: ${sw.swapOk.toFixed(1)}% [${sw.swapOkLo.toFixed(1)}, ${sw.swapOkHi.toFixed(1)}] · Old habit: ${sw.origHabit.toFixed(1)}%`,
+                    extra: `Touched new target: ${sw.touch.toFixed(1)}% (n = ${sw.n})`,
+                    desc: 'Prompt asks for a different valid object on the same table. Left bars measure habitual replay of the old task; right bars measure true compliance.',
+                  })
+                }
+              >
+                <text x={padL - 10} y={cy + 3.5} textAnchor="end" fontSize="10.1" fontWeight="700" fill={m.color}>
+                  {m.name}
+                </text>
+                {/* Left habit stem & bar */}
+                <rect x={xHab} y={cy - 9} width={Math.max(1, xZero - xHab)} height="18" rx="2.5" fill={PAL.rose} fillOpacity="0.72" />
+                <line x1={xHabLo} y1={cy} x2={xHabHi} y2={cy} stroke="var(--text)" strokeWidth="1.35" />
+                <text x={xHabHi - 6} y={cy + 3.2} textAnchor="end" fontSize="8.8" fontWeight="700" fill={PAL.rose}>
+                  {sw.origHabit.toFixed(1)}%
+                </text>
+
+                {/* Right compliance bar */}
+                <rect x={xZero} y={cy - 9} width={Math.max(1, xOk - xZero)} height="18" rx="2.5" fill={m.color} fillOpacity="0.82" />
+                <line x1={xOkLo} y1={cy} x2={xOkHi} y2={cy} stroke="var(--text)" strokeWidth="1.35" />
+                {/* Touched new target hollow diamond */}
+                <rect
+                  x={xTch - 3.6}
+                  y={cy - 3.6}
+                  width="7.2"
+                  height="7.2"
+                  transform={`rotate(45 ${xTch} ${cy})`}
+                  fill="var(--bg-elevated)"
+                  stroke={m.color}
+                  strokeWidth="1.8"
+                />
+                <text x={Math.max(xOkHi, xTch) + 8} y={cy + 3.2} textAnchor="start" fontSize="8.8" fontWeight="700" fill="var(--text)">
+                  {sw.swapOk.toFixed(1)}%
                 </text>
               </g>
             );
           })}
-          <text x={padL + plotW / 2} y={H - 5} textAnchor="middle" className="sci-axis-label">
-            Controlled Meta-World Training Steps (SmolVLA · 3 seeds ± 1 SD · Dashed = Frozen VLM, Solid = Unfrozen VLM)
-          </text>
-
-          {STOPGRAD_CONDS.map((c) =>
-            ['frozen_vlm', 'unfrozen_vlm'].map((reg) => {
-              const pts = taskD[reg][c.id];
-              const isFrz = reg === 'frozen_vlm';
-              const d = pts
-                .map((p, i) => `${i === 0 ? 'M' : 'L'}${xStep(p.step).toFixed(1)},${yAt(p.sr).toFixed(1)}`)
-                .join(' ');
-              const upper = pts.map((p) => `${xStep(p.step).toFixed(1)},${yAt(Math.min(100, p.sr + p.sd)).toFixed(1)}`);
-              const lower = [...pts]
-                .reverse()
-                .map((p) => `${xStep(p.step).toFixed(1)},${yAt(Math.max(0, p.sr - p.sd)).toFixed(1)}`);
-              return (
-                <g key={`sg-${reg}-${c.id}`}>
-                  <polygon points={[...upper, ...lower].join(' ')} fill={c.color} fillOpacity={isFrz ? '0.07' : '0.11'} />
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={c.color}
-                    strokeWidth={isFrz ? '2.0' : '2.5'}
-                    strokeDasharray={isFrz ? '5 3' : undefined}
-                  />
-                  {pts.map((p) => (
-                    <circle
-                      key={`sgp-${reg}-${c.id}-${p.step}`}
-                      cx={xStep(p.step)}
-                      cy={yAt(p.sr)}
-                      r={isFrz ? '3.9' : '4.5'}
-                      fill={isFrz ? 'var(--bg-elevated)' : c.color}
-                      stroke={c.color}
-                      strokeWidth={isFrz ? '2' : '1.4'}
-                      style={{ cursor: 'pointer' }}
-                      onMouseEnter={() =>
-                        setHoverSg({
-                          reg: isFrz ? 'Frozen VLM' : 'Unfrozen VLM',
-                          cond: c.label,
-                          color: c.color,
-                          step: p.step,
-                          sr: p.sr,
-                          sd: p.sd,
-                        })
-                      }
-                    />
-                  ))}
-                </g>
-              );
-            })
-          )}
         </svg>
       </div>
     );
   };
 
-  const hoverBarInfo = (() => {
-    if (!hoverKey) return null;
-    const [gid, mid] = hoverKey.split(':');
-    const m = VLA4_MODELS.find((x) => x.id === mid);
-    const dataSrc = view === 'lexical' && lexSub === 'noun_verb' ? lexScopeData : scopeData;
-    const isSwap = view === 'lexical' && lexSub === 'swap';
-    const g = groups.find((x) => x.id === gid);
-    const raw = isSwap ? dataSrc[mid]?.swapped_target : dataSrc[mid]?.[gid];
-    if (!raw || !g || !m) return null;
-    const val = isSwap ? raw[g.id] : raw.sr;
-    const lo = isSwap ? raw[g.lo] : raw.ciLo;
-    const hi = isSwap ? raw[g.hi] : raw.ciHi;
-    return {
-      title: `${m.name} · ${g.label}`,
-      color: m.color,
-      val: `${val.toFixed(1)}% [${lo.toFixed(1)}, ${hi.toFixed(1)}]`,
-      extra:
-        !isSwap && raw.dSr != null
-          ? `Paired ΔSR = ${raw.dSr > 0 ? '+' : ''}${raw.dSr.toFixed(1)} pp [${raw.dLo.toFixed(1)}, ${raw.dHi.toFixed(1)}]`
-          : `n = ${raw.n} episodes`,
-      desc: g.desc,
-    };
-  })();
+  /* Tab 3: Clean 2-Panel Stop-Gradient Trajectories (Shortcuts Diverge vs. Accuracy/Paraphrase) */
+  const renderStopGradSplit = () => {
+    const taskD = BENCH_STOPGRAD_DATA[sgTask];
+    const panels = [
+      {
+        id: 'shortcuts',
+        head: 'A · Vision-Only Shortcuts Diverge (↓ Better)',
+        sub: 'Frozen climbs ↑ · Unfrozen drops 9× ↓',
+        conds: [
+          { id: 'null_prompt', label: 'Empty “”', color: PAL.rose },
+          { id: 'generic_prompt', label: 'Generic', color: PAL.amber },
+        ],
+      },
+      {
+        id: 'perf',
+        head: 'B · Nominal vs. Paraphrase (↑ Better)',
+        sub: 'Both collapse on paraphrase (~35–38% ret.)',
+        conds: [
+          { id: 'nominal', label: 'Nominal', color: PAL.cobalt },
+          { id: 'paraphrase', label: 'Paraphrase', color: PAL.teal },
+        ],
+      },
+    ];
+
+    const W = 360;
+    const H = 228;
+    const padL = 38;
+    const padR = 18;
+    const padT = 22;
+    const padB = 34;
+    const pW = W - padL - padR;
+    const pH = H - padT - padB;
+    const xStep = (st) => padL + ((st - 1000) / 2000) * (pW - 24) + 12;
+    const yAt = (v) => padT + pH * (1 - v / 100);
+
+    return (
+      <div className="vla-bench-split2">
+        {panels.map((pan) => (
+          <div key={pan.id} className="vla-bench-mini-panel">
+            <div className="vla-primer-panel-head">
+              <span>{pan.head}</span>
+              <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>{pan.sub}</span>
+            </div>
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              width="100%"
+              role="img"
+              aria-label={pan.head}
+              style={{ touchAction: 'pan-y', display: 'block' }}
+              onMouseLeave={() => setHoverInfo(null)}
+            >
+              {[0, 25, 50, 75, 100].map((v) => (
+                <g key={`sgy-${pan.id}-${v}`}>
+                  <line x1={padL} y1={yAt(v)} x2={W - padR} y2={yAt(v)} className="sci-grid-line" />
+                  <text x={padL - 6} y={yAt(v) + 3.2} textAnchor="end" className="sci-tick-label" fontSize="8.3">
+                    {v}%
+                  </text>
+                </g>
+              ))}
+              {[1000, 2000, 3000].map((st) => (
+                <g key={`sgx-${pan.id}-${st}`}>
+                  <line x1={xStep(st)} y1={padT} x2={xStep(st)} y2={H - padB} className="sci-grid-line" />
+                  <text x={xStep(st)} y={H - 12} textAnchor="middle" className="sci-tick-label" fontSize="8.5">
+                    {st / 1000}k steps
+                  </text>
+                </g>
+              ))}
+              {pan.conds.map((c) =>
+                ['frozen_vlm', 'unfrozen_vlm'].map((reg) => {
+                  const pts = taskD[reg][c.id];
+                  const isFrz = reg === 'frozen_vlm';
+                  const d = pts
+                    .map((p, i) => `${i === 0 ? 'M' : 'L'}${xStep(p.step).toFixed(1)},${yAt(p.sr).toFixed(1)}`)
+                    .join(' ');
+                  const upper = pts.map((p) => `${xStep(p.step).toFixed(1)},${yAt(Math.min(100, p.sr + p.sd)).toFixed(1)}`);
+                  const lower = [...pts]
+                    .reverse()
+                    .map((p) => `${xStep(p.step).toFixed(1)},${yAt(Math.max(0, p.sr - p.sd)).toFixed(1)}`);
+                  return (
+                    <g key={`sg-${pan.id}-${reg}-${c.id}`}>
+                      <polygon points={[...upper, ...lower].join(' ')} fill={c.color} fillOpacity={isFrz ? '0.07' : '0.12'} />
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke={c.color}
+                        strokeWidth={isFrz ? '2.0' : '2.5'}
+                        strokeDasharray={isFrz ? '5 3' : undefined}
+                      />
+                      {pts.map((p) => (
+                        <circle
+                          key={`sgp-${reg}-${c.id}-${p.step}`}
+                          cx={xStep(p.step)}
+                          cy={yAt(p.sr)}
+                          r={isFrz ? '3.8' : '4.4'}
+                          fill={isFrz ? 'var(--bg-elevated)' : c.color}
+                          stroke={c.color}
+                          strokeWidth={isFrz ? '2' : '1.4'}
+                          style={{ cursor: 'pointer' }}
+                          onMouseEnter={() =>
+                            setHoverInfo({
+                              title: `${isFrz ? 'Frozen VLM' : 'Unfrozen VLM'} · ${c.label} @ ${p.step.toLocaleString()} steps`,
+                              color: c.color,
+                              stat: `${p.sr.toFixed(1)} ± ${p.sd.toFixed(1)}% (3 seeds)`,
+                              extra: sgTask === 'MACRO_AVG' ? 'Macro avg (Button + Drawer)' : sgTask,
+                              desc: isFrz
+                                ? 'Freezing SmolVLM2 converges faster nominally yet lets Empty/Generic shortcuts grow instead of preventing them.'
+                                : 'Unfreezing SmolVLM2 actively suppresses vision-only shortcuts (3.3% Empty at 3k) while eroding paraphrase retention.',
+                            })
+                          }
+                        />
+                      ))}
+                    </g>
+                  );
+                })
+              )}
+            </svg>
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <BenchCard
       chartId="small-vla-bench-rq1-language"
       title="Figure 3 · Language Shortcuts, Bag-of-Nouns &amp; Stop-Gradient"
       subtitle={
-        view === 'stopgrad'
-          ? 'Controlled 3-seed Meta-World SmolVLA stop-gradient ablation (1,000 → 3,000 steps; button-press + drawer-open).'
-          : `LIBERO 12-task subset (4 checkpoints incl. same-arch SmolVLA-Plus; 95% Wilson CIs). Hover any x-axis label for task/metric details.`
+        view === 'shortcuts'
+          ? `Task completion without a valid instruction vs. model scale (${scopeMeta.label}; 95% Wilson CIs) + Language Reliance Index strip.`
+          : view === 'lexical'
+            ? lexSub === 'noun_verb'
+              ? 'Paired ΔSR drop (pp) from Nominal: hollow circle = Verb-Only edit, filled circle = Noun-Only edit (rose arrow = extra noun penalty).'
+              : `Swapped-target balance (${scopeMeta.label}): left = old habitual task (↓ better), right = compliant new target (↑ better; hollow diamond = touched).`
+            : 'Controlled 3-seed Meta-World SmolVLA stop-gradient trajectories (1,000 → 3,000 steps; ±1 SD bands).'
       }
-      takeaway="Non-empty generic (40%/63%) and cross-scene prompts (25%/33%) prove active scene shortcuts in X-VLA/π₀.₅; noun swaps cause a universal 16.7–40.0 pp drop unchanged by visual scaling (SmolVLA-Plus stays 20.0%); and unfreezing SmolVLM2 crushes null-prompt shortcuts 9× (3.3% vs. 29.2% frozen) while eroding paraphrase retention."
+      takeawayLead="Larger VLAs rely heavily on visual scene shortcuts instead of listening to the prompt."
+      takeaway="Replacing the instruction with a blank, generic, or unrelated prompt still triggers task completion in larger checkpoints, every model degrades sharply when object nouns are paraphrased, and freezing the vision-language backbone lets scene shortcuts grow rather than preventing them."
       tabs={[
-        { id: 'shortcuts', label: 'Scene Shortcuts & LRI' },
+        { id: 'shortcuts', label: 'Prompt Ignorance vs. Scale' },
         { id: 'lexical', label: 'Bag-of-Nouns & Swaps' },
         { id: 'stopgrad', label: 'Meta-World Stop-Grad (1k→3k)' },
       ]}
       activeTab={view}
       onTabChange={(v) => {
         setView(v);
-        setHoverKey(null);
-        setHoverGroup(null);
-        setHoverSg(null);
+        setHoverInfo(null);
       }}
       legend={
-        view === 'stopgrad'
-          ? [
-              ...STOPGRAD_CONDS.map((c) => ({ label: c.label, color: c.color })),
-              { label: 'Frozen VLM (dashed)', color: PAL.slate, dashed: true },
-              { label: 'Unfrozen VLM (solid)', color: PAL.slate, dashed: false },
-            ]
-          : VLA4_MODELS.map((m) => ({ label: `${m.name} (${m.params})`, color: m.color, dashed: m.dashed }))
+        view === 'shortcuts'
+          ? BYPASS_SERIES.map((s) => ({ label: s.label, color: s.color, dashed: s.dashed }))
+          : view === 'lexical'
+            ? lexSub === 'noun_verb'
+              ? [
+                  { label: 'Verb-Only Edit (hollow)', color: PAL.slate, hollow: true },
+                  { label: 'Noun-Only Edit (filled)', color: PAL.slate },
+                  { label: 'Extra Noun Drop', color: PAL.rose },
+                ]
+              : [
+                  { label: 'Old Habit (left ↓)', color: PAL.rose },
+                  { label: 'Obeys Swapped Prompt (right ↑)', color: PAL.cobalt },
+                  { label: 'Touched New Target (diamond)', color: PAL.slate, hollow: true },
+                ]
+            : [
+                { label: 'Empty “”', color: PAL.rose },
+                { label: 'Generic', color: PAL.amber },
+                { label: 'Nominal', color: PAL.cobalt },
+                { label: 'Paraphrase', color: PAL.teal },
+                { label: 'Frozen VLM (dashed)', color: PAL.slate, dashed: true },
+                { label: 'Unfrozen VLM (solid)', color: PAL.slate },
+              ]
       }
       readout={
         <div>
           <div className="sci-readout-pills">
-            {view === 'stopgrad' ? (
-              hoverSg ? (
-                <>
-                  <span className="sci-readout-pill">
-                    <strong style={{ color: hoverSg.color }}>
-                      {hoverSg.reg} · {hoverSg.cond}
-                    </strong>{' '}
-                    @ {hoverSg.step.toLocaleString()} steps
-                  </span>
-                  <span className="sci-readout-pill">
-                    3-seed SR: <strong>{hoverSg.sr.toFixed(1)} ± {hoverSg.sd.toFixed(1)}%</strong>
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="sci-readout-pill">
-                    <strong>Frozen @ 3k:</strong> Nom 67.5% · Para 25.8% · <strong style={{ color: PAL.rose }}>Null 29.2%</strong> · Gen 40.8%
-                  </span>
-                  <span className="sci-readout-pill">
-                    <strong>Unfrozen @ 3k:</strong> Nom 45.8% · Para 15.8% · <strong style={{ color: PAL.emerald }}>Null 3.3% (9×↓)</strong> · Gen 11.7%
-                  </span>
-                </>
-              )
-            ) : hoverBarInfo ? (
+            {hoverInfo ? (
               <>
                 <span className="sci-readout-pill">
-                  <strong style={{ color: hoverBarInfo.color }}>{hoverBarInfo.title}</strong>
+                  <strong style={{ color: hoverInfo.color }}>{hoverInfo.title}</strong>
                 </span>
                 <span className="sci-readout-pill">
-                  Rate: <strong>{hoverBarInfo.val}</strong>
+                  <strong>{hoverInfo.stat}</strong>
                 </span>
-                <span className="sci-readout-pill">{hoverBarInfo.extra}</span>
+                <span className="sci-readout-pill">{hoverInfo.extra}</span>
               </>
-            ) : activeGroupMeta ? (
+            ) : view === 'stopgrad' ? (
               <>
                 <span className="sci-readout-pill">
-                  <strong>{activeGroupMeta.label}</strong>
+                  <strong>Frozen @ 3k:</strong> Nom 67.5% · Para 25.8% · <strong style={{ color: PAL.rose }}>Null 29.2%</strong> · Gen 40.8%
                 </span>
-                {VLA4_MODELS.map((m) => {
-                  const dataSrc = view === 'lexical' && lexSub === 'noun_verb' ? lexScopeData : scopeData;
-                  const isSwap = view === 'lexical' && lexSub === 'swap';
-                  const raw = isSwap ? dataSrc[m.id]?.swapped_target : dataSrc[m.id]?.[activeGroupMeta.id];
-                  if (!raw) return null;
-                  const val = isSwap ? raw[activeGroupMeta.id] : raw.sr;
-                  return (
-                    <span key={m.id} className="sci-readout-pill">
-                      <strong style={{ color: m.color }}>{m.name}</strong>: <strong>{val.toFixed(1)}%</strong>
-                    </span>
-                  );
-                })}
+                <span className="sci-readout-pill">
+                  <strong>Unfrozen @ 3k:</strong> Nom 45.8% · Para 15.8% · <strong style={{ color: PAL.emerald }}>Null 3.3% (9×↓)</strong> · Gen 11.7%
+                </span>
               </>
             ) : (
               VLA4_MODELS.map((m) => {
@@ -1396,11 +1681,11 @@ export function SmallVlaBenchRq1Language() {
                   <span key={m.id} className="sci-readout-pill">
                     <strong style={{ color: m.color }}>{m.name}</strong>:{' '}
                     {view === 'shortcuts' && nl
-                      ? `LRI ${nl.lri.toFixed(3)}`
+                      ? `Empty ${nl.sr.toFixed(1)}% · LRI ${nl.lri.toFixed(3)}`
                       : lexSub === 'noun_verb' && vp && np
-                        ? `Verb ${vp.sr.toFixed(0)}% → Noun ${np.sr.toFixed(0)}%`
+                        ? `Verb ${vp.dSr.toFixed(0)} → Noun ${np.dSr.toFixed(0)} pp`
                         : sw
-                          ? `Swap ${sw.swapOk.toFixed(1)}% · Habit ${sw.origHabit.toFixed(1)}%`
+                          ? `Obey ${sw.swapOk.toFixed(1)}% · Habit ${sw.origHabit.toFixed(1)}%`
                           : ''}
                   </span>
                 );
@@ -1408,27 +1693,21 @@ export function SmallVlaBenchRq1Language() {
             )}
           </div>
           <div className="sci-readout-region">
-            {view === 'stopgrad' ? (
-              'Freezing SmolVLM2 converges faster nominally (67.5% vs. 45.8%) yet lets vision-only shortcuts grow (null 29.2%, generic 40.8%) and still collapses on paraphrases (25.8%). Unfreezing suppresses null_prompt 9× (3.3%, explaining unfrozen smolvla_libero’s 0.8%) while monotonically eroding paraphrase retention (66% → 35%).'
-            ) : activeGroupMeta ? (
-              <>
-                <strong>{activeGroupMeta.label}:</strong> {activeGroupMeta.desc}
-              </>
-            ) : hoverBarInfo ? (
-              <>
-                <strong>{hoverBarInfo.title}:</strong> {hoverBarInfo.desc}
-              </>
+            {hoverInfo ? (
+              hoverInfo.desc
+            ) : view === 'stopgrad' ? (
+              'Splitting shortcuts (left) from accuracy (right) makes the divergence immediate: freezing SmolVLM2 lets Empty/Generic shortcuts climb to 29.2%–40.8% while still failing paraphrases, whereas unfreezing pushes Empty down to 3.3% (9× lower).'
             ) : view === 'shortcuts' ? (
-              'Generic (“do the task”) and unrelated cross-scene prompts confirm that empty-prompt success reflects genuine scene-prior overrides, not empty-token artifacts. SmolVLA-Plus stays at 0.0% on both.'
+              'All three invalid-prompt lines climb sharply from ~0% at 450M (SmolVLA / SmolVLA-Plus) to 25%–63% at 880M–4.1B. Switch to Goal (shared scene) to watch shortcuts vanish, or Long to see them spike.'
             ) : lexSub === 'noun_verb' ? (
-              'Verb-only edits stay high (60%–96.7%), whereas noun-only edits drop every model by 16.7–40.0 pp — and scaling visual data 8.5× in SmolVLA-Plus (still 40 verbatim prompts) leaves noun_paraphrase identical at 20.0% (6/30).'
+              'Every arrow shoots sharply left from Verb-Only to Noun-Only (extra −16.7 to −40.0 pp drop). Scaling visual data 8.5× in SmolVLA-Plus (still 40 verbatim prompts) leaves its noun drop identical to SmolVLA (−73.3 pp).'
             ) : (
-              'SmolVLA-Plus boosts in-distribution swapped_target compliance by +17.5 pp (39.2%→56.7%, 100% on Goal) while matching X-VLA and π₀.₅. Switch to Long (LIBERO-10) to see π₀.₅ execute the old habit 63.3% of the time vs. 0.0% for X-VLA.'
+              'SmolVLA-Plus expands compliance rightward by +17.5 pp (39.2% → 56.7%, 100% on Goal). Switch to Long (LIBERO-10) to see π₀.₅ pull far left (63.3% old habit) while X-VLA stays at 0.0% habit.'
             )}
           </div>
         </div>
       }
-      footerNote="All LIBERO bars show exact 95% Wilson CIs (Verb/Noun split runs on the 6 Object + Goal tasks, n = 30 combined / 15 per suite). Meta-World stop-grad plots 3-seed mean ± 1 SD across seeds 42, 142, 242."
+      footerNote="All LIBERO intervals are exact 95% Wilson CIs (or 95% paired bootstrap CIs for ΔSR). Verb/Noun split runs on the 6 Object + Goal tasks (n = 30 combined / 15 per suite). Meta-World stop-grad plots 3-seed mean ± 1 SD."
     >
       {view === 'stopgrad' ? (
         <div className="vla-bridge-subbar" role="group" aria-label="Stop-gradient task scope">
@@ -1460,11 +1739,10 @@ export function SmallVlaBenchRq1Language() {
                 className={`vla-primer-pill ${lexSub === 'noun_verb' ? 'is-active' : ''}`}
                 onClick={() => {
                   setLexSub('noun_verb');
-                  setHoverGroup(null);
-                  setHoverKey(null);
+                  setHoverInfo(null);
                 }}
               >
-                Verb vs. Noun Split
+                Verb → Noun Drop (pp)
               </button>
               <button
                 type="button"
@@ -1472,11 +1750,10 @@ export function SmallVlaBenchRq1Language() {
                 className={`vla-primer-pill ${lexSub === 'swap' ? 'is-active' : ''}`}
                 onClick={() => {
                   setLexSub('swap');
-                  setHoverGroup(null);
-                  setHoverKey(null);
+                  setHoverInfo(null);
                 }}
               >
-                Swapped Compliance vs. Habit
+                Swapped: Habit vs. Obey
               </button>
               <span className="vla-wiring-preset-sep" aria-hidden="true" />
             </>
@@ -1500,8 +1777,7 @@ export function SmallVlaBenchRq1Language() {
                 className={`vla-primer-pill ${cur === s.id ? 'is-active' : ''}`}
                 onClick={() => {
                   setScope(s.id);
-                  setHoverKey(null);
-                  setHoverGroup(null);
+                  setHoverInfo(null);
                 }}
               >
                 {s.label}
@@ -1511,7 +1787,13 @@ export function SmallVlaBenchRq1Language() {
         </div>
       )}
 
-      {view === 'stopgrad' ? renderStopGradSvg() : renderGroupedBars()}
+      {view === 'shortcuts'
+        ? renderBypassScaleSvg()
+        : view === 'lexical'
+          ? lexSub === 'noun_verb'
+            ? renderNounVerbDumbbellSvg()
+            : renderSwapButterflySvg()
+          : renderStopGradSplit()}
 
       {view === 'shortcuts' && (
         <div className="vla-bench-lri-strip">
@@ -1598,7 +1880,7 @@ export function SmallVlaBenchRq2Robustness() {
     const rowH = 42;
     const padL = 178;
     const padR = 44;
-    const padT = 22;
+    const padT = 28;
     const padB = 32;
     const H = padT + CF_ROWS.length * rowH + padB;
     const plotW = W - padL - padR;
@@ -1616,6 +1898,13 @@ export function SmallVlaBenchRq2Robustness() {
           aria-label="Horizontal forest plot of paired success rate deltas across 9 sensory and visual counterfactuals with SmolVLA-Plus data control overlay"
           style={{ touchAction: 'pan-y', display: 'block' }}
         >
+          <text x={xAt(-55)} y={14} textAnchor="middle" fontSize="8.3" fontWeight="700" letterSpacing="0.05em" fill={PAL.rose}>
+            ← PERFORMANCE DROP VS. NOMINAL (ΔSR IN pp)
+          </text>
+          <text x={xAt(0)} y={14} textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--text-subtle)">
+            INVARIANT (0 pp)
+          </text>
+
           {[-100, -75, -50, -25, 0, 15].map((v) => {
             const gx = xAt(v);
             return (
@@ -1641,6 +1930,7 @@ export function SmallVlaBenchRq2Robustness() {
             const isHi = row.id === 'remove_distractors' || row.id === 'mask_state';
             const smBase = scopeData.smolvla?.[row.id];
             const smPlus = showPlus ? scopeData.smolvla_plus?.[row.id] : null;
+            const cureGain = smBase && smPlus ? smPlus.dSr - smBase.dSr : 0;
             return (
               <g
                 key={row.id}
@@ -1668,17 +1958,36 @@ export function SmallVlaBenchRq2Robustness() {
                   {row.label}
                 </text>
 
-                {/* Cure arrow linking smolvla -> smolvla_plus when delta improves sharply */}
-                {smBase && smPlus && smPlus.dSr - smBase.dSr >= 15 && (
-                  <line
-                    x1={xAt(smBase.dSr) + 5}
-                    y1={cy + yOff.smolvla}
-                    x2={xAt(smPlus.dSr) - 6}
-                    y2={cy + yOff.smolvla}
-                    stroke={PAL.amber}
-                    strokeWidth="2.1"
-                    strokeDasharray="3 2"
-                  />
+                {/* Cure arrow with arrowhead + inline +pp callout linking smolvla -> smolvla_plus */}
+                {smBase && smPlus && cureGain >= 15 && (
+                  <g>
+                    <line
+                      x1={xAt(smBase.dSr) + 5}
+                      y1={cy + yOff.smolvla}
+                      x2={xAt(smPlus.dSr) - 10}
+                      y2={cy + yOff.smolvla}
+                      stroke={PAL.amber}
+                      strokeWidth="2.3"
+                      strokeDasharray="4 2"
+                    />
+                    <polygon
+                      points={`${xAt(smPlus.dSr) - 6},${cy + yOff.smolvla} ${xAt(smPlus.dSr) - 13},${cy + yOff.smolvla - 3.6} ${xAt(smPlus.dSr) - 13},${cy + yOff.smolvla + 3.6}`}
+                      fill={PAL.amber}
+                    />
+                    <text
+                      x={(xAt(smBase.dSr) + xAt(smPlus.dSr)) / 2}
+                      y={cy + yOff.smolvla - 5.5}
+                      textAnchor="middle"
+                      fontSize="8.2"
+                      fontWeight="800"
+                      fill={PAL.amber}
+                      stroke="var(--bg-elevated)"
+                      strokeWidth="2.6"
+                      paintOrder="stroke"
+                    >
+                      +{cureGain.toFixed(0)} pp
+                    </text>
+                  </g>
                 )}
 
                 {VLA_MODELS.map((m) => {
@@ -1728,103 +2037,110 @@ export function SmallVlaBenchRq2Robustness() {
     );
   };
 
+  /* Tab 2: Direct-Delta Proprioception Controls (Zero Bars!) */
   const renderProprioControls = () => {
-    // Left: pi05 MEAN_STD vs QUANTILES twin (n=60)
     const W = 360;
-    const H = 224;
-    const padL = 40;
-    const padR = 14;
-    const padT = 26;
-    const padB = 34;
-    const pW = W - padL - padR;
-    const pH = H - padT - padB;
-    const yAt = (v) => padT + pH * (1 - Math.max(0, Math.min(100, v)) / 100);
+    const H = 226;
 
-    const piConds = [
-      { id: 'nominal', label: 'Nominal' },
+    // Panel A: Horizontal ΔSR forest plot (MEAN_STD vs QUANTILES overlap right on 0 pp!)
+    const padLA = 92;
+    const padRA = 18;
+    const padTA = 30;
+    const padBA = 34;
+    const pWA = W - padLA - padRA;
+    const xA = (v) => padLA + ((Math.max(-55, Math.min(15, v)) - -55) / 70) * pWA;
+    const piRows = [
       { id: 'mask_state', label: 'Mask State' },
       { id: 'mask_agentview', label: 'Mask 3rd-Per.' },
     ];
-    const piTwins = [
-      { id: 'pi05', label: 'π₀.₅ (MEAN_STD)', color: PAL.violet },
-      { id: 'pi05_quantiles', label: 'π₀.₅ (QUANTILES)', color: PAL.lavender },
-    ];
 
+    // Panel B: Horizontal Paired Drop Dumbbell (Nominal -> Mask State for p=0.0 vs p=0.5)
+    const padLB = 68;
+    const padRB = 52;
+    const padTB = 30;
+    const padBB = 34;
+    const pWB = W - padLB - padRB;
+    const xB = (v) => padLB + (Math.max(0, Math.min(70, v)) / 70) * pWB;
     const sdTasks = [
       { id: 'MACRO_AVG', label: 'Macro Avg' },
       { id: 'button-press-v3', label: 'Button' },
       { id: 'drawer-open-v3', label: 'Drawer' },
     ];
-    const sdConfigs = [
-      { key: '0.0:nominal', p: '0.0', c: 'nominal', label: 'p=0.0 Nom', color: PAL.slate },
-      { key: '0.0:mask_state', p: '0.0', c: 'mask_state', label: 'p=0.0 Mask', color: PAL.cobalt },
-      { key: '0.5:nominal', p: '0.5', c: 'nominal', label: 'p=0.5 Nom', color: PAL.amber },
-      { key: '0.5:mask_state', p: '0.5', c: 'mask_state', label: 'p=0.5 Mask', color: PAL.emerald },
-    ];
 
     return (
       <div className="vla-bench-split2">
-        {/* Panel A: pi05 normalization twin */}
+        {/* Panel A: pi05 normalization twin ΔSR forest */}
         <div className="vla-bench-mini-panel">
           <div className="vla-primer-panel-head">
-            <span>A · π₀.₅ Normalization Twin Control (LIBERO)</span>
-            <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>n = 60 / cond</span>
+            <span>A · π₀.₅ Twin Control (ΔSR vs. Nominal)</span>
+            <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>Exact overlap</span>
           </div>
           <svg
             viewBox={`0 0 ${W} ${H}`}
             width="100%"
             role="img"
-            aria-label="pi0.5 MEAN_STD versus QUANTILES normalization twin comparison on Nominal, Mask State, and Mask 3rd-Person"
+            aria-label="Horizontal delta-SR forest showing pi0.5 MEAN_STD and QUANTILES twins overlap identically at 0 pp on Mask State"
             style={{ touchAction: 'pan-y', display: 'block' }}
             onMouseLeave={() => setHoverCtrl(null)}
           >
-            {[0, 25, 50, 75, 100].map((v) => (
-              <g key={`py-${v}`}>
-                <line x1={padL} y1={yAt(v)} x2={W - padR} y2={yAt(v)} className="sci-grid-line" />
-                <text x={padL - 6} y={yAt(v) + 3.2} textAnchor="end" className="sci-tick-label" fontSize="8.5">
-                  {v}%
+            {[-50, -25, 0, 10].map((v) => (
+              <g key={`pax-${v}`}>
+                <line
+                  x1={xA(v)}
+                  y1={padTA - 6}
+                  x2={xA(v)}
+                  y2={H - padBA + 4}
+                  className={v === 0 ? 'sci-zero-line' : 'sci-grid-line'}
+                  strokeDasharray={v === 0 ? '4 3' : undefined}
+                />
+                <text x={xA(v)} y={H - 12} textAnchor="middle" className="sci-tick-label" fontSize="8.3">
+                  {v > 0 ? `+${v}` : v} pp
                 </text>
               </g>
             ))}
-            {piConds.map((c, ci) => {
-              const gW = pW / piConds.length;
-              const bw = 28;
-              const gap = 8;
-              const gx0 = padL + ci * gW + (gW - (2 * bw + gap)) / 2;
+            <text x={xA(0)} y={16} textAnchor="middle" fontSize="7.8" fontWeight="700" fill={PAL.emerald}>
+              INVARIANT (0 pp)
+            </text>
+
+            {piRows.map((row, ri) => {
+              const cy = padTA + (ri + 0.5) * ((H - padTA - padBA) / piRows.length);
+              const dNonQ = BENCH_CF_DATA.all.pi05[row.id];
+              const dQ = BENCH_CF_DATA.all.pi05_quantiles[row.id];
               return (
-                <g key={c.id}>
-                  <text x={padL + (ci + 0.5) * gW} y={H - 10} textAnchor="middle" fontSize="9.2" fontWeight="700" fill="var(--text-muted)">
-                    {c.label}
+                <g key={`par-${row.id}`}>
+                  <text x={padLA - 8} y={cy + 3.5} textAnchor="end" fontSize="9.4" fontWeight="700" fill="var(--text-muted)">
+                    {row.label}
                   </text>
-                  {piTwins.map((tw, ti) => {
-                    const d = BENCH_CF_DATA.all[tw.id][c.id];
-                    const bx = gx0 + ti * (bw + gap);
-                    const yTop = yAt(d.sr);
-                    const yLo = yAt(d.ciLo);
-                    const yHi = yAt(d.ciHi);
+                  {[
+                    { lbl: 'π₀.₅ MEAN_STD', d: dNonQ, dy: -9, color: PAL.violet, hollow: false },
+                    { lbl: 'π₀.₅ QUANTILES', d: dQ, dy: 9, color: PAL.lavender, hollow: true },
+                  ].map((tw) => {
+                    const yy = cy + tw.dy;
                     return (
                       <g
-                        key={`${c.id}-${tw.id}`}
+                        key={`${row.id}-${tw.lbl}`}
                         style={{ cursor: 'pointer' }}
                         onMouseEnter={() =>
-                          setHoverCtrl(`${tw.label} · ${c.label}: ${d.sr.toFixed(1)}% [${d.ciLo.toFixed(1)}, ${d.ciHi.toFixed(1)}] (${d.k}/${d.n})`)
+                          setHoverCtrl(`${tw.lbl} · ${row.label}: ${tw.d.sr.toFixed(1)}% (ΔSR ${tw.d.dSr >= 0 ? '+' : ''}${tw.d.dSr.toFixed(1)} pp)`)
                         }
                       >
-                        <rect
-                          x={bx}
-                          y={yTop}
-                          width={bw}
-                          height={Math.max(1, yAt(0) - yTop)}
-                          rx="2.5"
-                          fill={tw.color}
-                          fillOpacity={ti === 1 ? '0.68' : '0.88'}
-                          stroke={ti === 1 ? PAL.violet : 'none'}
-                          strokeDasharray={ti === 1 ? '3 2' : undefined}
-                        />
-                        <line x1={bx + bw / 2} y1={yLo} x2={bx + bw / 2} y2={yHi} stroke="var(--text)" strokeWidth="1.2" />
-                        <text x={bx + bw / 2} y={Math.max(11, Math.min(yTop, yHi) - 4)} textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--text)">
-                          {d.sr.toFixed(0)}%
-                        </text>
+                        <line x1={xA(tw.d.dLo)} y1={yy} x2={xA(tw.d.dHi)} y2={yy} stroke={tw.color} strokeWidth="2" />
+                        <line x1={xA(tw.d.dLo)} y1={yy - 3} x2={xA(tw.d.dLo)} y2={yy + 3} stroke={tw.color} strokeWidth="1.3" />
+                        <line x1={xA(tw.d.dHi)} y1={yy - 3} x2={xA(tw.d.dHi)} y2={yy + 3} stroke={tw.color} strokeWidth="1.3" />
+                        {tw.hollow ? (
+                          <rect
+                            x={xA(tw.d.dSr) - 4.3}
+                            y={yy - 4.3}
+                            width="8.6"
+                            height="8.6"
+                            transform={`rotate(45 ${xA(tw.d.dSr)} ${yy})`}
+                            fill="var(--bg-elevated)"
+                            stroke={tw.color}
+                            strokeWidth="2.1"
+                          />
+                        ) : (
+                          <circle cx={xA(tw.d.dSr)} cy={yy} r="4.6" fill={tw.color} stroke="var(--bg-elevated)" strokeWidth="1.3" />
+                        )}
                       </g>
                     );
                   })}
@@ -1834,62 +2150,67 @@ export function SmallVlaBenchRq2Robustness() {
           </svg>
         </div>
 
-        {/* Panel B: Meta-World state-dropout ablation */}
+        {/* Panel B: Meta-World state-dropout paired drop dumbbell (Nominal -> Mask State) */}
         <div className="vla-bench-mini-panel">
           <div className="vla-primer-panel-head">
-            <span>B · SmolVLA State-Dropout Ablation (Meta-World)</span>
-            <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>3 seeds ± 1 SD</span>
+            <span>B · State-Dropout Drop (Nom → Mask)</span>
+            <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>Shorter arrow = better</span>
           </div>
           <svg
             viewBox={`0 0 ${W} ${H}`}
             width="100%"
             role="img"
-            aria-label="SmolVLA state dropout p=0.0 versus p=0.5 ablation on Meta-World Nominal and Mask State"
+            aria-label="Paired drop dumbbell showing SmolVLA state dropout p=0.5 narrows the drop from Nominal to Mask State"
             style={{ touchAction: 'pan-y', display: 'block' }}
             onMouseLeave={() => setHoverCtrl(null)}
           >
-            {[0, 25, 50, 75, 100].map((v) => (
-              <g key={`sdy-${v}`}>
-                <line x1={padL} y1={yAt(v)} x2={W - padR} y2={yAt(v)} className="sci-grid-line" />
-                <text x={padL - 6} y={yAt(v) + 3.2} textAnchor="end" className="sci-tick-label" fontSize="8.5">
+            {[0, 20, 40, 60].map((v) => (
+              <g key={`pbx-${v}`}>
+                <line x1={xB(v)} y1={padTB - 6} x2={xB(v)} y2={H - padBB + 4} className="sci-grid-line" />
+                <text x={xB(v)} y={H - 12} textAnchor="middle" className="sci-tick-label" fontSize="8.3">
                   {v}%
                 </text>
               </g>
             ))}
+            <text x={padLB + pWB / 2} y={16} textAnchor="middle" fontSize="7.7" fontWeight="700" fill="var(--text-subtle)">
+              HOLLOW = NOMINAL · FILLED = MASK STATE
+            </text>
+
             {sdTasks.map((t, ti) => {
-              const gW = pW / sdTasks.length;
-              const bw = 17;
-              const gap = 4;
-              const gx0 = padL + ti * gW + (gW - (4 * bw + 3 * gap)) / 2;
+              const rowH = (H - padTB - padBB) / sdTasks.length;
+              const cy = padTB + (ti + 0.5) * rowH;
+              const d0 = BENCH_STATEDROP_DATA[t.id]['0.0'];
+              const d5 = BENCH_STATEDROP_DATA[t.id]['0.5'];
+              const ret0 = d0.nominal.sr > 0 ? Math.round((d0.mask_state.sr / d0.nominal.sr) * 100) : 0;
+              const ret5 = d5.nominal.sr > 0 ? Math.round((d5.mask_state.sr / d5.nominal.sr) * 100) : 0;
               return (
-                <g key={t.id}>
-                  <text x={padL + (ti + 0.5) * gW} y={H - 10} textAnchor="middle" fontSize="9.2" fontWeight="700" fill="var(--text-muted)">
+                <g key={`pbr-${t.id}`}>
+                  <text x={padLB - 7} y={cy + 3.2} textAnchor="end" fontSize="9.1" fontWeight="700" fill="var(--text-muted)">
                     {t.label}
                   </text>
-                  {sdConfigs.map((cf, ci) => {
-                    const d = BENCH_STATEDROP_DATA[t.id][cf.p][cf.c];
-                    const bx = gx0 + ci * (bw + gap);
-                    const yTop = yAt(d.sr);
-                    const yLo = yAt(Math.max(0, d.sr - d.sd));
-                    const yHi = yAt(Math.min(100, d.sr + d.sd));
+                  {[
+                    { p: '0.0', d: d0, dy: -8, color: PAL.cobalt, ret: ret0 },
+                    { p: '0.5', d: d5, dy: 8, color: PAL.emerald, ret: ret5 },
+                  ].map((r) => {
+                    const yy = cy + r.dy;
+                    const xN = xB(r.d.nominal.sr);
+                    const xM = xB(r.d.mask_state.sr);
                     return (
                       <g
-                        key={`${t.id}-${cf.key}`}
+                        key={`${t.id}-${r.p}`}
                         style={{ cursor: 'pointer' }}
                         onMouseEnter={() =>
-                          setHoverCtrl(`SmolVLA ${cf.label} · ${t.label}: ${d.sr.toFixed(1)} ± ${d.sd.toFixed(1)}% (3 seeds)`)
+                          setHoverCtrl(
+                            `p=${r.p} · ${t.label}: Nom ${r.d.nominal.sr.toFixed(1)} ± ${r.d.nominal.sd.toFixed(1)}% → Mask ${r.d.mask_state.sr.toFixed(1)} ± ${r.d.mask_state.sd.toFixed(1)}% (${r.ret}% ret.)`
+                          )
                         }
                       >
-                        <rect
-                          x={bx}
-                          y={yTop}
-                          width={bw}
-                          height={Math.max(1, yAt(0) - yTop)}
-                          rx="2"
-                          fill={cf.color}
-                          fillOpacity="0.84"
-                        />
-                        <line x1={bx + bw / 2} y1={yLo} x2={bx + bw / 2} y2={yHi} stroke="var(--text)" strokeWidth="1.15" />
+                        <line x1={xN} y1={yy} x2={xM} y2={yy} stroke={r.color} strokeWidth="2.3" />
+                        <circle cx={xN} cy={yy} r="4.0" fill="var(--bg-elevated)" stroke={r.color} strokeWidth="2.0" />
+                        <circle cx={xM} cy={yy} r="4.3" fill={r.color} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                        <text x={W - 4} y={yy + 2.8} textAnchor="end" fontSize="7.7" fontWeight="700" fill={r.color}>
+                          {r.ret}%
+                        </text>
                       </g>
                     );
                   })}
@@ -1908,10 +2229,11 @@ export function SmallVlaBenchRq2Robustness() {
       title="Figure 4 · Sensory Routing, Proprioception &amp; Simplification"
       subtitle={
         tab === 'forest'
-          ? `Paired ΔSR vs. matched nominal (${scopeMeta.label}: n = ${nPerCond} / cond; 95% paired bootstrap CIs). Amber diamonds = same-arch SmolVLA-Plus.`
-          : 'Causal controls unpacking the 0.0% vs. 98.3% Mask State divide: π₀.₅ normalization twin (left) and Meta-World state dropout (right).'
+          ? `Paired ΔSR vs. matched nominal (${scopeMeta.label}: n = ${nPerCond} / cond; 95% paired bootstrap CIs). Amber arrows highlight same-arch SmolVLA-Plus gains.`
+          : 'Direct-effect controls unpacking Mask State: π₀.₅ normalization twin ΔSR (left) and Meta-World state-dropout paired drops (right).'
       }
-      takeaway="SmolVLA-Plus (identical 450M/64-token arch) cures both the Simplification Paradox (61.7%→96.7%) and 3rd-person occlusion (25.0%→98.3%), while leaving Mask State at 0.0%; π₀.₅-Quantiles (100.0%) rules out normalization clipping, and state dropout (p=0.5) raises Meta-World retention from 60.4% to 82.9%."
+      takeawayLead="Visual and clutter shortcuts are largely data-fixable, whereas proprioception dropout exposes a sharp training divide."
+      takeaway="Training the exact same compact architecture on augmented viewpoints and layouts cures clutter removal and third-person occlusion completely, while proprioception invariance in the scaling anchor survives normalization controls and explicit state dropout directionally cushions compact models."
       tabs={[
         { id: 'forest', label: 'Counterfactual ΔSR Forest' },
         { id: 'proprio', label: 'Proprioception Controls (H2)' },
@@ -1927,11 +2249,9 @@ export function SmallVlaBenchRq2Robustness() {
             }))
           : [
               { label: 'π₀.₅ MEAN_STD', color: PAL.violet },
-              { label: 'π₀.₅ QUANTILES', color: PAL.lavender, dashed: true },
-              { label: 'p=0.0 Nom', color: PAL.slate },
-              { label: 'p=0.0 Mask', color: PAL.cobalt },
-              { label: 'p=0.5 Nom', color: PAL.amber },
-              { label: 'p=0.5 Mask', color: PAL.emerald },
+              { label: 'π₀.₅ QUANTILES (hollow)', color: PAL.lavender, hollow: true },
+              { label: 'State-Drop p=0.0', color: PAL.cobalt },
+              { label: 'State-Drop p=0.5', color: PAL.emerald },
             ]
       }
       readout={
@@ -1964,18 +2284,18 @@ export function SmallVlaBenchRq2Robustness() {
               ) : (
                 <>
                   <span className="sci-readout-pill">
-                    <strong style={{ color: PAL.violet }}>π₀.₅ Quantiles:</strong> 100.0% Nom · <strong>100.0% Mask State</strong> · 65.0% Mask 3rd-Per.
+                    <strong style={{ color: PAL.violet }}>π₀.₅ Quantiles:</strong> 100.0% Nom · <strong>0.0 pp Mask State</strong> · −35.0 pp Mask 3rd-Per.
                   </span>
                   <span className="sci-readout-pill">
-                    <strong style={{ color: PAL.emerald }}>State-Drop p=0.5:</strong> retention <strong>60.4% → 82.9%</strong> (Drawer 1.7% → 11.7%)
+                    <strong style={{ color: PAL.emerald }}>State-Drop p=0.5:</strong> retention <strong>60% → 83%</strong> (Drawer 1.7 ± 2.9% → 11.7 ± 10.4%)
                   </span>
                 </>
               )}
             </div>
             <div className="sci-readout-region">
-              Left: the exact quantile-normalized π₀.₅ twin matches MEAN_STD (100.0% vs. 98.3% on Mask State), ruling out
-              clipping artifacts. Right: training SmolVLA with p=0.5 state dropout raises macro Mask State retention from
-              60.4% to 82.9% and halves macro variance (±11.6% → ±6.3%) at a −5.8 pp nominal trade-off.
+              Left: exact quantile-normalized π₀.₅ overlaps MEAN_STD at 0.0 pp on Mask State, ruling out clipping artifacts.
+              Right: state dropout (p = 0.5) shortens the Nominal → Mask State drop directionally across 2/3 Drawer seeds and
+              tightens macro variance (±11.6% → ±6.3%), though cross-seed variance remains high at 1,000 steps.
             </div>
           </div>
         )
@@ -2018,38 +2338,13 @@ export function SmallVlaBenchRq2Robustness() {
    Figure 5 (RQ3 · H4) · Action Horizon & Initial vs. Mid-Episode Shifts
    ========================================================================== */
 
-const CHUNK_COND_META = [
-  {
-    id: 'both',
-    label: 'Both (Nominal + Jitter)',
-    align: 'is-left',
-    desc: 'Overlays unmodified resets (dashed) and ±4 cm pose-jittered resets (solid) to compare open-loop speed against closed-loop recovery.',
-  },
-  {
-    id: 'pose_jitter',
-    label: 'Pose Jitter Only',
-    align: '',
-    desc: 'Target object spawns shifted ±3–5 cm horizontally before reset settles — isolates whether shorter action chunks let the policy replan closed-loop.',
-  },
-  {
-    id: 'nominal',
-    label: 'Nominal Only',
-    align: 'is-right',
-    desc: 'Standard unmodified LIBERO task resets — isolates whether longer open-loop chunks preserve or even improve accuracy when nothing shifts.',
-  },
-];
-
 export function SmallVlaBenchRq3Chunking() {
-  const [view, setView] = useState('horizon'); // 'horizon' | 'timing' | 'pareto' | 'jerk'
-  const [condFilter, setCondFilter] = useState('both');
+  const [view, setView] = useState('timing'); // 'timing' (default ΔSR dumbbell!) | 'horizon' | 'pareto' | 'jerk'
   const [timingMetric, setTimingMetric] = useState('all'); // 'all' | 'applied'
-  const [hoverCond, setHoverCond] = useState(null);
   const [hoverPt, setHoverPt] = useState(null);
 
-  const hoveredCondMeta = hoverCond ? CHUNK_COND_META.find((c) => c.id === hoverCond) : null;
-
   const W = 740;
-  const H = 278;
+  const H = 272;
   const padL = 54;
   const padR = 30;
   const padT = 24;
@@ -2058,114 +2353,251 @@ export function SmallVlaBenchRq3Chunking() {
   const plotH = H - padT - padB;
 
   const horizons = [5, 10, 25, 30, 50];
-  const xHorizon = (nAct) => {
+  const xHorizon = (nAct, left = padL, width = plotW) => {
     const pos = { 5: 0, 10: 0.22, 25: 0.56, 30: 0.72, 50: 1.0 }[nAct];
-    return padL + pos * plotW;
+    return left + pos * width;
   };
   const xHzLog = (hz) => {
     const lo = Math.log10(4);
     const hi = Math.log10(320);
     return padL + ((Math.log10(Math.max(4, hz)) - lo) / (hi - lo)) * plotW;
   };
-  const yPct = (v) => padT + plotH * (1 - v / 100);
+  const yPct = (v, top = padT, h = plotH) => top + h * (1 - v / 100);
   const yJerk = (v) => padT + plotH * (1 - v / 0.4);
-  const xJitterOff = { smolvla: -5, xvla: 0, pi05: 5 };
-  const activeConds = condFilter === 'both' ? ['nominal', 'pose_jitter'] : [condFilter];
+  const xJitterOff = { smolvla: -4, xvla: 0, pi05: 4 };
 
-  const renderTimingSvg = () => {
-    const gW = plotW / VLA4_MODELS.length;
-    const bw = 42;
-    const gap = 12;
+  /* Tab 1 (Default): Horizontal ΔSR (pp) Dumbbell Shift Plot — Reset t=0 -> Mid t=35 */
+  const renderTimingDumbbellSvg = () => {
+    const rowH = 52;
+    const pL = 132;
+    const pR = 40;
+    const pT = 30;
+    const pB = 34;
+    const rows = [VLA4_MODELS[3], VLA4_MODELS[1], VLA4_MODELS[0], VLA4_MODELS[2]]; // pi05, smolvla_plus, smolvla, xvla
+    const svgH = pT + rows.length * rowH + pB;
+    const pW = W - pL - pR;
+    const minX = -82;
+    const maxX = 12;
+    const xAt = (v) => pL + ((Math.max(minX, Math.min(maxX, v)) - minX) / (maxX - minX)) * pW;
+
     return (
       <div className="vla-bench-svg-box">
         <svg
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`0 0 ${W} ${svgH}`}
           width="100%"
           role="img"
-          aria-label="Reset pose jitter t=0 versus mid-episode jitter t=35 across SmolVLA, SmolVLA-Plus, X-VLA, and pi0.5"
+          aria-label="Horizontal delta-SR dumbbell showing X-VLA leaps +41.7 pp from reset jitter t=0 to mid-episode nudge t=35 while SmolVLA-Plus matches pi0.5 at reset"
           style={{ touchAction: 'pan-y', display: 'block' }}
           onMouseLeave={() => setHoverPt(null)}
         >
-          {[0, 25, 50, 75, 100].map((v) => (
-            <g key={`ty-${v}`}>
-              <line x1={padL} y1={yPct(v)} x2={W - padR} y2={yPct(v)} className="sci-grid-line" />
-              <text x={padL - 8} y={yPct(v) + 3.5} textAnchor="end" className="sci-tick-label">
-                {v}%
-              </text>
-            </g>
-          ))}
-          {VLA4_MODELS.map((m, mi) => {
+          <text x={xAt(-42)} y={14} textAnchor="middle" fontSize="8.3" fontWeight="700" letterSpacing="0.05em" fill={PAL.rose}>
+            ← PERFORMANCE DROP VS. NOMINAL (ΔSR IN pp)
+          </text>
+          <text x={xAt(0)} y={14} textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--text-subtle)">
+            INVARIANT (0 pp)
+          </text>
+
+          {[-75, -60, -45, -30, -15, 0].map((v) => {
+            const gx = xAt(v);
+            return (
+              <g key={`tdx-${v}`}>
+                <line
+                  x1={gx}
+                  y1={pT - 6}
+                  x2={gx}
+                  y2={svgH - pB + 4}
+                  className={v === 0 ? 'sci-zero-line' : 'sci-grid-line'}
+                  strokeDasharray={v === 0 ? '4 3' : undefined}
+                />
+                <text x={gx} y={svgH - 12} textAnchor="middle" className="sci-tick-label">
+                  {v === 0 ? '0 pp' : `${v} pp`}
+                </text>
+              </g>
+            );
+          })}
+
+          {rows.map((m, ri) => {
+            const cy = pT + (ri + 0.5) * rowH;
             const pj = BENCH_CF_DATA.all[m.id].pose_jitter;
             const mj = BENCH_CF_DATA.all[m.id].mid_episode_jitter;
-            const mVal = timingMetric === 'applied' ? mj.appSr : mj.sr;
-            const mLo = timingMetric === 'applied' ? mj.appLo : mj.ciLo;
-            const mHi = timingMetric === 'applied' ? mj.appHi : mj.ciHi;
-            const gx0 = padL + mi * gW + (gW - (2 * bw + gap)) / 2;
-            const gCenter = padL + (mi + 0.5) * gW;
-            const diff = mVal - pj.sr;
-            const bars = [
-              { id: 't0', lbl: 'Reset t=0', sr: pj.sr, lo: pj.ciLo, hi: pj.ciHi, n: pj.n, op: 0.52 },
-              { id: 't35', lbl: 'Mid t=35', sr: mVal, lo: mLo, hi: mHi, n: timingMetric === 'applied' ? mj.appN : mj.n, op: 0.92 },
-            ];
+            const midSr = timingMetric === 'applied' ? mj.appSr : mj.sr;
+            const midDSr = timingMetric === 'applied' ? mj.appSr - mj.nomPaired : mj.dSr;
+            const midLo = timingMetric === 'applied' ? mj.appLo - mj.nomPaired : mj.dLo;
+            const midHi = timingMetric === 'applied' ? mj.appHi - mj.nomPaired : mj.dHi;
+            const xT0 = xAt(pj.dSr);
+            const xT35 = xAt(midDSr);
+            const shift = midDSr - pj.dSr; // positive = recovers mid-episode
+            const bigShift = Math.abs(shift) >= 12;
+            const arrowRight = shift > 0;
+            const midX = (xT0 + xT35) / 2;
+
             return (
-              <g key={`tm-${m.id}`}>
-                <text x={gCenter} y={H - 20} textAnchor="middle" fontSize="10.2" fontWeight="700" fill={m.color}>
+              <g
+                key={`tdr-${m.id}`}
+                style={{ cursor: 'pointer' }}
+                onMouseEnter={() =>
+                  setHoverPt({
+                    timing: true,
+                    modelName: m.name,
+                    color: m.color,
+                    t0Sr: pj.sr,
+                    t0D: pj.dSr,
+                    t35Sr: midSr,
+                    t35D: midDSr,
+                    shift,
+                    appN: mj.appN,
+                  })
+                }
+              >
+                <rect x="6" y={cy - rowH / 2 + 3} width={W - 12} height={rowH - 6} rx="3" fill={m.color} fillOpacity="0.035" />
+                <text x={pL - 12} y={cy - 1} textAnchor="end" fontSize="10.2" fontWeight="700" fill={m.color}>
                   {m.name}
                 </text>
-                <text
-                  x={gCenter}
-                  y={H - 7}
-                  textAnchor="middle"
-                  fontSize="8.4"
-                  fontWeight="700"
-                  fill={diff >= 20 ? PAL.emerald : 'var(--text-subtle)'}
-                >
-                  {diff >= 0 ? `+${diff.toFixed(1)}` : diff.toFixed(1)} pp (t=0 → t=35)
+                <text x={pL - 12} y={cy + 12} textAnchor="end" fontSize="8.0" fill="var(--text-subtle)">
+                  {m.params}
                 </text>
-                {bars.map((b, bi) => {
-                  const bx = gx0 + bi * (bw + gap);
-                  const yTop = yPct(b.sr);
-                  const yLo = yPct(b.lo);
-                  const yHi = yPct(b.hi);
-                  return (
-                    <g
-                      key={`${m.id}-${b.id}`}
-                      style={{ cursor: 'pointer' }}
-                      onMouseEnter={() =>
-                        setHoverPt({
-                          timing: true,
-                          modelName: m.name,
-                          color: m.color,
-                          label: b.lbl,
-                          sr: b.sr,
-                          ciLo: b.lo,
-                          ciHi: b.hi,
-                          n: b.n,
-                        })
+
+                {/* Reset t=0 CI (above) */}
+                <line x1={xAt(pj.dLo)} y1={cy - 7} x2={xAt(pj.dHi)} y2={cy - 7} stroke={m.color} strokeWidth="1.25" strokeDasharray="3 2" strokeOpacity="0.65" />
+                {/* Mid t=35 CI (below) */}
+                <line x1={xAt(midLo)} y1={cy + 7} x2={xAt(midHi)} y2={cy + 7} stroke={m.color} strokeWidth="1.45" strokeOpacity="0.85" />
+
+                {/* Shift connector arrow t=0 -> t=35 */}
+                {Math.abs(xT35 - xT0) > 12 && (
+                  <>
+                    <line
+                      x1={arrowRight ? xT0 + 6 : xT0 - 6}
+                      y1={cy}
+                      x2={arrowRight ? xT35 - 9 : xT35 + 9}
+                      y2={cy}
+                      stroke={arrowRight ? PAL.emerald : PAL.amber}
+                      strokeWidth={bigShift ? '2.8' : '2.0'}
+                    />
+                    <polygon
+                      points={
+                        arrowRight
+                          ? `${xT35 - 5},${cy} ${xT35 - 12.5},${cy - 4.2} ${xT35 - 12.5},${cy + 4.2}`
+                          : `${xT35 + 5},${cy} ${xT35 + 12.5},${cy - 4.2} ${xT35 + 12.5},${cy + 4.2}`
                       }
-                    >
-                      <rect
-                        x={bx}
-                        y={yTop}
-                        width={bw}
-                        height={Math.max(1, yPct(0) - yTop)}
-                        rx="3"
-                        fill={m.color}
-                        fillOpacity={b.op}
-                      />
-                      <line x1={bx + bw / 2} y1={yLo} x2={bx + bw / 2} y2={yHi} stroke="var(--text)" strokeWidth="1.35" />
-                      <line x1={bx + bw / 2 - 4} y1={yLo} x2={bx + bw / 2 + 4} y2={yLo} stroke="var(--text)" strokeWidth="1.2" />
-                      <line x1={bx + bw / 2 - 4} y1={yHi} x2={bx + bw / 2 + 4} y2={yHi} stroke="var(--text)" strokeWidth="1.2" />
-                      <text x={bx + bw / 2} y={Math.max(12, Math.min(yTop, yHi) - 5)} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text)">
-                        {b.sr.toFixed(1)}%
-                      </text>
-                    </g>
-                  );
-                })}
+                      fill={arrowRight ? PAL.emerald : PAL.amber}
+                    />
+                  </>
+                )}
+
+                {/* Hollow marker = Reset t=0 */}
+                <circle cx={xT0} cy={cy} r="5.3" fill="var(--bg-elevated)" stroke={m.color} strokeWidth="2.3" />
+                {/* Filled marker = Mid t=35 */}
+                <circle cx={xT35} cy={cy} r="5.3" fill={m.color} stroke="var(--bg-elevated)" strokeWidth="1.5" />
+
+                {/* Direct callout */}
+                {bigShift && (
+                  <text
+                    x={midX}
+                    y={cy - 10}
+                    textAnchor="middle"
+                    fontSize="8.8"
+                    fontWeight="800"
+                    fill={arrowRight ? PAL.emerald : PAL.amber}
+                    stroke="var(--bg-elevated)"
+                    strokeWidth="3"
+                    paintOrder="stroke"
+                  >
+                    {shift > 0 ? `+${shift.toFixed(1)} pp recovery` : `${shift.toFixed(1)} pp`}
+                  </text>
+                )}
               </g>
             );
           })}
         </svg>
+      </div>
+    );
+  };
+
+  /* Tab 2: Clean 2-Panel Horizon Split (Nominal vs. Pose Jitter — Exposes Opposite Slopes!) */
+  const renderHorizonSplit = () => {
+    const W2 = 360;
+    const H2 = 236;
+    const pL = 38;
+    const pR = 20;
+    const pT = 22;
+    const pB = 34;
+    const pW = W2 - pL - pR;
+    const pH = H2 - pT - pB;
+
+    const panels = [
+      { id: 'nominal', head: 'A · Nominal (Opposite Slopes)', sub: 'X-VLA ↑ vs. SmolVLA ↓' },
+      { id: 'pose_jitter', head: 'B · Reset Pose Jitter (±4 cm)', sub: 'Short chunks aid SmolVLA' },
+    ];
+
+    return (
+      <div className="vla-bench-split2">
+        {panels.map((pan) => (
+          <div key={pan.id} className="vla-bench-mini-panel">
+            <div className="vla-primer-panel-head">
+              <span>{pan.head}</span>
+              <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>{pan.sub}</span>
+            </div>
+            <svg
+              viewBox={`0 0 ${W2} ${H2}`}
+              width="100%"
+              role="img"
+              aria-label={pan.head}
+              style={{ touchAction: 'pan-y', display: 'block' }}
+              onMouseLeave={() => setHoverPt(null)}
+            >
+              {[0, 25, 50, 75, 100].map((v) => (
+                <g key={`hy-${pan.id}-${v}`}>
+                  <line x1={pL} y1={yPct(v, pT, pH)} x2={W2 - pR} y2={yPct(v, pT, pH)} className="sci-grid-line" />
+                  <text x={pL - 6} y={yPct(v, pT, pH) + 3.2} textAnchor="end" className="sci-tick-label" fontSize="8.3">
+                    {v}%
+                  </text>
+                </g>
+              ))}
+              {horizons.map((nAct) => {
+                const gx = xHorizon(nAct, pL + 8, pW - 16);
+                return (
+                  <g key={`hx-${pan.id}-${nAct}`}>
+                    <line x1={gx} y1={pT} x2={gx} y2={H2 - pB} className="sci-grid-line" />
+                    <text x={gx} y={H2 - 12} textAnchor="middle" className="sci-tick-label" fontSize="8.4">
+                      {nAct}
+                    </text>
+                  </g>
+                );
+              })}
+              {VLA_MODELS.map((m) => {
+                const pts = BENCH_CHUNKING_DATA[m.id][pan.id];
+                const d = pts
+                  .map((p, i) => {
+                    const px = xHorizon(p.nAct, pL + 8, pW - 16) + xJitterOff[m.id];
+                    const py = yPct(p.sr, pT, pH);
+                    return `${i === 0 ? 'M' : 'L'}${px.toFixed(1)},${py.toFixed(1)}`;
+                  })
+                  .join(' ');
+                return (
+                  <g key={`hln-${pan.id}-${m.id}`}>
+                    <path d={d} fill="none" stroke={m.color} strokeWidth="2.3" />
+                    {pts.map((p) => {
+                      const px = xHorizon(p.nAct, pL + 8, pW - 16) + xJitterOff[m.id];
+                      const py = yPct(p.sr, pT, pH);
+                      const yLo = yPct(p.ciLo, pT, pH);
+                      const yHi = yPct(p.ciHi, pT, pH);
+                      return (
+                        <g
+                          key={`hpt-${pan.id}-${m.id}-${p.nAct}`}
+                          style={{ cursor: 'pointer' }}
+                          onMouseEnter={() => setHoverPt({ ...p, modelName: m.name, color: m.color, cond: pan.id })}
+                        >
+                          <line x1={px} y1={yLo} x2={px} y2={yHi} stroke={m.color} strokeWidth="1.25" strokeOpacity="0.65" />
+                          <circle cx={px} cy={py} r="4.2" fill={m.color} stroke="var(--bg-elevated)" strokeWidth="1.3" />
+                        </g>
+                      );
+                    })}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        ))}
       </div>
     );
   };
@@ -2176,13 +2608,18 @@ export function SmallVlaBenchRq3Chunking() {
       title="Figure 5 · Action Horizon &amp; Initial vs. Mid-Episode Shifts"
       subtitle={
         view === 'timing'
-          ? 'Reset pose_jitter (t=0, light bar) vs. mid_episode_jitter (t=35 nudge, solid bar) across 4 checkpoints (n = 60 / cond; 95% Wilson CIs).'
-          : 'LIBERO 12-task horizon sweep (n = 36 / cell across 3 eps × 12 tasks; 95% Wilson CIs). Dashed = Nominal, Solid = Pose Jitter.'
+          ? 'Paired ΔSR (pp) from Nominal: hollow circle = Reset jitter (t=0), filled circle = Mid-episode nudge (t=35; n = 60 / cond).'
+          : view === 'horizon'
+            ? 'Side-by-side horizon sweep (n = 36 / cell across 12 tasks; 95% Wilson CIs) exposing opposite slopes for SmolVLA vs. X-VLA.'
+            : view === 'pareto'
+              ? 'Pose-Jitter success rate vs. effective control frequency (log Hz) across execution horizons.'
+              : 'Mean L2 action jerk vs. execution horizon (Nominal dashed, Pose Jitter solid).'
       }
-      takeaway="Shortening horizon helps SmolVLA (63.9% jitter @ 5) yet hurts X-VLA nominally (100%→86.1%, jerk 0.344); meanwhile X-VLA jumps +41.7 pp on mid-episode shifts (31.7%→73.3%) and SmolVLA-Plus lifts reset jitter to 95.0%, pinpointing failure to initial-layout coverage."
+      takeawayLead="Spatial brittleness stems from initial-frame overfitting and horizon trade-offs, not inability to react mid-flight."
+      takeaway="X-VLA recovers dramatically when targets move mid-approach rather than at reset, layout-augmented training lifts compact SmolVLA to the scaling anchor’s frontier, and shorter replanning horizons aid relative-action policies while destabilizing absolute-pose chunks."
       tabs={[
-        { id: 'horizon', label: 'SR vs. Horizon' },
-        { id: 'timing', label: 'Reset t=0 vs. Mid t=35' },
+        { id: 'timing', label: 'Reset t=0 vs. Mid t=35 (ΔSR)' },
+        { id: 'horizon', label: 'Horizon Trade-Off' },
         { id: 'pareto', label: 'Jitter SR vs. Control Hz' },
         { id: 'jerk', label: 'Trajectory Jerk' },
       ]}
@@ -2190,20 +2627,20 @@ export function SmallVlaBenchRq3Chunking() {
       onTabChange={(v) => {
         setView(v);
         setHoverPt(null);
-        setHoverCond(null);
       }}
       legend={
         view === 'timing'
           ? [
               ...VLA4_MODELS.map((m) => ({ label: m.name, color: m.color, dashed: m.dashed })),
-              { label: 'Light bar = Reset t=0 · Solid bar = Mid t=35', color: PAL.slate },
+              { label: 'Reset t=0 (hollow)', color: PAL.slate, hollow: true },
+              { label: 'Mid t=35 (filled)', color: PAL.slate },
             ]
           : [
               ...VLA_MODELS.map((m) => ({ label: m.name, color: m.color })),
-              ...(view !== 'pareto'
+              ...(view === 'jerk'
                 ? [
                     { label: 'Nominal (dashed)', color: PAL.slate, dashed: true },
-                    { label: 'Pose Jitter (solid)', color: PAL.slate, dashed: false },
+                    { label: 'Pose Jitter (solid)', color: PAL.slate },
                   ]
                 : []),
             ]
@@ -2215,10 +2652,14 @@ export function SmallVlaBenchRq3Chunking() {
               hoverPt.timing ? (
                 <>
                   <span className="sci-readout-pill">
-                    <strong style={{ color: hoverPt.color }}>{hoverPt.modelName}</strong> · <strong>{hoverPt.label}</strong>
+                    <strong style={{ color: hoverPt.color }}>{hoverPt.modelName}</strong>
                   </span>
                   <span className="sci-readout-pill">
-                    SR: <strong>{hoverPt.sr.toFixed(1)}%</strong> [{hoverPt.ciLo.toFixed(1)}, {hoverPt.ciHi.toFixed(1)}] (n = {hoverPt.n})
+                    Reset t=0: <strong>{hoverPt.t0Sr.toFixed(1)}%</strong> ({hoverPt.t0D.toFixed(1)} pp)
+                  </span>
+                  <span className="sci-readout-pill">
+                    Mid t=35: <strong>{hoverPt.t35Sr.toFixed(1)}%</strong> ({hoverPt.t35D.toFixed(1)} pp) ·{' '}
+                    <strong>{hoverPt.shift >= 0 ? `+${hoverPt.shift.toFixed(1)}` : hoverPt.shift.toFixed(1)} pp</strong>
                   </span>
                 </>
               ) : (
@@ -2241,13 +2682,14 @@ export function SmallVlaBenchRq3Chunking() {
             ) : view === 'timing' ? (
               <>
                 <span className="sci-readout-pill">
-                  <strong style={{ color: PAL.teal }}>X-VLA:</strong> 31.7% (t=0) → <strong>73.3%</strong> (t=35; 66.7% applied)
+                  <strong style={{ color: PAL.teal }}>X-VLA:</strong> −66.7 pp (t=0) → <strong>−25.0 pp</strong> (t=35 ·{' '}
+                  <strong style={{ color: PAL.emerald }}>+41.7 pp</strong>)
                 </span>
                 <span className="sci-readout-pill">
-                  <strong style={{ color: PAL.amber }}>SmolVLA-Plus:</strong> <strong>95.0%</strong> (t=0) · <strong>80.0%</strong> (t=35)
+                  <strong style={{ color: PAL.amber }}>SmolVLA-Plus:</strong> <strong>−1.7 pp</strong> (95.0% @ t=0; matching π₀.₅)
                 </span>
                 <span className="sci-readout-pill">
-                  <strong style={{ color: PAL.violet }}>π₀.₅:</strong> 96.7% (t=0) · 95.0% (t=35)
+                  <strong style={{ color: PAL.violet }}>π₀.₅:</strong> 0.0 pp (t=0) · −1.7 pp (t=35)
                 </span>
               </>
             ) : (
@@ -2256,7 +2698,7 @@ export function SmallVlaBenchRq3Chunking() {
                   <strong style={{ color: PAL.violet }}>π₀.₅</strong> @ 50: <strong>80.6%</strong> jitter @ <strong>49.4 Hz</strong>
                 </span>
                 <span className="sci-readout-pill">
-                  <strong style={{ color: PAL.teal }}>X-VLA</strong> peak @ 10: <strong>50.0%</strong> jitter (100% nominal @ 25–30)
+                  <strong style={{ color: PAL.teal }}>X-VLA</strong>: <strong>86.1% → 100%</strong> nom (5 → 30), jitter peaks 50% @ 10
                 </span>
                 <span className="sci-readout-pill">
                   <strong style={{ color: PAL.cobalt }}>SmolVLA</strong>: <strong>63.9% → 19.4%</strong> jitter (5 → 50)
@@ -2265,26 +2707,20 @@ export function SmallVlaBenchRq3Chunking() {
             )}
           </div>
           <div className="sci-readout-region">
-            {hoveredCondMeta ? (
-              <>
-                <strong>{hoveredCondMeta.label}:</strong> {hoveredCondMeta.desc}
-              </>
-            ) : view === 'timing' ? (
-              'X-VLA’s +41.7 pp jump between reset jitter (t=0) and mid-episode nudge (t=35) proves its spatial brittleness concentrates at initial-frame trajectory initiation. Meanwhile layout-augmented SmolVLA-Plus matches 4.1B π₀.₅ at reset (95.0% vs. 96.7%).'
-            ) : view === 'pareto' ? (
-              'Plotting Pose-Jitter SR directly against effective control frequency (log scale) shows π₀.₅ at 25–50 steps (25–49 Hz) dominates both sub-1B VLAs across the reactive-control frontier.'
-            ) : view === 'jerk' ? (
-              'Mean L2 action jerk decreases monotonically as open-loop horizon increases, while X-VLA’s absolute EE6D representation consistently exhibits 2–3× higher jerk than relative ΔEEF policies.'
-            ) : (
-              'Hover any marker for exact 95% Wilson CIs, Hz, and jerk, or hover the condition pills above for regime definitions. X-VLA’s native chunk size is H = 30.'
-            )}
+            {view === 'timing'
+              ? 'X-VLA’s massive green recovery arrow (+41.7 pp overall; +35.0 pp applied-only) proves its spatial collapse concentrates at initial-frame trajectory initiation (t=0) rather than closed-loop servoing. Meanwhile layout-augmented SmolVLA-Plus moves reset jitter from −33.3 pp all the way to −1.7 pp.'
+              : view === 'horizon'
+                ? 'Splitting Nominal (left) and Pose Jitter (right) highlights opposite slopes: longer chunks help X-VLA nominally (86.1% → 100.0%) while degrading SmolVLA both nominally (94.4% → 80.6%) and under pose jitter (63.9% → 19.4%).'
+                : view === 'pareto'
+                  ? 'Plotting Pose-Jitter SR against effective control frequency (log Hz) shows π₀.₅ at 25–50 steps (25–49 Hz) dominates both compact VLAs across the reactive-control frontier.'
+                  : 'Mean L2 action jerk falls monotonically with longer open-loop chunks, while X-VLA’s absolute EE6D representation consistently exhibits 2–3× higher jerk than relative ΔEEF policies.'}
           </div>
         </div>
       }
-      footerNote="Balanced 864-episode horizon sweep: 12 tasks × 3 eps (n = 36 / cell) across {5, 10, 25, 50} (clamped at 30 for X-VLA). Mid-episode jitter nudges the target at t=35 unless the gripper is already in contact (applied on 51/60 SmolVLA, 43/60 SmolVLA-Plus, 48/60 X-VLA, 50/60 π₀.₅)."
+      footerNote="Mid-episode jitter nudges the target ±3–4 cm at t=35 unless the gripper is already in contact (applied on 51/60 SmolVLA, 43/60 SmolVLA-Plus, 48/60 X-VLA, 50/60 π₀.₅). Horizon sweep covers 12 tasks × 3 eps (n = 36 / cell; X-VLA native chunk H = 30)."
     >
       {view === 'timing' && (
-        <div className="vla-bridge-subbar" role="group" aria-label="Mid-episode filter">
+        <div className="vla-bridge-subbar" role="group" aria-label="Mid-episode denominator filter">
           <span className="vla-primer-ctrl-label">Mid-episode denominator:</span>
           <button
             type="button"
@@ -2305,48 +2741,17 @@ export function SmallVlaBenchRq3Chunking() {
         </div>
       )}
 
-      {(view === 'horizon' || view === 'jerk') && (
-        <div className="vla-bridge-subbar" role="group" aria-label="Condition filter">
-          <span className="vla-primer-ctrl-label">Condition:</span>
-          {CHUNK_COND_META.map((c) => (
-            <span
-              key={c.id}
-              className="vla-bench-pill-wrap"
-              onMouseEnter={() => setHoverCond(c.id)}
-              onMouseLeave={() => setHoverCond(null)}
-            >
-              <button
-                type="button"
-                data-rq3-cond={c.id}
-                aria-pressed={condFilter === c.id}
-                title={c.desc}
-                className={`vla-primer-pill ${condFilter === c.id ? 'is-active' : ''}`}
-                onFocus={() => setHoverCond(c.id)}
-                onBlur={() => setHoverCond(null)}
-                onClick={() => setCondFilter(c.id)}
-              >
-                {c.label}
-              </button>
-              {hoverCond === c.id && (
-                <div className={`vla-bench-pill-tip ${c.align}`} role="tooltip">
-                  <strong>{c.label}</strong>
-                  {c.desc}
-                </div>
-              )}
-            </span>
-          ))}
-        </div>
-      )}
-
       {view === 'timing' ? (
-        renderTimingSvg()
+        renderTimingDumbbellSvg()
+      ) : view === 'horizon' ? (
+        renderHorizonSplit()
       ) : (
         <div className="vla-bench-svg-box">
           <svg
             viewBox={`0 0 ${W} ${H}`}
             width="100%"
             role="img"
-            aria-label="Action chunking horizon trade-off curves with 95 percent Wilson confidence intervals"
+            aria-label={view === 'pareto' ? 'Pose-jitter success rate versus effective control Hz' : 'Mean L2 trajectory jerk versus execution horizon'}
             style={{ touchAction: 'pan-y', display: 'block' }}
             onMouseLeave={() => setHoverPt(null)}
           >
@@ -2398,7 +2803,7 @@ export function SmallVlaBenchRq3Chunking() {
             </text>
 
             {VLA_MODELS.map((m) => {
-              const condList = view === 'pareto' ? ['pose_jitter'] : activeConds;
+              const condList = view === 'pareto' ? ['pose_jitter'] : ['nominal', 'pose_jitter'];
               return condList.map((cond) => {
                 const pts = BENCH_CHUNKING_DATA[m.id][cond];
                 const isNom = cond === 'nominal';
@@ -2431,11 +2836,11 @@ export function SmallVlaBenchRq3Chunking() {
                           onMouseEnter={() => setHoverPt({ ...p, modelName: m.name, color: m.color, cond })}
                           onClick={() => setHoverPt({ ...p, modelName: m.name, color: m.color, cond })}
                         >
-                          {view !== 'jerk' && (
+                          {view === 'pareto' && (
                             <>
-                              <line x1={px} y1={yLo} x2={px} y2={yHi} stroke={m.color} strokeWidth="1.35" strokeOpacity={isNom ? 0.45 : 0.82} />
-                              <line x1={px - 3} y1={yLo} x2={px + 3} y2={yLo} stroke={m.color} strokeWidth="1.2" strokeOpacity={isNom ? 0.45 : 0.82} />
-                              <line x1={px - 3} y1={yHi} x2={px + 3} y2={yHi} stroke={m.color} strokeWidth="1.2" strokeOpacity={isNom ? 0.45 : 0.82} />
+                              <line x1={px} y1={yLo} x2={px} y2={yHi} stroke={m.color} strokeWidth="1.35" strokeOpacity="0.82" />
+                              <line x1={px - 3} y1={yLo} x2={px + 3} y2={yLo} stroke={m.color} strokeWidth="1.2" strokeOpacity="0.82" />
+                              <line x1={px - 3} y1={yHi} x2={px + 3} y2={yHi} stroke={m.color} strokeWidth="1.2" strokeOpacity="0.82" />
                             </>
                           )}
                           <circle
@@ -2473,33 +2878,582 @@ export function SmallVlaBenchRq3Chunking() {
 }
 
 /* ==========================================================================
-   Figure 6 (RQ4 · H5) · Cross-Embodiment Transfer & Causal Controls
+   Figure 6 (RQ4 · H5) · Cross-Embodiment Transfer vs. Alignment Dissociation
    ========================================================================== */
 
+const ALIGN_AXES = [
+  {
+    id: 'composite',
+    label: 'Mean Robustness (4 Probes)',
+    xLabel: 'LIBERO Mean Counterfactual ΔSR across Jitter, Occlusion, Clutter & State (pp · right = more robust)',
+    minX: -85,
+    maxX: 10,
+    ticks: [-75, -50, -25, 0],
+    splitX: -35,
+    fmt: (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} pp`,
+    getX: (mId) => {
+      const cf = BENCH_CF_DATA.all[mId];
+      const keys = ['pose_jitter', 'mask_agentview', 'remove_distractors', 'mask_state'];
+      return keys.reduce((acc, k) => acc + cf[k].dSr, 0) / keys.length;
+    },
+  },
+  {
+    id: 'pose_jitter',
+    label: 'Pose Jitter (t=0)',
+    xLabel: 'LIBERO Reset Pose-Jitter ΔSR (pp · right = more spatially robust)',
+    minX: -80,
+    maxX: 10,
+    ticks: [-75, -50, -25, 0],
+    splitX: -25,
+    fmt: (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} pp`,
+    getX: (mId) => BENCH_CF_DATA.all[mId].pose_jitter.dSr,
+  },
+  {
+    id: 'mask_agentview',
+    label: 'Mask 3rd-Person',
+    xLabel: 'LIBERO 3rd-Person Occlusion ΔSR (pp · right = more occlusion-robust)',
+    minX: -102,
+    maxX: 12,
+    ticks: [-100, -75, -50, -25, 0],
+    splitX: -45,
+    fmt: (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} pp`,
+    getX: (mId) => BENCH_CF_DATA.all[mId].mask_agentview.dSr,
+  },
+  {
+    id: 'lri',
+    label: 'Language Reliance (LRI)',
+    xLabel: 'Language Reliance Index (LRI · 0 = visual shortcut, 1 = strictly obeys prompt)',
+    minX: -0.06,
+    maxX: 1.08,
+    ticks: [0, 0.25, 0.5, 0.75, 1.0],
+    splitX: 0.7,
+    fmt: (v) => `LRI ${v.toFixed(2)}`,
+    getX: (mId) => BENCH_LANG_DATA.all[mId].null_prompt.lri,
+  },
+];
+
 export function SmallVlaBenchRq4Transfer() {
+  const [view, setView] = useState('dissoc'); // 'dissoc' (default 2D scatter!) | 'controls' | 'demos' | 'curves' | 'best'
+  const [alignAxis, setAlignAxis] = useState('composite');
   const [taskScope, setTaskScope] = useState('all');
-  const [view, setView] = useState('demos'); // 'demos' | 'controls' | 'curves' | 'best'
   const [demoBudget, setDemoBudget] = useState(25);
   const [xMode, setXMode] = useState('wall');
   const [hoverInfo, setHoverInfo] = useState(null);
 
   const selectedTask = taskScope === 'all' ? 'drawer-open-v3' : taskScope;
   const budgets = [10, 25, 50];
+  const axisMeta = ALIGN_AXES.find((a) => a.id === alignAxis) || ALIGN_AXES[0];
 
-  const renderDemoBarsSvg = (taskId, compact = false) => {
+  /* Tab 1 (Default): 2D Dissociation Quadrant Scatter — Transfer vs. Alignment */
+  const renderDissociationScatter = () => {
+    const W = 740;
+    const H = 312;
+    const padL = 56;
+    const padR = 26;
+    const padT = 26;
+    const railH = 56; // Dedicated 2-lane bottom rail for LIBERO-only checkpoints (pi0.5, SmolVLA-Plus)
+    const padB = 34;
+    const mainBottom = H - padB - railH - 12;
+    const mainH = mainBottom - padT;
+    const plotW = W - padL - padR;
+
+    const xAt = (v) =>
+      padL + ((Math.max(axisMeta.minX, Math.min(axisMeta.maxX, v)) - axisMeta.minX) / (axisMeta.maxX - axisMeta.minX)) * plotW;
+    const yAt = (v) => padT + mainH * (1 - Math.max(0, Math.min(72, v)) / 72);
+
+    const actStats = getMwTransferStats('act');
+    const diffStats = getMwTransferStats('diffusion');
+    const smolStats = getMwTransferStats('smolvla');
+    const xvlaStats = getMwTransferStats('xvla');
+
+    const yAct = yAt(actStats.mean);
+    const xSplit = xAt(axisMeta.splitX);
+
+    const xSmol = xAt(axisMeta.getX('smolvla'));
+    const ySmol = yAt(smolStats.mean);
+    const xXvla = xAt(axisMeta.getX('xvla'));
+    const yXvla = yAt(xvlaStats.mean);
+
+    // Same-data Meta-World LRI overlay when LRI axis is active
+    const mwLri = {
+      xvla: 0.0, // 60.0 nom vs 60.0 null
+      smolvla: 1 - 16.7 / 37.5, // 0.555
+    };
+
+    const railPoints = [
+      { id: 'smolvla_plus', name: 'SmolVLA-Plus', color: PAL.amber, val: axisMeta.getX('smolvla_plus'), diamond: true },
+      { id: 'pi05', name: 'π₀.₅ (4.1B)', color: PAL.violet, val: axisMeta.getX('pi05'), diamond: false },
+    ];
+
+    return (
+      <div className="vla-bench-svg-box">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          width="100%"
+          role="img"
+          aria-label="2D quadrant scatter plotting LIBERO alignment robustness against Meta-World cross-embodiment transfer showing strong transfer does not correlate with alignment"
+          style={{ touchAction: 'pan-y', display: 'block' }}
+          onMouseLeave={() => setHoverInfo(null)}
+        >
+          {/* Shaded quadrants: Top-Left = High Transfer / Brittle, Top-Right = Ideal (Empty!) */}
+          <rect x={padL} y={padT} width={xSplit - padL} height={yAct - padT} fill={PAL.rose} fillOpacity="0.05" />
+          <rect x={xSplit} y={padT} width={padL + plotW - xSplit} height={yAct - padT} fill={PAL.emerald} fillOpacity="0.055" />
+          <line x1={xSplit} y1={padT} x2={xSplit} y2={mainBottom} stroke="var(--border-strong)" strokeWidth="1" strokeDasharray="3 3" />
+
+          <text x={padL + 8} y={padT + 13} fontSize="8.1" fontWeight="700" letterSpacing="0.04em" fill={PAL.rose}>
+            HIGH TRANSFER · BRITTLE ALIGNMENT
+          </text>
+          <text x={padL + plotW - 8} y={padT + 13} textAnchor="end" fontSize="8.1" fontWeight="700" letterSpacing="0.04em" fill={PAL.emerald}>
+            IDEAL: HIGH TRANSFER + ROBUST (EMPTY)
+          </text>
+
+          {/* Horizontal Y gridlines */}
+          {[0, 20, 40, 60].map((v) => (
+            <g key={`dy-${v}`}>
+              <line x1={padL} y1={yAt(v)} x2={W - padR} y2={yAt(v)} className="sci-grid-line" />
+              <text x={padL - 8} y={yAt(v) + 3.2} textAnchor="end" className="sci-tick-label">
+                {v}%
+              </text>
+            </g>
+          ))}
+
+          {/* Vertical X gridlines spanning both main plot and LIBERO-only rail */}
+          {axisMeta.ticks.map((v) => {
+            const gx = xAt(v);
+            return (
+              <g key={`dx-${v}`}>
+                <line
+                  x1={gx}
+                  y1={padT}
+                  x2={gx}
+                  y2={mainBottom + 12 + railH}
+                  className={v === 0 && alignAxis !== 'lri' ? 'sci-zero-line' : 'sci-grid-line'}
+                  strokeDasharray={v === 0 && alignAxis !== 'lri' ? '4 3' : undefined}
+                />
+                <text x={gx} y={H - 16} textAnchor="middle" className="sci-tick-label">
+                  {alignAxis === 'lri' ? v.toFixed(2) : v === 0 ? '0 pp' : `${v} pp`}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* From-scratch reference lines on Meta-World transfer axis */}
+          <line x1={padL} y1={yAct} x2={W - padR} y2={yAct} stroke={PAL.slate} strokeWidth="1.5" strokeDasharray="6 3" />
+          <text
+            x={padL + plotW - 6}
+            y={yAct - 5}
+            textAnchor="end"
+            fontSize="8.3"
+            fontWeight="700"
+            fill={PAL.slate}
+            stroke="var(--bg-elevated)"
+            strokeWidth="2.6"
+            paintOrder="stroke"
+          >
+            From-scratch ACT (52M): {actStats.mean.toFixed(1)}%
+          </text>
+
+          <line
+            x1={padL}
+            y1={yAt(diffStats.mean)}
+            x2={W - padR}
+            y2={yAt(diffStats.mean)}
+            stroke={PAL.orange}
+            strokeWidth="1.2"
+            strokeDasharray="3 3"
+            strokeOpacity="0.7"
+          />
+          <text x={padL + plotW - 6} y={yAt(diffStats.mean) - 4} textAnchor="end" fontSize="7.9" fontWeight="600" fill={PAL.orange}>
+            From-scratch Diffusion (263M): {diffStats.mean.toFixed(1)}%
+          </text>
+
+          {/* Negative dissociation connector between SmolVLA and X-VLA */}
+          <line
+            x1={xSmol}
+            y1={ySmol}
+            x2={xXvla}
+            y2={yXvla}
+            stroke="var(--text-subtle)"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+            strokeOpacity="0.65"
+          />
+
+          {/* Same-data Meta-World LRI hollow diamonds when LRI axis is active */}
+          {alignAxis === 'lri' &&
+            [
+              { id: 'xvla', name: 'X-VLA (Meta-World 50 demos)', color: PAL.teal, xLib: xXvla, xMw: xAt(mwLri.xvla), y: yXvla, sr: xvlaStats.mean },
+              { id: 'smolvla', name: 'SmolVLA (Meta-World 50 demos)', color: PAL.cobalt, xLib: xSmol, xMw: xAt(mwLri.smolvla), y: ySmol, sr: smolStats.mean },
+            ].map((p) => (
+              <g key={`mwlri-${p.id}`}>
+                <line x1={p.xLib} y1={p.y} x2={p.xMw} y2={p.y} stroke={p.color} strokeWidth="1.5" strokeDasharray="3 2" />
+                <rect
+                  x={p.xMw - 4.5}
+                  y={p.y - 4.5}
+                  width="9"
+                  height="9"
+                  transform={`rotate(45 ${p.xMw} ${p.y})`}
+                  fill="var(--bg-elevated)"
+                  stroke={p.color}
+                  strokeWidth="2.1"
+                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={() =>
+                    setHoverInfo({
+                      title: p.name,
+                      sr: `Transfer ${p.sr.toFixed(1)}%`,
+                      best: `Same-data MW LRI = ${mwLri[p.id].toFixed(2)}`,
+                      wall: '50 shared Meta-World demos (1k steps)',
+                    })
+                  }
+                />
+                <text x={p.xMw + 9} y={p.y + 3} fontSize="7.9" fontWeight="700" fill={p.color}>
+                  MW LRI {mwLri[p.id].toFixed(2)}
+                </text>
+              </g>
+            ))}
+
+          {/* Main 2D Points: X-VLA & SmolVLA (with N=10..50 budget range whisker vertically) */}
+          {[
+            { id: 'xvla', name: 'X-VLA (880M)', color: PAL.teal, x: xXvla, y: yXvla, stats: xvlaStats, xVal: axisMeta.getX('xvla'), lx: 11, ly: -5 },
+            { id: 'smolvla', name: 'SmolVLA (450M)', color: PAL.cobalt, x: xSmol, y: ySmol, stats: smolStats, xVal: axisMeta.getX('smolvla'), lx: alignAxis === 'lri' ? -11 : 11, ly: 4 },
+          ].map((p) => (
+            <g
+              key={`pt2d-${p.id}`}
+              style={{ cursor: 'pointer' }}
+              onMouseEnter={() =>
+                setHoverInfo({
+                  title: p.name,
+                  sr: `Transfer ${p.stats.mean.toFixed(1)}% (N=10→50: ${p.stats.minB.toFixed(1)}–${p.stats.maxB.toFixed(1)}%)`,
+                  best: `${axisMeta.label}: ${axisMeta.fmt(p.xVal)}`,
+                  wall: '144-run Sawyer transfer vs. LIBERO alignment',
+                })
+              }
+            >
+              <line x1={p.x} y1={yAt(p.stats.minB)} x2={p.x} y2={yAt(p.stats.maxB)} stroke={p.color} strokeWidth="2" />
+              <line x1={p.x - 4} y1={yAt(p.stats.minB)} x2={p.x + 4} y2={yAt(p.stats.minB)} stroke={p.color} strokeWidth="1.5" />
+              <line x1={p.x - 4} y1={yAt(p.stats.maxB)} x2={p.x + 4} y2={yAt(p.stats.maxB)} stroke={p.color} strokeWidth="1.5" />
+              <circle cx={p.x} cy={p.y} r="7.5" fill={p.color} stroke="var(--bg-elevated)" strokeWidth="2" />
+              <text
+                x={p.x + p.lx}
+                y={p.y + p.ly}
+                textAnchor={p.lx < 0 ? 'end' : 'start'}
+                fontSize="9.6"
+                fontWeight="800"
+                fill={p.color}
+                stroke="var(--bg-elevated)"
+                strokeWidth="3.2"
+                paintOrder="stroke"
+              >
+                {p.name}
+              </text>
+              <text
+                x={p.x + p.lx}
+                y={p.y + p.ly + 11.5}
+                textAnchor={p.lx < 0 ? 'end' : 'start'}
+                fontSize="8.1"
+                fontWeight="600"
+                fill="var(--text-muted)"
+                stroke="var(--bg-elevated)"
+                strokeWidth="2.8"
+                paintOrder="stroke"
+              >
+                {p.stats.mean.toFixed(1)}% transfer · {axisMeta.fmt(p.xVal)}
+              </text>
+            </g>
+          ))}
+
+          {/* Dedicated bottom rail: LIBERO-only checkpoints on the same Alignment X-axis */}
+          <rect
+            x={padL}
+            y={mainBottom + 12}
+            width={plotW}
+            height={railH}
+            rx="3"
+            fill="var(--bg-elevated)"
+            stroke="var(--border)"
+            strokeWidth="1"
+            strokeDasharray="3 2"
+          />
+          <text x={padL + 8} y={mainBottom + 24} fontSize="7.5" fontWeight="700" letterSpacing="0.04em" fill="var(--text-subtle)">
+            LIBERO EVAL-ONLY CHECKPOINTS (NOT FINE-TUNED ON META-WORLD)
+          </text>
+          {railPoints.map((rp, rIdx) => {
+            const rx = xAt(rp.val);
+            const ry = mainBottom + 36 + rIdx * 17;
+            const anchorRight = rx > padL + plotW * 0.72;
+            return (
+              <g
+                key={`rail-${rp.id}`}
+                style={{ cursor: 'pointer' }}
+                onMouseEnter={() =>
+                  setHoverInfo({
+                    title: `${rp.name} (LIBERO eval-only)`,
+                    sr: 'Not trained on Meta-World',
+                    best: `${axisMeta.label}: ${axisMeta.fmt(rp.val)}`,
+                    wall: 'Alignment reference along X-axis',
+                  })
+                }
+              >
+                {rp.diamond ? (
+                  <rect
+                    x={rx - 4.8}
+                    y={ry - 4.8}
+                    width="9.6"
+                    height="9.6"
+                    transform={`rotate(45 ${rx} ${ry})`}
+                    fill={rp.color}
+                    stroke="var(--bg-elevated)"
+                    strokeWidth="1.4"
+                  />
+                ) : (
+                  <circle cx={rx} cy={ry} r="5.3" fill={rp.color} stroke="var(--bg-elevated)" strokeWidth="1.4" />
+                )}
+                <text
+                  x={anchorRight ? rx - 9 : rx + 9}
+                  y={ry + 3.2}
+                  textAnchor={anchorRight ? 'end' : 'start'}
+                  fontSize="8.4"
+                  fontWeight="700"
+                  fill={rp.color}
+                >
+                  {rp.name} ({axisMeta.fmt(rp.val)})
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Y & X axis titles */}
+          <text
+            x={14}
+            y={padT + mainH / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 14 ${padT + mainH / 2})`}
+            className="sci-axis-label"
+            fontSize="8.4"
+          >
+            Meta-World Transfer SR (%)
+          </text>
+          <text x={padL + plotW / 2} y={H - 2} textAnchor="middle" className="sci-axis-label" fontSize="8.3">
+            {axisMeta.xLabel}
+          </text>
+        </svg>
+      </div>
+    );
+  };
+
+  /* Tab 2: Direct-Effect Causal Controls (Zero Bars! Soft-Prompt Tie Dumbbell + Same-Data ΔSR Forest) */
+  const renderControlsSplit = () => {
+    const W = 360;
+    const H = 228;
+
+    // Panel A: Soft-Prompt ON -> OFF Dumbbell (0..100%)
+    const pLA = 76;
+    const pRA = 20;
+    const pTA = 28;
+    const pBA = 34;
+    const xA = (v) => pLA + (Math.max(0, Math.min(105, v)) / 105) * (W - pLA - pRA);
+    const spTasks = [
+      { id: 'drawer-open-v3', label: 'Drawer Open' },
+      { id: 'pick-place-v3', label: 'Pick & Place' },
+    ];
+
+    // Panel B: Same-Data 50-Demo ΔSR vs Nominal (pp) Forest (-45..+15 pp)
+    const pLB = 68;
+    const pRB = 16;
+    const pTB = 28;
+    const pBB = 34;
+    const xB = (v) => pLB + ((Math.max(-42, Math.min(14, v)) - -42) / 56) * (W - pLB - pRB);
+    const alignConds = [
+      { id: 'null_prompt', label: 'Empty “”' },
+      { id: 'generic_prompt', label: 'Generic' },
+      { id: 'paraphrase', label: 'Paraphrase' },
+      { id: 'color_jitter', label: 'Color Jitter' },
+      { id: 'mask_state', label: 'Mask State' },
+    ];
+    const alignData = BENCH_XVLA_CONTROLS.sameDataAlign.MACRO_AVG;
+
+    return (
+      <div className="vla-bench-split2">
+        {/* Panel A: X-VLA Soft-Prompt Ablation Dumbbell */}
+        <div className="vla-bench-mini-panel">
+          <div className="vla-primer-panel-head">
+            <span>A · Soft-Prompt Ablation (ON vs. OFF)</span>
+            <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>Exact tie</span>
+          </div>
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            width="100%"
+            role="img"
+            aria-label="Horizontal dumbbell showing freezing X-VLA soft prompts yields identical transfer on Drawer Open and Pick and Place"
+            style={{ touchAction: 'pan-y', display: 'block' }}
+            onMouseLeave={() => setHoverInfo(null)}
+          >
+            {[0, 25, 50, 75, 100].map((v) => (
+              <g key={`spa-${v}`}>
+                <line x1={xA(v)} y1={pTA - 4} x2={xA(v)} y2={H - pBA + 4} className="sci-grid-line" />
+                <text x={xA(v)} y={H - 12} textAnchor="middle" className="sci-tick-label" fontSize="8.3">
+                  {v}%
+                </text>
+              </g>
+            ))}
+            {spTasks.map((t, ti) => {
+              const rec = BENCH_XVLA_CONTROLS.softPrompt[t.id];
+              const cy = pTA + (ti + 0.5) * ((H - pTA - pBA) / spTasks.length);
+              const diff = rec.off.sr - rec.on.sr;
+              return (
+                <g key={`sp-${t.id}`}>
+                  <text x={pLA - 8} y={cy + 3.2} textAnchor="end" fontSize="9.2" fontWeight="700" fill="var(--text-muted)">
+                    {t.label}
+                  </text>
+                  {[
+                    { k: 'on', lbl: 'Soft Prompts ON', d: rec.on, dy: -10, color: PAL.teal, hollow: false },
+                    { k: 'off', lbl: 'Soft Prompts OFF', d: rec.off, dy: 10, color: PAL.amber, hollow: true },
+                  ].map((b) => {
+                    const yy = cy + b.dy;
+                    const xLo = xA(Math.max(0, b.d.sr - b.d.sd));
+                    const xHi = xA(Math.min(100, b.d.sr + b.d.sd));
+                    return (
+                      <g
+                        key={`${t.id}-${b.k}`}
+                        style={{ cursor: 'pointer' }}
+                        onMouseEnter={() =>
+                          setHoverInfo({
+                            title: `X-VLA ${b.lbl} · ${t.label}`,
+                            sr: `${b.d.sr.toFixed(1)} ± ${b.d.sd.toFixed(1)}%`,
+                            best: `Difference OFF − ON: ${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pp`,
+                            wall: 'N = 25 demos · 3 seeds',
+                          })
+                        }
+                      >
+                        <line x1={xLo} y1={yy} x2={xHi} y2={yy} stroke={b.color} strokeWidth="1.7" />
+                        <line x1={xLo} y1={yy - 3} x2={xLo} y2={yy + 3} stroke={b.color} strokeWidth="1.2" />
+                        <line x1={xHi} y1={yy - 3} x2={xHi} y2={yy + 3} stroke={b.color} strokeWidth="1.2" />
+                        {b.hollow ? (
+                          <rect
+                            x={xA(b.d.sr) - 4.3}
+                            y={yy - 4.3}
+                            width="8.6"
+                            height="8.6"
+                            transform={`rotate(45 ${xA(b.d.sr)} ${yy})`}
+                            fill="var(--bg-elevated)"
+                            stroke={b.color}
+                            strokeWidth="2.1"
+                          />
+                        ) : (
+                          <circle cx={xA(b.d.sr)} cy={yy} r="4.6" fill={b.color} stroke="var(--bg-elevated)" strokeWidth="1.3" />
+                        )}
+                      </g>
+                    );
+                  })}
+                  <text
+                    x={xA(Math.max(rec.on.sr, rec.off.sr)) + 8}
+                    y={cy + 3}
+                    fontSize="8.1"
+                    fontWeight="800"
+                    fill={PAL.emerald}
+                    stroke="var(--bg-elevated)"
+                    strokeWidth="2.5"
+                    paintOrder="stroke"
+                  >
+                    {diff === 0 ? '0.0 pp (tie)' : `+${diff.toFixed(1)} pp`}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* Panel B: Same-Data 50-Demo ΔSR Forest (X-VLA hugs 0 pp vs. SmolVLA drops) */}
+        <div className="vla-bench-mini-panel">
+          <div className="vla-primer-panel-head">
+            <span>B · Same-Data 50-Demo ΔSR (pp)</span>
+            <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>X-VLA hugs 0 pp</span>
+          </div>
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            width="100%"
+            role="img"
+            aria-label="Horizontal delta-SR forest on identical 50 Meta-World demos showing X-VLA stays flat at 0 pp on empty and generic prompts while SmolVLA drops sharply"
+            style={{ touchAction: 'pan-y', display: 'block' }}
+            onMouseLeave={() => setHoverInfo(null)}
+          >
+            {[-40, -20, 0, 10].map((v) => (
+              <g key={`sdx-${v}`}>
+                <line
+                  x1={xB(v)}
+                  y1={pTB - 4}
+                  x2={xB(v)}
+                  y2={H - pBB + 4}
+                  className={v === 0 ? 'sci-zero-line' : 'sci-grid-line'}
+                  strokeDasharray={v === 0 ? '4 3' : undefined}
+                />
+                <text x={xB(v)} y={H - 12} textAnchor="middle" className="sci-tick-label" fontSize="8.3">
+                  {v > 0 ? `+${v}` : v} pp
+                </text>
+              </g>
+            ))}
+            <text x={xB(0)} y={15} textAnchor="middle" fontSize="7.6" fontWeight="700" fill="var(--text-subtle)">
+              NO CHANGE (0 pp)
+            </text>
+
+            {alignConds.map((c, ci) => {
+              const rowH = (H - pTB - pBB) / alignConds.length;
+              const cy = pTB + (ci + 0.5) * rowH;
+              const xvNom = alignData.xvla.nominal.sr;
+              const smNom = alignData.smolvla.nominal.sr;
+              const xvD = alignData.xvla[c.id].sr - xvNom;
+              const smD = alignData.smolvla[c.id].sr - smNom;
+              return (
+                <g key={`sdc-${c.id}`}>
+                  <text x={pLB - 7} y={cy + 3.2} textAnchor="end" fontSize="8.6" fontWeight="700" fill="var(--text-muted)">
+                    {c.label}
+                  </text>
+                  {[
+                    { m: 'xvla', name: 'X-VLA', color: PAL.teal, d: xvD, raw: alignData.xvla[c.id], dy: -5.5 },
+                    { m: 'smolvla', name: 'SmolVLA', color: PAL.cobalt, d: smD, raw: alignData.smolvla[c.id], dy: 5.5 },
+                  ].map((it) => {
+                    const yy = cy + it.dy;
+                    const x0 = xB(0);
+                    const x1 = xB(it.d);
+                    return (
+                      <g
+                        key={`${c.id}-${it.m}`}
+                        style={{ cursor: 'pointer' }}
+                        onMouseEnter={() =>
+                          setHoverInfo({
+                            title: `Same-Data ${it.name} · ${c.label}`,
+                            sr: `${it.raw.sr.toFixed(1)} ± ${it.raw.sd.toFixed(1)}% (ΔSR ${it.d >= 0 ? '+' : ''}${it.d.toFixed(1)} pp)`,
+                            best: it.m === 'xvla' ? 'X-VLA macro LRI = 0.00 (5/6 unaffected)' : 'SmolVLA macro LRI = 0.56',
+                            wall: 'Identical 50 demos (1,000 steps)',
+                          })
+                        }
+                      >
+                        <line x1={x0} y1={yy} x2={x1} y2={yy} stroke={it.color} strokeWidth="2.4" strokeOpacity="0.82" />
+                        <circle cx={x1} cy={yy} r="4.1" fill={it.color} stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </div>
+    );
+  };
+
+  /* Tab 3: Sample Efficiency Curves (N = 10 -> 25 -> 50 Lines + ±1 SD Ribbons — Zero Bars!) */
+  const renderDemoCurvesSvg = (taskId, compact = false) => {
     const W = compact ? 360 : 740;
     const H = compact ? 188 : 254;
     const padL = compact ? 36 : 48;
-    const padR = 14;
-    const padT = 22;
-    const padB = compact ? 30 : 36;
+    const padR = 18;
+    const padT = 20;
+    const padB = compact ? 28 : 36;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
+    const xPos = { 10: padL + plotW * 0.08, 25: padL + plotW * 0.5, 50: padL + plotW * 0.92 };
     const yAt = (v) => padT + plotH * (1 - Math.max(0, Math.min(100, v)) / 100);
-    const groupW = plotW / budgets.length;
-    const barW = compact ? 17 : 34;
-    const barGap = compact ? 4 : 8;
-    const clusterW = MW_MODELS.length * barW + (MW_MODELS.length - 1) * barGap;
     const tMeta = MW_TASKS.find((t) => t.id === taskId);
 
     return (
@@ -2514,7 +3468,7 @@ export function SmallVlaBenchRq4Transfer() {
           viewBox={`0 0 ${W} ${H}`}
           width="100%"
           role="img"
-          aria-label={`Few-shot success rate versus demonstration count on ${tMeta.label}`}
+          aria-label={`Few-shot sample efficiency curves across 10, 25, and 50 demos on ${tMeta.label}`}
           style={{ touchAction: 'pan-y', display: 'block' }}
           onMouseLeave={() => setHoverInfo(null)}
         >
@@ -2529,226 +3483,48 @@ export function SmallVlaBenchRq4Transfer() {
               </g>
             );
           })}
+          {budgets.map((nd) => (
+            <g key={`xb-${nd}`}>
+              <line x1={xPos[nd]} y1={padT} x2={xPos[nd]} y2={H - padB} className="sci-grid-line" />
+              <text x={xPos[nd]} y={H - 8} textAnchor="middle" fontSize={compact ? '8.8' : '10'} fontWeight="700" fill="var(--text-muted)">
+                N = {nd}
+              </text>
+            </g>
+          ))}
 
-          {budgets.map((nd, bi) => {
-            const gx0 = padL + bi * groupW + (groupW - clusterW) / 2;
-            const gCenter = padL + (bi + 0.5) * groupW;
+          {MW_MODELS.map((m) => {
+            const rows = budgets.map((nd) => BENCH_TRANSFER_FINAL[taskId][m.id].find((r) => r.nDemos === nd));
+            const upper = rows.map((r) => `${xPos[r.nDemos].toFixed(1)},${yAt(r.sr + r.sd).toFixed(1)}`);
+            const lower = [...rows].reverse().map((r) => `${xPos[r.nDemos].toFixed(1)},${yAt(r.sr - r.sd).toFixed(1)}`);
+            const lineD = rows.map((r, i) => `${i === 0 ? 'M' : 'L'}${xPos[r.nDemos].toFixed(1)},${yAt(r.sr).toFixed(1)}`).join(' ');
             return (
-              <g key={`b-${nd}`}>
-                <text x={gCenter} y={H - 9} textAnchor="middle" fontSize={compact ? '9' : '10.2'} fontWeight="700" fill="var(--text-muted)">
-                  N = {nd}
-                </text>
-                {MW_MODELS.map((m, mi) => {
-                  const row = BENCH_TRANSFER_FINAL[taskId][m.id].find((r) => r.nDemos === nd);
-                  const bx = gx0 + mi * (barW + barGap);
-                  const yTop = yAt(row.sr);
-                  const yZero = yAt(0);
-                  const yLo = yAt(Math.max(0, row.sr - row.sd));
-                  const yHi = yAt(Math.min(100, row.sr + row.sd));
-                  const clippedHi = row.sr + row.sd > 100;
-                  const lblY = Math.max(11, Math.min(yTop, yHi) - 4);
-                  return (
-                    <g
-                      key={`${taskId}-${m.id}-${nd}`}
-                      style={{ cursor: 'pointer' }}
-                      onMouseEnter={() =>
-                        setHoverInfo({
-                          title: `${m.name} · ${tMeta.label} (N = ${nd})`,
-                          sr: `${row.sr.toFixed(1)} ± ${row.sd.toFixed(1)}%`,
-                          best: `${row.bestSr.toFixed(1)}% (avg step ${row.bestStep})`,
-                          wall: `${row.wallMin.toFixed(1)} min pure GPU`,
-                        })
-                      }
-                    >
-                      <rect x={bx} y={yTop} width={barW} height={Math.max(1, yZero - yTop)} rx="2.5" fill={m.color} fillOpacity="0.82" />
-                      {row.sd > 0 && (
-                        <>
-                          <line x1={bx + barW / 2} y1={yLo} x2={bx + barW / 2} y2={yHi} stroke="var(--text)" strokeWidth="1.2" />
-                          <line x1={bx + barW / 2 - 3} y1={yLo} x2={bx + barW / 2 + 3} y2={yLo} stroke="var(--text)" strokeWidth="1.1" />
-                          {!clippedHi ? (
-                            <line x1={bx + barW / 2 - 3} y1={yHi} x2={bx + barW / 2 + 3} y2={yHi} stroke="var(--text)" strokeWidth="1.1" />
-                          ) : (
-                            <text x={bx + barW / 2} y={padT - 2} textAnchor="middle" fontSize="8" fill="var(--text)">
-                              ▴
-                            </text>
-                          )}
-                        </>
-                      )}
-                      {!compact && (
-                        <text x={bx + barW / 2} y={lblY} textAnchor="middle" fontSize="8.6" fontWeight="700" fill="var(--text)">
-                          {row.sr.toFixed(0)}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
+              <g key={`sc-${taskId}-${m.id}`}>
+                <polygon points={[...upper, ...lower].join(' ')} fill={m.color} fillOpacity="0.1" />
+                <path d={lineD} fill="none" stroke={m.color} strokeWidth={compact ? '2.1' : '2.5'} />
+                {rows.map((r) => (
+                  <circle
+                    key={`sp-${taskId}-${m.id}-${r.nDemos}`}
+                    cx={xPos[r.nDemos]}
+                    cy={yAt(r.sr)}
+                    r={compact ? '3.6' : '4.4'}
+                    fill={m.color}
+                    stroke="var(--bg-elevated)"
+                    strokeWidth="1.3"
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={() =>
+                      setHoverInfo({
+                        title: `${m.name} · ${tMeta.label} (N = ${r.nDemos})`,
+                        sr: `${r.sr.toFixed(1)} ± ${r.sd.toFixed(1)}%`,
+                        best: `Best ckpt ${r.bestSr.toFixed(1)}% (avg step ${r.bestStep})`,
+                        wall: `${r.wallMin.toFixed(1)} min pure GPU`,
+                      })
+                    }
+                  />
+                ))}
               </g>
             );
           })}
         </svg>
-      </div>
-    );
-  };
-
-  const renderControlsSplit = () => {
-    const W = 360;
-    const H = 226;
-    const padL = 38;
-    const padR = 14;
-    const padT = 24;
-    const padB = 34;
-    const pW = W - padL - padR;
-    const pH = H - padT - padB;
-    const yAt = (v) => padT + pH * (1 - Math.max(0, Math.min(100, v)) / 100);
-
-    const spTasks = [
-      { id: 'drawer-open-v3', label: 'Drawer Open' },
-      { id: 'pick-place-v3', label: 'Pick & Place' },
-    ];
-    const alignConds = [
-      { id: 'nominal', label: 'Nom' },
-      { id: 'paraphrase', label: 'Para' },
-      { id: 'null_prompt', label: 'Null' },
-      { id: 'generic_prompt', label: 'Gen' },
-      { id: 'color_jitter', label: 'Color' },
-      { id: 'mask_state', label: 'State' },
-    ];
-    const alignData = BENCH_XVLA_CONTROLS.sameDataAlign.MACRO_AVG;
-
-    return (
-      <div className="vla-bench-split2">
-        {/* Panel A: X-VLA Soft-Prompt Ablation */}
-        <div className="vla-bench-mini-panel">
-          <div className="vla-primer-panel-head">
-            <span>A · X-VLA Soft-Prompt Ablation (N = 25)</span>
-            <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>3 seeds ± 1 SD</span>
-          </div>
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            width="100%"
-            role="img"
-            aria-label="X-VLA soft prompts enabled versus frozen ablation showing identical transfer on Drawer Open and Pick and Place"
-            style={{ touchAction: 'pan-y', display: 'block' }}
-            onMouseLeave={() => setHoverInfo(null)}
-          >
-            {[0, 25, 50, 75, 100].map((v) => (
-              <g key={`spy-${v}`}>
-                <line x1={padL} y1={yAt(v)} x2={W - padR} y2={yAt(v)} className="sci-grid-line" />
-                <text x={padL - 6} y={yAt(v) + 3.2} textAnchor="end" className="sci-tick-label" fontSize="8.3">
-                  {v}%
-                </text>
-              </g>
-            ))}
-            {spTasks.map((t, ti) => {
-              const rec = BENCH_XVLA_CONTROLS.softPrompt[t.id];
-              const gW = pW / spTasks.length;
-              const bw = 38;
-              const gap = 12;
-              const gx0 = padL + ti * gW + (gW - (2 * bw + gap)) / 2;
-              return (
-                <g key={t.id}>
-                  <text x={padL + (ti + 0.5) * gW} y={H - 10} textAnchor="middle" fontSize="9.6" fontWeight="700" fill="var(--text-muted)">
-                    {t.label}
-                  </text>
-                  {[
-                    { k: 'on', lbl: 'Soft Prompts ON (311M)', d: rec.on, fill: PAL.teal, op: 0.88, dash: false },
-                    { k: 'off', lbl: 'Soft Prompts OFF (310M)', d: rec.off, fill: PAL.amber, op: 0.82, dash: true },
-                  ].map((b, bi) => {
-                    const bx = gx0 + bi * (bw + gap);
-                    const yTop = yAt(b.d.sr);
-                    const yLo = yAt(Math.max(0, b.d.sr - b.d.sd));
-                    const yHi = yAt(Math.min(100, b.d.sr + b.d.sd));
-                    return (
-                      <g
-                        key={`${t.id}-${b.k}`}
-                        style={{ cursor: 'pointer' }}
-                        onMouseEnter={() =>
-                          setHoverInfo({
-                            title: `X-VLA ${b.lbl} · ${t.label}`,
-                            sr: `${b.d.sr.toFixed(1)} ± ${b.d.sd.toFixed(1)}%`,
-                            best: 'Exact tie (soft prompts not driver)',
-                            wall: 'N = 25 demos · 1,000 steps',
-                          })
-                        }
-                      >
-                        <rect x={bx} y={yTop} width={bw} height={Math.max(1, yAt(0) - yTop)} rx="2.5" fill={b.fill} fillOpacity={b.op} />
-                        <line x1={bx + bw / 2} y1={yLo} x2={bx + bw / 2} y2={yHi} stroke="var(--text)" strokeWidth="1.25" />
-                        <text x={bx + bw / 2} y={Math.max(11, Math.min(yTop, yHi) - 4)} textAnchor="middle" fontSize="8.8" fontWeight="700" fill="var(--text)">
-                          {b.d.sr.toFixed(1)}%
-                        </text>
-                      </g>
-                    );
-                  })}
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        {/* Panel B: Same-Data 50-Demo Alignment */}
-        <div className="vla-bench-mini-panel">
-          <div className="vla-primer-panel-head">
-            <span>B · Same-Data 50-Demo Alignment (Macro)</span>
-            <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>X-VLA vs. SmolVLA</span>
-          </div>
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            width="100%"
-            role="img"
-            aria-label="Same-data 50-demo Meta-World alignment comparison between X-VLA and SmolVLA across six probes"
-            style={{ touchAction: 'pan-y', display: 'block' }}
-            onMouseLeave={() => setHoverInfo(null)}
-          >
-            {[0, 25, 50, 75, 100].map((v) => (
-              <g key={`aly-${v}`}>
-                <line x1={padL} y1={yAt(v)} x2={W - padR} y2={yAt(v)} className="sci-grid-line" />
-                <text x={padL - 6} y={yAt(v) + 3.2} textAnchor="end" className="sci-tick-label" fontSize="8.3">
-                  {v}%
-                </text>
-              </g>
-            ))}
-            {alignConds.map((c, ci) => {
-              const gW = pW / alignConds.length;
-              const bw = 15;
-              const gap = 4;
-              const gx0 = padL + ci * gW + (gW - (2 * bw + gap)) / 2;
-              return (
-                <g key={c.id}>
-                  <text x={padL + (ci + 0.5) * gW} y={H - 10} textAnchor="middle" fontSize="8.4" fontWeight="700" fill="var(--text-muted)">
-                    {c.label}
-                  </text>
-                  {[
-                    { m: 'xvla', name: 'X-VLA', color: PAL.teal },
-                    { m: 'smolvla', name: 'SmolVLA', color: PAL.cobalt },
-                  ].map((md, mi) => {
-                    const d = alignData[md.m][c.id];
-                    const bx = gx0 + mi * (bw + gap);
-                    const yTop = yAt(d.sr);
-                    const yLo = yAt(Math.max(0, d.sr - d.sd));
-                    const yHi = yAt(Math.min(100, d.sr + d.sd));
-                    return (
-                      <g
-                        key={`${c.id}-${md.m}`}
-                        style={{ cursor: 'pointer' }}
-                        onMouseEnter={() =>
-                          setHoverInfo({
-                            title: `Same-Data ${md.name} · ${c.label}`,
-                            sr: `${d.sr.toFixed(1)} ± ${d.sd.toFixed(1)}%`,
-                            best: md.m === 'xvla' ? 'X-VLA LRI = 0.00 · Mask State 60.8%' : 'SmolVLA LRI = 0.56 · Mask State 24.2%',
-                            wall: 'Identical 50 demos (1,000 steps)',
-                          })
-                        }
-                      >
-                        <rect x={bx} y={yTop} width={bw} height={Math.max(1, yAt(0) - yTop)} rx="2" fill={md.color} fillOpacity="0.84" />
-                        <line x1={bx + bw / 2} y1={yLo} x2={bx + bw / 2} y2={yHi} stroke="var(--text)" strokeWidth="1.1" />
-                      </g>
-                    );
-                  })}
-                </g>
-              );
-            })}
-          </svg>
-        </div>
       </div>
     );
   };
@@ -2894,14 +3670,22 @@ export function SmallVlaBenchRq4Transfer() {
   return (
     <BenchCard
       chartId="small-vla-bench-rq4-transfer"
-      title="Figure 6 · Cross-Embodiment Transfer &amp; Causal Controls"
-      subtitle="Franka 7-DoF → Sawyer 4-DoF (144/144 runs at 1,000 steps; 3-seed mean ± 1 SD) + X-VLA soft-prompt & same-data alignment controls."
-      takeaway="X-VLA leads transfer (53.5% macro vs. ACT 35.8%, SmolVLA 31.2%, Diffusion 14.0%) despite ranking worst on LIBERO jitter/occlusion—and freezing its soft prompts yields an exact tie (86.7% / 45.0%), isolating the gain to pretrained representations & its 310M policy transformer."
+      title="Figure 6 · Cross-Embodiment Transfer vs. Alignment"
+      subtitle={
+        view === 'dissoc'
+          ? '2D dissociation scatter: LIBERO alignment robustness (X) vs. Meta-World 4-DoF Sawyer transfer (Y, 144 runs; vertical whiskers span N = 10→50 budgets).'
+          : view === 'controls'
+            ? 'Direct-effect causal controls: soft-prompt ON→OFF tie dumbbell (left) and same-data 50-demo ΔSR forest (right).'
+            : 'Franka 7-DoF → Sawyer 4-DoF adaptation (144/144 runs at 1,000 steps; 3-seed mean ± 1 SD).'
+      }
+      takeawayLead="Good cross-embodiment generalization does not correlate with correct alignment."
+      takeaway="The pretrained policy that adapts best to a novel robot arm ranks worst on spatial and occlusion robustness and ignores instructions even on identical demonstrations, while freezing its soft prompts leaves transfer unchanged."
       tabs={[
-        { id: 'demos', label: 'SR vs. Demos (N)' },
+        { id: 'dissoc', label: 'Transfer vs. Alignment' },
         { id: 'controls', label: 'Causal Controls (H5)' },
+        { id: 'demos', label: 'Sample Efficiency' },
         { id: 'curves', label: 'Training Curves' },
-        { id: 'best', label: 'Final vs. Best Ckpt' },
+        { id: 'best', label: 'Final vs. Best' },
       ]}
       activeTab={view}
       onTabChange={(v) => {
@@ -2909,13 +3693,20 @@ export function SmallVlaBenchRq4Transfer() {
         setHoverInfo(null);
       }}
       legend={
-        view === 'controls'
+        view === 'dissoc'
           ? [
-              { label: 'X-VLA (Soft Prompts ON)', color: PAL.teal },
-              { label: 'X-VLA (Soft Prompts OFF)', color: PAL.amber, dashed: true },
-              { label: 'SmolVLA (Same-Data 1k)', color: PAL.cobalt },
+              { label: 'X-VLA (880M)', color: PAL.teal },
+              { label: 'SmolVLA (450M)', color: PAL.cobalt },
+              { label: 'ACT / Diffusion (scratch ref.)', color: PAL.slate, dashed: true },
+              { label: 'π₀.₅ / SmolVLA-Plus (LIBERO-only rail)', color: PAL.violet },
             ]
-          : MW_MODELS.map((m) => ({ label: `${m.name} (${m.params})`, color: m.color }))
+          : view === 'controls'
+            ? [
+                { label: 'X-VLA (Soft Prompts ON)', color: PAL.teal },
+                { label: 'X-VLA (Soft Prompts OFF)', color: PAL.amber, hollow: true },
+                { label: 'SmolVLA (Same-Data 1k)', color: PAL.cobalt },
+              ]
+            : MW_MODELS.map((m) => ({ label: `${m.name} (${m.params})`, color: m.color }))
       }
       readout={
         <div>
@@ -2926,20 +3717,32 @@ export function SmallVlaBenchRq4Transfer() {
                   <strong>{hoverInfo.title}</strong>
                 </span>
                 <span className="sci-readout-pill">
-                  3-seed SR: <strong>{hoverInfo.sr}</strong>
+                  <strong>{hoverInfo.sr}</strong>
                 </span>
                 <span className="sci-readout-pill">
                   <strong>{hoverInfo.best}</strong>
                 </span>
                 <span className="sci-readout-pill">{hoverInfo.wall}</span>
               </>
+            ) : view === 'dissoc' ? (
+              <>
+                <span className="sci-readout-pill">
+                  <strong style={{ color: PAL.teal }}>X-VLA:</strong> <strong>53.5%</strong> transfer (#1) · <strong>−66.7 pp</strong> mean robustness (#4)
+                </span>
+                <span className="sci-readout-pill">
+                  <strong style={{ color: PAL.cobalt }}>SmolVLA:</strong> <strong>31.2%</strong> transfer · <strong>−55.4 pp</strong> mean robustness
+                </span>
+                <span className="sci-readout-pill">
+                  <strong style={{ color: PAL.slate }}>Scratch ACT:</strong> <strong>35.8%</strong> transfer (beats SmolVLA)
+                </span>
+              </>
             ) : view === 'controls' ? (
               <>
                 <span className="sci-readout-pill">
-                  <strong style={{ color: PAL.amber }}>Soft Prompts OFF:</strong> Drawer <strong>86.7%</strong> (vs 85.0%) · Pick-Place <strong>45.0%</strong> (exact tie!)
+                  <strong style={{ color: PAL.amber }}>Soft Prompts OFF:</strong> Drawer <strong>86.7%</strong> (+1.7 pp) · Pick-Place <strong>45.0%</strong> (0.0 pp tie)
                 </span>
                 <span className="sci-readout-pill">
-                  <strong style={{ color: PAL.teal }}>Same-Data X-VLA:</strong> LRI <strong>0.00</strong> (60% nom = 60% null) · Mask State <strong>60.8%</strong>
+                  <strong style={{ color: PAL.teal }}>Same-Data X-VLA:</strong> Empty <strong>0.0 pp</strong> · Generic <strong>−0.8 pp</strong> · Mask State <strong>+0.8 pp</strong>
                 </span>
               </>
             ) : (
@@ -2960,34 +3763,42 @@ export function SmallVlaBenchRq4Transfer() {
             )}
           </div>
           <div className="sci-readout-region">
-            {view === 'controls'
-              ? 'Left: freezing X-VLA’s 0.98M soft prompts yields identical transfer. Right: on identical 50 Meta-World demos, X-VLA still exhibits macro language bypass (LRI = 0.00) yet retains 60.8% on Mask State under relative 4-DoF deltas — showing its 0.0% LIBERO collapse reflects its LIBERO/EE6D checkpoint rather than a universal architectural limit.'
-              : view === 'best'
-              ? 'Rose “/ Best” values flag checkpoint oscillation ≥ 12 pp: Diffusion Policy (constant LR, no EMA) peaks at 55%–60% on Button Press yet drops to 33%–42% by step 1,000.'
-              : view === 'curves'
-              ? 'Toggle Pure GPU Minutes vs. Gradient Steps to see compute asymmetry: ACT finishes 1,000 steps in 6.8 min vs. 21.9 min for X-VLA (3.2× slower on M4 Pro MPS).'
-              : 'All 48 (task, model, budget) cells average 3 seeds (42, 142, 242) × 20 held-out rollouts, dropping Meta-World’s 39-D oracle environment_state.'}
+            {view === 'dissoc'
+              ? 'No audited policy reaches the ideal top-right quadrant: X-VLA sits high on transfer yet far left on every alignment axis, while more robust checkpoints either trail from-scratch ACT (SmolVLA) or were only evaluated on LIBERO. Switch the X-axis pills above to inspect every alignment dimension.'
+              : view === 'controls'
+                ? 'Left: freezing X-VLA’s 0.98M soft prompts yields identical transfer, isolating the gain to pretrained representations and its 310M policy transformer. Right: on identical 50 demos, X-VLA dots hug 0 pp across prompt perturbations (macro LRI = 0.00) while retaining Mask State (+0.8 pp) under relative deltas.'
+                : view === 'best'
+                  ? 'Rose “/ Best” values flag checkpoint oscillation ≥ 12 pp: Diffusion Policy (constant LR, no EMA) peaks at 55%–60% on Button Press yet drops to 33%–42% by step 1,000.'
+                  : view === 'curves'
+                    ? 'Toggle Pure GPU Minutes vs. Gradient Steps to see compute asymmetry: ACT finishes 1,000 steps in 6.8 min vs. 21.9 min for X-VLA (3.2× slower on M4 Pro MPS).'
+                    : 'All 48 (task, model, budget) points average 3 seeds (42, 142, 242) × 20 held-out rollouts, dropping Meta-World’s 39-D oracle environment_state.'}
           </div>
         </div>
       }
-      footerNote="Complete 144/144 in-house runs on lerobot/metaworld_mt50 (single 480×480 corner2 RGB + 4-D proprioception). Switching from 7-DoF dual-camera Franka to 4-DoF single-camera Sawyer requires re-fitting 4-D projections, so curves track adaptation from step 250 → 1,000. Error bars show 3-seed ±1 SD; ▴ marks upper SD > 100%."
+      footerNote="Complete 144/144 in-house runs on lerobot/metaworld_mt50 (single 480×480 corner2 RGB + 4-D proprioception; 4-D heads re-fitted for Sawyer). Shaded ribbons show 3-seed ±1 SD."
     >
-      <div className="vla-bench-panel-strip" style={{ marginTop: 0, marginBottom: '0.55rem' }}>
-        <span className="vla-wiring-spec-chip">
-          <span>Embodiment Shift:</span> <strong>Franka 7-DoF (2 cams) → Sawyer 4-DoF (1 cam, 4-D heads re-fitted)</strong>
-        </span>
-        <span className="vla-wiring-spec-chip">
-          <span>Pretrained Base (frozen VLM):</span> <strong>SmolVLA · X-VLA</strong>
-        </span>
-        <span className="vla-wiring-spec-chip">
-          <span>From Scratch Controls:</span> <strong>ACT · Diffusion</strong>
-        </span>
-        <span className="vla-wiring-spec-chip">
-          <span>π₀.₅ (4.1B):</span> <strong>Eval-only (LIBERO)</strong>
-        </span>
-      </div>
+      {view === 'dissoc' && (
+        <div className="vla-bridge-subbar" role="group" aria-label="Select alignment X-axis">
+          <span className="vla-primer-ctrl-label">Alignment X-axis:</span>
+          {ALIGN_AXES.map((ax) => (
+            <button
+              key={ax.id}
+              type="button"
+              data-rq4-axis={ax.id}
+              aria-pressed={alignAxis === ax.id}
+              className={`vla-primer-pill ${alignAxis === ax.id ? 'is-active' : ''}`}
+              onClick={() => {
+                setAlignAxis(ax.id);
+                setHoverInfo(null);
+              }}
+            >
+              {ax.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {view !== 'controls' && (
+      {(view === 'demos' || view === 'curves' || view === 'best') && (
         <div className="vla-bridge-subbar" role="group" aria-label="Meta-World task filter">
           <span className="vla-primer-ctrl-label">Task:</span>
           {view !== 'curves' && (
@@ -3054,13 +3865,15 @@ export function SmallVlaBenchRq4Transfer() {
         </div>
       )}
 
-      {view === 'controls' ? (
+      {view === 'dissoc' ? (
+        renderDissociationScatter()
+      ) : view === 'controls' ? (
         renderControlsSplit()
       ) : view === 'demos' ? (
         taskScope === 'all' ? (
-          <div className="vla-bench-mw-grid">{MW_TASKS.map((t) => renderDemoBarsSvg(t.id, true))}</div>
+          <div className="vla-bench-mw-grid">{MW_TASKS.map((t) => renderDemoCurvesSvg(t.id, true))}</div>
         ) : (
-          renderDemoBarsSvg(taskScope, false)
+          renderDemoCurvesSvg(taskScope, false)
         )
       ) : view === 'curves' ? (
         renderCurvesSvg()
@@ -3076,15 +3889,15 @@ export function SmallVlaBenchRq4Transfer() {
    ========================================================================== */
 
 const EFF_GROUPS = [
+  { id: 'overall', label: 'Overall (40 tasks)' },
   { id: 'libero_spatial', label: 'Spatial' },
   { id: 'libero_object', label: 'Object' },
   { id: 'libero_goal', label: 'Goal' },
-  { id: 'libero_10', label: 'Long' },
-  { id: 'overall', label: 'Overall' },
+  { id: 'libero_10', label: 'Long (LIBERO-10)' },
 ];
 
 export function SmallVlaBenchRq5Efficiency() {
-  const [view, setView] = useState('suites');
+  const [view, setView] = useState('pareto'); // Default to Pareto bubble scatter (zero bars!)
   const [hoverKey, setHoverKey] = useState(null);
 
   const W = 740;
@@ -3099,69 +3912,60 @@ export function SmallVlaBenchRq5Efficiency() {
   const getCell = (mId, gId) =>
     gId === 'overall' ? BENCH_EFFICIENCY_DATA.overall[mId] : BENCH_EFFICIENCY_DATA.perSuite[mId][gId];
 
-  const renderSuitesSvg = () => {
-    const yAt = (v) => padT + plotH * (1 - (Math.max(50, v) - 50) / 50);
-    const groupW = plotW / EFF_GROUPS.length;
-    const barW = 26;
-    const barGap = 6;
-    const clusterW = VLA_MODELS.length * barW + (VLA_MODELS.length - 1) * barGap;
+  /* Cleveland Horizontal Dot-Whisker Plot (Replaces 15-bar grid!) */
+  const renderSuitesDotSvg = () => {
+    const pL = 138;
+    const pR = 26;
+    const pT = 24;
+    const pB = 34;
+    const rowH = 42;
+    const svgH = pT + EFF_GROUPS.length * rowH + pB;
+    const pW = W - pL - pR;
+    const xAt = (v) => pL + ((Math.max(60, Math.min(102, v)) - 60) / 42) * pW;
+    const yOff = { smolvla: -9, xvla: 0, pi05: 9 };
 
     return (
       <div className="vla-bench-svg-box">
         <svg
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`0 0 ${W} ${svgH}`}
           width="100%"
           role="img"
-          aria-label="Canonical LIBERO per-suite and overall nominal success rates with 95 percent Wilson CIs"
+          aria-label="Horizontal dot-whisker plot of canonical LIBERO per-suite and overall nominal success rates with 95 percent Wilson CIs"
           style={{ touchAction: 'pan-y', display: 'block' }}
           onMouseLeave={() => setHoverKey(null)}
         >
-          {[50, 60, 70, 80, 90, 100].map((v) => {
-            const yy = yAt(v);
+          {[60, 70, 80, 90, 100].map((v) => {
+            const gx = xAt(v);
             return (
-              <g key={`ey-${v}`}>
-                <line x1={padL} y1={yy} x2={W - padR} y2={yy} className="sci-grid-line" />
-                <text x={padL - 8} y={yy + 3.5} textAnchor="end" className="sci-tick-label">
+              <g key={`ex-${v}`}>
+                <line x1={gx} y1={pT - 6} x2={gx} y2={svgH - pB + 4} className="sci-grid-line" />
+                <text x={gx} y={svgH - 12} textAnchor="middle" className="sci-tick-label">
                   {v}%
                 </text>
               </g>
             );
           })}
           {EFF_GROUPS.map((g, gi) => {
-            const gx0 = padL + gi * groupW + (groupW - clusterW) / 2;
-            const gCenter = padL + (gi + 0.5) * groupW;
+            const cy = pT + (gi + 0.5) * rowH;
             const isOver = g.id === 'overall';
             return (
               <g key={g.id}>
                 {isOver && (
-                  <rect
-                    x={padL + gi * groupW + 4}
-                    y={padT - 4}
-                    width={groupW - 8}
-                    height={plotH + 8}
-                    rx="4"
-                    fill="var(--accent)"
-                    fillOpacity="0.06"
-                  />
+                  <rect x="6" y={cy - rowH / 2 + 2} width={W - 12} height={rowH - 4} rx="3" fill="var(--accent)" fillOpacity="0.06" />
                 )}
                 <text
-                  x={gCenter}
-                  y={H - 12}
-                  textAnchor="middle"
-                  fontSize="10.2"
-                  fontWeight={isOver ? '800' : '700'}
+                  x={pL - 12}
+                  y={cy + 3.5}
+                  textAnchor="end"
+                  fontSize="10"
+                  fontWeight={isOver ? '800' : '600'}
                   fill={isOver ? 'var(--text)' : 'var(--text-muted)'}
                 >
                   {g.label}
                 </text>
-                {VLA_MODELS.map((m, mi) => {
+                {VLA_MODELS.map((m) => {
                   const d = getCell(m.id, g.id);
-                  const bx = gx0 + mi * (barW + barGap);
-                  const yTop = yAt(d.sr);
-                  const yBase = yAt(50);
-                  const yLo = yAt(Math.max(50, d.ciLo));
-                  const yHi = yAt(Math.min(100, d.ciHi));
-                  const lblY = Math.max(12, Math.min(yTop, yHi) - 5);
+                  const yy = cy + yOff[m.id];
                   const k = `${g.id}:${m.id}`;
                   const isHov = hoverKey === k;
                   return (
@@ -3171,13 +3975,10 @@ export function SmallVlaBenchRq5Efficiency() {
                       onMouseEnter={() => setHoverKey(k)}
                       onClick={() => setHoverKey(k)}
                     >
-                      <rect x={bx} y={yTop} width={barW} height={Math.max(1, yBase - yTop)} rx="2.5" fill={m.color} fillOpacity={isHov ? 0.96 : 0.8} />
-                      <line x1={bx + barW / 2} y1={yLo} x2={bx + barW / 2} y2={yHi} stroke="var(--text)" strokeWidth="1.35" />
-                      <line x1={bx + barW / 2 - 3.5} y1={yLo} x2={bx + barW / 2 + 3.5} y2={yLo} stroke="var(--text)" strokeWidth="1.2" />
-                      <line x1={bx + barW / 2 - 3.5} y1={yHi} x2={bx + barW / 2 + 3.5} y2={yHi} stroke="var(--text)" strokeWidth="1.2" />
-                      <text x={bx + barW / 2} y={lblY} textAnchor="middle" fontSize="8.6" fontWeight="700" fill="var(--text)">
-                        {d.sr.toFixed(1)}
-                      </text>
+                      <line x1={xAt(d.ciLo)} y1={yy} x2={xAt(d.ciHi)} y2={yy} stroke={m.color} strokeWidth={isHov ? '2.4' : '1.8'} />
+                      <line x1={xAt(d.ciLo)} y1={yy - 3} x2={xAt(d.ciLo)} y2={yy + 3} stroke={m.color} strokeWidth="1.3" />
+                      <line x1={xAt(d.ciHi)} y1={yy - 3} x2={xAt(d.ciHi)} y2={yy + 3} stroke={m.color} strokeWidth="1.3" />
+                      <circle cx={xAt(d.sr)} cy={yy} r={isHov ? '5.2' : '4.3'} fill={m.color} stroke="var(--bg-elevated)" strokeWidth="1.3" />
                     </g>
                   );
                 })}
@@ -3323,10 +4124,11 @@ export function SmallVlaBenchRq5Efficiency() {
       chartId="small-vla-bench-rq5-efficiency"
       title="Figure A1 · Canonical LIBERO Accuracy vs. Laptop Cost"
       subtitle="All 4 canonical suites × 10 tasks × 20 episodes (n = 800 / model) on Apple M4 Pro 20-core integrated GPU (PyTorch MPS)."
-      takeaway="Nominally, X-VLA leads at 97.8% (57.3 Hz, 3.28 GB), π₀.₅ reaches 96.6% (9.7 Hz, 8.73 GB), and SmolVLA runs in just 0.86 GB / 183.6 ms per chunk (84.6%, lagging primarily on long-horizon LIBERO-10 at 71.5%)."
+      takeawayLead="Compact VLAs rival multi-billion-parameter leaderboard accuracy on a single laptop at a fraction of the memory and latency."
+      takeaway="On unmodified canonical LIBERO, X-VLA matches the scaling anchor at far higher control frequency, while SmolVLA fits in minimal unified memory and trails mainly on long-horizon tasks."
       tabs={[
-        { id: 'suites', label: 'Per-Suite Accuracy' },
         { id: 'pareto', label: 'Pareto: SR vs. Hz' },
+        { id: 'suites', label: 'Per-Suite Dot Plot' },
         { id: 'table', label: 'Summary Table' },
       ]}
       activeTab={view}
@@ -3366,7 +4168,8 @@ export function SmallVlaBenchRq5Efficiency() {
             )}
           </div>
           <div className="sci-readout-region">
-            Y-axis zooms to 50%–100% on Per-Suite Accuracy to separate tight nominal intervals cleanly; all error bars are exact 95% Wilson binomial CIs (n = 200 per suite, n = 800 overall).
+            Bubble area scales with total parameter count while vertical bars show exact 95% Wilson CIs (n = 800 overall;
+            switch to Per-Suite Dot Plot for the breakdown across all four suites).
           </div>
         </div>
       }
@@ -3377,7 +4180,7 @@ export function SmallVlaBenchRq5Efficiency() {
         </>
       }
     >
-      {view === 'suites' ? renderSuitesSvg() : view === 'pareto' ? renderParetoSvg() : renderTable()}
+      {view === 'pareto' ? renderParetoSvg() : view === 'suites' ? renderSuitesDotSvg() : renderTable()}
     </BenchCard>
   );
 }
