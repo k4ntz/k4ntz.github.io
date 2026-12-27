@@ -66,8 +66,8 @@
         "show_in_resume_short": false
     },
     {
-        "title": "Stress-Testing Small VLAs: Shortcuts, Brittleness & Transfer",
-        "organization": "Small-VLA Series · Part 3 of 3 · Empirical Benchmark",
+        "title": "Auditing Small VLAs for Shortcuts & Hidden Brittleness",
+        "organization": "Small-VLA Series · Part 3 of 3 · Causal Audit",
         "start": "2026",
         "end": "Present",
         "location": "Munich, Germany",
@@ -80,11 +80,11 @@
             "LeRobot"
         ],
         "links": {
-            "Read Benchmark": "/blogs/small-vla-bench/",
+            "Read Audit": "/blogs/small-vla-bench/",
             "Part 1: Primer": "/blogs/small-vla-foundations/",
             "Part 2: Architectures": "/blogs/small-vla-architectures/"
         },
-        "description": "Empirical audit of SmolVLA, X-VLA, and π₀.₅ plus scratch ACT and Diffusion Policy running locally on Apple M4 Pro MPS.\nExposes empty-prompt shortcuts, habitual swapped-target execution, a HackAtari-style Simplification Paradox, spatial pose-jitter brittleness, and 144-run Meta-World cross-embodiment transfer gaps.",
+        "description": "7,800-episode counterfactual audit and five causal de-confounding controls across SmolVLA, SmolVLA-Plus, X-VLA, π₀.₅, π₀.₅-Quantiles, ACT, and Diffusion Policy on LIBERO and Meta-World.\nSeparates training-fixable shortcuts (clutter, jitter, 3rd-person occlusion) from uncovered axes (bag-of-nouns lexical gap, proprioception dropout) and exposes a Transferability–Robustness Dissociation.",
         "show_on_website": true,
         "show_in_resume": false,
         "show_in_resume_short": false

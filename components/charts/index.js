@@ -101,6 +101,7 @@ import {
   SmallVlaBenchRq3Chunking,
   SmallVlaBenchRq4Transfer,
   SmallVlaBenchRq5Efficiency,
+  SmallVlaBenchEfficiencyAppendix,
 } from '@/components/charts/smallVlaBenchCharts';
 import {
   VlaPrimerTokensChart,
@@ -356,6 +357,7 @@ export const SCIENTIFIC_CHARTS = {
   'small-vla-bench-rq3-chunking': SmallVlaBenchRq3Chunking,
   'small-vla-bench-rq4-transfer': SmallVlaBenchRq4Transfer,
   'small-vla-bench-rq5-efficiency': SmallVlaBenchRq5Efficiency,
+  'small-vla-bench-efficiency-appendix': SmallVlaBenchEfficiencyAppendix,
   'cad-house-viewer': CadHouseViewer,
   'cad-sculta-viewer': CadScultaViewer,
   'cad-figure-viewer': CadFigureViewer,
@@ -535,6 +537,8 @@ export function ScientificChartByName({ name }) {
       return <SmallVlaBenchRq4Transfer />;
     case 'small-vla-bench-rq5-efficiency':
       return <SmallVlaBenchRq5Efficiency />;
+    case 'small-vla-bench-efficiency-appendix':
+      return <SmallVlaBenchEfficiencyAppendix />;
     case 'cad-house-viewer':
       return <CadHouseViewer />;
     case 'cad-sculta-viewer':

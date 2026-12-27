@@ -11717,6 +11717,26 @@ html[data-bs-theme="dark"] .vla-bench-outcome.is-amber {
   position: relative;
 }
 
+.vla-bench-split2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+@media (max-width: 720px) {
+  .vla-bench-split2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vla-bench-appendix-card {
+  margin-top: 0.5rem;
+}
+
+.vla-bench-appendix-card .sci-chart-card {
+  margin: 0;
+}
+
 .vla-bench-hover-tip {
   position: absolute;
   z-index: 12;

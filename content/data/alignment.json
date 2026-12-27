@@ -1,7 +1,7 @@
 [
     {
-        "title": "Stress-Testing Small VLAs — Shortcuts, Habitual Execution & the Simplification Paradox",
-        "organization": "Small-VLA Benchmark · Part 3 of 3",
+        "title": "Auditing Small VLAs for Shortcuts & Hidden Brittleness",
+        "organization": "Small-VLA Causal Audit · Part 3 of 3",
         "start": "2026",
         "end": "Present",
         "image": "/images/blogs/small-vla-bench.jpg",
@@ -15,7 +15,7 @@
             "Paper Summary": "/blogs/small-vla-bench/",
             "Part 2: Architectures": "/blogs/small-vla-architectures/"
         },
-        "description": "Applies HackAtari-style causal counterfactual probing to Vision-Language-Action robot policies (SmolVLA, X-VLA, π₀.₅) on LIBERO and Meta-World.\nExposes empty-prompt visual shortcutting (LRI = 0.390 for π₀.₅), habitual execution on swapped targets (63.3% on LIBERO-10), and a Simplification Paradox when distractors are removed (−30.0 pp for SmolVLA).",
+        "description": "Pairs 18 MuJoCo counterfactual probes with five causal de-confounding controls (SmolVLA-Plus, π₀.₅-Quantiles, 3k-step stop-grad, state dropout, X-VLA soft prompts) on LIBERO and Meta-World.\nExposes active cross-scene shortcuts, a universal bag-of-nouns lexical gap, a 0% vs. 98.3% proprioception divide, and proves identical-architecture data augmentation cures the Simplification Paradox (−30.0 pp → 0.0 pp).",
         "show_on_website": true,
         "show_in_resume": false,
         "show_in_resume_short": false
