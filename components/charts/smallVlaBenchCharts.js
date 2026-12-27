@@ -153,14 +153,30 @@ function BenchCard({
               >
                 <span
                   className="sci-legend-swatch"
-                  style={{
-                    backgroundColor: item.dashed || item.hollow ? 'transparent' : item.color,
-                    borderTop: item.dashed ? `2.5px dashed ${item.color}` : 'none',
-                    border: item.hollow ? `2px solid ${item.color}` : undefined,
-                    height: item.dashed ? '2.5px' : '9px',
-                    width: item.dashed ? '14px' : '9px',
-                    borderRadius: item.dashed ? '0' : item.hollow ? '50%' : '2px',
-                  }}
+                  style={
+                    item.dashed
+                      ? {
+                          backgroundColor: 'transparent',
+                          borderTop: `2.5px dashed ${item.color}`,
+                          height: '2.5px',
+                          width: '14px',
+                          borderRadius: '0',
+                        }
+                      : item.hollow
+                        ? {
+                            backgroundColor: 'transparent',
+                            border: `2px solid ${item.color}`,
+                            height: '9px',
+                            width: '9px',
+                            borderRadius: '50%',
+                          }
+                        : {
+                            backgroundColor: item.color,
+                            height: '9px',
+                            width: '9px',
+                            borderRadius: '2px',
+                          }
+                  }
                 />
                 {item.label}
               </span>
@@ -1013,11 +1029,11 @@ export function SmallVlaBenchRq1Language() {
   /* Tab 1: Prompt Ignorance vs. Model Scale (Slope-Trend Chart — Zero Bars!) */
   const renderBypassScaleSvg = () => {
     const W = 740;
-    const H = 264;
+    const H = 278;
     const padL = 52;
     const padR = 104;
     const padT = 26;
-    const padB = 46;
+    const padB = 56;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const yAt = (v) => padT + plotH * (1 - v / 100);
@@ -1108,10 +1124,10 @@ export function SmallVlaBenchRq1Language() {
             return (
               <g key={`col-${m.id}`}>
                 <line x1={cx} y1={padT} x2={cx} y2={H - padB} stroke="var(--border)" strokeWidth="1" strokeDasharray="2 3" />
-                <text x={cx} y={H - 24} textAnchor="middle" fontSize="10.1" fontWeight="700" fill={m.color}>
+                <text x={cx} y={H - 36} textAnchor="middle" fontSize="10.1" fontWeight="700" fill={m.color}>
                   {m.name}
                 </text>
-                <text x={cx} y={H - 11} textAnchor="middle" fontSize="8.2" fill="var(--text-subtle)">
+                <text x={cx} y={H - 23} textAnchor="middle" fontSize="8.2" fill="var(--text-subtle)">
                   {m.params}
                 </text>
               </g>
@@ -1215,7 +1231,7 @@ export function SmallVlaBenchRq1Language() {
             </g>
           ))}
 
-          <text x={padL + plotW / 2} y={H - 1} textAnchor="middle" className="sci-axis-label" fontSize="8.3">
+          <text x={padL + plotW / 2} y={H - 4} textAnchor="middle" className="sci-axis-label" fontSize="8.3">
             Checkpoint Ordered by Scale (450M → 4.1B · {scopeMeta.label})
           </text>
         </svg>
@@ -2947,12 +2963,12 @@ export function SmallVlaBenchRq4Transfer() {
   /* Tab 1 (Default): 2D Dissociation Quadrant Scatter — Transfer vs. Alignment */
   const renderDissociationScatter = () => {
     const W = 740;
-    const H = 312;
+    const H = 324;
     const padL = 56;
     const padR = 26;
     const padT = 26;
     const railH = 56; // Dedicated 2-lane bottom rail for LIBERO-only checkpoints (pi0.5, SmolVLA-Plus)
-    const padB = 34;
+    const padB = 44;
     const mainBottom = H - padB - railH - 12;
     const mainH = mainBottom - padT;
     const plotW = W - padL - padR;
@@ -3030,7 +3046,7 @@ export function SmallVlaBenchRq4Transfer() {
                   className={v === 0 && alignAxis !== 'lri' ? 'sci-zero-line' : 'sci-grid-line'}
                   strokeDasharray={v === 0 && alignAxis !== 'lri' ? '4 3' : undefined}
                 />
-                <text x={gx} y={H - 16} textAnchor="middle" className="sci-tick-label">
+                <text x={gx} y={H - 24} textAnchor="middle" className="sci-tick-label">
                   {alignAxis === 'lri' ? v.toFixed(2) : v === 0 ? '0 pp' : `${v} pp`}
                 </text>
               </g>
@@ -3106,7 +3122,17 @@ export function SmallVlaBenchRq4Transfer() {
                     })
                   }
                 />
-                <text x={p.xMw + 9} y={p.y + 3} fontSize="7.9" fontWeight="700" fill={p.color}>
+                <text
+                  x={p.xMw}
+                  y={p.y - 10}
+                  textAnchor="start"
+                  fontSize="8.0"
+                  fontWeight="700"
+                  fill={p.color}
+                  stroke="var(--bg-elevated)"
+                  strokeWidth="2.8"
+                  paintOrder="stroke"
+                >
                   MW LRI {mwLri[p.id].toFixed(2)}
                 </text>
               </g>
@@ -3233,7 +3259,7 @@ export function SmallVlaBenchRq4Transfer() {
           >
             Meta-World Transfer SR (%)
           </text>
-          <text x={padL + plotW / 2} y={H - 2} textAnchor="middle" className="sci-axis-label" fontSize="8.3">
+          <text x={padL + plotW / 2} y={H - 5} textAnchor="middle" className="sci-axis-label" fontSize="8.3">
             {axisMeta.xLabel}
           </text>
         </svg>
@@ -3346,16 +3372,17 @@ export function SmallVlaBenchRq4Transfer() {
                     );
                   })}
                   <text
-                    x={xA(Math.max(rec.on.sr, rec.off.sr)) + 8}
-                    y={cy + 3}
-                    fontSize="8.1"
+                    x={xA(rec.on.sr)}
+                    y={cy - 18}
+                    textAnchor="middle"
+                    fontSize="8.2"
                     fontWeight="800"
                     fill={PAL.emerald}
                     stroke="var(--bg-elevated)"
-                    strokeWidth="2.5"
+                    strokeWidth="2.6"
                     paintOrder="stroke"
                   >
-                    {diff === 0 ? '0.0 pp (tie)' : `+${diff.toFixed(1)} pp`}
+                    {diff === 0 ? '0.0 pp (tie)' : `+${diff.toFixed(1)} pp (tie)`}
                   </text>
                 </g>
               );
