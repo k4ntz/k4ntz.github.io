@@ -691,13 +691,13 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
             </div>
 
             <button type="button" className="snap-cue-btn mobile-snap-cue" onClick={() => jumpTo('pane-4b')}>
-              <span>Publications &amp; Skills</span>
+              <span>Selected Publications</span>
               <span aria-hidden="true">↓</span>
             </button>
           </div>
 
-          <div id="pane-4b" className="mobile-pane is-cv-part">
-            {features.publications && selectedPublications.length > 0 && (
+          {features.publications && selectedPublications.length > 0 && (
+            <div id="pane-4b" className="mobile-pane is-cv-part">
               <div className="snap-cv-card">
                 <div className="snap-cv-card-head">
                   <h3>Selected Publications</h3>
@@ -751,9 +751,20 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                   </button>
                 )}
               </div>
-            )}
 
-            {features.skills && skills && (
+              <button
+                type="button"
+                className="snap-cue-btn mobile-snap-cue"
+                onClick={() => jumpTo(features.skills && skills ? 'pane-4c' : 'site-footer')}
+              >
+                <span>{features.skills && skills ? 'Skills & Languages' : '05 · Footer & Links'}</span>
+                <span aria-hidden="true">↓</span>
+              </button>
+            </div>
+          )}
+
+          {features.skills && skills && (
+            <div id="pane-4c" className="mobile-pane mobile-pane-alt is-cv-part">
               <div className="snap-skills-card">
                 <div className="snap-cv-card-head" style={{ marginBottom: '0.5rem' }}>
                   <h3 id="skills">Skills &amp; Languages</h3>
@@ -761,13 +772,13 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                 </div>
                 <Skills skills={skills} />
               </div>
-            )}
 
-            <button type="button" className="snap-cue-btn mobile-snap-cue" onClick={() => jumpTo('site-footer')}>
-              <span>05 · Footer &amp; Links</span>
-              <span aria-hidden="true">↓</span>
-            </button>
-          </div>
+              <button type="button" className="snap-cue-btn mobile-snap-cue" onClick={() => jumpTo('site-footer')}>
+                <span>05 · Footer &amp; Links</span>
+                <span aria-hidden="true">↓</span>
+              </button>
+            </div>
+          )}
         </Container>
 
         <button type="button" className="snap-cue-btn" onClick={() => jumpTo('site-footer')}>
