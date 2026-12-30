@@ -8666,8 +8666,16 @@ html.has-expanded-cv .snap-pane.is-cv {
     font-size: 0.63rem;
   }
 
-  .mobile-pane .home-swiss-wall-card .home-swiss-wall-head span:first-child {
+  .mobile-pane .home-swiss-wall-card .home-swiss-wall-head > span:first-child {
     display: none;
+  }
+
+  .desktop-only-inline {
+    display: none;
+  }
+
+  .mobile-tap-lead {
+    text-transform: uppercase;
   }
 
   .mobile-pane .home-swiss-wall-card .home-swiss-wall {
@@ -8743,15 +8751,19 @@ html.has-expanded-cv .snap-pane.is-cv {
     z-index: 1;
   }
 
+  html[data-bs-theme="dark"] .snap-pane .track-media img {
+    filter: brightness(0.92) contrast(1.04);
+  }
+
   html[data-bs-theme="dark"] .snap-pane .track-media::after {
     background: linear-gradient(
       180deg,
-      rgba(13, 16, 22, 0.91) 0%,
-      rgba(13, 16, 22, 0.72) 32%,
-      rgba(13, 16, 22, 0.08) 54%,
-      rgba(13, 16, 22, 0.08) 69%,
-      rgba(13, 16, 22, 0.91) 93%,
-      rgba(13, 16, 22, 0.96) 100%
+      rgba(13, 16, 22, 0.88) 0%,
+      rgba(13, 16, 22, 0.62) 29%,
+      rgba(13, 16, 22, 0.16) 51%,
+      rgba(13, 16, 22, 0.16) 69%,
+      rgba(13, 16, 22, 0.84) 92%,
+      rgba(13, 16, 22, 0.93) 100%
     );
   }
 
@@ -8924,8 +8936,8 @@ html.has-expanded-cv .snap-pane.is-cv {
       "meta  action";
     align-items: center;
     column-gap: 0.5rem;
-    row-gap: 0.22rem;
-    padding: 0.38rem 0;
+    row-gap: 0.18rem;
+    padding: 0.3rem 0;
   }
 
   .snap-pub-main {
@@ -8934,37 +8946,46 @@ html.has-expanded-cv .snap-pane.is-cv {
 
   .snap-pub-title {
     grid-area: title;
-    font-size: 0.8rem;
-    line-height: 1.25;
+    font-size: 0.79rem;
+    line-height: 1.23;
   }
 
   .snap-pub-meta {
     grid-area: meta;
-    font-size: 0.65rem;
-    line-height: 1.25;
+    font-size: 0.64rem;
+    line-height: 1.23;
     margin-top: 0;
   }
 
   .snap-pub-link {
     grid-area: action;
-    font-size: 0.66rem;
-    padding: 0.15rem 0.44rem;
+    font-size: 0.65rem;
+    padding: 0.14rem 0.42rem;
     white-space: nowrap;
   }
 
+  .mobile-pane .snap-expand-btn {
+    margin-top: 0.28rem;
+  }
+
   .snap-skills-card {
-    margin-top: 0.6rem;
-    padding: 0.6rem 0.84rem;
+    margin-top: 0.48rem;
+    padding: 0.52rem 0.78rem;
+  }
+
+  .snap-skills-card .snap-cv-card-head {
+    margin-bottom: 0.28rem !important;
+    padding-bottom: 0.2rem;
   }
 
   .snap-skills-card .skills-grid {
     grid-template-columns: 1fr;
-    row-gap: 0.18rem;
+    row-gap: 0.14rem;
   }
 
   .snap-skills-card .skills-grid dt {
-    font-size: 0.65rem;
-    margin-top: 0.24rem;
+    font-size: 0.64rem;
+    margin-top: 0.18rem;
   }
 
   .snap-skills-card .skills-grid dt:first-of-type {
@@ -8972,13 +8993,13 @@ html.has-expanded-cv .snap-pane.is-cv {
   }
 
   .snap-skills-card .skills-grid dd {
-    gap: 0.28rem;
-    margin-bottom: 0.14rem;
+    gap: 0.24rem 0.26rem;
+    margin-bottom: 0.08rem;
   }
 
   .snap-skills-card .swiss-chip {
-    font-size: 0.67rem !important;
-    padding: 0.13rem 0.42rem !important;
+    font-size: 0.65rem !important;
+    padding: 0.11rem 0.38rem !important;
   }
 
   /* Compact Homepage Mobile Footer (Fits in 1 Screen) */

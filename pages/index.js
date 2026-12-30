@@ -447,7 +447,10 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                 <div className="home-swiss-wall-card">
                   <div className="home-swiss-wall-head">
                     <span>Selected Visual Explainers</span>
-                    <span>Hover or tap any illustration to open</span>
+                    <span>
+                      <span className="desktop-only-inline">Hover or </span>
+                      <span className="mobile-tap-lead">tap</span> any illustration to open
+                    </span>
                   </div>
                   <div className="home-swiss-wall">
                     {swissWallPosts.map((post) => (
