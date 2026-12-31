@@ -8709,11 +8709,18 @@ html.has-expanded-cv .snap-pane.is-cv {
 
   .snap-pane .home-spotlight-meta {
     grid-area: meta;
-    font-size: clamp(0.64rem, 1.02svh, 0.69rem);
-    gap: 0.25rem 0.45rem;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: clamp(0.6rem, 2.7vw, 0.69rem);
+    gap: 0.35rem;
     margin-top: 0.1rem;
-    padding-top: clamp(0.26rem, 0.5svh, 0.36rem);
+    padding-top: clamp(0.24rem, 0.48svh, 0.36rem);
     border-top: 1px dashed var(--border);
+  }
+
+  .snap-pane .home-spotlight-meta .blog-card-figs-cue {
+    padding: 0.08rem 0.36rem;
+    font-size: inherit;
   }
 
   .snap-pane .home-spotlight-media {
