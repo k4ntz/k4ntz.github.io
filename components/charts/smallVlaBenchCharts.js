@@ -133,7 +133,7 @@ function BenchCard({
       </div>
 
       {readout && <div className="sci-chart-readout">{readout}</div>}
-      {footerNote && <div className="sci-chart-footer">{footerNote}</div>}
+      {footerNote && <div className="sci-chart-footer-note">{footerNote}</div>}
     </figure>
   );
 }
@@ -401,7 +401,7 @@ export function SmallVlaBenchFig1() {
           })}
 
           {/* Axis ticks for Panel a */}
-          {[0, 50, 85, 100].map((tk) => (
+          {[0, 50, 100].map((tk) => (
             <text
               key={`tk-${tk}`}
               x={barX0 + (tk / 100) * barW}
@@ -889,16 +889,16 @@ export function SmallVlaBenchRq2Robustness() {
             <text x={170} y={20} fontSize="12" fontWeight="700" fill="var(--text)">
               a · The Vision–Proprioception Inversion
             </text>
-            <text x={zeroX - halfW / 2} y={42} textAnchor="middle" fontSize="9.6" fontWeight="700" fill="#dc2626">
+            <text x={zeroX - halfW / 2 - 12} y={42} textAnchor="middle" fontSize="9.1" fontWeight="700" fill="#dc2626">
               Succeeds BLIND (both cams OFF)
             </text>
-            <text x={zeroX - halfW / 2} y={55} textAnchor="middle" fontSize="9" fill="var(--text-muted)">
+            <text x={zeroX - halfW / 2 - 12} y={55} textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
               Expected: 0% · Shock: π0 = 67%
             </text>
-            <text x={zeroX + halfW / 2 + 16} y={42} textAnchor="middle" fontSize="9.6" fontWeight="700" fill="#0d9488">
+            <text x={zeroX + halfW / 2 + 28} y={42} textAnchor="middle" fontSize="9.1" fontWeight="700" fill="#0d9488">
               Succeeds WITHOUT Joint State (cams ON)
             </text>
-            <text x={zeroX + halfW / 2 + 16} y={55} textAnchor="middle" fontSize="9" fill="var(--text-muted)">
+            <text x={zeroX + halfW / 2 + 28} y={55} textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
               Shock: 4/7 hit 0% despite clear vision
             </text>
 
@@ -1157,7 +1157,7 @@ export function SmallVlaBenchRq3Chunking() {
   const mapLX = (n) => lx0 + ((n - 3) / 57) * (lx1 - lx0);
 
   const endDy = { pi05: 2, smolvla_plus: 2, evo1: 6, xvla: -10, pi0: 2, smolvla: 4 };
-  const slopeDy = { pi05: 2, evo1: 2, smolvla_plus: 2, pi0_fast: -3, xvla: 5, smolvla: 10, pi0: 4 };
+  const slopeDy = { pi05: 2, evo1: 2, smolvla_plus: -4, pi0_fast: 2, xvla: 8, smolvla: 13, pi0: 4 };
 
   return (
     <BenchCard
@@ -1433,8 +1433,8 @@ export function SmallVlaBenchRq4Transfer() {
   const qPts = [
     { key: 'xvla_mt', label: 'X-VLA (1k, same 50 demos)', x: xvNom, y: xvLri, col: '#e11d48', dx: 0, dy: -14, anchor: 'middle' },
     { key: 's1_f', label: 'SmolVLA frozen (1k)', x: s1Nom, y: s1Lri, col: '#60a5fa', dx: -10, dy: 4, anchor: 'end' },
-    { key: 's3_f', label: 'SmolVLA frozen (3k)', x: s3FNom, y: s3FLri, col: '#2563eb', dx: 0, dy: 20, anchor: 'middle' },
-    { key: 's3_u', label: 'SmolVLA unfrozen (3k)', x: s3UNom, y: s3ULri, col: '#1d4ed8', dx: -10, dy: -6, anchor: 'end' },
+    { key: 's3_f', label: 'SmolVLA frozen (3k)', x: s3FNom, y: s3FLri, col: '#3b82f6', dx: 0, dy: 20, anchor: 'middle' },
+    { key: 's3_u', label: 'SmolVLA unfrozen (3k)', x: s3UNom, y: s3ULri, col: '#38bdf8', dx: -10, dy: -6, anchor: 'end' },
   ];
 
   // SVG coordinates
