@@ -115,6 +115,13 @@ export async function getStaticProps() {
 
   const researchPosts = postsMeta.filter((p) => RESEARCH_ARTICLE_CATEGORIES.has(p.category));
   const spotlightPost = researchPosts.find((p) => p.image) || researchPosts[0] || null;
+  const swissWallSet = new Set(SWISS_WALL_SLUGS);
+  const secondarySpotlightPost =
+    researchPosts.find(
+      (p) => p.image && (!spotlightPost || p.slug !== spotlightPost.slug) && !swissWallSet.has(p.slug)
+    ) ||
+    researchPosts.find((p) => p.image && (!spotlightPost || p.slug !== spotlightPost.slug)) ||
+    null;
   const bySlug = new Map(postsMeta.map((p) => [p.slug, p]));
   const swissWallPosts = SWISS_WALL_SLUGS
     .map((slug) => bySlug.get(slug))
@@ -201,6 +208,7 @@ export async function getStaticProps() {
         alignmentPosts: alignmentPostCount,
       },
       spotlightPost,
+      secondarySpotlightPost,
       swissWallPosts,
       topicIndex,
     },
@@ -209,7 +217,7 @@ export async function getStaticProps() {
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex }) {
+export default function Home({ counts, spotlightPost, secondarySpotlightPost, swissWallPosts, topicIndex }) {
   const [activePane, setActivePane] = useState('pane-1');
   const [openGroups, setOpenGroups] = useState({ exp: false, edu: false, pub: false });
 
@@ -389,43 +397,92 @@ export default function Home({ counts, spotlightPost, swissWallPosts, topicIndex
                 </Link>
               </div>
 
-              <article className="home-spotlight-card has-primary-link">
-                <div className="home-spotlight-copy">
-                  <div className="home-spotlight-eyebrow">
-                    <span>Latest · {spotlightPost.category}</span>
-                    {spotlightPost.formattedDate && <span>· {spotlightPost.formattedDate}</span>}
+              <div className="home-spotlight-stack">
+                <article className="home-spotlight-card has-primary-link">
+                  <div className="home-spotlight-copy">
+                    <div className="home-spotlight-eyebrow">
+                      <span>Latest · {spotlightPost.category}</span>
+                      {spotlightPost.formattedDate && <span>· {spotlightPost.formattedDate}</span>}
+                    </div>
+                    <h3 className="home-spotlight-title">
+                      <Link href={`/blogs/${spotlightPost.slug}/`} className="split-card-stretched-link">
+                        {spotlightPost.title}
+                      </Link>
+                    </h3>
+                    <p className="home-spotlight-desc">{spotlightPost.description}</p>
+                    <div className="home-spotlight-meta">
+                      {spotlightPost.readingTime && <span>{spotlightPost.readingTime} min read</span>}
+                      {spotlightPost.figureCount > 0 && (
+                        <span className="blog-card-figs-cue">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                          </svg>
+                          <span>{spotlightPost.figureCount} interactive figs</span>
+                        </span>
+                      )}
+                      <span className="home-spotlight-read">Read Article →</span>
+                    </div>
                   </div>
-                  <h3 className="home-spotlight-title">
-                    <Link href={`/blogs/${spotlightPost.slug}/`} className="split-card-stretched-link">
-                      {spotlightPost.title}
-                    </Link>
-                  </h3>
-                  <p className="home-spotlight-desc">{spotlightPost.description}</p>
-                  <div className="home-spotlight-meta">
-                    {spotlightPost.readingTime && <span>{spotlightPost.readingTime} min read</span>}
-                    {spotlightPost.figureCount > 0 && (
-                      <span className="blog-card-figs-cue">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                        </svg>
-                        <span>{spotlightPost.figureCount} interactive figs</span>
-                      </span>
+                  {spotlightPost.image && (
+                    <div className="home-spotlight-media">
+                      <Image
+                        src={spotlightPost.image}
+                        alt={spotlightPost.title}
+                        fill
+                        sizes="(max-width: 820px) 50vw, 480px"
+                        style={{ objectFit: 'cover' }}
+                      />
+                    </div>
+                  )}
+                </article>
+
+                {secondarySpotlightPost && (
+                  <article className="home-spotlight-card home-spotlight-card-mobile-extra has-primary-link">
+                    <div className="home-spotlight-copy">
+                      <div className="home-spotlight-eyebrow">
+                        <span>{secondarySpotlightPost.category}</span>
+                        {secondarySpotlightPost.formattedDate && (
+                          <span>· {secondarySpotlightPost.formattedDate}</span>
+                        )}
+                      </div>
+                      <h3 className="home-spotlight-title">
+                        <Link
+                          href={`/blogs/${secondarySpotlightPost.slug}/`}
+                          className="split-card-stretched-link"
+                        >
+                          {secondarySpotlightPost.title}
+                        </Link>
+                      </h3>
+                      <p className="home-spotlight-desc">{secondarySpotlightPost.description}</p>
+                      <div className="home-spotlight-meta">
+                        {secondarySpotlightPost.readingTime && (
+                          <span>{secondarySpotlightPost.readingTime} min read</span>
+                        )}
+                        {secondarySpotlightPost.figureCount > 0 && (
+                          <span className="blog-card-figs-cue">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                            </svg>
+                            <span>{secondarySpotlightPost.figureCount} interactive figs</span>
+                          </span>
+                        )}
+                        <span className="home-spotlight-read">Read Article →</span>
+                      </div>
+                    </div>
+                    {secondarySpotlightPost.image && (
+                      <div className="home-spotlight-media">
+                        <Image
+                          src={secondarySpotlightPost.image}
+                          alt={secondarySpotlightPost.title}
+                          fill
+                          sizes="(max-width: 820px) 50vw, 480px"
+                          style={{ objectFit: 'cover' }}
+                        />
+                      </div>
                     )}
-                    <span className="home-spotlight-read">Read Article →</span>
-                  </div>
-                </div>
-                {spotlightPost.image && (
-                  <div className="home-spotlight-media">
-                    <Image
-                      src={spotlightPost.image}
-                      alt={spotlightPost.title}
-                      fill
-                      sizes="(max-width: 820px) 100vw, 480px"
-                      style={{ objectFit: 'cover' }}
-                    />
-                  </div>
+                  </article>
                 )}
-              </article>
+              </div>
 
               {swissWallPosts.length > 0 && (
                 <button type="button" className="snap-cue-btn mobile-snap-cue" onClick={() => jumpTo('pane-2b')}>
