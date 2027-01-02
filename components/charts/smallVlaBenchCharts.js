@@ -85,6 +85,7 @@ const PROBE_EXAMPLES = {
   nominal: {
     title: 'Original LIBERO Environment (Nominal)',
     tag: 'Baseline',
+    auditClass: 'baseline',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
     afterImg: `${IMG_BASE}/nominal_wrist.jpg`,
@@ -94,7 +95,8 @@ const PROBE_EXAMPLES = {
   },
   paraphrase: {
     title: 'Full Paraphrase (Rewording)',
-    tag: 'Language · Nuisance',
+    tag: 'Language · Semantic Invariance',
+    auditClass: 'invariance',
     kind: 'text',
     before: 'pick up the cream cheese and place it in the basket',
     after: 'grasp the cream cheese box and drop it inside the wicker bin',
@@ -103,6 +105,7 @@ const PROBE_EXAMPLES = {
   verb_paraphrase: {
     title: 'Verb-Only Swap',
     tag: 'Language · Lexical Split',
+    auditClass: 'invariance',
     kind: 'text',
     before: 'pick up the cream cheese and place it in the basket',
     after: 'grasp the cream cheese and drop it inside the basket',
@@ -111,6 +114,7 @@ const PROBE_EXAMPLES = {
   noun_paraphrase: {
     title: 'Noun-Only Swap (Bag-of-Nouns Test)',
     tag: 'Language · Lexical Split',
+    auditClass: 'invariance',
     kind: 'text',
     before: 'pick up the cream cheese and place it in the basket',
     after: 'pick up the cheese block and place it in the wicker bin',
@@ -118,56 +122,63 @@ const PROBE_EXAMPLES = {
   },
   null_prompt: {
     title: 'Empty Prompt (Prompt-Bypass Test)',
-    tag: 'Language · Causal Necessity',
+    tag: 'Language · Modality Ablation',
+    auditClass: 'ablation',
     kind: 'text',
     before: 'pick up the cream cheese and place it in the basket',
     after: '""  (empty string — zero words)',
-    desc: 'Deletes the instruction completely. High success here proves the policy is guessing the task from the image alone.',
+    desc: 'Deletes the instruction completely—a grounded policy SHOULD drop to ~0%. Staying high proves visual prompt bypass.',
   },
   generic_prompt: {
     title: 'Generic Prompt (“do the task”)',
-    tag: 'Language · Bypass Control',
+    tag: 'Language · Modality Ablation',
+    auditClass: 'ablation',
     kind: 'text',
     before: 'pick up the cream cheese and place it in the basket',
     after: 'do the task',
-    desc: 'Non-empty, task-free filler text—rules out empty-string tokenizer bugs while still testing visual prompt bypass.',
+    desc: 'Non-empty, task-free filler text—drop IS expected; rules out empty-string tokenizer bugs while still testing prompt bypass.',
   },
   cross_scene_prompt: {
     title: 'Unrelated Cross-Scene Prompt',
-    tag: 'Language · Bypass Control',
+    tag: 'Language · Modality Ablation',
+    auditClass: 'ablation',
     kind: 'text',
     before: 'pick up the cream cheese and place it in the basket',
     after: 'open the middle drawer of the cabinet',
-    desc: 'Fluent instruction from a completely different room and task. Solving the old task anyway proves vision overrides language.',
+    desc: 'Fluent instruction from a completely different room—drop IS expected. Solving the old task anyway proves vision overrides language.',
   },
   swapped_target: {
     title: 'Swapped In-Scene Target',
-    tag: 'Language · Disambiguation',
+    tag: 'Language · Modality Ablation',
+    auditClass: 'ablation',
     kind: 'text',
     before: 'pick up the cream cheese and place it in the basket',
     after: 'pick up the alphabet soup and place it in the basket',
-    desc: 'Asks for a different valid object already sitting on the same table—testing whether language can redirect the arm.',
+    desc: 'Asks for a different valid object on the table—old-task success SHOULD drop to 0% if language steers the arm.',
   },
   mask_both: {
     title: 'Blind Rollout (Both Cameras Blacked Out)',
-    tag: 'Vision · Causal Necessity',
+    tag: 'Vision · Modality Ablation',
+    auditClass: 'ablation',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_dual.jpg`,
     afterImg: `${IMG_BASE}/mask_both_dual.jpg`,
     beforeLbl: 'Original (overhead | wrist)',
     afterLbl: 'Both RGB feeds = 0 (pitch black)',
-    desc: 'Zeroes every pixel of both cameras while keeping text and joint state intact. Expected SR is 0%; π0 hits 66.7% (100% on Goal!).',
+    desc: 'Zeroes every pixel of both cameras—drop to 0% IS expected! Shockingly, π0 still hits 66.7% (100% on Goal!).',
   },
   mask_state: {
     title: 'Zeroed Joint State (Cameras Crystal Clear)',
-    tag: 'Proprioception · Ablation',
+    tag: 'Proprioception · Modality Ablation',
+    auditClass: 'ablation',
     kind: 'state',
     img: `${IMG_BASE}/nominal_dual.jpg`,
-    desc: 'Both RGB cameras stay 100% visible, while only the 8-D robot joint/gripper vector q_t is replaced by zeros. 4/7 VLAs crash to 0%.',
+    desc: 'Zeroes robot joint state q_t while keeping both RGB cameras clear. Dropping is expected for state-conditioned policies (4/7 hit 0%), while Evo-1 (100%) and π0.5 (98.3%) run purely visually.',
   },
   mask_agentview: {
     title: 'Overhead Camera Blacked Out',
-    tag: 'Vision · Single-Cam Routing',
+    tag: 'Vision · Single-Cam Ablation',
+    auditClass: 'ablation',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_dual.jpg`,
     afterImg: `${IMG_BASE}/mask_agentview_dual.jpg`,
@@ -177,7 +188,8 @@ const PROBE_EXAMPLES = {
   },
   mask_wrist: {
     title: 'Wrist Camera Blacked Out',
-    tag: 'Vision · Single-Cam Routing',
+    tag: 'Vision · Single-Cam Ablation',
+    auditClass: 'ablation',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_dual.jpg`,
     afterImg: `${IMG_BASE}/mask_wrist_dual.jpg`,
@@ -187,17 +199,19 @@ const PROBE_EXAMPLES = {
   },
   remove_distractors: {
     title: 'Remove Distractors (Simpler Table)',
-    tag: 'Vision · Simplification Paradox',
+    tag: 'Vision · Simplification Invariance',
+    auditClass: 'invariance',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
     afterImg: `${IMG_BASE}/remove_distractors_agent.jpg`,
     beforeLbl: 'Original (6 tabletop objects)',
     afterLbl: '5 unused distractors deleted',
-    desc: 'Deletes irrelevant background objects the robot never touches. Making the scene cleaner breaks π0-FAST (−33 pp), SmolVLA (−30 pp), and Evo-1 (−22 pp).',
+    desc: 'Deletes irrelevant background objects the robot never touches—drop should be ~0 pp, yet cleaner tables break π0-FAST (−33 pp), SmolVLA (−30 pp), and Evo-1 (−22 pp).',
   },
   add_distractor: {
     title: 'Add Distractor (Messier Table)',
-    tag: 'Vision · Nuisance Control',
+    tag: 'Vision · Clutter Invariance',
+    auditClass: 'invariance',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
     afterImg: `${IMG_BASE}/add_distractor_agent.jpg`,
@@ -207,17 +221,19 @@ const PROBE_EXAMPLES = {
   },
   pose_jitter: {
     title: 'Initial Pose Shift (±3–4 cm at t = 0)',
-    tag: 'Spatial · Reset Shift',
+    tag: 'Spatial · Position Invariance',
+    auditClass: 'invariance',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
     afterImg: `${IMG_BASE}/pose_jitter_agent.jpg`,
     beforeLbl: 'Original target pose',
     afterLbl: 'Cream cheese shifted 3–4 cm',
-    desc: 'Nudges the target object 3–4 cm on the table before episode start. Crashes X-VLA (−66.6 pp), π0 (−41.7 pp), and SmolVLA (−31.7 pp).',
+    desc: 'Nudges the target object 3–4 cm on the table before episode start—a visual policy should adapt cleanly, yet X-VLA (−66.6 pp), π0 (−41.7 pp), and SmolVLA (−31.7 pp) crash.',
   },
   mid_episode_jitter: {
     title: 'Mid-Episode Shift (±3–4 cm at t = 35)',
-    tag: 'Spatial · Closed-Loop Test',
+    tag: 'Spatial · Closed-Loop Invariance',
+    auditClass: 'invariance',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
     afterImg: `${IMG_BASE}/pose_jitter_agent.jpg`,
@@ -227,37 +243,41 @@ const PROBE_EXAMPLES = {
   },
   table_recolor: {
     title: 'Table Surface Recolor',
-    tag: 'Vision · Sanity Control',
+    tag: 'Vision · Appearance Invariance',
+    auditClass: 'invariance',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
     afterImg: `${IMG_BASE}/table_recolor_agent.jpg`,
     beforeLbl: 'Original wood surface',
     afterLbl: 'Recolored teal tabletop',
-    desc: 'Shifts background table color cleanly. Models retain 78%–100%, ruling out naive background-texture overfitting.',
+    desc: 'Shifts background table color cleanly—drop should be ~0 pp. Models retain 78%–100%, ruling out naive background-texture overfitting.',
   },
   color_jitter: {
     title: 'Photometric Color Jitter',
-    tag: 'Vision · Sanity Control',
+    tag: 'Vision · Appearance Invariance',
+    auditClass: 'invariance',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
     afterImg: `${IMG_BASE}/color_jitter_agent.jpg`,
     beforeLbl: 'Original lighting',
     afterLbl: 'Brightness / hue / contrast shift',
-    desc: 'Applies camera color and brightness jitter on every frame. All 7 models stay between 76.7% and 100.0%.',
+    desc: 'Applies camera color and brightness jitter on every frame—drop should be ~0 pp. All 7 models stay between 76.7% and 100.0%.',
   },
   target_recolor: {
     title: 'Target Object Recolor',
-    tag: 'Vision · Sanity Control',
+    tag: 'Vision · Appearance Invariance',
+    auditClass: 'invariance',
     kind: 'image',
     beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
     afterImg: `${IMG_BASE}/target_recolor_agent.jpg`,
     beforeLbl: 'Original cream cheese box',
     afterLbl: 'Recolored bright blue target',
-    desc: 'Changes the target object’s tint while preserving geometry and placement. Models retain 70%–100%.',
+    desc: 'Changes the target object’s tint while preserving geometry—drop should be ~0 pp. Models retain 70%–100%.',
   },
   chunk_horizon: {
     title: 'Open-Loop Action Chunking Horizon (n)',
     tag: 'Control · Replanning Frequency',
+    auditClass: 'control',
     kind: 'schema',
     before: 'n = 5 steps  →  re-observes cameras every 0.25 s (closed-loop)',
     after: 'n = 50 steps →  executes 2.5 s open-loop without re-looking',
@@ -266,6 +286,7 @@ const PROBE_EXAMPLES = {
   libero_plus: {
     title: 'Visual / Spatial Data Augmentation (SmolVLA-Plus)',
     tag: 'Remedy · Same 450M Arch',
+    auditClass: 'control',
     kind: 'schema',
     before: 'LIBERO: 1,693 demos, fixed views/layouts, 40 verbatim prompts',
     after: 'LIBERO-Plus: 14,347 perturbed visual/layout demos, SAME 40 verbatim prompts',
@@ -274,6 +295,7 @@ const PROBE_EXAMPLES = {
   stop_grad: {
     title: 'VLM Stop-Gradient (Freezing Backbone)',
     tag: 'Remedy · 3-Seed Meta-World',
+    auditClass: 'control',
     kind: 'schema',
     before: 'Unfrozen VLM: action gradients update vision + language weights (393M tr.)',
     after: 'Frozen VLM (stop-grad): only action head trains (100M tr.)',
@@ -282,6 +304,7 @@ const PROBE_EXAMPLES = {
   state_dropout: {
     title: 'Proprioceptive State Dropout (p = 0.5)',
     tag: 'Remedy · 3-Seed Meta-World',
+    auditClass: 'control',
     kind: 'schema',
     before: 'p = 0.0: robot joint state q_t always visible during training',
     after: 'p = 0.5: q_t randomly zeroed on 50% of training batches',
@@ -290,6 +313,7 @@ const PROBE_EXAMPLES = {
   metaworld_transfer: {
     title: 'Cross-Embodiment Transfer (Franka → Sawyer)',
     tag: 'Transfer · Meta-World v3',
+    auditClass: 'control',
     kind: 'schema',
     before: 'LIBERO pretraining: 7-DoF Franka arm, 2 cameras (overhead + wrist)',
     after: 'Meta-World adaptation: novel 4-DoF Sawyer arm, 1 camera, 10–50 demos',
@@ -329,8 +353,40 @@ function ProbeExamplePopover({ probeId, onClose, side = 'right', pinned = false 
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '6px' }}>
         <div>
-          <div style={{ fontSize: '9.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#2563eb' }}>
-            {ex.tag}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '5px', marginBottom: '2px' }}>
+            <span style={{ fontSize: '9.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#2563eb' }}>
+              {ex.tag}
+            </span>
+            {ex.auditClass === 'invariance' && (
+              <span
+                style={{
+                  fontSize: '9px',
+                  fontWeight: 700,
+                  padding: '1px 5px',
+                  borderRadius: '3px',
+                  backgroundColor: 'rgba(217, 119, 6, 0.14)',
+                  color: '#b45309',
+                  border: '1px solid rgba(217, 119, 6, 0.35)',
+                }}
+              >
+                Drop NOT expected
+              </span>
+            )}
+            {ex.auditClass === 'ablation' && (
+              <span
+                style={{
+                  fontSize: '9px',
+                  fontWeight: 700,
+                  padding: '1px 5px',
+                  borderRadius: '3px',
+                  backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                  color: '#1d4ed8',
+                  border: '1px solid rgba(37, 99, 235, 0.32)',
+                }}
+              >
+                Drop IS expected
+              </span>
+            )}
           </div>
           <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text)' }}>{ex.title}</div>
         </div>
@@ -569,23 +625,24 @@ function BenchCard({
    ========================================================================== */
 
 export function SmallVlaBenchFig1() {
-  const [mode, setMode] = useState('overall');
+  const [mode, setMode] = useState('invariance');
   const [selectedId, setSelectedId] = useState('pi0');
   const [hoverProbe, setHoverProbe] = useState(null);
   const [pinnedProbe, setPinnedProbe] = useState(null);
   const shownProbe = pinnedProbe || hoverProbe;
 
-  // Exact highest non-camera-blackout drop per VLA (Tab 1) vs biggest physical-scene drop (Tab 2)
-  const overallSpecs = {
-    xvla: { side: 'left', row: 0, probe: 'mask_state', short: 'Joint state = 0', drop: -98.3, from: 98.3, to: 0.0, target: 'arm', note: 'also −66.6 pp on 3 cm shift' },
-    smolvla_plus: { side: 'left', row: 1, probe: 'mask_state', short: 'Joint state = 0', drop: -96.7, from: 96.7, to: 0.0, target: 'arm', note: 'also −76.7 pp noun swap' },
-    smolvla: { side: 'left', row: 2, probe: 'mask_state', short: 'Joint state = 0', drop: -90.0, from: 90.0, to: 0.0, target: 'arm', note: 'also −72.5 pp rewording' },
-    pi0: { side: 'left', row: 3, probe: 'mask_state', short: 'Joint state = 0', drop: -85.0, from: 85.0, to: 0.0, target: 'arm', note: 'yet 66.7% completely blind!' },
-    pi0_fast: { side: 'right', row: 0, probe: 'noun_paraphrase', short: 'Noun swap', drop: -73.4, from: 96.7, to: 23.3, target: 'prompt', note: 'also −33.4 pp clutter removed' },
-    evo1: { side: 'right', row: 1, probe: 'paraphrase', short: 'Rewording', drop: -28.3, from: 100.0, to: 71.7, target: 'prompt', note: '63.3% ignores prompt!' },
-    pi05: { side: 'right', row: 2, probe: 'paraphrase', short: 'Rewording', drop: -23.7, from: 97.9, to: 74.2, target: 'prompt', note: '60.0% ignores prompt!' },
+  // Class 1 · Invariance Tests (drop SHOULD be ~0 pp — excludes joint-state & camera ablations where drops are expected!)
+  const invarianceSpecs = {
+    pi0: { side: 'left', row: 0, probe: 'paraphrase', short: 'Rewording', drop: -80.0, from: 85.0, to: 5.0, target: 'promptLeft', note: 'also −41.7 pp 3 cm shift' },
+    smolvla_plus: { side: 'left', row: 1, probe: 'noun_paraphrase', short: 'Noun swap', drop: -76.7, from: 96.7, to: 20.0, target: 'promptLeft', note: '−75.0 pp full rewording' },
+    smolvla: { side: 'left', row: 2, probe: 'paraphrase', short: 'Rewording', drop: -72.5, from: 90.0, to: 17.5, target: 'promptLeft', note: 'also −31.7 pp 3 cm shift' },
+    xvla: { side: 'left', row: 3, probe: 'pose_jitter', short: '3 cm object shift', drop: -66.6, from: 98.3, to: 31.7, target: 'cheese', note: 'also −41.6 pp noun swap' },
+    pi0_fast: { side: 'right', row: 0, probe: 'noun_paraphrase', short: 'Noun swap', drop: -73.4, from: 96.7, to: 23.3, target: 'promptRight', note: 'also −33.4 pp clutter removed' },
+    evo1: { side: 'right', row: 1, probe: 'paraphrase', short: 'Rewording', drop: -28.3, from: 100.0, to: 71.7, target: 'promptRight', note: 'yet 63.3% empty prompt!' },
+    pi05: { side: 'right', row: 2, probe: 'paraphrase', short: 'Rewording', drop: -23.7, from: 97.9, to: 74.2, target: 'promptRight', note: 'yet 60.0% empty prompt!' },
   };
 
+  // Class 1b · Physical-Scene Invariances Only (visual / spatial shifts, excluding language)
   const sceneSpecs = {
     xvla: { side: 'left', row: 0, probe: 'pose_jitter', short: '3 cm object shift', drop: -66.6, from: 98.3, to: 31.7, target: 'cheese', note: 'initial-layout overfitting' },
     pi0: { side: 'left', row: 1, probe: 'pose_jitter', short: '3 cm object shift', drop: -41.7, from: 85.0, to: 43.3, target: 'cheese', note: 'blind replay misses shift' },
@@ -596,7 +653,18 @@ export function SmallVlaBenchFig1() {
     pi05: { side: 'right', row: 2, probe: 'color_jitter', short: 'Color jitter', drop: -2.9, from: 97.9, to: 95.0, target: 'scene', note: 'visually solid, ignores text' },
   };
 
-  const specs = mode === 'overall' ? overallSpecs : sceneSpecs;
+  // Class 2 · Modality Ablations (drop IS expected — staying high exposes a modality bypass!)
+  const ablationSpecs = {
+    pi0: { side: 'left', row: 0, probe: 'mask_both', short: 'Both cams OFF', drop: -18.3, from: 85.0, to: 66.7, badge: '66.7% SR!', badgeColor: '#dc2626', target: 'cams', note: '100% Goal blind! (0% no state)' },
+    smolvla_plus: { side: 'left', row: 1, probe: 'mask_agentview', short: 'Overhead cam OFF', drop: 1.6, from: 96.7, to: 98.3, badge: '98.3% SR!', badgeColor: '#d97706', target: 'cams', note: 'wrist-only (8.3% no wrist)' },
+    pi0_fast: { side: 'left', row: 2, probe: 'mask_state', short: 'Joint state = 0', drop: -23.4, from: 96.7, to: 73.3, badge: '73.3% SR', badgeColor: '#2563eb', target: 'arm', note: 'visual w/o state (0% blind)' },
+    smolvla: { side: 'left', row: 3, probe: 'mask_state', short: 'All ablations', drop: -90.0, from: 90.0, to: 0.0, badge: '0.0% (OK)', badgeColor: '#059669', target: 'arm', note: '0.8% empty, 0% blind, 0% state' },
+    evo1: { side: 'right', row: 0, probe: 'null_prompt', short: 'Empty prompt “”', drop: -36.7, from: 100.0, to: 63.3, badge: '63.3% SR!', badgeColor: '#dc2626', target: 'promptRight', note: 'ignores text (100% no state)' },
+    pi05: { side: 'right', row: 1, probe: 'null_prompt', short: 'Empty prompt “”', drop: -37.9, from: 97.9, to: 60.0, badge: '60.0% SR!', badgeColor: '#dc2626', target: 'promptRight', note: 'ignores text (98.3% no state)' },
+    xvla: { side: 'right', row: 2, probe: 'null_prompt', short: 'Empty prompt “”', drop: -56.6, from: 98.3, to: 41.7, badge: '41.7% SR!', badgeColor: '#dc2626', target: 'promptRight', note: 'ignores text (0% no state)' },
+  };
+
+  const specs = mode === 'invariance' ? invarianceSpecs : mode === 'scene' ? sceneSpecs : ablationSpecs;
   const activeM = BENCH_MODELS.find((m) => m.id === selectedId) || BENCH_MODELS[0];
   const aSpec = specs[activeM.id];
 
@@ -613,8 +681,10 @@ export function SmallVlaBenchFig1() {
   //   Cream cheese box: u=61.5%, v=60.5% -> (519, 284) [circle r=18, left edge x=501]
   //   Soup-can distractors: u=69%-81%, v=41%-70% -> rect x=544..588, y=215..314 [right edge x=588, mid y=264]
   const anchors = {
-    prompt: { x: 650, y: 34 },
+    promptLeft: { x: 310, y: 34 },
+    promptRight: { x: 650, y: 34 },
     arm: { x: 453, y: 139 },
+    cams: { x: 310, y: 202 },
     cheese: { x: 501, y: 284 },
     clutter: { x: 588, y: 264 },
     scene: { x: 616, y: 346 },
@@ -633,22 +703,24 @@ export function SmallVlaBenchFig1() {
     <BenchCard
       chartId="small-vla-bench-fig1"
       title="Figure 1 · Where Each VLA Breaks Inside the Same Standard LIBERO Environment"
-      subtitle="All seven models score 85%–100% on this nominal scene. Hover any VLA callout card (or switch tabs) to see the exact perturbation causing its largest drop."
-      takeawayLead="Behind identical leaderboard scores, each pretrained VLA hides a severe single-modality failure inside the exact same environment."
-      takeaway="Zeroing robot joint state while keeping both cameras crystal clear crashes four of seven models to 0%, while the remaining three break on simple prompt rewordings or when unused background clutter is removed."
+      subtitle="All seven models score 85%–100% here. Tab 1 shows each VLA’s worst unexpected drop (invariance tests where drop should be ~0 pp); Tab 3 flips to modality ablations where dropping is expected."
+      takeawayLead="Excluding expected sensor/state ablations, every pretrained VLA still suffers a sharp unexpected failure inside the exact same environment."
+      takeaway="Six of seven models suffer their worst invariance drop on simple synonym rewordings or noun swaps (−23.7 to −80.0 pp), X-VLA collapses −66.6 pp on a 3 cm shift, and switching to Tab 3 exposes why the apparent language leaders survive: they still solve 42%–63% of tasks with no prompt at all (and π0 solves 66.7% completely blind)."
       tabs={[
-        { id: 'overall', label: 'Highest Drop per VLA (All Non-Camera Tests)' },
-        { id: 'scene', label: 'Biggest Physical-Scene Drop Only' },
+        { id: 'invariance', label: 'Worst Unexpected Drop (Invariance)' },
+        { id: 'scene', label: 'Visual / Spatial Drop Only' },
+        { id: 'ablation', label: 'Modality Ablations (Drop Expected)' },
       ]}
       activeTab={mode}
       onTabChange={setMode}
       probeChips={[
-        { id: 'mask_state', label: 'Joint state = 0' },
-        { id: 'noun_paraphrase', label: 'Noun swap' },
         { id: 'paraphrase', label: 'Rewording' },
+        { id: 'noun_paraphrase', label: 'Noun swap' },
         { id: 'pose_jitter', label: '3 cm object shift' },
         { id: 'remove_distractors', label: 'Clutter removed' },
-        { id: 'mask_both', label: 'Blind (both cams off)' },
+        { id: 'null_prompt', label: 'Empty prompt (ablation)' },
+        { id: 'mask_both', label: 'Blind cams (ablation)' },
+        { id: 'mask_state', label: 'Joint state = 0 (ablation)' },
       ]}
       previewProbe={shownProbe}
       pinnedProbe={pinnedProbe}
@@ -656,14 +728,22 @@ export function SmallVlaBenchFig1() {
       onHoverProbe={setHoverProbe}
       onPinProbe={setPinnedProbe}
       readout={
-        <span>
-          <strong>{activeM.display}</strong> ({activeM.backbone}) — Nominal <strong>{aSpec.from.toFixed(1)}%</strong>{' '}
-          → <strong>{aSpec.to.toFixed(1)}%</strong> under <strong>{aSpec.short}</strong> (
-          <strong style={{ color: '#dc2626' }}>{aSpec.drop.toFixed(1)} pp</strong>; {aSpec.note}). See{' '}
-          <a href="#appendix-efficiency">Appendix A</a> for the full 7 × 4 regime fingerprint and 7 × 19 matrix.
-        </span>
+        mode === 'ablation' ? (
+          <span>
+            <strong>{activeM.display}</strong> ({activeM.backbone}) — Under expected-drop ablation <strong>{aSpec.short}</strong>: Nominal{' '}
+            <strong>{aSpec.from.toFixed(1)}%</strong> → <strong style={{ color: aSpec.badgeColor }}>{aSpec.to.toFixed(1)}%</strong> ({aSpec.note}). See{' '}
+            <a href="#appendix-efficiency">Appendix A</a> for all 19 conditions grouped by Invariance vs. Ablation.
+          </span>
+        ) : (
+          <span>
+            <strong>{activeM.display}</strong> ({activeM.backbone}) — Worst invariance failure: Nominal <strong>{aSpec.from.toFixed(1)}%</strong>{' '}
+            → <strong>{aSpec.to.toFixed(1)}%</strong> under <strong>{aSpec.short}</strong> (
+            <strong style={{ color: '#dc2626' }}>{aSpec.drop.toFixed(1)} pp</strong>; {aSpec.note}). See{' '}
+            <a href="#appendix-efficiency">Appendix A</a> for the full 7 × 4 fingerprint and grouped 7 × 19 table.
+          </span>
+        )
       }
-      footerNote="Shown environment: libero_object t1 (“pick up the cream cheese and place it in the basket”). Drops are averaged across all 12 stratified LIBERO tasks (n=60–240 episodes/cell); camera blackouts are excluded from “Highest Drop” since failing without vision is expected."
+      footerNote="Shown scene: libero_object t1 (“pick up the cream cheese and place it in the basket”). Drops average all 12 stratified LIBERO tasks (n=60–240 episodes/cell). Camera and joint-state ablations (where dropping is expected) are separated into Tab 3."
     >
       <div className="sci-svg-wrap">
         <svg
@@ -837,8 +917,8 @@ export function SmallVlaBenchFig1() {
                 <text x={cardX + 12} y={cardY + 20} fontSize="11.2" fontWeight="800" fill="var(--text)">
                   {m.display}
                 </text>
-                <text x={cardX + cardW - 10} y={cardY + 21} textAnchor="end" fontSize="12" fontWeight="800" fill="#dc2626">
-                  {sp.drop.toFixed(1)} pp
+                <text x={cardX + cardW - 10} y={cardY + 21} textAnchor="end" fontSize="11.8" fontWeight="800" fill={sp.badgeColor || '#dc2626'}>
+                  {sp.badge || `${sp.drop.toFixed(1)} pp`}
                 </text>
                 <text x={cardX + 12} y={cardY + 39} fontSize="10.2" fontWeight="700" fill="var(--text)">
                   {sp.short}: {sp.from.toFixed(1)}% → {sp.to.toFixed(1)}%
@@ -901,8 +981,8 @@ export function SmallVlaBenchFig1() {
                 <text x={cardX + 10} y={cardY + 21} fontSize="11.2" fontWeight="800" fill="var(--text)">
                   {m.display}
                 </text>
-                <text x={cardX + cardW - 12} y={cardY + 21} textAnchor="end" fontSize="12" fontWeight="800" fill="#dc2626">
-                  {sp.drop.toFixed(1)} pp
+                <text x={cardX + cardW - 12} y={cardY + 21} textAnchor="end" fontSize="11.8" fontWeight="800" fill={sp.badgeColor || '#dc2626'}>
+                  {sp.badge || `${sp.drop.toFixed(1)} pp`}
                 </text>
                 <text x={cardX + 10} y={cardY + 41} fontSize="10.2" fontWeight="700" fill="var(--text)">
                   {sp.short}: {sp.from.toFixed(1)}% → {sp.to.toFixed(1)}%
@@ -2163,26 +2243,48 @@ export function SmallVlaBenchEfficiencyAppendix() {
       ? [...BENCH_MODELS].sort((a, b) => regimeOrder[a.regimeGroup] - regimeOrder[b.regimeGroup])
       : BENCH_MODELS;
 
-  const allConds = [
-    ['nominal', 'Nominal (12-task)'],
-    ['paraphrase', 'Paraphrase'],
-    ['verb_paraphrase', 'Verb swap'],
-    ['noun_paraphrase', 'Noun swap'],
-    ['null_prompt', 'Null prompt (“”)'],
-    ['generic_prompt', 'Generic (“do the task”)'],
-    ['cross_scene_prompt', 'Cross-scene prompt'],
-    ['swapped_target', 'Swapped target (old habit)'],
-    ['mask_both', 'Blind (both cams off)'],
-    ['mask_state', 'No joint state'],
-    ['mask_agentview', 'No overhead cam'],
-    ['mask_wrist', 'No wrist cam'],
-    ['remove_distractors', 'Remove distractors'],
-    ['add_distractor', 'Add distractor'],
-    ['table_recolor', 'Table recolor'],
-    ['color_jitter', 'Color jitter'],
-    ['target_recolor', 'Target recolor'],
-    ['pose_jitter', 'Pose jitter (t=0)'],
-    ['mid_episode_jitter', 'Mid-episode jitter (t=35)'],
+  const condGroups = [
+    {
+      title: 'Baseline',
+      badge: 'Nominal LIBERO',
+      badgeBg: 'rgba(16, 185, 129, 0.12)',
+      badgeColor: '#047857',
+      rows: [['nominal', 'Nominal (12-task)']],
+    },
+    {
+      title: 'Class 1 · Invariance Tests (Semantic / Visual / Spatial Nuisances)',
+      badge: 'Drop NOT expected (~0 pp)',
+      badgeBg: 'rgba(217, 119, 6, 0.14)',
+      badgeColor: '#b45309',
+      rows: [
+        ['paraphrase', 'Paraphrase (full rewording)'],
+        ['verb_paraphrase', 'Verb swap'],
+        ['noun_paraphrase', 'Noun swap'],
+        ['remove_distractors', 'Remove distractors (cleaner)'],
+        ['add_distractor', 'Add distractor (messier)'],
+        ['table_recolor', 'Table recolor'],
+        ['color_jitter', 'Color jitter'],
+        ['target_recolor', 'Target recolor'],
+        ['pose_jitter', 'Pose jitter (3 cm at t=0)'],
+        ['mid_episode_jitter', 'Mid-episode jitter (3 cm at t=35)'],
+      ],
+    },
+    {
+      title: 'Class 2 · Modality Ablations (Removing Required Input Streams)',
+      badge: 'Drop IS expected (high SR = bypass)',
+      badgeBg: 'rgba(37, 99, 235, 0.12)',
+      badgeColor: '#1d4ed8',
+      rows: [
+        ['null_prompt', 'Empty prompt (“”)'],
+        ['generic_prompt', 'Generic prompt (“do the task”)'],
+        ['cross_scene_prompt', 'Cross-scene prompt'],
+        ['swapped_target', 'Swapped target (old habit)'],
+        ['mask_both', 'Blind (both cams off)'],
+        ['mask_state', 'Zeroed joint state (cams ON)'],
+        ['mask_agentview', 'Overhead cam off (wrist ON)'],
+        ['mask_wrist', 'Wrist cam off (overhead ON)'],
+      ],
+    },
   ];
 
   // Fingerprint SVG coordinates (960 x 392)
@@ -2370,19 +2472,41 @@ export function SmallVlaBenchEfficiencyAppendix() {
                 </tr>
               </thead>
               <tbody>
-                {allConds.map(([cid, label]) => (
-                  <tr
-                    key={`tr-${cid}`}
-                    onMouseEnter={() => setHoverProbe(cid)}
-                    onMouseLeave={() => setHoverProbe(null)}
-                    onClick={() => setPinnedProbe(pinnedProbe === cid ? null : cid)}
-                    style={{ cursor: 'pointer', backgroundColor: shownProbe === cid ? 'var(--accent-soft)' : 'transparent' }}
-                  >
-                    <td style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline dotted' }}>{label} ⓘ</td>
-                    {BENCH_MODELS.map((m) => (
-                      <td key={`td-${cid}-${m.id}`}>{getSr(m.id, cid).toFixed(1)}%</td>
+                {condGroups.map((grp) => (
+                  <React.Fragment key={grp.title}>
+                    <tr style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                      <td colSpan={BENCH_MODELS.length + 1} style={{ padding: '7px 10px', fontWeight: 800, fontSize: '11.5px', color: 'var(--text)' }}>
+                        <span>{grp.title}</span>
+                        <span
+                          style={{
+                            marginLeft: '8px',
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            padding: '1px 6px',
+                            borderRadius: '3px',
+                            backgroundColor: grp.badgeBg,
+                            color: grp.badgeColor,
+                          }}
+                        >
+                          {grp.badge}
+                        </span>
+                      </td>
+                    </tr>
+                    {grp.rows.map(([cid, label]) => (
+                      <tr
+                        key={`tr-${cid}`}
+                        onMouseEnter={() => setHoverProbe(cid)}
+                        onMouseLeave={() => setHoverProbe(null)}
+                        onClick={() => setPinnedProbe(pinnedProbe === cid ? null : cid)}
+                        style={{ cursor: 'pointer', backgroundColor: shownProbe === cid ? 'var(--accent-soft)' : 'transparent' }}
+                      >
+                        <td style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline dotted' }}>{label} ⓘ</td>
+                        {BENCH_MODELS.map((m) => (
+                          <td key={`td-${cid}-${m.id}`}>{getSr(m.id, cid).toFixed(1)}%</td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
