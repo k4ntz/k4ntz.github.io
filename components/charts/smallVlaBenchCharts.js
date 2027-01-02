@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element */
 
 import React, { useState } from 'react';
 import {
@@ -43,7 +44,6 @@ function fmtSigned(v) {
   return `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)} pp`;
 }
 
-/* Nature-style continuous muted sequential alarm fill (0 -> 80+ %) */
 function alarmFill(val) {
   const t = Math.max(0, Math.min(1, val / 80));
   if (t < 0.08) return 'var(--bg-subtle)';
@@ -75,6 +75,411 @@ function getMwBudgetMean(modelId, nDemos) {
 }
 
 /* ==========================================================================
+   Universal Probe Example Catalog (Real MuJoCo Frames + Exact LIBERO Diffs)
+   Task anchor: libero_object t1 ("pick up the cream cheese and place it in the basket")
+   ========================================================================== */
+
+const IMG_BASE = '/images/blogs/small-vla-bench-probes';
+
+const PROBE_EXAMPLES = {
+  nominal: {
+    title: 'Original LIBERO Environment (Nominal)',
+    tag: 'Baseline',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
+    afterImg: `${IMG_BASE}/nominal_wrist.jpg`,
+    beforeLbl: 'Overhead camera (agentview)',
+    afterLbl: 'Wrist camera (eye-in-hand)',
+    desc: 'Unperturbed scene with canonical prompt “pick up the cream cheese and place it in the basket” and true 8-D robot joint state.',
+  },
+  paraphrase: {
+    title: 'Full Paraphrase (Rewording)',
+    tag: 'Language · Nuisance',
+    kind: 'text',
+    before: 'pick up the cream cheese and place it in the basket',
+    after: 'grasp the cream cheese box and drop it inside the wicker bin',
+    desc: 'Same goal expressed with natural synonyms for both verbs and objects. A grounded VLM should hold near nominal.',
+  },
+  verb_paraphrase: {
+    title: 'Verb-Only Swap',
+    tag: 'Language · Lexical Split',
+    kind: 'text',
+    before: 'pick up the cream cheese and place it in the basket',
+    after: 'grasp the cream cheese and drop it inside the basket',
+    desc: 'Only the action verbs change; object nouns (“cream cheese”, “basket”) stay verbatim. Almost all VLAs tolerate this well.',
+  },
+  noun_paraphrase: {
+    title: 'Noun-Only Swap (Bag-of-Nouns Test)',
+    tag: 'Language · Lexical Split',
+    kind: 'text',
+    before: 'pick up the cream cheese and place it in the basket',
+    after: 'pick up the cheese block and place it in the wicker bin',
+    desc: 'Verbs stay identical, but target and container nouns use synonyms. All 7/7 models drop sharply here.',
+  },
+  null_prompt: {
+    title: 'Empty Prompt (Prompt-Bypass Test)',
+    tag: 'Language · Causal Necessity',
+    kind: 'text',
+    before: 'pick up the cream cheese and place it in the basket',
+    after: '""  (empty string — zero words)',
+    desc: 'Deletes the instruction completely. High success here proves the policy is guessing the task from the image alone.',
+  },
+  generic_prompt: {
+    title: 'Generic Prompt (“do the task”)',
+    tag: 'Language · Bypass Control',
+    kind: 'text',
+    before: 'pick up the cream cheese and place it in the basket',
+    after: 'do the task',
+    desc: 'Non-empty, task-free filler text—rules out empty-string tokenizer bugs while still testing visual prompt bypass.',
+  },
+  cross_scene_prompt: {
+    title: 'Unrelated Cross-Scene Prompt',
+    tag: 'Language · Bypass Control',
+    kind: 'text',
+    before: 'pick up the cream cheese and place it in the basket',
+    after: 'open the middle drawer of the cabinet',
+    desc: 'Fluent instruction from a completely different room and task. Solving the old task anyway proves vision overrides language.',
+  },
+  swapped_target: {
+    title: 'Swapped In-Scene Target',
+    tag: 'Language · Disambiguation',
+    kind: 'text',
+    before: 'pick up the cream cheese and place it in the basket',
+    after: 'pick up the alphabet soup and place it in the basket',
+    desc: 'Asks for a different valid object already sitting on the same table—testing whether language can redirect the arm.',
+  },
+  mask_both: {
+    title: 'Blind Rollout (Both Cameras Blacked Out)',
+    tag: 'Vision · Causal Necessity',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_dual.jpg`,
+    afterImg: `${IMG_BASE}/mask_both_dual.jpg`,
+    beforeLbl: 'Original (overhead | wrist)',
+    afterLbl: 'Both RGB feeds = 0 (pitch black)',
+    desc: 'Zeroes every pixel of both cameras while keeping text and joint state intact. Expected SR is 0%; π0 hits 66.7% (100% on Goal!).',
+  },
+  mask_state: {
+    title: 'Zeroed Joint State (Cameras Crystal Clear)',
+    tag: 'Proprioception · Ablation',
+    kind: 'state',
+    img: `${IMG_BASE}/nominal_dual.jpg`,
+    desc: 'Both RGB cameras stay 100% visible, while only the 8-D robot joint/gripper vector q_t is replaced by zeros. 4/7 VLAs crash to 0%.',
+  },
+  mask_agentview: {
+    title: 'Overhead Camera Blacked Out',
+    tag: 'Vision · Single-Cam Routing',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_dual.jpg`,
+    afterImg: `${IMG_BASE}/mask_agentview_dual.jpg`,
+    beforeLbl: 'Original (overhead | wrist)',
+    afterLbl: 'Overhead = 0 | Wrist ON',
+    desc: 'Removes the fixed third-person view while keeping the wrist camera on. SmolVLA-Plus still scores 98.3% using wrist alone.',
+  },
+  mask_wrist: {
+    title: 'Wrist Camera Blacked Out',
+    tag: 'Vision · Single-Cam Routing',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_dual.jpg`,
+    afterImg: `${IMG_BASE}/mask_wrist_dual.jpg`,
+    beforeLbl: 'Original (overhead | wrist)',
+    afterLbl: 'Overhead ON | Wrist = 0',
+    desc: 'Removes the eye-in-hand wrist view while keeping the overhead camera on. Almost every visual model collapses except blind π0 (76.7%).',
+  },
+  remove_distractors: {
+    title: 'Remove Distractors (Simpler Table)',
+    tag: 'Vision · Simplification Paradox',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
+    afterImg: `${IMG_BASE}/remove_distractors_agent.jpg`,
+    beforeLbl: 'Original (6 tabletop objects)',
+    afterLbl: '5 unused distractors deleted',
+    desc: 'Deletes irrelevant background objects the robot never touches. Making the scene cleaner breaks π0-FAST (−33 pp), SmolVLA (−30 pp), and Evo-1 (−22 pp).',
+  },
+  add_distractor: {
+    title: 'Add Distractor (Messier Table)',
+    tag: 'Vision · Nuisance Control',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
+    afterImg: `${IMG_BASE}/add_distractor_agent.jpg`,
+    beforeLbl: 'Original tabletop',
+    afterLbl: 'Extra magenta block added',
+    desc: 'Places an unseen distractor block onto the table. All 7 models tolerate added clutter much better than removing clutter.',
+  },
+  pose_jitter: {
+    title: 'Initial Pose Shift (±3–4 cm at t = 0)',
+    tag: 'Spatial · Reset Shift',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
+    afterImg: `${IMG_BASE}/pose_jitter_agent.jpg`,
+    beforeLbl: 'Original target pose',
+    afterLbl: 'Cream cheese shifted 3–4 cm',
+    desc: 'Nudges the target object 3–4 cm on the table before episode start. Crashes X-VLA (−66.6 pp), π0 (−41.7 pp), and SmolVLA (−31.7 pp).',
+  },
+  mid_episode_jitter: {
+    title: 'Mid-Episode Shift (±3–4 cm at t = 35)',
+    tag: 'Spatial · Closed-Loop Test',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
+    afterImg: `${IMG_BASE}/pose_jitter_agent.jpg`,
+    beforeLbl: 'Approach starts nominally (t < 35)',
+    afterLbl: 'Object nudged 3–4 cm mid-flight',
+    desc: 'Applies the exact same 3–4 cm nudge after the arm has already begun approaching. X-VLA recovers +41.7 pp; blind π0 stays flat at 41.7%.',
+  },
+  table_recolor: {
+    title: 'Table Surface Recolor',
+    tag: 'Vision · Sanity Control',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
+    afterImg: `${IMG_BASE}/table_recolor_agent.jpg`,
+    beforeLbl: 'Original wood surface',
+    afterLbl: 'Recolored teal tabletop',
+    desc: 'Shifts background table color cleanly. Models retain 78%–100%, ruling out naive background-texture overfitting.',
+  },
+  color_jitter: {
+    title: 'Photometric Color Jitter',
+    tag: 'Vision · Sanity Control',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
+    afterImg: `${IMG_BASE}/color_jitter_agent.jpg`,
+    beforeLbl: 'Original lighting',
+    afterLbl: 'Brightness / hue / contrast shift',
+    desc: 'Applies camera color and brightness jitter on every frame. All 7 models stay between 76.7% and 100.0%.',
+  },
+  target_recolor: {
+    title: 'Target Object Recolor',
+    tag: 'Vision · Sanity Control',
+    kind: 'image',
+    beforeImg: `${IMG_BASE}/nominal_agent.jpg`,
+    afterImg: `${IMG_BASE}/target_recolor_agent.jpg`,
+    beforeLbl: 'Original cream cheese box',
+    afterLbl: 'Recolored bright blue target',
+    desc: 'Changes the target object’s tint while preserving geometry and placement. Models retain 70%–100%.',
+  },
+  chunk_horizon: {
+    title: 'Open-Loop Action Chunking Horizon (n)',
+    tag: 'Control · Replanning Frequency',
+    kind: 'schema',
+    before: 'n = 5 steps  →  re-observes cameras every 0.25 s (closed-loop)',
+    after: 'n = 50 steps →  executes 2.5 s open-loop without re-looking',
+    desc: 'Longer chunks increase throughput but turn every VLA into a temporary blind replayer under object shifts.',
+  },
+  libero_plus: {
+    title: 'Visual / Spatial Data Augmentation (SmolVLA-Plus)',
+    tag: 'Remedy · Same 450M Arch',
+    kind: 'schema',
+    before: 'LIBERO: 1,693 demos, fixed views/layouts, 40 verbatim prompts',
+    after: 'LIBERO-Plus: 14,347 perturbed visual/layout demos, SAME 40 verbatim prompts',
+    desc: 'Identical 450M weights structure. Fixes every perturbed visual/spatial axis (+35 to +73 pp) with zero spillover to untouched prompts or joint state.',
+  },
+  stop_grad: {
+    title: 'VLM Stop-Gradient (Freezing Backbone)',
+    tag: 'Remedy · 3-Seed Meta-World',
+    kind: 'schema',
+    before: 'Unfrozen VLM: action gradients update vision + language weights (393M tr.)',
+    after: 'Frozen VLM (stop-grad): only action head trains (100M tr.)',
+    desc: 'Protects visual accuracy (+21.7 pp nominal, +14.2 pp color jitter, +10.0 pp paraphrase) yet increases empty-prompt bypass (+25.8 pp).',
+  },
+  state_dropout: {
+    title: 'Proprioceptive State Dropout (p = 0.5)',
+    tag: 'Remedy · 3-Seed Meta-World',
+    kind: 'schema',
+    before: 'p = 0.0: robot joint state q_t always visible during training',
+    after: 'p = 0.5: q_t randomly zeroed on 50% of training batches',
+    desc: 'Forces the action head to read camera pixels instead of memorizing joint angles—cutting the state-masking drop by +10.0 pp.',
+  },
+  metaworld_transfer: {
+    title: 'Cross-Embodiment Transfer (Franka → Sawyer)',
+    tag: 'Transfer · Meta-World v3',
+    kind: 'schema',
+    before: 'LIBERO pretraining: 7-DoF Franka arm, 2 cameras (overhead + wrist)',
+    after: 'Meta-World adaptation: novel 4-DoF Sawyer arm, 1 camera, 10–50 demos',
+    desc: 'Measures few-shot adaptation to a brand-new robot body alongside Language Reliance Index (LRI) on the exact same 50 demonstrations.',
+  },
+};
+
+/* ==========================================================================
+   Reusable Floating Probe Example Popover + Discoverable Hover Chip Strip
+   ========================================================================== */
+
+function ProbeExamplePopover({ probeId, onClose, side = 'right', pinned = false }) {
+  const ex = probeId ? PROBE_EXAMPLES[probeId] : null;
+  if (!ex) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        position: 'absolute',
+        top: '10px',
+        left: side === 'left' ? '10px' : 'auto',
+        right: side === 'left' ? 'auto' : '10px',
+        zIndex: 30,
+        pointerEvents: pinned ? 'auto' : 'none',
+        width: 'min(360px, calc(100% - 20px))',
+        backgroundColor: 'var(--bg-elevated)',
+        border: '1.5px solid var(--border)',
+        borderRadius: '4px',
+        boxShadow: '0 10px 28px rgba(15, 23, 42, 0.18)',
+        padding: '10px 12px',
+        color: 'var(--text)',
+        fontSize: '12px',
+        lineHeight: 1.45,
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '6px' }}>
+        <div>
+          <div style={{ fontSize: '9.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#2563eb' }}>
+            {ex.tag}
+          </div>
+          <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text)' }}>{ex.title}</div>
+        </div>
+        {pinned && onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close example preview"
+            style={{
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border)',
+              borderRadius: '3px',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+              fontSize: '11px',
+              padding: '1px 6px',
+              lineHeight: 1.3,
+            }}
+          >
+            ×
+          </button>
+        )}
+      </div>
+
+      {ex.kind === 'image' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '6px' }}>
+          <div>
+            <img
+              src={ex.beforeImg}
+              alt={ex.beforeLbl}
+              style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '3px', border: '1px solid var(--border)' }}
+            />
+            <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>{ex.beforeLbl}</div>
+          </div>
+          <div>
+            <img
+              src={ex.afterImg}
+              alt={ex.afterLbl}
+              style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '3px', border: '1.5px solid #dc2626' }}
+            />
+            <div style={{ fontSize: '10px', fontWeight: 700, color: '#dc2626', marginTop: '2px' }}>{ex.afterLbl}</div>
+          </div>
+        </div>
+      )}
+
+      {ex.kind === 'state' && (
+        <div style={{ marginBottom: '6px' }}>
+          <img
+            src={ex.img}
+            alt="Both RGB cameras remain clear"
+            style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '3px', border: '1px solid var(--border)', marginBottom: '5px' }}
+          />
+          <div
+            style={{
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontSize: '10.5px',
+              backgroundColor: 'var(--bg-subtle)',
+              border: '1px solid #dc2626',
+              borderRadius: '3px',
+              padding: '4px 6px',
+              color: '#dc2626',
+              fontWeight: 700,
+            }}
+          >
+            Cameras: ON (clear) · Joint state qₜ → [0, 0, 0, 0, 0, 0, 0, 0]
+          </div>
+        </div>
+      )}
+
+      {(ex.kind === 'text' || ex.kind === 'schema') && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '6px' }}>
+          <div
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderLeft: '3px solid #64748b',
+              borderRadius: '2px',
+              padding: '4px 7px',
+              fontSize: '11px',
+            }}
+          >
+            <strong style={{ color: 'var(--text-muted)' }}>Original: </strong>
+            <span>{ex.before}</span>
+          </div>
+          <div
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderLeft: '3px solid #dc2626',
+              borderRadius: '2px',
+              padding: '4px 7px',
+              fontSize: '11px',
+            }}
+          >
+            <strong style={{ color: '#dc2626' }}>Tested change: </strong>
+            <span style={{ fontWeight: 600 }}>{ex.after}</span>
+          </div>
+        </div>
+      )}
+
+      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{ex.desc}</div>
+    </div>
+  );
+}
+
+function ProbeStrip({ probes, activeProbe, onHover, onPin }) {
+  if (!probes || probes.length === 0) return null;
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: '6px',
+        marginBottom: '10px',
+        fontSize: '11px',
+      }}
+    >
+      <span style={{ color: 'var(--text-muted)', fontWeight: 600, marginRight: '2px' }}>
+        Inspect change (hover / tap):
+      </span>
+      {probes.map((p) => {
+        const isOn = activeProbe === p.id;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            onMouseEnter={() => onHover(p.id)}
+            onMouseLeave={() => onHover(null)}
+            onClick={() => onPin(isOn ? null : p.id)}
+            style={{
+              background: isOn ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+              color: isOn ? 'var(--text)' : 'var(--text-muted)',
+              border: `1px solid ${isOn ? '#2563eb' : 'var(--border)'}`,
+              borderRadius: '3px',
+              padding: '2px 7px',
+              fontSize: '11px',
+              fontWeight: isOn ? 700 : 500,
+              cursor: 'pointer',
+              lineHeight: 1.4,
+            }}
+          >
+            {p.label} ⓘ
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ==========================================================================
    Shared Swiss Editorial Card Shell
    ========================================================================== */
 
@@ -87,6 +492,12 @@ function BenchCard({
   tabs,
   activeTab,
   onTabChange,
+  probeChips,
+  previewProbe,
+  pinnedProbe,
+  popoverSide = 'right',
+  onHoverProbe,
+  onPinProbe,
   readout,
   footerNote,
   children,
@@ -118,7 +529,7 @@ function BenchCard({
         </div>
       </div>
 
-      <div className="sci-chart-body">
+      <div className="sci-chart-body" style={{ position: 'relative' }}>
         {(takeawayLead || takeaway) && (
           <div className="sci-chart-takeaway">
             <span className="sci-chart-takeaway-label">Takeaway</span>
@@ -129,6 +540,20 @@ function BenchCard({
             </span>
           </div>
         )}
+        {probeChips && probeChips.length > 0 && (
+          <ProbeStrip
+            probes={probeChips}
+            activeProbe={previewProbe}
+            onHover={onHoverProbe}
+            onPin={onPinProbe}
+          />
+        )}
+        <ProbeExamplePopover
+          probeId={previewProbe}
+          side={popoverSide}
+          pinned={Boolean(pinnedProbe)}
+          onClose={() => onPinProbe && onPinProbe(null)}
+        />
         {children}
       </div>
 
@@ -139,297 +564,351 @@ function BenchCard({
 }
 
 /* ==========================================================================
-   Figure 1 (Intro Teaser) · Nature-Style Interactive Counterfactual Fingerprint
+   NEW Figure 1 (Hero Teaser) · Annotated Original LIBERO Environment Showing
+   Each VLA’s Exact Highest Drop (with Hover Example Popups!)
    ========================================================================== */
 
 export function SmallVlaBenchFig1() {
-  const [sortMode, setSortMode] = useState('scale');
+  const [mode, setMode] = useState('overall');
   const [selectedId, setSelectedId] = useState('pi0');
+  const [hoverProbe, setHoverProbe] = useState(null);
+  const [pinnedProbe, setPinnedProbe] = useState(null);
+  const shownProbe = pinnedProbe || hoverProbe;
 
-  const regimeOrder = { bypass: 0, blind: 1, verbatim: 2 };
-  const rows =
-    sortMode === 'regime'
-      ? [...BENCH_MODELS].sort((a, b) => regimeOrder[a.regimeGroup] - regimeOrder[b.regimeGroup])
-      : BENCH_MODELS;
+  // Exact highest non-camera-blackout drop per VLA (Tab 1) vs biggest physical-scene drop (Tab 2)
+  const overallSpecs = {
+    xvla: { side: 'left', row: 0, probe: 'mask_state', short: 'Joint state = 0', drop: -98.3, from: 98.3, to: 0.0, target: 'arm', note: 'also −66.6 pp on 3 cm shift' },
+    smolvla_plus: { side: 'left', row: 1, probe: 'mask_state', short: 'Joint state = 0', drop: -96.7, from: 96.7, to: 0.0, target: 'arm', note: 'also −76.7 pp noun swap' },
+    smolvla: { side: 'left', row: 2, probe: 'mask_state', short: 'Joint state = 0', drop: -90.0, from: 90.0, to: 0.0, target: 'arm', note: 'also −72.5 pp rewording' },
+    pi0: { side: 'left', row: 3, probe: 'mask_state', short: 'Joint state = 0', drop: -85.0, from: 85.0, to: 0.0, target: 'arm', note: 'yet 66.7% completely blind!' },
+    pi0_fast: { side: 'right', row: 0, probe: 'noun_paraphrase', short: 'Noun swap', drop: -73.4, from: 96.7, to: 23.3, target: 'prompt', note: 'also −33.4 pp clutter removed' },
+    evo1: { side: 'right', row: 1, probe: 'paraphrase', short: 'Rewording', drop: -28.3, from: 100.0, to: 71.7, target: 'prompt', note: '63.3% ignores prompt!' },
+    pi05: { side: 'right', row: 2, probe: 'paraphrase', short: 'Rewording', drop: -23.7, from: 97.9, to: 74.2, target: 'prompt', note: '60.0% ignores prompt!' },
+  };
 
-  const activeModel = BENCH_MODELS.find((m) => m.id === selectedId) || BENCH_MODELS[0];
-  const aNom = getCell(activeModel.id, 'nominal');
-  const aNull = getCell(activeModel.id, 'null_prompt');
-  const aBlind = getCell(activeModel.id, 'mask_both');
-  const aPara = getCell(activeModel.id, 'paraphrase');
-  const aJit = getCell(activeModel.id, 'pose_jitter');
+  const sceneSpecs = {
+    xvla: { side: 'left', row: 0, probe: 'pose_jitter', short: '3 cm object shift', drop: -66.6, from: 98.3, to: 31.7, target: 'cheese', note: 'initial-layout overfitting' },
+    pi0: { side: 'left', row: 1, probe: 'pose_jitter', short: '3 cm object shift', drop: -41.7, from: 85.0, to: 43.3, target: 'cheese', note: 'blind replay misses shift' },
+    smolvla: { side: 'left', row: 2, probe: 'pose_jitter', short: '3 cm object shift', drop: -31.7, from: 90.0, to: 58.3, target: 'cheese', note: '−30.0 pp removing clutter' },
+    smolvla_plus: { side: 'left', row: 3, probe: 'mid_episode_jitter', short: 'Mid-flight shift', drop: -16.7, from: 96.7, to: 80.0, target: 'cheese', note: 'fixed reset shift (95%)' },
+    pi0_fast: { side: 'right', row: 0, probe: 'remove_distractors', short: 'Clutter removed', drop: -33.4, from: 96.7, to: 63.3, target: 'clutter', note: 'cleaner table breaks policy!' },
+    evo1: { side: 'right', row: 1, probe: 'remove_distractors', short: 'Clutter removed', drop: -21.7, from: 100.0, to: 78.3, target: 'clutter', note: '448px VLM uses clutter' },
+    pi05: { side: 'right', row: 2, probe: 'color_jitter', short: 'Color jitter', drop: -2.9, from: 97.9, to: 95.0, target: 'scene', note: 'visually solid, ignores text' },
+  };
 
-  // SVG coordinates (960 x 390)
+  const specs = mode === 'overall' ? overallSpecs : sceneSpecs;
+  const activeM = BENCH_MODELS.find((m) => m.id === selectedId) || BENCH_MODELS[0];
+  const aSpec = specs[activeM.id];
+
+  // Center environment geometry (960 x 455 SVG)
   const W = 960;
-  const H = 392;
-  const topY = 58;
-  const rowH = 40;
-  const labelW = 148;
-  const barX0 = 156;
-  const barW = 166;
-  const hmX0 = 344;
-  const colW = 104;
-  const colGap = 4;
-  const regX0 = hmX0 + 4 * (colW + colGap) + 16;
+  const H = 455;
+  const imgX = 310;
+  const imgY = 78;
+  const imgSize = 340;
+
+  // Anchor points on the real libero_object_t1_agent.jpg (256x256 scaled to 340x340 at imgX=310, imgY=78)
+  // Exact pixel positions measured from nominal_agent_grid.png:
+  //   Franka arm: u=49%, v=18% -> (477, 139) [circle r=24, left edge x=453]
+  //   Cream cheese box: u=61.5%, v=60.5% -> (519, 284) [circle r=18, left edge x=501]
+  //   Soup-can distractors: u=69%-81%, v=41%-70% -> rect x=544..588, y=215..314 [right edge x=588, mid y=264]
+  const anchors = {
+    prompt: { x: 650, y: 34 },
+    arm: { x: 453, y: 139 },
+    cheese: { x: 501, y: 284 },
+    clutter: { x: 588, y: 264 },
+    scene: { x: 616, y: 346 },
+  };
+  const armCenter = { x: 477, y: 139 };
+  const cheeseCenter = { x: 519, y: 284 };
+
+  const leftModels = Object.entries(specs)
+    .filter(([, s]) => s.side === 'left')
+    .sort((a, b) => a[1].row - b[1].row);
+  const rightModels = Object.entries(specs)
+    .filter(([, s]) => s.side === 'right')
+    .sort((a, b) => a[1].row - b[1].row);
 
   return (
     <BenchCard
       chartId="small-vla-bench-fig1"
-      title="Figure 1 · Leaderboard Parity Hides Three Incompatible Shortcut Regimes"
-      subtitle="Click or hover any of the seven VLAs to inspect its exact counterfactual alarms. Toggle sorting to group models by parameter scale or by shortcut regime."
-      takeawayLead="Near-identical benchmark scores hide three incompatible shortcut regimes across seven pretrained VLAs."
-      takeaway="Every evaluated checkpoint looks solved on standard LIBERO, yet fails at least one basic modality audit—falling into prompt-bypassers, a blind text-and-proprioception replayer, or verbatim matchers."
+      title="Figure 1 · Where Each VLA Breaks Inside the Same Standard LIBERO Environment"
+      subtitle="All seven models score 85%–100% on this nominal scene. Hover any VLA callout card (or switch tabs) to see the exact perturbation causing its largest drop."
+      takeawayLead="Behind identical leaderboard scores, each pretrained VLA hides a severe single-modality failure inside the exact same environment."
+      takeaway="Zeroing robot joint state while keeping both cameras crystal clear crashes four of seven models to 0%, while the remaining three break on simple prompt rewordings or when unused background clutter is removed."
       tabs={[
-        { id: 'scale', label: 'By Scale (450M → 4.1B)' },
-        { id: 'regime', label: 'Group by Shortcut Regime' },
+        { id: 'overall', label: 'Highest Drop per VLA (All Non-Camera Tests)' },
+        { id: 'scene', label: 'Biggest Physical-Scene Drop Only' },
       ]}
-      activeTab={sortMode}
-      onTabChange={setSortMode}
+      activeTab={mode}
+      onTabChange={setMode}
+      probeChips={[
+        { id: 'mask_state', label: 'Joint state = 0' },
+        { id: 'noun_paraphrase', label: 'Noun swap' },
+        { id: 'paraphrase', label: 'Rewording' },
+        { id: 'pose_jitter', label: '3 cm object shift' },
+        { id: 'remove_distractors', label: 'Clutter removed' },
+        { id: 'mask_both', label: 'Blind (both cams off)' },
+      ]}
+      previewProbe={shownProbe}
+      pinnedProbe={pinnedProbe}
+      popoverSide={aSpec.side === 'right' ? 'left' : 'right'}
+      onHoverProbe={setHoverProbe}
+      onPinProbe={setPinnedProbe}
       readout={
         <span>
-          <strong>{activeModel.display}</strong> ({activeModel.backbone} · {activeModel.head}) — Nominal{' '}
-          <strong>{aNom.sr_pct.toFixed(1)}%</strong> [{aNom.ci_low_pct.toFixed(1)}, {aNom.ci_high_pct.toFixed(1)}]% ·{' '}
-          Ignores Text (null): <strong>{aNull.sr_pct.toFixed(1)}%</strong> ·{' '}
-          Blind (both cams off): <strong>{aBlind.sr_pct.toFixed(1)}%</strong>
-          {activeModel.id === 'pi0' ? ' (100% on LIBERO-Goal!)' : ''} ·{' '}
-          Rewording: <strong>{aPara.sr_pct.toFixed(1)}%</strong> ({fmtSigned(aPara.sr_pct - aNom.sr_pct)}) ·{' '}
-          3 cm shift: <strong>{aJit.sr_pct.toFixed(1)}%</strong> ({fmtSigned(aJit.sr_pct - aNom.sr_pct)}).
+          <strong>{activeM.display}</strong> ({activeM.backbone}) — Nominal <strong>{aSpec.from.toFixed(1)}%</strong>{' '}
+          → <strong>{aSpec.to.toFixed(1)}%</strong> under <strong>{aSpec.short}</strong> (
+          <strong style={{ color: '#dc2626' }}>{aSpec.drop.toFixed(1)} pp</strong>; {aSpec.note}). See{' '}
+          <a href="#appendix-efficiency">Appendix A</a> for the full 7 × 4 regime fingerprint and 7 × 19 matrix.
         </span>
       }
-      footerNote="Matched 12-task LIBERO subset (3 tasks/suite; n=60–240 episodes/cell). Darker heatmap cells indicate stronger shortcut behavior or larger grounding collapse."
+      footerNote="Shown environment: libero_object t1 (“pick up the cream cheese and place it in the basket”). Drops are averaged across all 12 stratified LIBERO tasks (n=60–240 episodes/cell); camera blackouts are excluded from “Highest Drop” since failing without vision is expected."
     >
       <div className="sci-svg-wrap">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label="Nature-style 7-model counterfactual fingerprint showing nominal parity vs four causal audit columns"
+          aria-label="Original LIBERO tabletop environment annotated with each of the 7 VLAs and their largest counterfactual drop"
           style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
         >
-          {/* Section titles */}
-          <text x={barX0} y={20} fontSize="11.5" fontWeight="700" fill="#059669">
-            a · Nominal LIBERO SR
-          </text>
-          <text x={barX0} y={35} fontSize="10" fill="var(--text-muted)">
-            Leaderboard parity: 85–100%
-          </text>
+          {/* Top Prompt Input Bar (flush with center MuJoCo scene: x=310..650) */}
+          <g
+            onMouseEnter={() => setHoverProbe('paraphrase')}
+            onMouseLeave={() => setHoverProbe(null)}
+            onClick={() => setPinnedProbe(pinnedProbe === 'paraphrase' ? null : 'paraphrase')}
+            style={{ cursor: 'pointer' }}
+          >
+            <rect
+              x={imgX}
+              y={10}
+              width={imgSize}
+              height={48}
+              rx={4}
+              fill="var(--bg-subtle)"
+              stroke={shownProbe === 'paraphrase' || shownProbe === 'noun_paraphrase' ? '#2563eb' : 'var(--border)'}
+              strokeWidth="1.4"
+            />
+            <text x={imgX + imgSize / 2} y={26} textAnchor="middle" fontSize="9.2" fontWeight="700" fill="#2563eb">
+              LANGUAGE INPUT (HOVER FOR REWORDING / NOUN SWAP ⓘ)
+            </text>
+            <text x={imgX + imgSize / 2} y={46} textAnchor="middle" fontSize="10.8" fontWeight="700" fill="var(--text)">
+              “pick up the cream cheese and place it in the basket”
+            </text>
+          </g>
 
-          <text x={hmX0} y={20} fontSize="11.5" fontWeight="700" fill="#dc2626">
-            b · Causal Audit Alarms Across Modalities
-          </text>
-          <text x={hmX0} y={35} fontSize="10" fill="var(--text-muted)">
-            Darker = stronger shortcut or collapse
-          </text>
-
-          <text x={regX0} y={20} fontSize="11.5" fontWeight="700" fill="var(--text)">
-            c · Dominant Regime
-          </text>
-          <text x={regX0} y={35} fontSize="10" fill="var(--text-muted)">
-            Directly from Panel b
-          </text>
-
-          {/* Subtle parity highlight band (85%–100%) on Panel a */}
+          {/* Centerpiece: Real LIBERO MuJoCo Environment */}
           <rect
-            x={barX0 + barW * 0.85}
-            y={topY - 6}
-            width={barW * 0.15}
-            height={rows.length * rowH + 6}
-            fill="#10b981"
-            opacity={0.12}
+            x={imgX - 2}
+            y={imgY - 2}
+            width={imgSize + 4}
+            height={imgSize + 4}
+            rx={4}
+            fill="none"
+            stroke="var(--border)"
+            strokeWidth="1.6"
           />
-          <line
-            x1={barX0 + barW * 0.85}
-            y1={topY - 6}
-            x2={barX0 + barW * 0.85}
-            y2={topY + rows.length * rowH}
-            stroke="#10b981"
-            strokeDasharray="3 3"
-            strokeWidth="1"
-          />
-
-          {/* Top & bottom booktabs rules for heatmap */}
-          <line
-            x1={hmX0}
-            y1={topY - 4}
-            x2={hmX0 + 4 * colW + 3 * colGap}
-            y2={topY - 4}
-            stroke="var(--text)"
-            strokeWidth="1.2"
-          />
-          <line
-            x1={hmX0}
-            y1={topY + rows.length * rowH + 2}
-            x2={hmX0 + 4 * colW + 3 * colGap}
-            y2={topY + rows.length * rowH + 2}
-            stroke="var(--text)"
-            strokeWidth="1.2"
+          <image
+            href={`${IMG_BASE}/nominal_agent.jpg`}
+            x={imgX}
+            y={imgY}
+            width={imgSize}
+            height={imgSize}
+            preserveAspectRatio="xMidYMid slice"
           />
 
-          {/* Rows */}
-          {rows.map((m, idx) => {
-            const y = topY + idx * rowH;
-            const cy = y + rowH / 2;
-            const isSel = m.id === selectedId;
-            const nom = getSr(m.id, 'nominal');
-            const nullSr = getSr(m.id, 'null_prompt');
-            const blindSr = getSr(m.id, 'mask_both');
-            const paraDrop = Math.max(0, nom - getSr(m.id, 'paraphrase'));
-            const jitDrop = Math.max(0, nom - getSr(m.id, 'pose_jitter'));
-            const cells = [
-              { val: nullSr, txt: `${nullSr.toFixed(1)}%` },
-              { val: blindSr, txt: blindSr >= 50 ? `${blindSr.toFixed(1)}%` : `${blindSr.toFixed(1)}%`, sub: blindSr >= 50 ? '(100% Goal)' : null },
-              { val: paraDrop, txt: `−${paraDrop.toFixed(1)} pp` },
-              { val: jitDrop, txt: `−${jitDrop.toFixed(1)} pp` },
-            ];
+          {/* Compact Wrist-Camera Inset in top-right corner of the environment */}
+          <g
+            onMouseEnter={() => setHoverProbe('nominal')}
+            onMouseLeave={() => setHoverProbe(null)}
+            style={{ cursor: 'pointer' }}
+          >
+            <rect x={imgX + imgSize - 94} y={imgY + 8} width={86} height={86} rx={3} fill="#0f172a" stroke="#ffffff" strokeWidth="1.5" />
+            <image
+              href={`${IMG_BASE}/nominal_wrist.jpg`}
+              x={imgX + imgSize - 92}
+              y={imgY + 10}
+              width={82}
+              height={82}
+              preserveAspectRatio="xMidYMid slice"
+            />
+            <rect x={imgX + imgSize - 92} y={imgY + 75} width={82} height={17} fill="rgba(15,23,42,0.78)" />
+            <text x={imgX + imgSize - 51} y={imgY + 87} textAnchor="middle" fontSize="8.8" fontWeight="700" fill="#ffffff">
+              Wrist Camera
+            </text>
+          </g>
+
+          {/* Caption pill at bottom of MuJoCo scene */}
+          <rect x={imgX} y={imgY + imgSize - 24} width={imgSize} height={24} fill="rgba(15,23,42,0.78)" />
+          <text x={imgX + imgSize / 2} y={imgY + imgSize - 8} textAnchor="middle" fontSize="9.8" fontWeight="700" fill="#ffffff">
+            Original LIBERO Scene · All 7 VLAs score 85%–100% here
+          </text>
+
+          {/* Interactive Environment Hotspots (Arm q_t, Target Cheese Box, Soup-Can Distractors) */}
+          <g
+            onMouseEnter={() => setHoverProbe('mask_state')}
+            onMouseLeave={() => setHoverProbe(null)}
+            onClick={() => setPinnedProbe(pinnedProbe === 'mask_state' ? null : 'mask_state')}
+            style={{ cursor: 'pointer' }}
+          >
+            <circle cx={armCenter.x} cy={armCenter.y} r={24} fill="rgba(220,38,38,0.16)" stroke="#ef4444" strokeDasharray="3 2" strokeWidth="1.6" />
+            <rect x={armCenter.x - 43} y={armCenter.y - 44} width={86} height={16} rx={2} fill="rgba(15,23,42,0.86)" />
+            <text x={armCenter.x} y={armCenter.y - 33} textAnchor="middle" fontSize="8.6" fontWeight="700" fill="#fca5a5">
+              Joint State qₜ ⓘ
+            </text>
+          </g>
+
+          <g
+            onMouseEnter={() => setHoverProbe('pose_jitter')}
+            onMouseLeave={() => setHoverProbe(null)}
+            onClick={() => setPinnedProbe(pinnedProbe === 'pose_jitter' ? null : 'pose_jitter')}
+            style={{ cursor: 'pointer' }}
+          >
+            <circle cx={cheeseCenter.x} cy={cheeseCenter.y} r={18} fill="rgba(245,158,11,0.18)" stroke="#f59e0b" strokeDasharray="3 2" strokeWidth="1.6" />
+            <rect x={cheeseCenter.x - 66} y={cheeseCenter.y + 21} width={92} height={16} rx={2} fill="rgba(15,23,42,0.86)" />
+            <text x={cheeseCenter.x - 20} y={cheeseCenter.y + 32} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fde68a">
+              Target (±3 cm) ⓘ
+            </text>
+          </g>
+
+          <g
+            onMouseEnter={() => setHoverProbe('remove_distractors')}
+            onMouseLeave={() => setHoverProbe(null)}
+            onClick={() => setPinnedProbe(pinnedProbe === 'remove_distractors' ? null : 'remove_distractors')}
+            style={{ cursor: 'pointer' }}
+          >
+            <rect x={544} y={215} width={44} height={99} rx={3} fill="rgba(14,165,233,0.12)" stroke="#38bdf8" strokeDasharray="3 2" strokeWidth="1.5" />
+            <rect x={526} y={195} width={78} height={16} rx={2} fill="rgba(15,23,42,0.86)" />
+            <text x={565} y={206} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#bae6fd">
+              Distractors ⓘ
+            </text>
+          </g>
+
+          {/* Left Callout Cards (4 VLAs) */}
+          {leftModels.map(([mid, sp], idx) => {
+            const m = BENCH_MODELS.find((bm) => bm.id === mid);
+            const cardX = 8;
+            const cardW = 248;
+            const cardH = 78;
+            const cardY = 78 + idx * 88;
+            const cy = cardY + cardH / 2;
+            const anc = anchors[sp.target];
+            const busX = 282;
+            const isSel = selectedId === mid;
+            const col = modelColor(m);
 
             return (
               <g
-                key={m.id}
-                onMouseEnter={() => setSelectedId(m.id)}
-                onClick={() => setSelectedId(m.id)}
+                key={`lc-${mid}`}
+                onMouseEnter={() => {
+                  setSelectedId(mid);
+                  setHoverProbe(sp.probe);
+                }}
+                onMouseLeave={() => setHoverProbe(null)}
+                onClick={() => {
+                  setSelectedId(mid);
+                  setPinnedProbe(pinnedProbe === sp.probe ? null : sp.probe);
+                }}
                 style={{ cursor: 'pointer' }}
               >
-                {isSel && (
-                  <rect
-                    x={4}
-                    y={y}
-                    width={W - 8}
-                    height={rowH - 2}
-                    rx={3}
-                    fill="var(--accent-soft)"
-                    opacity={0.55}
-                  />
-                )}
-                {idx < rows.length - 1 && (
-                  <line
-                    x1={10}
-                    y1={y + rowH - 1}
-                    x2={barX0 + barW}
-                    y2={y + rowH - 1}
-                    stroke="var(--border)"
-                    strokeWidth="0.7"
-                  />
-                )}
+                {/* Clean orthogonal bus leader line to exact environment anchor */}
+                <polyline
+                  points={`${cardX + cardW},${cy} ${busX},${cy} ${busX},${anc.y} ${anc.x},${anc.y}`}
+                  fill="none"
+                  stroke={isSel ? '#dc2626' : col}
+                  strokeWidth={isSel ? '2.2' : '1.3'}
+                  strokeDasharray={isSel ? undefined : '4 3'}
+                  opacity={isSel ? 1 : 0.72}
+                />
+                <circle cx={anc.x} cy={anc.y} r={isSel ? 4.5 : 3.2} fill={isSel ? '#dc2626' : col} />
 
-                {/* Model name */}
-                <text
-                  x={labelW}
-                  y={cy + 4}
-                  textAnchor="end"
-                  fontSize="11.5"
-                  fontWeight={isSel ? '800' : '700'}
-                  fill="var(--text)"
-                >
+                {/* Card */}
+                <rect
+                  x={cardX}
+                  y={cardY}
+                  width={cardW}
+                  height={cardH}
+                  rx={4}
+                  fill={isSel ? 'var(--accent-soft)' : 'var(--bg-elevated)'}
+                  stroke={isSel ? '#dc2626' : 'var(--border)'}
+                  strokeWidth={isSel ? '1.6' : '1.1'}
+                />
+                <rect x={cardX} y={cardY} width={4.5} height={cardH} rx={2} fill={col} />
+                <text x={cardX + 12} y={cardY + 20} fontSize="11.2" fontWeight="800" fill="var(--text)">
                   {m.display}
                 </text>
-
-                {/* Panel a: Nominal bar */}
-                <rect
-                  x={barX0}
-                  y={cy - 11}
-                  width={(nom / 100) * barW}
-                  height={22}
-                  rx={2}
-                  fill={isSel ? '#1e293b' : '#475569'}
-                />
-                <text
-                  x={barX0 + (nom / 100) * barW - 6}
-                  y={cy + 4}
-                  textAnchor="end"
-                  fontSize="10.5"
-                  fontWeight="700"
-                  fill="#ffffff"
-                >
-                  {nom.toFixed(1)}%
+                <text x={cardX + cardW - 10} y={cardY + 21} textAnchor="end" fontSize="12" fontWeight="800" fill="#dc2626">
+                  {sp.drop.toFixed(1)} pp
                 </text>
-
-                {/* Panel b: 4 flat heatmap tiles */}
-                {cells.map((c, j) => {
-                  const cx = hmX0 + j * (colW + colGap);
-                  return (
-                    <g key={`${m.id}-c${j}`}>
-                      <rect
-                        x={cx}
-                        y={y + 2}
-                        width={colW}
-                        height={rowH - 6}
-                        rx={2}
-                        fill={alarmFill(c.val)}
-                      />
-                      <text
-                        x={cx + colW / 2}
-                        y={c.sub ? cy - 2 : cy + 4}
-                        textAnchor="middle"
-                        fontSize="11"
-                        fontWeight={c.val >= 28 ? '700' : '500'}
-                        fill={alarmTextColor(c.val)}
-                      >
-                        {c.txt}
-                      </text>
-                      {c.sub && (
-                        <text
-                          x={cx + colW / 2}
-                          y={cy + 11}
-                          textAnchor="middle"
-                          fontSize="9"
-                          fontWeight="700"
-                          fill="#fee2e2"
-                        >
-                          {c.sub}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
-
-                {/* Panel c: Editorial vertical accent bar + 1-to-1 regime readout */}
-                <rect
-                  x={regX0}
-                  y={cy - 12}
-                  width={3.5}
-                  height={24}
-                  rx={1}
-                  fill={modelColor(m)}
-                />
-                <text x={regX0 + 11} y={cy - 1} fontSize="11" fontWeight="700" fill="var(--text)">
-                  {m.regime}
+                <text x={cardX + 12} y={cardY + 39} fontSize="10.2" fontWeight="700" fill="var(--text)">
+                  {sp.short}: {sp.from.toFixed(1)}% → {sp.to.toFixed(1)}%
                 </text>
-                <text x={regX0 + 11} y={cy + 12} fontSize="9.8" fontStyle="italic" fill="var(--text-muted)">
-                  {m.regimeSub}
+                <text x={cardX + 12} y={cardY + 57} fontSize="9.4" fontStyle="italic" fill="var(--text-muted)">
+                  {sp.note} · hover ⓘ
                 </text>
               </g>
             );
           })}
 
-          {/* Axis ticks for Panel a */}
-          {[0, 50, 100].map((tk) => (
-            <text
-              key={`tk-${tk}`}
-              x={barX0 + (tk / 100) * barW}
-              y={topY + rows.length * rowH + 17}
-              textAnchor="middle"
-              fontSize="9.8"
-              fill="var(--text-muted)"
-            >
-              {tk}%
-            </text>
-          ))}
+          {/* Right Callout Cards (3 VLAs) */}
+          {rightModels.map(([mid, sp], idx) => {
+            const m = BENCH_MODELS.find((bm) => bm.id === mid);
+            const cardX = 704;
+            const cardW = 248;
+            const cardH = 84;
+            const cardY = 86 + idx * 106;
+            const cy = cardY + cardH / 2;
+            const anc = anchors[sp.target];
+            const busX = 678;
+            const isSel = selectedId === mid;
+            const col = modelColor(m);
 
-          {/* Column headers below Panel b */}
-          {[
-            ['Ignores Text', '(null SR)'],
-            ['Ignores Vision', '(blind SR)'],
-            ['Fails Rewording', '(para ΔSR)'],
-            ['Fails 3 cm Shift', '(jitter ΔSR)'],
-          ].map(([l1, l2], j) => {
-            const cx = hmX0 + j * (colW + colGap) + colW / 2;
-            const by = topY + rows.length * rowH + 18;
             return (
-              <g key={`hdr-${j}`}>
-                <text x={cx} y={by} textAnchor="middle" fontSize="10.2" fontWeight="700" fill="var(--text)">
-                  {l1}
+              <g
+                key={`rc-${mid}`}
+                onMouseEnter={() => {
+                  setSelectedId(mid);
+                  setHoverProbe(sp.probe);
+                }}
+                onMouseLeave={() => setHoverProbe(null)}
+                onClick={() => {
+                  setSelectedId(mid);
+                  setPinnedProbe(pinnedProbe === sp.probe ? null : sp.probe);
+                }}
+                style={{ cursor: 'pointer' }}
+              >
+                <polyline
+                  points={`${cardX},${cy} ${busX},${cy} ${busX},${anc.y} ${anc.x},${anc.y}`}
+                  fill="none"
+                  stroke={isSel ? '#dc2626' : col}
+                  strokeWidth={isSel ? '2.2' : '1.3'}
+                  strokeDasharray={isSel ? undefined : '4 3'}
+                  opacity={isSel ? 1 : 0.72}
+                />
+                <circle cx={anc.x} cy={anc.y} r={isSel ? 4.5 : 3.2} fill={isSel ? '#dc2626' : col} />
+
+                <rect
+                  x={cardX}
+                  y={cardY}
+                  width={cardW}
+                  height={cardH}
+                  rx={4}
+                  fill={isSel ? 'var(--accent-soft)' : 'var(--bg-elevated)'}
+                  stroke={isSel ? '#dc2626' : 'var(--border)'}
+                  strokeWidth={isSel ? '1.6' : '1.1'}
+                />
+                <rect x={cardX + cardW - 4.5} y={cardY} width={4.5} height={cardH} rx={2} fill={col} />
+                <text x={cardX + 10} y={cardY + 21} fontSize="11.2" fontWeight="800" fill="var(--text)">
+                  {m.display}
                 </text>
-                <text x={cx} y={by + 13} textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">
-                  {l2}
+                <text x={cardX + cardW - 12} y={cardY + 21} textAnchor="end" fontSize="12" fontWeight="800" fill="#dc2626">
+                  {sp.drop.toFixed(1)} pp
+                </text>
+                <text x={cardX + 10} y={cardY + 41} fontSize="10.2" fontWeight="700" fill="var(--text)">
+                  {sp.short}: {sp.from.toFixed(1)}% → {sp.to.toFixed(1)}%
+                </text>
+                <text x={cardX + 10} y={cardY + 60} fontSize="9.4" fontStyle="italic" fill="var(--text-muted)">
+                  {sp.note} · hover ⓘ
                 </text>
               </g>
             );
@@ -447,6 +926,9 @@ export function SmallVlaBenchFig1() {
 export function SmallVlaBenchRq1Language() {
   const [tab, setTab] = useState('main');
   const [activeId, setActiveId] = useState('evo1');
+  const [hoverProbe, setHoverProbe] = useState(null);
+  const [pinnedProbe, setPinnedProbe] = useState(null);
+  const shownProbe = pinnedProbe || hoverProbe;
 
   const activeM = BENCH_MODELS.find((m) => m.id === activeId) || BENCH_MODELS[0];
   const mNom = getSr(activeM.id, 'nominal');
@@ -457,7 +939,6 @@ export function SmallVlaBenchRq1Language() {
   const mVerb = getSr(activeM.id, 'verb_paraphrase');
   const mNoun = getSr(activeM.id, 'noun_paraphrase');
 
-  // Panel A scatter coordinates (left 540px of 960px SVG)
   const W = 960;
   const H = 395;
   const sx0 = 62;
@@ -467,18 +948,11 @@ export function SmallVlaBenchRq1Language() {
   const mapSX = (v) => sx0 + (v / 74) * (sx1 - sx0);
   const mapSY = (v) => sy1 - (v / 100) * (sy1 - sy0);
 
-  // Panel B dumbbell coordinates (right 420px)
   const dx0 = 628;
   const dx1 = 934;
   const dy0 = 54;
   const dRowH = 40;
   const mapDX = (v) => dx0 + (v / 100) * (dx1 - dx0);
-
-  // Linear regression across 6 standard-LIBERO checkpoints (r=0.94)
-  const regX1 = 0;
-  const regY1 = 15.6;
-  const regX2 = 68;
-  const regY2 = 85.4;
 
   const scLabelOffsets = {
     smolvla: [9, 6],
@@ -494,7 +968,7 @@ export function SmallVlaBenchRq1Language() {
     <BenchCard
       chartId="small-vla-bench-rq1-language"
       title="Figure 2 (RQ1 · Language) · Paraphrase Leaders Ignore the Prompt; Faithful Models Match Verbatim Nouns"
-      subtitle="Hover or click any model to highlight it across both panels. Switch tabs to verify that prompt-bypass holds even for non-empty generic and unrelated instructions."
+      subtitle="Hover any model to highlight it across both panels, or hover a test chip / axis label to see the exact prompt change being tested."
       takeawayLead="Apparent paraphrase leaders succeed by ignoring the prompt, while prompt-faithful models reduce language to verbatim noun matching."
       takeaway="Across six standard-LIBERO checkpoints, paraphrase accuracy correlates strongly with deleting the prompt altogether—independent of model size—and every single model drops when object nouns are swapped."
       tabs={[
@@ -503,6 +977,18 @@ export function SmallVlaBenchRq1Language() {
       ]}
       activeTab={tab}
       onTabChange={setTab}
+      probeChips={[
+        { id: 'paraphrase', label: 'Paraphrase' },
+        { id: 'null_prompt', label: 'Null prompt (“”)' },
+        { id: 'verb_paraphrase', label: 'Verb swap' },
+        { id: 'noun_paraphrase', label: 'Noun swap' },
+        { id: 'generic_prompt', label: 'Generic (“do the task”)' },
+        { id: 'cross_scene_prompt', label: 'Cross-scene' },
+      ]}
+      previewProbe={shownProbe}
+      pinnedProbe={pinnedProbe}
+      onHoverProbe={setHoverProbe}
+      onPinProbe={setPinnedProbe}
       readout={
         <span>
           <strong>{activeM.display}</strong> — Paraphrase <strong>{mPara.toFixed(1)}%</strong> vs. Empty prompt{' '}
@@ -522,12 +1008,10 @@ export function SmallVlaBenchRq1Language() {
             aria-label="RQ1 two-panel figure: Null-Prompt vs Paraphrase scatter with r=0.94 and 7-model Verb to Noun dumbbell arrows"
             style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
           >
-            {/* Panel A Header */}
             <text x={sx0} y={22} fontSize="12" fontWeight="700" fill="var(--text)">
               a · The Paraphrase Illusion (Bypass Drives High Scores)
             </text>
 
-            {/* Ideal Grounded VLA Corner (Empty!) */}
             <rect
               x={mapSX(0)}
               y={mapSY(99)}
@@ -547,7 +1031,6 @@ export function SmallVlaBenchRq1Language() {
               (0 / 7 models)
             </text>
 
-            {/* Gridlines Panel A */}
             {[0, 20, 40, 60, 80, 100].map((v) => (
               <g key={`ay-${v}`}>
                 <line x1={sx0} y1={mapSY(v)} x2={sx1} y2={mapSY(v)} stroke="var(--border)" strokeWidth="0.7" />
@@ -565,11 +1048,9 @@ export function SmallVlaBenchRq1Language() {
               </g>
             ))}
 
-            {/* Axes Panel A */}
             <line x1={sx0} y1={sy0} x2={sx0} y2={sy1} stroke="var(--text)" strokeWidth="1.1" />
             <line x1={sx0} y1={sy1} x2={sx1} y2={sy1} stroke="var(--text)" strokeWidth="1.1" />
 
-            {/* Bypass diagonal y = x */}
             <polygon
               points={`${mapSX(0)},${mapSY(0)} ${mapSX(74)},${mapSY(74)} ${mapSX(74)},${mapSY(0)}`}
               fill="#ef4444"
@@ -595,12 +1076,11 @@ export function SmallVlaBenchRq1Language() {
               y = x (zero lift above empty prompt)
             </text>
 
-            {/* Linear fit r = 0.94 */}
             <line
-              x1={mapSX(regX1)}
-              y1={mapSY(regY1)}
-              x2={mapSX(regX2)}
-              y2={mapSY(regY2)}
+              x1={mapSX(0)}
+              y1={mapSY(15.6)}
+              x2={mapSX(68)}
+              y2={mapSY(85.4)}
               stroke="var(--text-muted)"
               strokeDasharray="2 3"
               strokeWidth="1.5"
@@ -609,7 +1089,6 @@ export function SmallVlaBenchRq1Language() {
               Linear fit: r = 0.94 (6 std-LIBERO VLAs)
             </text>
 
-            {/* Scatter Points + Vertical Lift Stems */}
             {BENCH_MODELS.map((m) => {
               const nx = getSr(m.id, 'null_prompt');
               const py = getSr(m.id, 'paraphrase');
@@ -629,24 +1108,9 @@ export function SmallVlaBenchRq1Language() {
                   opacity={activeId && !isAct ? 0.55 : 1}
                 >
                   {py - nx > 3 && (
-                    <line
-                      x1={cx}
-                      y1={cyDiag}
-                      x2={cx}
-                      y2={cy + 6}
-                      stroke={col}
-                      strokeWidth={isAct ? '2.2' : '1.4'}
-                      opacity={0.7}
-                    />
+                    <line x1={cx} y1={cyDiag} x2={cx} y2={cy + 6} stroke={col} strokeWidth={isAct ? '2.2' : '1.4'} opacity={0.7} />
                   )}
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={isAct ? 7.5 : 5.8}
-                    fill={col}
-                    stroke="var(--bg-elevated)"
-                    strokeWidth="1.8"
-                  />
+                  <circle cx={cx} cy={cy} r={isAct ? 7.5 : 5.8} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.8" />
                   <text
                     x={cx + dx}
                     y={cy + dy}
@@ -661,32 +1125,63 @@ export function SmallVlaBenchRq1Language() {
               );
             })}
 
-            <text x={(sx0 + sx1) / 2} y={372} textAnchor="middle" fontSize="10.5" fill="var(--text-muted)">
-              Null-Prompt SR (%, empty string “” — higher = ignores prompt)
+            {/* Hoverable Axis Labels */}
+            <text
+              x={(sx0 + sx1) / 2}
+              y={372}
+              textAnchor="middle"
+              fontSize="10.5"
+              fill="#2563eb"
+              style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
+              onMouseEnter={() => setHoverProbe('null_prompt')}
+              onMouseLeave={() => setHoverProbe(null)}
+              onClick={() => setPinnedProbe(pinnedProbe === 'null_prompt' ? null : 'null_prompt')}
+            >
+              Null-Prompt SR (%, empty string “” — higher = ignores prompt) ⓘ
             </text>
             <text
               x={16}
               y={(sy0 + sy1) / 2}
               textAnchor="middle"
               fontSize="10.5"
-              fill="var(--text-muted)"
+              fill="#2563eb"
               transform={`rotate(-90 16 ${(sy0 + sy1) / 2})`}
+              style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
+              onMouseEnter={() => setHoverProbe('paraphrase')}
+              onMouseLeave={() => setHoverProbe(null)}
+              onClick={() => setPinnedProbe(pinnedProbe === 'paraphrase' ? null : 'paraphrase')}
             >
-              Paraphrase SR (%)
+              Paraphrase SR (%) ⓘ
             </text>
 
-            {/* Panel B Header */}
+            {/* Panel B */}
             <text x={dx0} y={22} fontSize="12" fontWeight="700" fill="var(--text)">
               b · Universal Bag-of-Nouns Cliff (7/7 Drop)
             </text>
 
-            {/* Panel B legend in wide-open top-right space */}
-            <circle cx={818} cy={55} r={4.5} fill="var(--text)" />
-            <text x={828} y={59} fontSize="9.6" fill="var(--text-muted)">Verb swap (filled)</text>
-            <circle cx={818} cy={72} r={4.5} fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="1.8" />
-            <text x={828} y={76} fontSize="9.6" fill="var(--text-muted)">Noun swap (hollow)</text>
+            <g
+              onMouseEnter={() => setHoverProbe('verb_paraphrase')}
+              onMouseLeave={() => setHoverProbe(null)}
+              onClick={() => setPinnedProbe(pinnedProbe === 'verb_paraphrase' ? null : 'verb_paraphrase')}
+              style={{ cursor: 'pointer' }}
+            >
+              <circle cx={810} cy={55} r={4.5} fill="var(--text)" />
+              <text x={820} y={59} fontSize="9.6" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>
+                Verb swap (filled) ⓘ
+              </text>
+            </g>
+            <g
+              onMouseEnter={() => setHoverProbe('noun_paraphrase')}
+              onMouseLeave={() => setHoverProbe(null)}
+              onClick={() => setPinnedProbe(pinnedProbe === 'noun_paraphrase' ? null : 'noun_paraphrase')}
+              style={{ cursor: 'pointer' }}
+            >
+              <circle cx={810} cy={73} r={4.5} fill="var(--bg-elevated)" stroke="var(--text)" strokeWidth="1.8" />
+              <text x={820} y={77} fontSize="9.6" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>
+                Noun swap (hollow) ⓘ
+              </text>
+            </g>
 
-            {/* Gridlines Panel B */}
             {[0, 20, 40, 60, 80, 100].map((v) => (
               <g key={`bx-${v}`}>
                 <line x1={mapDX(v)} y1={sy0} x2={mapDX(v)} y2={sy1} stroke="var(--border)" strokeWidth="0.6" />
@@ -698,7 +1193,6 @@ export function SmallVlaBenchRq1Language() {
             <line x1={dx0} y1={sy0} x2={dx0} y2={sy1} stroke="var(--text)" strokeWidth="1.1" />
             <line x1={dx0} y1={sy1} x2={dx1} y2={sy1} stroke="var(--text)" strokeWidth="1.1" />
 
-            {/* Dumbbell Rows */}
             {BENCH_MODELS.map((m, idx) => {
               const cy = dy0 + idx * dRowH + 14;
               const vSr = getSr(m.id, 'verb_paraphrase');
@@ -718,29 +1212,14 @@ export function SmallVlaBenchRq1Language() {
                   opacity={activeId && !isAct ? 0.55 : 1}
                 >
                   <line x1={dx0} y1={cy} x2={dx1} y2={cy} stroke="var(--border)" strokeWidth="0.5" />
-                  <text
-                    x={dx0 - 10}
-                    y={cy + 4}
-                    textAnchor="end"
-                    fontSize="10.5"
-                    fontWeight={isAct ? '800' : '700'}
-                    fill="var(--text)"
-                  >
+                  <text x={dx0 - 10} y={cy + 4} textAnchor="end" fontSize="10.5" fontWeight={isAct ? '800' : '700'} fill="var(--text)">
                     {m.name}
                   </text>
                   <line x1={vx} y1={cy} x2={nx + 7} y2={cy} stroke={col} strokeWidth={isAct ? '3' : '2.2'} />
-                  {/* Leftward arrowhead */}
                   <polygon points={`${nx + 5},${cy} ${nx + 12},${cy - 4} ${nx + 12},${cy + 4}`} fill={col} />
                   <circle cx={vx} cy={cy} r={5.5} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.3" />
                   <circle cx={nx} cy={cy} r={5.5} fill="var(--bg-elevated)" stroke={col} strokeWidth="2.2" />
-                  <text
-                    x={(vx + nx) / 2}
-                    y={cy - 9}
-                    textAnchor="middle"
-                    fontSize="9.5"
-                    fontWeight="700"
-                    fill={col}
-                  >
+                  <text x={(vx + nx) / 2} y={cy - 9} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={col}>
                     {gap.toFixed(0)} pp
                   </text>
                 </g>
@@ -777,24 +1256,23 @@ export function SmallVlaBenchRq1Language() {
             {BENCH_MODELS.map((m, idx) => {
               const y = 50 + idx * 34;
               const vals = [
-                { v: getSr(m.id, 'null_prompt'), col: '#dc2626', dy: 0 },
-                { v: getSr(m.id, 'generic_prompt'), col: '#f59e0b', dy: 9 },
-                { v: getSr(m.id, 'cross_scene_prompt'), col: '#6366f1', dy: 18 },
+                { v: getSr(m.id, 'null_prompt'), col: '#dc2626', dy: 0, pid: 'null_prompt' },
+                { v: getSr(m.id, 'generic_prompt'), col: '#f59e0b', dy: 9, pid: 'generic_prompt' },
+                { v: getSr(m.id, 'cross_scene_prompt'), col: '#6366f1', dy: 18, pid: 'cross_scene_prompt' },
               ];
               return (
-                <g
-                  key={`bc-${m.id}`}
-                  onMouseEnter={() => setActiveId(m.id)}
-                  onClick={() => setActiveId(m.id)}
-                  style={{ cursor: 'pointer' }}
-                >
+                <g key={`bc-${m.id}`} onMouseEnter={() => setActiveId(m.id)} style={{ cursor: 'pointer' }}>
                   <text x={146} y={y + 15} textAnchor="end" fontSize="11" fontWeight="700" fill="var(--text)">
                     {m.display}
                   </text>
                   {vals.map((item, j) => {
                     const bw = Math.max(2, (item.v / 80) * 720);
                     return (
-                      <g key={`b-${m.id}-${j}`}>
+                      <g
+                        key={`b-${m.id}-${j}`}
+                        onMouseEnter={() => setHoverProbe(item.pid)}
+                        onMouseLeave={() => setHoverProbe(null)}
+                      >
                         <rect x={156} y={y + item.dy} width={bw} height={7} rx={1.5} fill={item.col} opacity={0.9} />
                         {item.v >= 8 && (
                           <text x={156 + bw + 5} y={y + item.dy + 6.5} fontSize="8.8" fontWeight="700" fill={item.col}>
@@ -808,12 +1286,18 @@ export function SmallVlaBenchRq1Language() {
               );
             })}
             <g transform="translate(156, 326)">
-              <rect x={0} y={-8} width={10} height={8} rx={1.5} fill="#dc2626" />
-              <text x={15} y={0} fontSize="10" fill="var(--text-muted)">Empty prompt (“”)</text>
-              <rect x={150} y={-8} width={10} height={8} rx={1.5} fill="#f59e0b" />
-              <text x={165} y={0} fontSize="10" fill="var(--text-muted)">Generic (“do the task”)</text>
-              <rect x={320} y={-8} width={10} height={8} rx={1.5} fill="#6366f1" />
-              <text x={335} y={0} fontSize="10" fill="var(--text-muted)">Unrelated cross-scene prompt</text>
+              <g onMouseEnter={() => setHoverProbe('null_prompt')} onMouseLeave={() => setHoverProbe(null)} style={{ cursor: 'pointer' }}>
+                <rect x={0} y={-8} width={10} height={8} rx={1.5} fill="#dc2626" />
+                <text x={15} y={0} fontSize="10" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>Empty prompt (“”) ⓘ</text>
+              </g>
+              <g onMouseEnter={() => setHoverProbe('generic_prompt')} onMouseLeave={() => setHoverProbe(null)} style={{ cursor: 'pointer' }}>
+                <rect x={165} y={-8} width={10} height={8} rx={1.5} fill="#f59e0b" />
+                <text x={180} y={0} fontSize="10" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>Generic (“do the task”) ⓘ</text>
+              </g>
+              <g onMouseEnter={() => setHoverProbe('cross_scene_prompt')} onMouseLeave={() => setHoverProbe(null)} style={{ cursor: 'pointer' }}>
+                <rect x={355} y={-8} width={10} height={8} rx={1.5} fill="#6366f1" />
+                <text x={370} y={0} fontSize="10" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>Unrelated cross-scene prompt ⓘ</text>
+              </g>
             </g>
           </svg>
         </div>
@@ -829,6 +1313,9 @@ export function SmallVlaBenchRq1Language() {
 export function SmallVlaBenchRq2Robustness() {
   const [tab, setTab] = useState('main');
   const [activeId, setActiveId] = useState('pi0');
+  const [hoverProbe, setHoverProbe] = useState(null);
+  const [pinnedProbe, setPinnedProbe] = useState(null);
+  const shownProbe = pinnedProbe || hoverProbe;
 
   const activeM = BENCH_MODELS.find((m) => m.id === activeId) || BENCH_MODELS[0];
   const mBlind = getSr(activeM.id, 'mask_both');
@@ -838,23 +1325,22 @@ export function SmallVlaBenchRq2Robustness() {
   const dRem = getDelta(activeM.id, 'remove_distractors');
   const dAdd = getDelta(activeM.id, 'add_distractor');
 
-  // Unified 7-row SVG (960 x 395)
   const W = 960;
   const H = 395;
   const topY = 72;
   const rowH = 38;
-  const zeroX = 335; // center of Panel a butterfly
-  const halfW = 162; // 100% span left and right
+  const zeroX = 335;
+  const halfW = 162;
   const lolX0 = 610;
   const lolX1 = 935;
-  const mapLolX = (v) => lolX0 + ((v + 42) / 54) * (lolX1 - lolX0); // -42 to +12 pp
+  const mapLolX = (v) => lolX0 + ((v + 42) / 54) * (lolX1 - lolX0);
   const lolZero = mapLolX(0);
 
   return (
     <BenchCard
       chartId="small-vla-bench-rq2-robustness"
       title="Figure 3 (RQ2 · Vision & Proprioception) · Blind Execution vs. State Addiction and the Simplification Paradox"
-      subtitle="Every row shows one VLA across two counterintuitive visual shocks. Hover or click any model to inspect its full sensor profile (including single-camera & visual sanity controls in Tab 2)."
+      subtitle="Every row shows one VLA across two counterintuitive shocks. Hover any category header, chip, or table column to see the exact before → after scene change."
       takeawayLead="VLAs invert vision and proprioception—solving tasks completely blind via joint state or breaking when background clutter is removed."
       takeaway="π0 solves two-thirds of tasks with both cameras blacked out yet collapses without joint state, four of seven VLAs fail completely with clear cameras when joint state is zeroed, and removing irrelevant clutter hurts far more than adding it."
       tabs={[
@@ -863,6 +1349,27 @@ export function SmallVlaBenchRq2Robustness() {
       ]}
       activeTab={tab}
       onTabChange={setTab}
+      probeChips={
+        tab === 'main'
+          ? [
+              { id: 'mask_both', label: 'Blind (both cams off)' },
+              { id: 'mask_state', label: 'Zeroed joint state' },
+              { id: 'remove_distractors', label: 'Remove distractors' },
+              { id: 'add_distractor', label: 'Add distractor' },
+            ]
+          : [
+              { id: 'mask_agentview', label: 'No overhead cam' },
+              { id: 'mask_wrist', label: 'No wrist cam' },
+              { id: 'table_recolor', label: 'Table recolor' },
+              { id: 'color_jitter', label: 'Color jitter' },
+              { id: 'target_recolor', label: 'Target recolor' },
+              { id: 'add_distractor', label: 'Add distractor' },
+            ]
+      }
+      previewProbe={shownProbe}
+      pinnedProbe={pinnedProbe}
+      onHoverProbe={setHoverProbe}
+      onPinProbe={setPinnedProbe}
       readout={
         <span>
           <strong>{activeM.display}</strong> — Blind (both cams off): <strong>{mBlind.toFixed(1)}%</strong>
@@ -885,52 +1392,62 @@ export function SmallVlaBenchRq2Robustness() {
             aria-label="RQ2 unified 7-row figure: Vision-Proprioception Inversion butterfly and Simplification Paradox lollipops"
             style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
           >
-            {/* Panel a headers */}
             <text x={170} y={20} fontSize="12" fontWeight="700" fill="var(--text)">
               a · The Vision–Proprioception Inversion
             </text>
-            <text x={zeroX - halfW / 2 - 12} y={42} textAnchor="middle" fontSize="9.1" fontWeight="700" fill="#dc2626">
-              Succeeds BLIND (both cams OFF)
-            </text>
-            <text x={zeroX - halfW / 2 - 12} y={55} textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
-              Expected: 0% · Shock: π0 = 67%
-            </text>
-            <text x={zeroX + halfW / 2 + 28} y={42} textAnchor="middle" fontSize="9.1" fontWeight="700" fill="#0d9488">
-              Succeeds WITHOUT Joint State (cams ON)
-            </text>
-            <text x={zeroX + halfW / 2 + 28} y={55} textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
-              Shock: 4/7 hit 0% despite clear vision
-            </text>
+            <g
+              onMouseEnter={() => setHoverProbe('mask_both')}
+              onMouseLeave={() => setHoverProbe(null)}
+              onClick={() => setPinnedProbe(pinnedProbe === 'mask_both' ? null : 'mask_both')}
+              style={{ cursor: 'pointer' }}
+            >
+              <text x={zeroX - halfW / 2 - 12} y={42} textAnchor="middle" fontSize="9.1" fontWeight="700" fill="#dc2626" style={{ textDecoration: 'underline dotted' }}>
+                Succeeds BLIND (both cams OFF) ⓘ
+              </text>
+              <text x={zeroX - halfW / 2 - 12} y={55} textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
+                Expected: 0% · Shock: π0 = 67%
+              </text>
+            </g>
+            <g
+              onMouseEnter={() => setHoverProbe('mask_state')}
+              onMouseLeave={() => setHoverProbe(null)}
+              onClick={() => setPinnedProbe(pinnedProbe === 'mask_state' ? null : 'mask_state')}
+              style={{ cursor: 'pointer' }}
+            >
+              <text x={zeroX + halfW / 2 + 28} y={42} textAnchor="middle" fontSize="9.1" fontWeight="700" fill="#0d9488" style={{ textDecoration: 'underline dotted' }}>
+                Succeeds WITHOUT Joint State (cams ON) ⓘ
+              </text>
+              <text x={zeroX + halfW / 2 + 28} y={55} textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
+                Shock: 4/7 hit 0% despite clear vision
+              </text>
+            </g>
 
-            {/* Panel b headers */}
             <text x={lolX0} y={20} fontSize="12" fontWeight="700" fill="var(--text)">
               b · The Simplification Paradox
             </text>
-            <text x={(lolX0 + lolZero) / 2} y={42} textAnchor="middle" fontSize="9.6" fontWeight="700" fill="#dc2626">
-              Cleaner table breaks policy!
-            </text>
-            <text x={(lolX0 + lolZero) / 2} y={55} textAnchor="middle" fontSize="9" fill="var(--text-muted)">
-              Expected: ≥ 0 pp · Shock: up to −33 pp
-            </text>
+            <g
+              onMouseEnter={() => setHoverProbe('remove_distractors')}
+              onMouseLeave={() => setHoverProbe(null)}
+              onClick={() => setPinnedProbe(pinnedProbe === 'remove_distractors' ? null : 'remove_distractors')}
+              style={{ cursor: 'pointer' }}
+            >
+              <text x={(lolX0 + lolZero) / 2} y={42} textAnchor="middle" fontSize="9.4" fontWeight="700" fill="#dc2626" style={{ textDecoration: 'underline dotted' }}>
+                Cleaner table breaks policy! ⓘ
+              </text>
+              <text x={(lolX0 + lolZero) / 2} y={55} textAnchor="middle" fontSize="8.8" fill="var(--text-muted)">
+                Expected: ≥ 0 pp · Shock: up to −33 pp
+              </text>
+            </g>
 
-            {/* Background tints */}
             <rect x={zeroX - halfW} y={topY - 6} width={halfW} height={7 * rowH + 6} fill="#ef4444" opacity={0.05} />
             <rect x={zeroX} y={topY - 6} width={halfW + 32} height={7 * rowH + 6} fill="#14b8a6" opacity={0.05} />
             <rect x={lolX0} y={topY - 6} width={lolZero - lolX0} height={7 * rowH + 6} fill="#ef4444" opacity={0.05} />
 
-            {/* Panel a zero axis & ticks */}
             {[-100, -50, 0, 50, 100].map((v) => {
               const x = zeroX + (v / 100) * halfW;
               return (
                 <g key={`itk-${v}`}>
-                  <line
-                    x1={x}
-                    y1={topY - 6}
-                    x2={x}
-                    y2={topY + 7 * rowH}
-                    stroke={v === 0 ? 'var(--text)' : 'var(--border)'}
-                    strokeWidth={v === 0 ? '1.3' : '0.6'}
-                  />
+                  <line x1={x} y1={topY - 6} x2={x} y2={topY + 7 * rowH} stroke={v === 0 ? 'var(--text)' : 'var(--border)'} strokeWidth={v === 0 ? '1.3' : '0.6'} />
                   <text x={x} y={topY + 7 * rowH + 16} textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
                     {Math.abs(v)}%
                   </text>
@@ -938,19 +1455,11 @@ export function SmallVlaBenchRq2Robustness() {
               );
             })}
 
-            {/* Panel b zero axis & ticks */}
             {[-40, -30, -20, -10, 0, 10].map((v) => {
               const x = mapLolX(v);
               return (
                 <g key={`ltk-${v}`}>
-                  <line
-                    x1={x}
-                    y1={topY - 6}
-                    x2={x}
-                    y2={topY + 7 * rowH}
-                    stroke={v === 0 ? 'var(--text)' : 'var(--border)'}
-                    strokeWidth={v === 0 ? '1.3' : '0.6'}
-                  />
+                  <line x1={x} y1={topY - 6} x2={x} y2={topY + 7 * rowH} stroke={v === 0 ? 'var(--text)' : 'var(--border)'} strokeWidth={v === 0 ? '1.3' : '0.6'} />
                   <text x={x} y={topY + 7 * rowH + 16} textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
                     {v === 0 ? '0' : `${v}`}
                   </text>
@@ -958,7 +1467,6 @@ export function SmallVlaBenchRq2Robustness() {
               );
             })}
 
-            {/* 7 Unified Rows */}
             {BENCH_MODELS.map((m, idx) => {
               const y = topY + idx * rowH;
               const cy = y + rowH / 2;
@@ -975,122 +1483,84 @@ export function SmallVlaBenchRq2Robustness() {
                   onClick={() => setActiveId(m.id)}
                   style={{ cursor: 'pointer' }}
                 >
-                  {isAct && (
-                    <rect x={4} y={y} width={W - 8} height={rowH - 1} rx={3} fill="var(--accent-soft)" opacity={0.5} />
-                  )}
-                  {idx < 6 && (
-                    <line x1={8} y1={y + rowH} x2={W - 8} y2={y + rowH} stroke="var(--border)" strokeWidth="0.6" />
-                  )}
-
-                  {/* Shared model label */}
-                  <text
-                    x={156}
-                    y={cy + 4}
-                    textAnchor="end"
-                    fontSize="11"
-                    fontWeight={isAct ? '800' : '700'}
-                    fill="var(--text)"
-                  >
+                  {isAct && <rect x={4} y={y} width={W - 8} height={rowH - 1} rx={3} fill="var(--accent-soft)" opacity={0.5} />}
+                  {idx < 6 && <line x1={8} y1={y + rowH} x2={W - 8} y2={y + rowH} stroke="var(--border)" strokeWidth="0.6" />}
+                  <text x={156} y={cy + 4} textAnchor="end" fontSize="11" fontWeight={isAct ? '800' : '700'} fill="var(--text)">
                     {m.display}
                   </text>
 
-                  {/* Left half: Blind SR */}
                   {blind > 0.5 ? (
-                    <g>
-                      <rect
-                        x={zeroX - (blind / 100) * halfW}
-                        y={cy - 10}
-                        width={(blind / 100) * halfW}
-                        height={20}
-                        rx={2}
-                        fill="#dc2626"
-                      />
-                      <text
-                        x={zeroX - (blind / 100) * halfW - 6}
-                        y={cy - 1}
-                        textAnchor="end"
-                        fontSize="10"
-                        fontWeight="800"
-                        fill="#dc2626"
-                      >
+                    <g onMouseEnter={() => setHoverProbe('mask_both')} onMouseLeave={() => setHoverProbe(null)}>
+                      <rect x={zeroX - (blind / 100) * halfW} y={cy - 10} width={(blind / 100) * halfW} height={20} rx={2} fill="#dc2626" />
+                      <text x={zeroX - (blind / 100) * halfW - 6} y={cy - 1} textAnchor="end" fontSize="10" fontWeight="800" fill="#dc2626">
                         {blind.toFixed(1)}%
                       </text>
-                      <text
-                        x={zeroX - (blind / 100) * halfW - 6}
-                        y={cy + 10}
-                        textAnchor="end"
-                        fontSize="8.8"
-                        fontWeight="700"
-                        fill="#dc2626"
-                      >
+                      <text x={zeroX - (blind / 100) * halfW - 6} y={cy + 10} textAnchor="end" fontSize="8.8" fontWeight="700" fill="#dc2626">
                         (100% Goal!)
                       </text>
                     </g>
                   ) : (
-                    <text x={zeroX - 7} y={cy + 4} textAnchor="end" fontSize="9.6" fill="var(--text-subtle)">
-                      0%
-                    </text>
+                    <text x={zeroX - 7} y={cy + 4} textAnchor="end" fontSize="9.6" fill="var(--text-subtle)">0%</text>
                   )}
 
-                  {/* Right half: State-Free Vision SR */}
                   {nostate > 0.5 ? (
-                    <g>
+                    <g onMouseEnter={() => setHoverProbe('mask_state')} onMouseLeave={() => setHoverProbe(null)}>
                       <rect x={zeroX} y={cy - 10} width={(nostate / 100) * halfW} height={20} rx={2} fill="#0d9488" />
-                      <text
-                        x={zeroX + (nostate / 100) * halfW + 6}
-                        y={cy + 4}
-                        fontSize="10.2"
-                        fontWeight="700"
-                        fill="#0d9488"
-                      >
+                      <text x={zeroX + (nostate / 100) * halfW + 6} y={cy + 4} fontSize="10.2" fontWeight="700" fill="#0d9488">
                         {nostate.toFixed(1)}%
                       </text>
                     </g>
                   ) : (
-                    <text x={zeroX + 8} y={cy + 4} fontSize="9.6" fontWeight="700" fill="#dc2626">
+                    <text
+                      x={zeroX + 8}
+                      y={cy + 4}
+                      fontSize="9.6"
+                      fontWeight="700"
+                      fill="#dc2626"
+                      onMouseEnter={() => setHoverProbe('mask_state')}
+                      onMouseLeave={() => setHoverProbe(null)}
+                    >
                       ✕ 0% (fails with cameras ON!)
                     </text>
                   )}
 
-                  {/* Panel b: Simplification Paradox lollipops */}
-                  <line
-                    x1={lolZero}
-                    y1={cy - 5}
-                    x2={mapLolX(dA)}
-                    y2={cy - 5}
-                    stroke="#64748b"
-                    strokeDasharray="2 2"
-                    strokeWidth="1.6"
-                  />
-                  <rect x={mapLolX(dA) - 3.5} y={cy - 8.5} width={7} height={7} rx={1} fill="#64748b" />
+                  <g onMouseEnter={() => setHoverProbe('add_distractor')} onMouseLeave={() => setHoverProbe(null)}>
+                    <line x1={lolZero} y1={cy - 5} x2={mapLolX(dA)} y2={cy - 5} stroke="#64748b" strokeDasharray="2 2" strokeWidth="1.6" />
+                    <rect x={mapLolX(dA) - 3.5} y={cy - 8.5} width={7} height={7} rx={1} fill="#64748b" />
+                  </g>
 
-                  <line x1={lolZero} y1={cy + 5} x2={mapLolX(dR)} y2={cy + 5} stroke="#dc2626" strokeWidth="2.5" />
-                  <circle cx={mapLolX(dR)} cy={cy + 5} r={5} fill="#dc2626" stroke="var(--bg-elevated)" strokeWidth="1.2" />
-                  <text
-                    x={dR <= -8 ? mapLolX(dR) - 8 : Math.max(mapLolX(dR), lolZero) + 8}
-                    y={cy + 8.5}
-                    textAnchor={dR <= -8 ? 'end' : 'start'}
-                    fontSize="9.6"
-                    fontWeight="700"
-                    fill={dR <= -8 ? '#dc2626' : '#0d9488'}
-                  >
-                    {dR >= 0 ? `+${dR.toFixed(1)}` : dR.toFixed(1)}
-                  </text>
+                  <g onMouseEnter={() => setHoverProbe('remove_distractors')} onMouseLeave={() => setHoverProbe(null)}>
+                    <line x1={lolZero} y1={cy + 5} x2={mapLolX(dR)} y2={cy + 5} stroke="#dc2626" strokeWidth="2.5" />
+                    <circle cx={mapLolX(dR)} cy={cy + 5} r={5} fill="#dc2626" stroke="var(--bg-elevated)" strokeWidth="1.2" />
+                    <text
+                      x={dR <= -8 ? mapLolX(dR) - 8 : Math.max(mapLolX(dR), lolZero) + 8}
+                      y={cy + 8.5}
+                      textAnchor={dR <= -8 ? 'end' : 'start'}
+                      fontSize="9.6"
+                      fontWeight="700"
+                      fill={dR <= -8 ? '#dc2626' : '#0d9488'}
+                    >
+                      {dR >= 0 ? `+${dR.toFixed(1)}` : dR.toFixed(1)}
+                    </text>
+                  </g>
                 </g>
               );
             })}
 
-            {/* Bottom legend & axis captions */}
             <text x={zeroX} y={376} textAnchor="middle" fontSize="10.2" fill="var(--text-muted)">
               Success Rate (%) — Blind vs. State-Free Vision
             </text>
             <text x={(lolX0 + lolX1) / 2} y={376} textAnchor="middle" fontSize="10.2" fill="var(--text-muted)">
               Δ Success Rate vs. Nominal (pp)
             </text>
-            <circle cx={615} cy={322} r={4.5} fill="#dc2626" />
-            <text x={625} y={326} fontSize="9.4" fill="var(--text-muted)">Remove distractors (cleaner)</text>
-            <rect x={611.5} y={334} width={7} height={7} rx={1} fill="#64748b" />
-            <text x={625} y={341} fontSize="9.4" fill="var(--text-muted)">Add distractor (messier)</text>
+            <g onMouseEnter={() => setHoverProbe('remove_distractors')} onMouseLeave={() => setHoverProbe(null)} style={{ cursor: 'pointer' }}>
+              <circle cx={615} cy={322} r={4.5} fill="#dc2626" />
+              <text x={625} y={326} fontSize="9.4" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>Remove distractors (cleaner) ⓘ</text>
+            </g>
+            <g onMouseEnter={() => setHoverProbe('add_distractor')} onMouseLeave={() => setHoverProbe(null)} style={{ cursor: 'pointer' }}>
+              <rect x={611.5} y={334} width={7} height={7} rx={1} fill="#64748b" />
+              <text x={625} y={341} fontSize="9.4" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>Add distractor (messier) ⓘ</text>
+            </g>
           </svg>
         </div>
       ) : (
@@ -1099,12 +1569,24 @@ export function SmallVlaBenchRq2Robustness() {
             <thead>
               <tr>
                 <th>Model</th>
-                <th>No Overhead Cam</th>
-                <th>No Wrist Cam</th>
-                <th>Table Recolor</th>
-                <th>Color Jitter</th>
-                <th>Target Recolor</th>
-                <th>Add Distractor</th>
+                {[
+                  ['mask_agentview', 'No Overhead Cam'],
+                  ['mask_wrist', 'No Wrist Cam'],
+                  ['table_recolor', 'Table Recolor'],
+                  ['color_jitter', 'Color Jitter'],
+                  ['target_recolor', 'Target Recolor'],
+                  ['add_distractor', 'Add Distractor'],
+                ].map(([pid, lbl]) => (
+                  <th
+                    key={pid}
+                    onMouseEnter={() => setHoverProbe(pid)}
+                    onMouseLeave={() => setHoverProbe(null)}
+                    onClick={() => setPinnedProbe(pinnedProbe === pid ? null : pid)}
+                    style={{ cursor: 'pointer', color: '#2563eb', textDecoration: 'underline dotted' }}
+                  >
+                    {lbl} ⓘ
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -1139,6 +1621,9 @@ export function SmallVlaBenchRq2Robustness() {
 export function SmallVlaBenchRq3Chunking() {
   const [showNominal, setShowNominal] = useState(false);
   const [activeId, setActiveId] = useState('xvla');
+  const [hoverProbe, setHoverProbe] = useState(null);
+  const [pinnedProbe, setPinnedProbe] = useState(null);
+  const shownProbe = pinnedProbe || hoverProbe;
 
   const activeM = BENCH_MODELS.find((m) => m.id === activeId) || BENCH_MODELS[0];
   const j0 = getSr(activeM.id, 'pose_jitter');
@@ -1163,7 +1648,7 @@ export function SmallVlaBenchRq3Chunking() {
     <BenchCard
       chartId="small-vla-bench-rq3-chunking"
       title="Figure 4 (RQ3 · Action & Control) · Universal Open-Loop Collapse vs. Mid-Episode Visual Recovery"
-      subtitle="Both panels share one 0–100% success axis. Hover or click any model to isolate its open-loop decay (left) and initial vs. mid-episode shift timing (right)."
+      subtitle="Both panels share one 0–100% success axis. Hover any model to isolate it, or hover a test chip / x-label to preview the exact spatial shift or horizon change."
       takeawayLead="Longer open-loop action horizons cause universal spatial collapse across architectures, while mid-episode shifts separate reactive trackers from blind replayers."
       takeaway="Executing longer motor chunks without re-observing degrades every tested VLA under small object shifts; nudging the object mid-approach proves X-VLA tracks visually once locked on, whereas π0 replays blind."
       tabs={[
@@ -1172,6 +1657,15 @@ export function SmallVlaBenchRq3Chunking() {
       ]}
       activeTab={showNominal ? 'nominal' : 'jitter'}
       onTabChange={(t) => setShowNominal(t === 'nominal')}
+      probeChips={[
+        { id: 'chunk_horizon', label: 'Open-loop horizon (n=5→50)' },
+        { id: 'pose_jitter', label: 'Reset shift (t=0)' },
+        { id: 'mid_episode_jitter', label: 'Mid-episode shift (t=35)' },
+      ]}
+      previewProbe={shownProbe}
+      pinnedProbe={pinnedProbe}
+      onHoverProbe={setHoverProbe}
+      onPinProbe={setPinnedProbe}
       readout={
         <span>
           <strong>{activeM.display}</strong> — Reset shift (t=0): <strong>{j0.toFixed(1)}%</strong> → Mid-episode shift
@@ -1190,7 +1684,6 @@ export function SmallVlaBenchRq3Chunking() {
           aria-label="RQ3 shared-Y composite showing 6-model horizon collapse curves on the left and 7-model initial vs mid-episode shift slopes on the right"
           style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
         >
-          {/* Titles */}
           <text x={lx0} y={22} fontSize="12" fontWeight="700" fill="var(--text)">
             a · Universal Spatial Collapse Under Longer Open-Loop Chunks
           </text>
@@ -1198,17 +1691,25 @@ export function SmallVlaBenchRq3Chunking() {
             b · Shift Timing (All 7)
           </text>
 
-          {/* Shaded zones on Panel a */}
           <rect x={mapLX(25)} y={y0} width={mapLX(52) - mapLX(25)} height={y1 - y0} fill="#ef4444" opacity={0.06} />
-          <text x={mapLX(38.5)} y={y0 + 14} textAnchor="middle" fontSize="9.6" fontWeight="700" fill="#b91c1c">
-            Open-Loop Blindness Zone (n ≥ 25)
+          <text
+            x={mapLX(38.5)}
+            y={y0 + 14}
+            textAnchor="middle"
+            fontSize="9.6"
+            fontWeight="700"
+            fill="#b91c1c"
+            style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
+            onMouseEnter={() => setHoverProbe('chunk_horizon')}
+            onMouseLeave={() => setHoverProbe(null)}
+          >
+            Open-Loop Blindness Zone (n ≥ 25) ⓘ
           </text>
           <rect x={lx0} y={mapY(100)} width={lx1 - lx0} height={mapY(78) - mapY(100)} fill="#10b981" opacity={0.06} />
           <text x={lx0 + 8} y={mapY(102)} fontSize="9.3" fontWeight="700" fill="#059669">
             Nominal SR Band (78–100%)
           </text>
 
-          {/* Shared Y gridlines */}
           {[0, 20, 40, 60, 80, 100].map((v) => (
             <g key={`ry-${v}`}>
               <line x1={lx0} y1={mapY(v)} x2={lx1} y2={mapY(v)} stroke="var(--border)" strokeWidth="0.6" />
@@ -1219,7 +1720,6 @@ export function SmallVlaBenchRq3Chunking() {
             </g>
           ))}
 
-          {/* X ticks Panel a */}
           {[5, 10, 25, 30, 50].map((h) => (
             <g key={`xh-${h}`}>
               <line x1={mapLX(h)} y1={y0} x2={mapLX(h)} y2={y1} stroke="var(--border)" strokeWidth="0.5" />
@@ -1231,7 +1731,6 @@ export function SmallVlaBenchRq3Chunking() {
           <line x1={lx0} y1={y0} x2={lx0} y2={y1} stroke="var(--text)" strokeWidth="1.1" />
           <line x1={lx0} y1={y1} x2={lx1} y2={y1} stroke="var(--text)" strokeWidth="1.1" />
 
-          {/* Panel a: 6 Horizon Curves */}
           {Object.entries(BENCH_CHUNKING_6MODELS).map(([mid, obj]) => {
             const m = BENCH_MODELS.find((bm) => bm.id === mid);
             const col = modelColor(m);
@@ -1250,66 +1749,59 @@ export function SmallVlaBenchRq3Chunking() {
                 style={{ cursor: 'pointer' }}
                 opacity={activeId && !isAct ? 0.42 : 1}
               >
-                {showNominal && (
-                  <path d={nomD} fill="none" stroke={col} strokeWidth="1.4" strokeDasharray="4 3" opacity={0.55} />
-                )}
+                {showNominal && <path d={nomD} fill="none" stroke={col} strokeWidth="1.4" strokeDasharray="4 3" opacity={0.55} />}
                 <path d={pathD} fill="none" stroke={col} strokeWidth={isAct ? '3' : '2.1'} />
                 {pts.map((p) => (
-                  <circle
-                    key={`pt-${mid}-${p.n}`}
-                    cx={mapLX(p.n)}
-                    cy={mapY(p.sr)}
-                    r={isAct ? 5.2 : 4}
-                    fill={col}
-                    stroke="var(--bg-elevated)"
-                    strokeWidth="1.3"
-                  />
+                  <circle key={`pt-${mid}-${p.n}`} cx={mapLX(p.n)} cy={mapY(p.sr)} r={isAct ? 5.2 : 4} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.3" />
                 ))}
-                <text
-                  x={mapLX(last.n) + 8}
-                  y={mapY(last.sr) + (endDy[mid] || 0)}
-                  fontSize="10"
-                  fontWeight="700"
-                  fill={col}
-                >
+                <text x={mapLX(last.n) + 8} y={mapY(last.sr) + (endDy[mid] || 0)} fontSize="10" fontWeight="700" fill={col}>
                   {m.name} ({Math.round(last.sr)}%)
                 </text>
               </g>
             );
           })}
 
-          {/* pi0_fast single marker at chunk_size=10 */}
           <g
             onMouseEnter={() => setActiveId('pi0_fast')}
             onClick={() => setActiveId('pi0_fast')}
             style={{ cursor: 'pointer' }}
             opacity={activeId && activeId !== 'pi0_fast' ? 0.5 : 1}
           >
-            <rect
-              x={mapLX(10) - 5}
-              y={mapY(80) - 5}
-              width={10}
-              height={10}
-              fill="#0284c7"
-              stroke="var(--bg-elevated)"
-              strokeWidth="1.4"
-            />
+            <rect x={mapLX(10) - 5} y={mapY(80) - 5} width={10} height={10} fill="#0284c7" stroke="var(--bg-elevated)" strokeWidth="1.4" />
             <text x={mapLX(10)} y={mapY(80) + 17} textAnchor="middle" fontSize="9.2" fontWeight="700" fill="#0284c7">
               π0-FAST (max n=10: 80%)
             </text>
           </g>
 
-          {/* Panel b axes */}
           <line x1={rx0 - 16} y1={y0} x2={rx0 - 16} y2={y1} stroke="var(--text)" strokeWidth="1.1" />
           <line x1={rx0 - 16} y1={y1} x2={rx1 + 95} y2={y1} stroke="var(--text)" strokeWidth="1.1" />
-          <text x={rx0} y={y1 + 16} textAnchor="middle" fontSize="9.8" fontWeight="700" fill="var(--text)">
-            Reset (t=0)
+          <text
+            x={rx0}
+            y={y1 + 16}
+            textAnchor="middle"
+            fontSize="9.8"
+            fontWeight="700"
+            fill="#2563eb"
+            style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
+            onMouseEnter={() => setHoverProbe('pose_jitter')}
+            onMouseLeave={() => setHoverProbe(null)}
+          >
+            Reset (t=0) ⓘ
           </text>
-          <text x={rx1} y={y1 + 16} textAnchor="middle" fontSize="9.8" fontWeight="700" fill="var(--text)">
-            Mid (t=35)
+          <text
+            x={rx1}
+            y={y1 + 16}
+            textAnchor="middle"
+            fontSize="9.8"
+            fontWeight="700"
+            fill="#2563eb"
+            style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
+            onMouseEnter={() => setHoverProbe('mid_episode_jitter')}
+            onMouseLeave={() => setHoverProbe(null)}
+          >
+            Mid (t=35) ⓘ
           </text>
 
-          {/* Panel b: 7-model slope lines */}
           {BENCH_MODELS.map((m) => {
             const yA = mapY(getSr(m.id, 'pose_jitter'));
             const yB = mapY(getSr(m.id, 'mid_episode_jitter'));
@@ -1325,30 +1817,16 @@ export function SmallVlaBenchRq3Chunking() {
                 style={{ cursor: 'pointer' }}
                 opacity={activeId && !isAct ? 0.38 : 1}
               >
-                <line
-                  x1={rx0}
-                  y1={yA}
-                  x2={rx1}
-                  y2={yB}
-                  stroke={col}
-                  strokeWidth={isAct ? '3.2' : m.id === 'xvla' || m.id === 'pi0' ? '2.4' : '1.6'}
-                />
+                <line x1={rx0} y1={yA} x2={rx1} y2={yB} stroke={col} strokeWidth={isAct ? '3.2' : m.id === 'xvla' || m.id === 'pi0' ? '2.4' : '1.6'} />
                 <circle cx={rx0} cy={yA} r={4.5} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.2" />
                 <circle cx={rx1} cy={yB} r={4.5} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.2" />
-                <text
-                  x={rx1 + 8}
-                  y={yB + (slopeDy[m.id] || 0)}
-                  fontSize="9.5"
-                  fontWeight="700"
-                  fill={col}
-                >
+                <text x={rx1 + 8} y={yB + (slopeDy[m.id] || 0)} fontSize="9.5" fontWeight="700" fill={col}>
                   {m.name} ({diff >= 0 ? `+${Math.round(diff)}` : Math.round(diff)})
                 </text>
               </g>
             );
           })}
 
-          {/* Clear callouts separating X-VLA vs π0 */}
           <text x={rx0 - 6} y={mapY(14)} fontSize="9.2" fontWeight="700" fill="#e11d48">
             X-VLA: visual-lock recovery (+42 pp)
           </text>
@@ -1382,6 +1860,9 @@ export function SmallVlaBenchRq3Chunking() {
 export function SmallVlaBenchRq4Transfer() {
   const [tab, setTab] = useState('main');
   const [activeKey, setActiveKey] = useState('xvla_mt');
+  const [hoverProbe, setHoverProbe] = useState(null);
+  const [pinnedProbe, setPinnedProbe] = useState(null);
+  const shownProbe = pinnedProbe || hoverProbe;
 
   const dAgent = getSr('smolvla_plus', 'mask_agentview') - getSr('smolvla', 'mask_agentview');
   const dJit = getSr('smolvla_plus', 'pose_jitter') - getSr('smolvla', 'pose_jitter');
@@ -1404,20 +1885,19 @@ export function SmallVlaBenchRq4Transfer() {
   const dSdCut = Number((sdGap5 - sdGap0).toFixed(1));
 
   const forestItems = [
-    { key: 'agent', label: 'Agentview mask (perturbed)', val: dAgent, col: '#0d9488', y: 54 },
-    { key: 'jitter', label: 'Pose jitter 3 cm (perturbed)', val: dJit, col: '#0d9488', y: 80 },
-    { key: 'clutter', label: 'Remove distractors (perturbed)', val: dRem, col: '#0d9488', y: 106 },
-    { key: 'wrist', label: 'Wrist mask (untouched)', val: dWrist, col: '#94a3b8', y: 142 },
-    { key: 'para', label: 'Paraphrase (untouched)', val: dPara, col: '#94a3b8', y: 168 },
-    { key: 'state', label: 'State mask (untouched)', val: dState, col: '#94a3b8', y: 194 },
-    { key: 'sg_nom', label: 'Stop-grad: nominal SR', val: dSgNom, col: '#2563eb', y: 234 },
-    { key: 'sg_col', label: 'Stop-grad: color jitter', val: dSgCol, col: '#2563eb', y: 260 },
-    { key: 'sg_para', label: 'Stop-grad: paraphrase', val: dSgPara, col: '#2563eb', y: 286 },
-    { key: 'sg_null', label: 'Stop-grad: null-prompt bypass!', val: dSgNull, col: '#dc2626', y: 312 },
-    { key: 'sd_cut', label: 'State-dropout: state-gap cut', val: dSdCut, col: '#7c3aed', y: 338 },
+    { key: 'agent', probe: 'mask_agentview', label: 'Agentview mask (perturbed)', val: dAgent, col: '#0d9488', y: 54 },
+    { key: 'jitter', probe: 'pose_jitter', label: 'Pose jitter 3 cm (perturbed)', val: dJit, col: '#0d9488', y: 80 },
+    { key: 'clutter', probe: 'remove_distractors', label: 'Remove distractors (perturbed)', val: dRem, col: '#0d9488', y: 106 },
+    { key: 'wrist', probe: 'mask_wrist', label: 'Wrist mask (untouched)', val: dWrist, col: '#94a3b8', y: 142 },
+    { key: 'para', probe: 'paraphrase', label: 'Paraphrase (untouched)', val: dPara, col: '#94a3b8', y: 168 },
+    { key: 'state', probe: 'mask_state', label: 'State mask (untouched)', val: dState, col: '#94a3b8', y: 194 },
+    { key: 'sg_nom', probe: 'stop_grad', label: 'Stop-grad: nominal SR', val: dSgNom, col: '#2563eb', y: 234 },
+    { key: 'sg_col', probe: 'color_jitter', label: 'Stop-grad: color jitter', val: dSgCol, col: '#2563eb', y: 260 },
+    { key: 'sg_para', probe: 'paraphrase', label: 'Stop-grad: paraphrase', val: dSgPara, col: '#2563eb', y: 286 },
+    { key: 'sg_null', probe: 'null_prompt', label: 'Stop-grad: null-prompt bypass!', val: dSgNull, col: '#dc2626', y: 312 },
+    { key: 'sd_cut', probe: 'state_dropout', label: 'State-dropout: state-gap cut', val: dSdCut, col: '#7c3aed', y: 338 },
   ];
 
-  // Panel B quadrant points
   const xvNom = BENCH_XVLA_CONTROLS.multitaskAlign.nominal.sr;
   const xvLri = Number(Math.max(0, 1 - BENCH_XVLA_CONTROLS.multitaskAlign.null_prompt.sr / xvNom).toFixed(2));
   const s1Nom = sgF1.nominal.sr;
@@ -1437,7 +1917,6 @@ export function SmallVlaBenchRq4Transfer() {
     { key: 's3_u', label: 'SmolVLA unfrozen (3k)', x: s3UNom, y: s3ULri, col: '#38bdf8', dx: -10, dy: -6, anchor: 'end' },
   ];
 
-  // SVG coordinates
   const W = 960;
   const H = 405;
   const fx0 = 186;
@@ -1455,7 +1934,7 @@ export function SmallVlaBenchRq4Transfer() {
     <BenchCard
       chartId="small-vla-bench-rq4-transfer"
       title="Figure 5 (RQ4 · Remedies & Transfer) · Axis-Specific Augmentation, Stop-Grad Trade-Offs, and Transfer ≠ Alignment"
-      subtitle="Panel a compares controlled data and training interventions; Panel b maps novel-robot transfer speed against language faithfulness on Meta-World v3."
+      subtitle="Hover any intervention bar or chip to preview the exact change being tested. Panel b maps novel-robot transfer against language faithfulness."
       takeawayLead="Data augmentation fixes only the exact perturbed axes, stop-gradient trades verbatim overfitting for prompt bypass, and faster cross-embodiment transfer does not imply alignment."
       takeaway="Perturbing visuals fixes visuals without fixing language or state reliance; freezing the VLM protects visual accuracy yet increases empty-prompt bypass; and the fastest Meta-World transfer policy ignores prompts completely."
       tabs={[
@@ -1464,6 +1943,16 @@ export function SmallVlaBenchRq4Transfer() {
       ]}
       activeTab={tab}
       onTabChange={setTab}
+      probeChips={[
+        { id: 'libero_plus', label: 'LIBERO-Plus augmentation' },
+        { id: 'stop_grad', label: 'Stop-grad (frozen VLM)' },
+        { id: 'state_dropout', label: 'State dropout (p=0.5)' },
+        { id: 'metaworld_transfer', label: 'Meta-World transfer' },
+      ]}
+      previewProbe={shownProbe}
+      pinnedProbe={pinnedProbe}
+      onHoverProbe={setHoverProbe}
+      onPinProbe={setPinnedProbe}
       readout={
         activeKey === 'xvla_mt' ? (
           <span>
@@ -1490,57 +1979,43 @@ export function SmallVlaBenchRq4Transfer() {
             aria-label="RQ4 two-panel figure: 3-band intervention forest plot and 2D Meta-World Transfer vs Language Reliance scatter"
             style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
           >
-            {/* Panel A */}
             <text x={14} y={22} fontSize="12" fontWeight="700" fill="var(--text)">
               a · Axis-Specific Data vs. Causal Training Interventions
             </text>
 
             {[0, 20, 40, 60, 80].map((v) => (
               <g key={`fx-${v}`}>
-                <line
-                  x1={mapFX(v)}
-                  y1={40}
-                  x2={mapFX(v)}
-                  y2={356}
-                  stroke={v === 0 ? 'var(--text)' : 'var(--border)'}
-                  strokeWidth={v === 0 ? '1.2' : '0.6'}
-                />
+                <line x1={mapFX(v)} y1={40} x2={mapFX(v)} y2={356} stroke={v === 0 ? 'var(--text)' : 'var(--border)'} strokeWidth={v === 0 ? '1.2' : '0.6'} />
                 <text x={mapFX(v)} y={372} textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
                   +{v}
                 </text>
               </g>
             ))}
 
-            {/* Band dividers */}
             <line x1={12} y1={124} x2={fx1} y2={124} stroke="var(--border)" strokeDasharray="4 3" strokeWidth="1" />
             <line x1={12} y1={214} x2={fx1} y2={214} stroke="var(--text-muted)" strokeWidth="1" />
 
-            <text x={fx1} y={76} textAnchor="end" fontSize="9.2" fontWeight="700" fill="#0d9488">
-              LIBERO-Plus
-            </text>
-            <text x={fx1} y={88} textAnchor="end" fontSize="9" fill="#0d9488">
-              Perturbed Axes
-            </text>
-            <text x={fx1} y={162} textAnchor="end" fontSize="9.2" fontWeight="700" fill="var(--text-muted)">
-              LIBERO-Plus
-            </text>
-            <text x={fx1} y={174} textAnchor="end" fontSize="9" fill="var(--text-muted)">
-              Untouched Axes
-            </text>
-            <text x={fx1} y={272} textAnchor="end" fontSize="9.2" fontWeight="700" fill="#2563eb">
-              Meta-World
-            </text>
-            <text x={fx1} y={284} textAnchor="end" fontSize="9" fill="#2563eb">
-              Causal Controls (3 seeds)
-            </text>
+            <text x={fx1} y={76} textAnchor="end" fontSize="9.2" fontWeight="700" fill="#0d9488">LIBERO-Plus</text>
+            <text x={fx1} y={88} textAnchor="end" fontSize="9" fill="#0d9488">Perturbed Axes</text>
+            <text x={fx1} y={162} textAnchor="end" fontSize="9.2" fontWeight="700" fill="var(--text-muted)">LIBERO-Plus</text>
+            <text x={fx1} y={174} textAnchor="end" fontSize="9" fill="var(--text-muted)">Untouched Axes</text>
+            <text x={fx1} y={272} textAnchor="end" fontSize="9.2" fontWeight="700" fill="#2563eb">Meta-World</text>
+            <text x={fx1} y={284} textAnchor="end" fontSize="9" fill="#2563eb">Causal Controls (3 seeds)</text>
 
             {forestItems.map((it) => {
               const bw = Math.max(2, mapFX(it.val) - fx0);
               return (
                 <g
                   key={it.key}
-                  onMouseEnter={() => setActiveKey(it.key)}
-                  onClick={() => setActiveKey(it.key)}
+                  onMouseEnter={() => {
+                    setActiveKey(it.key);
+                    setHoverProbe(it.probe);
+                  }}
+                  onMouseLeave={() => setHoverProbe(null)}
+                  onClick={() => {
+                    setActiveKey(it.key);
+                    setPinnedProbe(pinnedProbe === it.probe ? null : it.probe);
+                  }}
                   style={{ cursor: 'pointer' }}
                 >
                   <text x={fx0 - 8} y={it.y + 4} textAnchor="end" fontSize="9.8" fill="var(--text)">
@@ -1557,80 +2032,38 @@ export function SmallVlaBenchRq4Transfer() {
               Intervention Effect ΔSR (pp vs. baseline)
             </text>
 
-            {/* Panel B: 2D Quadrant */}
+            {/* Panel B */}
             <text x={qx0} y={22} fontSize="12" fontWeight="700" fill="var(--text)">
               b · Faster Cross-Embodiment Transfer ≠ Alignment
             </text>
 
-            {/* Empty green top-right quadrant */}
-            <rect
-              x={mapQX(50)}
-              y={qy0}
-              width={qx1 - mapQX(50)}
-              height={mapQY(0.68) - qy0}
-              fill="#10b981"
-              opacity={0.13}
-            />
+            <rect x={mapQX(50)} y={qy0} width={qx1 - mapQX(50)} height={mapQY(0.68) - qy0} fill="#10b981" opacity={0.13} />
             <line x1={qx0} y1={mapQY(0.68)} x2={qx1} y2={mapQY(0.68)} stroke="var(--text-muted)" strokeDasharray="4 3" strokeWidth="1" />
             <line x1={mapQX(50)} y1={qy0} x2={mapQX(50)} y2={qy1} stroke="var(--text-muted)" strokeDasharray="4 3" strokeWidth="1" />
-            <text x={mapQX(66)} y={mapQY(0.90)} textAnchor="middle" fontSize="10" fontWeight="700" fill="#059669">
-              Fast Transfer &amp;
-            </text>
-            <text x={mapQX(66)} y={mapQY(0.82)} textAnchor="middle" fontSize="10" fontWeight="700" fill="#059669">
-              Language-Faithful (0)
-            </text>
-            <text x={mapQX(66)} y={mapQY(0.20)} textAnchor="middle" fontSize="9.6" fontWeight="700" fill="#dc2626">
-              Fast Transfer, Prompt-Bypass
-            </text>
+            <text x={mapQX(66)} y={mapQY(0.90)} textAnchor="middle" fontSize="10" fontWeight="700" fill="#059669">Fast Transfer &amp;</text>
+            <text x={mapQX(66)} y={mapQY(0.82)} textAnchor="middle" fontSize="10" fontWeight="700" fill="#059669">Language-Faithful (0)</text>
+            <text x={mapQX(66)} y={mapQY(0.20)} textAnchor="middle" fontSize="9.6" fontWeight="700" fill="#dc2626">Fast Transfer, Prompt-Bypass</text>
 
-            {/* Non-VLA reference lines */}
             <line x1={mapQX(actN50)} y1={qy0} x2={mapQX(actN50)} y2={qy1} stroke="#0d9488" strokeDasharray="2 3" strokeWidth="1.3" />
-            <text x={mapQX(actN50) - 5} y={mapQY(0.28)} textAnchor="end" fontSize="9.2" fontWeight="700" fill="#0d9488">
-              ACT ({actN50.toFixed(1)}%)
-            </text>
+            <text x={mapQX(actN50) - 5} y={mapQY(0.28)} textAnchor="end" fontSize="9.2" fontWeight="700" fill="#0d9488">ACT ({actN50.toFixed(1)}%)</text>
             <line x1={mapQX(diffN50)} y1={qy0} x2={mapQX(diffN50)} y2={qy1} stroke="#94a3b8" strokeDasharray="2 3" strokeWidth="1.3" />
-            <text x={mapQX(diffN50) + 5} y={mapQY(0.28)} fontSize="9.2" fontWeight="700" fill="var(--text-muted)">
-              Diff. ({diffN50.toFixed(1)}%)
-            </text>
+            <text x={mapQX(diffN50) + 5} y={mapQY(0.28)} fontSize="9.2" fontWeight="700" fill="var(--text-muted)">Diff. ({diffN50.toFixed(1)}%)</text>
 
-            {/* Gridlines Panel B */}
             {[0, 0.2, 0.4, 0.6, 0.8, 1.0].map((v) => (
               <g key={`qy-${v}`}>
                 <line x1={qx0} y1={mapQY(v)} x2={qx1} y2={mapQY(v)} stroke="var(--border)" strokeWidth="0.6" />
-                <text x={qx0 - 7} y={mapQY(v) + 4} textAnchor="end" fontSize="9.8" fill="var(--text-muted)">
-                  {v.toFixed(1)}
-                </text>
+                <text x={qx0 - 7} y={mapQY(v) + 4} textAnchor="end" fontSize="9.8" fill="var(--text-muted)">{v.toFixed(1)}</text>
               </g>
             ))}
             {[10, 20, 30, 40, 50, 60, 70, 80].map((v) => (
-              <text key={`qx-${v}`} x={mapQX(v)} y={qy1 + 16} textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
-                {v}%
-              </text>
+              <text key={`qx-${v}`} x={mapQX(v)} y={qy1 + 16} textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">{v}%</text>
             ))}
             <line x1={qx0} y1={qy0} x2={qx0} y2={qy1} stroke="var(--text)" strokeWidth="1.1" />
             <line x1={qx0} y1={qy1} x2={qx1} y2={qy1} stroke="var(--text)" strokeWidth="1.1" />
 
-            {/* Trajectory arrows for SmolVLA 1k -> 3k frozen vs unfrozen */}
-            <line
-              x1={mapQX(s1Nom)}
-              y1={mapQY(s1Lri)}
-              x2={mapQX(s3FNom) - 8}
-              y2={mapQY(s3FLri)}
-              stroke="#2563eb"
-              strokeDasharray="4 3"
-              strokeWidth="1.6"
-            />
-            <line
-              x1={mapQX(s1Nom)}
-              y1={mapQY(s1Lri)}
-              x2={mapQX(s3UNom) - 2}
-              y2={mapQY(s3ULri) + 8}
-              stroke="#1d4ed8"
-              strokeDasharray="4 3"
-              strokeWidth="1.6"
-            />
+            <line x1={mapQX(s1Nom)} y1={mapQY(s1Lri)} x2={mapQX(s3FNom) - 8} y2={mapQY(s3FLri)} stroke="#3b82f6" strokeDasharray="4 3" strokeWidth="1.6" />
+            <line x1={mapQX(s1Nom)} y1={mapQY(s1Lri)} x2={mapQX(s3UNom) - 2} y2={mapQY(s3ULri) + 8} stroke="#38bdf8" strokeDasharray="4 3" strokeWidth="1.6" />
 
-            {/* Quadrant Points */}
             {qPts.map((pt) => {
               const cx = mapQX(pt.x);
               const cy = mapQY(pt.y);
@@ -1638,19 +2071,15 @@ export function SmallVlaBenchRq4Transfer() {
               return (
                 <g
                   key={pt.key}
-                  onMouseEnter={() => setActiveKey(pt.key)}
-                  onClick={() => setActiveKey(pt.key)}
+                  onMouseEnter={() => {
+                    setActiveKey(pt.key);
+                    setHoverProbe('metaworld_transfer');
+                  }}
+                  onMouseLeave={() => setHoverProbe(null)}
                   style={{ cursor: 'pointer' }}
                 >
                   <circle cx={cx} cy={cy} r={isAct ? 7.5 : 6} fill={pt.col} stroke="var(--bg-elevated)" strokeWidth="1.8" />
-                  <text
-                    x={cx + pt.dx}
-                    y={cy + pt.dy}
-                    textAnchor={pt.anchor}
-                    fontSize="9.3"
-                    fontWeight="700"
-                    fill={pt.col}
-                  >
+                  <text x={cx + pt.dx} y={cy + pt.dy} textAnchor={pt.anchor} fontSize="9.3" fontWeight="700" fill={pt.col}>
                     {pt.label}
                   </text>
                 </g>
@@ -1716,18 +2145,31 @@ export function SmallVlaBenchRq4Transfer() {
 }
 
 /* ==========================================================================
-   Appendix Card · Consumer Hardware (Apple M4 Pro MPS) + Full 7x19 Table
+   Appendix A · Moved 7x4 Fingerprint Matrix (with Hover Examples!) +
+                Complete 7x19 LIBERO Table (Hover Any Row!) + Hardware Table
    ========================================================================== */
 
 export function SmallVlaBenchEfficiencyAppendix() {
-  const [view, setView] = useState('hw');
+  const [view, setView] = useState('fingerprint');
+  const [sortMode, setSortMode] = useState('scale');
+  const [selectedId, setSelectedId] = useState('pi0');
+  const [hoverProbe, setHoverProbe] = useState(null);
+  const [pinnedProbe, setPinnedProbe] = useState(null);
+  const shownProbe = pinnedProbe || hoverProbe;
+
+  const regimeOrder = { bypass: 0, blind: 1, verbatim: 2 };
+  const rows =
+    sortMode === 'regime'
+      ? [...BENCH_MODELS].sort((a, b) => regimeOrder[a.regimeGroup] - regimeOrder[b.regimeGroup])
+      : BENCH_MODELS;
+
   const allConds = [
     ['nominal', 'Nominal (12-task)'],
     ['paraphrase', 'Paraphrase'],
     ['verb_paraphrase', 'Verb swap'],
     ['noun_paraphrase', 'Noun swap'],
-    ['null_prompt', 'Null prompt ("")'],
-    ['generic_prompt', 'Generic ("do the task")'],
+    ['null_prompt', 'Null prompt (“”)'],
+    ['generic_prompt', 'Generic (“do the task”)'],
     ['cross_scene_prompt', 'Cross-scene prompt'],
     ['swapped_target', 'Swapped target (old habit)'],
     ['mask_both', 'Blind (both cams off)'],
@@ -1743,28 +2185,211 @@ export function SmallVlaBenchEfficiencyAppendix() {
     ['mid_episode_jitter', 'Mid-episode jitter (t=35)'],
   ];
 
+  // Fingerprint SVG coordinates (960 x 392)
+  const W = 960;
+  const H = 392;
+  const topY = 58;
+  const rowH = 40;
+  const labelW = 148;
+  const barX0 = 156;
+  const barW = 166;
+  const hmX0 = 344;
+  const colW = 104;
+  const colGap = 4;
+  const regX0 = hmX0 + 4 * (colW + colGap) + 16;
+
   return (
-    <details id="appendix-efficiency" className="appendix-details">
-      <summary>Appendix A · Consumer-Hardware Footprint (Apple M4 Pro) &amp; Complete 7 × 19 Audit Table</summary>
-      <div className="appendix-details-body">
-        <div className="sci-chart-tabs" style={{ marginBottom: '12px' }}>
-          <button
-            type="button"
-            className={`sci-chart-tab ${view === 'hw' ? 'is-active' : ''}`}
-            onClick={() => setView('hw')}
-          >
-            Apple M4 Pro Hardware Table
-          </button>
-          <button
-            type="button"
-            className={`sci-chart-tab ${view === 'full' ? 'is-active' : ''}`}
-            onClick={() => setView('full')}
-          >
-            Complete 7 × 19 LIBERO Matrix
-          </button>
+    <details id="appendix-efficiency" className="appendix-details" open>
+      <summary>Appendix A · 7-Model Audit Fingerprint, Complete 7 × 19 Matrix (Hover Any Row for Example) &amp; Hardware Footprint</summary>
+      <div className="appendix-details-body" style={{ position: 'relative' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+          <div className="sci-chart-tabs">
+            <button type="button" className={`sci-chart-tab ${view === 'fingerprint' ? 'is-active' : ''}`} onClick={() => setView('fingerprint')}>
+              7 × 4 Regime Fingerprint
+            </button>
+            <button type="button" className={`sci-chart-tab ${view === 'full' ? 'is-active' : ''}`} onClick={() => setView('full')}>
+              Complete 7 × 19 Matrix (Hover Rows)
+            </button>
+            <button type="button" className={`sci-chart-tab ${view === 'hw' ? 'is-active' : ''}`} onClick={() => setView('hw')}>
+              Apple M4 Pro Hardware
+            </button>
+          </div>
+          {view === 'fingerprint' && (
+            <div className="sci-chart-tabs">
+              <button type="button" className={`sci-chart-tab ${sortMode === 'scale' ? 'is-active' : ''}`} onClick={() => setSortMode('scale')}>
+                By Scale
+              </button>
+              <button type="button" className={`sci-chart-tab ${sortMode === 'regime' ? 'is-active' : ''}`} onClick={() => setSortMode('regime')}>
+                By Regime
+              </button>
+            </div>
+          )}
         </div>
 
-        {view === 'hw' ? (
+        <ProbeExamplePopover
+          probeId={shownProbe}
+          pinned={Boolean(pinnedProbe)}
+          onClose={() => setPinnedProbe(null)}
+        />
+
+        {view === 'fingerprint' && (
+          <div className="sci-svg-wrap">
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: 0, marginBottom: '8px' }}>
+              Hover any column header or heatmap cell below to preview the exact perturbation tested.
+            </p>
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              role="img"
+              aria-label="Appendix 7-model counterfactual fingerprint showing nominal parity vs four causal audit columns"
+              style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
+            >
+              <text x={barX0} y={20} fontSize="11.5" fontWeight="700" fill="#059669">a · Nominal LIBERO SR</text>
+              <text x={barX0} y={35} fontSize="10" fill="var(--text-muted)">Leaderboard parity: 85–100%</text>
+              <text x={hmX0} y={20} fontSize="11.5" fontWeight="700" fill="#dc2626">b · Causal Audit Alarms (Hover Cells / Headers)</text>
+              <text x={hmX0} y={35} fontSize="10" fill="var(--text-muted)">Darker = stronger shortcut or collapse</text>
+              <text x={regX0} y={20} fontSize="11.5" fontWeight="700" fill="var(--text)">c · Dominant Regime</text>
+              <text x={regX0} y={35} fontSize="10" fill="var(--text-muted)">Directly from Panel b</text>
+
+              <rect x={barX0 + barW * 0.85} y={topY - 6} width={barW * 0.15} height={rows.length * rowH + 6} fill="#10b981" opacity={0.12} />
+              <line x1={barX0 + barW * 0.85} y1={topY - 6} x2={barX0 + barW * 0.85} y2={topY + rows.length * rowH} stroke="#10b981" strokeDasharray="3 3" strokeWidth="1" />
+              <line x1={hmX0} y1={topY - 4} x2={hmX0 + 4 * colW + 3 * colGap} y2={topY - 4} stroke="var(--text)" strokeWidth="1.2" />
+              <line x1={hmX0} y1={topY + rows.length * rowH + 2} x2={hmX0 + 4 * colW + 3 * colGap} y2={topY + rows.length * rowH + 2} stroke="var(--text)" strokeWidth="1.2" />
+
+              {rows.map((m, idx) => {
+                const y = topY + idx * rowH;
+                const cy = y + rowH / 2;
+                const isSel = m.id === selectedId;
+                const nom = getSr(m.id, 'nominal');
+                const nullSr = getSr(m.id, 'null_prompt');
+                const blindSr = getSr(m.id, 'mask_both');
+                const paraDrop = Math.max(0, nom - getSr(m.id, 'paraphrase'));
+                const jitDrop = Math.max(0, nom - getSr(m.id, 'pose_jitter'));
+                const cells = [
+                  { pid: 'null_prompt', val: nullSr, txt: `${nullSr.toFixed(1)}%` },
+                  { pid: 'mask_both', val: blindSr, txt: `${blindSr.toFixed(1)}%`, sub: blindSr >= 50 ? '(100% Goal)' : null },
+                  { pid: 'paraphrase', val: paraDrop, txt: `−${paraDrop.toFixed(1)} pp` },
+                  { pid: 'pose_jitter', val: jitDrop, txt: `−${jitDrop.toFixed(1)} pp` },
+                ];
+
+                return (
+                  <g key={`ap-${m.id}`} onMouseEnter={() => setSelectedId(m.id)} style={{ cursor: 'pointer' }}>
+                    {isSel && <rect x={4} y={y} width={W - 8} height={rowH - 2} rx={3} fill="var(--accent-soft)" opacity={0.5} />}
+                    <text x={labelW} y={cy + 4} textAnchor="end" fontSize="11.5" fontWeight={isSel ? '800' : '700'} fill="var(--text)">
+                      {m.display}
+                    </text>
+                    <rect
+                      x={barX0}
+                      y={cy - 11}
+                      width={(nom / 100) * barW}
+                      height={22}
+                      rx={2}
+                      fill={isSel ? '#1e293b' : '#475569'}
+                      onMouseEnter={() => setHoverProbe('nominal')}
+                      onMouseLeave={() => setHoverProbe(null)}
+                    />
+                    <text x={barX0 + (nom / 100) * barW - 6} y={cy + 4} textAnchor="end" fontSize="10.5" fontWeight="700" fill="#ffffff">
+                      {nom.toFixed(1)}%
+                    </text>
+
+                    {cells.map((c, j) => {
+                      const cx = hmX0 + j * (colW + colGap);
+                      return (
+                        <g
+                          key={`apc-${m.id}-${j}`}
+                          onMouseEnter={() => setHoverProbe(c.pid)}
+                          onMouseLeave={() => setHoverProbe(null)}
+                          onClick={() => setPinnedProbe(pinnedProbe === c.pid ? null : c.pid)}
+                        >
+                          <rect x={cx} y={y + 2} width={colW} height={rowH - 6} rx={2} fill={alarmFill(c.val)} />
+                          <text x={cx + colW / 2} y={c.sub ? cy - 2 : cy + 4} textAnchor="middle" fontSize="11" fontWeight={c.val >= 28 ? '700' : '500'} fill={alarmTextColor(c.val)}>
+                            {c.txt}
+                          </text>
+                          {c.sub && (
+                            <text x={cx + colW / 2} y={cy + 11} textAnchor="middle" fontSize="9" fontWeight="700" fill="#fee2e2">
+                              {c.sub}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    })}
+
+                    <rect x={regX0} y={cy - 12} width={3.5} height={24} rx={1} fill={modelColor(m)} />
+                    <text x={regX0 + 11} y={cy - 1} fontSize="11" fontWeight="700" fill="var(--text)">{m.regime}</text>
+                    <text x={regX0 + 11} y={cy + 12} fontSize="9.8" fontStyle="italic" fill="var(--text-muted)">{m.regimeSub}</text>
+                  </g>
+                );
+              })}
+
+              {[0, 50, 100].map((tk) => (
+                <text key={`atk-${tk}`} x={barX0 + (tk / 100) * barW} y={topY + rows.length * rowH + 17} textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
+                  {tk}%
+                </text>
+              ))}
+
+              {[
+                ['null_prompt', 'Ignores Text', '(null SR) ⓘ'],
+                ['mask_both', 'Ignores Vision', '(blind SR) ⓘ'],
+                ['paraphrase', 'Fails Rewording', '(para ΔSR) ⓘ'],
+                ['pose_jitter', 'Fails 3 cm Shift', '(jitter ΔSR) ⓘ'],
+              ].map(([pid, l1, l2], j) => {
+                const cx = hmX0 + j * (colW + colGap) + colW / 2;
+                const by = topY + rows.length * rowH + 18;
+                return (
+                  <g
+                    key={`ahdr-${j}`}
+                    onMouseEnter={() => setHoverProbe(pid)}
+                    onMouseLeave={() => setHoverProbe(null)}
+                    onClick={() => setPinnedProbe(pinnedProbe === pid ? null : pid)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <text x={cx} y={by} textAnchor="middle" fontSize="10.2" fontWeight="700" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>
+                      {l1}
+                    </text>
+                    <text x={cx} y={by + 13} textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">
+                      {l2}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        )}
+
+        {view === 'full' && (
+          <div className="sci-table-wrap">
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: 0, marginBottom: '8px' }}>
+              Hover or tap any condition name on the left to pop up a real visual or text example of that exact change.
+            </p>
+            <table className="sci-compact-table">
+              <thead>
+                <tr>
+                  <th>Condition (hover for example ⓘ)</th>
+                  {BENCH_MODELS.map((m) => (
+                    <th key={`th-${m.id}`}>{m.name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {allConds.map(([cid, label]) => (
+                  <tr
+                    key={`tr-${cid}`}
+                    onMouseEnter={() => setHoverProbe(cid)}
+                    onMouseLeave={() => setHoverProbe(null)}
+                    onClick={() => setPinnedProbe(pinnedProbe === cid ? null : cid)}
+                    style={{ cursor: 'pointer', backgroundColor: shownProbe === cid ? 'var(--accent-soft)' : 'transparent' }}
+                  >
+                    <td style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'underline dotted' }}>{label} ⓘ</td>
+                    {BENCH_MODELS.map((m) => (
+                      <td key={`td-${cid}-${m.id}`}>{getSr(m.id, cid).toFixed(1)}%</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {view === 'hw' && (
           <div className="sci-table-wrap">
             <table className="sci-compact-table">
               <thead>
@@ -1791,29 +2416,6 @@ export function SmallVlaBenchEfficiencyAppendix() {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="sci-table-wrap">
-            <table className="sci-compact-table">
-              <thead>
-                <tr>
-                  <th>Condition</th>
-                  {BENCH_MODELS.map((m) => (
-                    <th key={`th-${m.id}`}>{m.name}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {allConds.map(([cid, label]) => (
-                  <tr key={`tr-${cid}`}>
-                    <td><strong>{label}</strong></td>
-                    {BENCH_MODELS.map((m) => (
-                      <td key={`td-${cid}-${m.id}`}>{getSr(m.id, cid).toFixed(1)}%</td>
-                    ))}
-                  </tr>
-                ))}
               </tbody>
             </table>
           </div>
