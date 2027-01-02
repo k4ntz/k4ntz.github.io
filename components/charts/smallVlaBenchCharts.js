@@ -1790,11 +1790,12 @@ export function SmallVlaBenchRq2Robustness() {
 }
 
 /* ==========================================================================
-   Figure 4 (RQ3 · Action & Control) · Shared-Y Horizon Curves + Shift Sidebar
+   Figure 4 (RQ3 · Action & Control) · Hidden Open-Loop Tax (ΔSR) +
+                                       Visual-Lock vs. Blind-Replay Diagnosis
    ========================================================================== */
 
 export function SmallVlaBenchRq3Chunking() {
-  const [showNominal, setShowNominal] = useState(false);
+  const [tab, setTab] = useState('impact');
   const [activeId, setActiveId] = useState('xvla');
   const [hoverProbe, setHoverProbe] = useState(null);
   const [pinnedProbe, setPinnedProbe] = useState(null);
@@ -1803,35 +1804,72 @@ export function SmallVlaBenchRq3Chunking() {
   const activeM = BENCH_MODELS.find((m) => m.id === activeId) || BENCH_MODELS[0];
   const j0 = getSr(activeM.id, 'pose_jitter');
   const j35 = getSr(activeM.id, 'mid_episode_jitter');
-  const chunkPts = BENCH_CHUNKING_6MODELS[activeM.id] ? BENCH_CHUNKING_6MODELS[activeM.id].pose_jitter : null;
+  const chunkObj = BENCH_CHUNKING_6MODELS[activeM.id] || null;
 
+  // Panel a rows: strict n=5 -> max chunk (n=50, or n=30 for X-VLA) ΔSR comparison (Nominal vs 3 cm Shift)
+  const impactRows = ['smolvla', 'evo1', 'smolvla_plus', 'pi0', 'xvla', 'pi05'].map((mid) => {
+    const m = BENCH_MODELS.find((bm) => bm.id === mid);
+    const nomPts = BENCH_CHUNKING_6MODELS[mid].nominal;
+    const jitPts = BENCH_CHUNKING_6MODELS[mid].pose_jitter;
+    const n0 = nomPts[0];
+    const nMax = nomPts[nomPts.length - 1];
+    const jStart = jitPts[0];
+    const jMax = jitPts[jitPts.length - 1];
+    return {
+      m,
+      maxN: nMax.n,
+      dNom: Number((nMax.sr - n0.sr).toFixed(1)),
+      dJit: Number((jMax.sr - jStart.sr).toFixed(1)),
+      nomEnd: nMax.sr,
+      jitEnd: jMax.sr,
+    };
+  });
+
+  // Panel b rows: Reset (t=0) -> Mid-flight (t=35) grouped cleanly by visual tracking behavior
+  const diagOrder = [
+    { id: 'pi05', tag: 'tracks both', tone: 'muted' },
+    { id: 'evo1', tag: 'tracks both', tone: 'muted' },
+    { id: 'smolvla_plus', tag: 'reset-aug.', tone: 'muted' },
+    { id: 'pi0_fast', tag: 'tracks both', tone: 'muted' },
+    { id: 'smolvla', tag: '+8 pp mid', tone: 'recover' },
+    { id: 'xvla', tag: '+42 pp · locks on!', tone: 'hero-recover' },
+    { id: 'pi0', tag: '−2 pp · blind replay!', tone: 'hero-blind' },
+  ];
+
+  // Geometry for Tab 1 (960 x 408)
   const W = 960;
-  const H = 398;
-  const lx0 = 58;
-  const lx1 = 595;
-  const rx0 = 672;
-  const rx1 = 835;
-  const y0 = 46;
-  const y1 = 336;
-  const mapY = (v) => y1 - (v / 105) * (y1 - y0);
-  const mapLX = (n) => lx0 + ((n - 3) / 57) * (lx1 - lx0);
+  const H = 408;
+  const ax0 = 134;
+  const ax1 = 466;
+  const mapAX = (v) => ax0 + ((v + 50) / 70) * (ax1 - ax0); // [-50, +20] pp
+  const axZero = mapAX(0);
 
+  const bx0 = 594;
+  const bx1 = 836;
+  const mapBX = (v) => bx0 + (v / 100) * (bx1 - bx0);
+
+  // Geometry for Tab 2 (Full Horizon Curves)
+  const cx0 = 66;
+  const cx1 = 820;
+  const cy0 = 46;
+  const cy1 = 338;
+  const mapCY = (v) => cy1 - (v / 105) * (cy1 - cy0);
+  const mapCX = (n) => cx0 + ((n - 3) / 53) * (cx1 - cx0);
   const endDy = { pi05: 2, smolvla_plus: 2, evo1: 6, xvla: -10, pi0: 2, smolvla: 4 };
-  const slopeDy = { pi05: 2, evo1: 2, smolvla_plus: -4, pi0_fast: 2, xvla: 8, smolvla: 13, pi0: 4 };
 
   return (
     <BenchCard
       chartId="small-vla-bench-rq3-chunking"
-      title="Figure 4 (RQ3 · Action & Control) · Universal Open-Loop Collapse vs. Mid-Episode Visual Recovery"
-      subtitle="Both panels share one 0–100% success axis. Hover any model to isolate it, or hover a test chip / x-label to preview the exact spatial shift or horizon change."
-      takeawayLead="Longer open-loop action horizons cause universal spatial collapse across architectures, while mid-episode shifts separate reactive trackers from blind replayers."
-      takeaway="Executing longer motor chunks without re-observing degrades every tested VLA under small object shifts; nudging the object mid-approach proves X-VLA tracks visually once locked on, whereas π0 replays blind."
+      title="Figure 4 (RQ3 · Action & Control) · Long Open-Loop Chunks Hide a Universal Spatial Tax"
+      subtitle="Panel a compares the exact same chunk extension (n=5 → 50/30) on nominal scenes vs. a 3 cm object shift. Panel b separates initial-frame memorizers from blind replayers."
+      takeawayLead="Long open-loop action chunks look harmless on static benchmarks—yet secretly wreck spatial adaptability across every tested VLA."
+      takeaway="Extending chunks from n=5 to n=50 looks cheap (or +13.9 pp better for X-VLA) on unchanged scenes, yet slashes 3 cm shift accuracy on 6/6 architectures. Nudging the object mid-flight then exposes why models fail: X-VLA recovers +41.6 pp once visually locked on, whereas blind-replay π0 stays stuck at ~42%."
       tabs={[
-        { id: 'jitter', label: 'Pose-Jitter Collapse' },
-        { id: 'nominal', label: 'Overlay Nominal Ceiling' },
+        { id: 'impact', label: 'Hidden Open-Loop Tax + Shift Diagnosis' },
+        { id: 'curves', label: 'Full Horizon Curves (n = 5 → 50)' },
       ]}
-      activeTab={showNominal ? 'nominal' : 'jitter'}
-      onTabChange={(t) => setShowNominal(t === 'nominal')}
+      activeTab={tab}
+      onTabChange={setTab}
       probeChips={[
         { id: 'chunk_horizon', label: 'Open-loop horizon (n=5→50)' },
         { id: 'pose_jitter', label: 'Reset shift (t=0)' },
@@ -1845,185 +1883,344 @@ export function SmallVlaBenchRq3Chunking() {
         <span>
           <strong>{activeM.display}</strong> — Reset shift (t=0): <strong>{j0.toFixed(1)}%</strong> → Mid-episode shift
           (t=35): <strong>{j35.toFixed(1)}%</strong> ({fmtSigned(j35 - j0)}).
-          {chunkPts
-            ? ` Horizon sweep (pose jitter): ${chunkPts.map((p) => `n=${p.n}: ${p.sr}%`).join(' · ')}.`
+          {chunkObj
+            ? ` Open-loop n=5→${chunkObj.nominal[chunkObj.nominal.length - 1].n}: Nominal ${chunkObj.nominal[0].sr}%→${chunkObj.nominal[chunkObj.nominal.length - 1].sr}% vs. 3 cm shift ${chunkObj.pose_jitter[0].sr}%→${chunkObj.pose_jitter[chunkObj.pose_jitter.length - 1].sr}%.`
             : ' Max chunk_size = 10 (autoregressive FAST).'}
         </span>
       }
-      footerNote="Balanced 12-task horizon sweep (36 episodes per horizon × condition; 288 episodes/model across 6 models). Mid-episode jitter nudges the target object ±3–4 cm at step t=35."
+      footerNote="Balanced 12-task horizon sweep (36 episodes per horizon × condition; 288 episodes/model across 6 models; X-VLA max chunk is n=30). Mid-episode jitter nudges the target object ±3–4 cm at step t=35."
     >
-      <div className="sci-svg-wrap">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          role="img"
-          aria-label="RQ3 shared-Y composite showing 6-model horizon collapse curves on the left and 7-model initial vs mid-episode shift slopes on the right"
-          style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
-        >
-          <text x={lx0} y={22} fontSize="12" fontWeight="700" fill="var(--text)">
-            a · Universal Spatial Collapse Under Longer Open-Loop Chunks
-          </text>
-          <text x={rx0 - 16} y={22} fontSize="12" fontWeight="700" fill="var(--text)">
-            b · Shift Timing (All 7)
-          </text>
-
-          <rect x={mapLX(25)} y={y0} width={mapLX(52) - mapLX(25)} height={y1 - y0} fill="#ef4444" opacity={0.06} />
-          <text
-            x={mapLX(38.5)}
-            y={y0 + 14}
-            textAnchor="middle"
-            fontSize="9.6"
-            fontWeight="700"
-            fill="#b91c1c"
-            style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
-            onMouseEnter={() => setHoverProbe('chunk_horizon')}
-            onMouseLeave={() => setHoverProbe(null)}
+      {tab === 'impact' ? (
+        <div className="sci-svg-wrap">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            role="img"
+            aria-label="RQ3 paired comparison showing nominal vs 3 cm shift delta under long open-loop chunks on the left, and reset vs mid-episode shift recovery arrows on the right"
+            style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
           >
-            Open-Loop Blindness Zone (n ≥ 25) ⓘ
-          </text>
-          <rect x={lx0} y={mapY(100)} width={lx1 - lx0} height={mapY(78) - mapY(100)} fill="#10b981" opacity={0.06} />
-          <text x={lx0 + 8} y={mapY(102)} fontSize="9.3" fontWeight="700" fill="#059669">
-            Nominal SR Band (78–100%)
-          </text>
-
-          {[0, 20, 40, 60, 80, 100].map((v) => (
-            <g key={`ry-${v}`}>
-              <line x1={lx0} y1={mapY(v)} x2={lx1} y2={mapY(v)} stroke="var(--border)" strokeWidth="0.6" />
-              <line x1={rx0 - 16} y1={mapY(v)} x2={rx1 + 95} y2={mapY(v)} stroke="var(--border)" strokeWidth="0.6" />
-              <text x={lx0 - 8} y={mapY(v) + 4} textAnchor="end" fontSize="10" fill="var(--text-muted)">
-                {v}%
-              </text>
-            </g>
-          ))}
-
-          {[5, 10, 25, 30, 50].map((h) => (
-            <g key={`xh-${h}`}>
-              <line x1={mapLX(h)} y1={y0} x2={mapLX(h)} y2={y1} stroke="var(--border)" strokeWidth="0.5" />
-              <text x={mapLX(h)} y={y1 + 16} textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-                {h}
-              </text>
-            </g>
-          ))}
-          <line x1={lx0} y1={y0} x2={lx0} y2={y1} stroke="var(--text)" strokeWidth="1.1" />
-          <line x1={lx0} y1={y1} x2={lx1} y2={y1} stroke="var(--text)" strokeWidth="1.1" />
-
-          {Object.entries(BENCH_CHUNKING_6MODELS).map(([mid, obj]) => {
-            const m = BENCH_MODELS.find((bm) => bm.id === mid);
-            const col = modelColor(m);
-            const isAct = mid === activeId;
-            const pts = obj.pose_jitter;
-            const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${mapLX(p.n)},${mapY(p.sr)}`).join(' ');
-            const last = pts[pts.length - 1];
-            const nomPts = obj.nominal;
-            const nomD = nomPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${mapLX(p.n)},${mapY(p.sr)}`).join(' ');
-
-            return (
-              <g
-                key={`ch-${mid}`}
-                onMouseEnter={() => setActiveId(mid)}
-                onClick={() => setActiveId(mid)}
-                style={{ cursor: 'pointer' }}
-                opacity={activeId && !isAct ? 0.42 : 1}
-              >
-                {showNominal && <path d={nomD} fill="none" stroke={col} strokeWidth="1.4" strokeDasharray="4 3" opacity={0.55} />}
-                <path d={pathD} fill="none" stroke={col} strokeWidth={isAct ? '3' : '2.1'} />
-                {pts.map((p) => (
-                  <circle key={`pt-${mid}-${p.n}`} cx={mapLX(p.n)} cy={mapY(p.sr)} r={isAct ? 5.2 : 4} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.3" />
-                ))}
-                <text x={mapLX(last.n) + 8} y={mapY(last.sr) + (endDy[mid] || 0)} fontSize="10" fontWeight="700" fill={col}>
-                  {m.name} ({Math.round(last.sr)}%)
-                </text>
-              </g>
-            );
-          })}
-
-          <g
-            onMouseEnter={() => setActiveId('pi0_fast')}
-            onClick={() => setActiveId('pi0_fast')}
-            style={{ cursor: 'pointer' }}
-            opacity={activeId && activeId !== 'pi0_fast' ? 0.5 : 1}
-          >
-            <rect x={mapLX(10) - 5} y={mapY(80) - 5} width={10} height={10} fill="#0284c7" stroke="var(--bg-elevated)" strokeWidth="1.4" />
-            <text x={mapLX(10)} y={mapY(80) + 17} textAnchor="middle" fontSize="9.2" fontWeight="700" fill="#0284c7">
-              π0-FAST (max n=10: 80%)
+            {/* Panel a Header */}
+            <text x={ax0 - 122} y={20} fontSize="11.8" fontWeight="700" fill="var(--text)">
+              a · Hidden Tax of Long Chunks (n=5 → 50 / 30)
             </text>
-          </g>
+            <text
+              x={ax0 - 122}
+              y={35}
+              fontSize="9.8"
+              fill="#2563eb"
+              style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
+              onMouseEnter={() => setHoverProbe('chunk_horizon')}
+              onMouseLeave={() => setHoverProbe(null)}
+            >
+              Same horizon extension: Nominal looks safe, 3 cm shift drops 6/6 ⓘ
+            </text>
 
-          <line x1={rx0 - 16} y1={y0} x2={rx0 - 16} y2={y1} stroke="var(--text)" strokeWidth="1.1" />
-          <line x1={rx0 - 16} y1={y1} x2={rx1 + 95} y2={y1} stroke="var(--text)" strokeWidth="1.1" />
-          <text
-            x={rx0}
-            y={y1 + 16}
-            textAnchor="middle"
-            fontSize="9.8"
-            fontWeight="700"
-            fill="#2563eb"
-            style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
-            onMouseEnter={() => setHoverProbe('pose_jitter')}
-            onMouseLeave={() => setHoverProbe(null)}
-          >
-            Reset (t=0) ⓘ
-          </text>
-          <text
-            x={rx1}
-            y={y1 + 16}
-            textAnchor="middle"
-            fontSize="9.8"
-            fontWeight="700"
-            fill="#2563eb"
-            style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
-            onMouseEnter={() => setHoverProbe('mid_episode_jitter')}
-            onMouseLeave={() => setHoverProbe(null)}
-          >
-            Mid (t=35) ⓘ
-          </text>
+            {/* Panel b Header */}
+            <text x={bx0 - 94} y={20} fontSize="11.8" fontWeight="700" fill="var(--text)">
+              b · Reset (t=0) → Mid-Flight (t=35) Shift
+            </text>
+            <text
+              x={bx0 - 94}
+              y={35}
+              fontSize="9.8"
+              fill="#2563eb"
+              style={{ cursor: 'pointer', textDecoration: 'underline dotted' }}
+              onMouseEnter={() => setHoverProbe('mid_episode_jitter')}
+              onMouseLeave={() => setHoverProbe(null)}
+            >
+              Separates initial-frame overfitting from blind replay ⓘ
+            </text>
 
-          {BENCH_MODELS.map((m) => {
-            const yA = mapY(getSr(m.id, 'pose_jitter'));
-            const yB = mapY(getSr(m.id, 'mid_episode_jitter'));
-            const diff = getSr(m.id, 'mid_episode_jitter') - getSr(m.id, 'pose_jitter');
-            const col = modelColor(m);
-            const isAct = m.id === activeId;
-
-            return (
-              <g
-                key={`sl-${m.id}`}
-                onMouseEnter={() => setActiveId(m.id)}
-                onClick={() => setActiveId(m.id)}
-                style={{ cursor: 'pointer' }}
-                opacity={activeId && !isAct ? 0.38 : 1}
-              >
-                <line x1={rx0} y1={yA} x2={rx1} y2={yB} stroke={col} strokeWidth={isAct ? '3.2' : m.id === 'xvla' || m.id === 'pi0' ? '2.4' : '1.6'} />
-                <circle cx={rx0} cy={yA} r={4.5} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.2" />
-                <circle cx={rx1} cy={yB} r={4.5} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.2" />
-                <text x={rx1 + 8} y={yB + (slopeDy[m.id] || 0)} fontSize="9.5" fontWeight="700" fill={col}>
-                  {m.name} ({diff >= 0 ? `+${Math.round(diff)}` : Math.round(diff)})
+            {/* Panel a background bands & grid */}
+            <rect x={ax0} y={54} width={axZero - ax0} height={284} fill="#ef4444" opacity={0.05} />
+            <rect x={axZero} y={54} width={ax1 - axZero} height={284} fill="#10b981" opacity={0.05} />
+            {[-40, -20, 0, 20].map((v) => (
+              <g key={`ag-${v}`}>
+                <line
+                  x1={mapAX(v)}
+                  y1={54}
+                  x2={mapAX(v)}
+                  y2={338}
+                  stroke={v === 0 ? 'var(--text)' : 'var(--border)'}
+                  strokeWidth={v === 0 ? '1.3' : '0.6'}
+                />
+                <text x={mapAX(v)} y={354} textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
+                  {v > 0 ? `+${v}` : v} pp
                 </text>
               </g>
-            );
-          })}
+            ))}
 
-          <text x={rx0 - 6} y={mapY(14)} fontSize="9.2" fontWeight="700" fill="#e11d48">
-            X-VLA: visual-lock recovery (+42 pp)
-          </text>
-          <text x={rx1 - 24} y={mapY(27)} fontSize="9.2" fontWeight="700" fill="#7c3aed">
-            π0: blind replay (flat 42%)
-          </text>
+            {/* Panel a rows */}
+            {impactRows.map((r, idx) => {
+              const yTop = 62 + idx * 45;
+              const isAct = r.m.id === activeId;
+              const nomX0 = Math.min(axZero, mapAX(r.dNom));
+              const nomW = Math.max(2, Math.abs(mapAX(r.dNom) - axZero));
+              const jitX0 = Math.min(axZero, mapAX(r.dJit));
+              const jitW = Math.max(2, Math.abs(mapAX(r.dJit) - axZero));
+              const nomPositive = r.dNom >= 0;
+              const jitInside = Math.abs(r.dJit) >= 22;
 
-          <text x={(lx0 + lx1) / 2} y={376} textAnchor="middle" fontSize="10.5" fill="var(--text-muted)">
-            Open-Loop Execution Horizon (n_action_steps before visual replanning)
-          </text>
-          <text
-            x={16}
-            y={(y0 + y1) / 2}
-            textAnchor="middle"
-            fontSize="10.5"
-            fill="var(--text-muted)"
-            transform={`rotate(-90 16 ${(y0 + y1) / 2})`}
+              return (
+                <g
+                  key={`pa-${r.m.id}`}
+                  onMouseEnter={() => setActiveId(r.m.id)}
+                  onClick={() => setActiveId(r.m.id)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  {isAct && <rect x={6} y={yTop - 3} width={472} height={41} rx={3} fill="var(--accent-soft)" opacity={0.55} />}
+                  <text x={ax0 - 8} y={yTop + 16} textAnchor="end" fontSize="10.8" fontWeight={isAct ? '800' : '700'} fill="var(--text)">
+                    {r.m.name}
+                  </text>
+                  <text x={ax0 - 8} y={yTop + 29} textAnchor="end" fontSize="8.8" fill="var(--text-muted)">
+                    n=5 → {r.maxN}
+                  </text>
+
+                  {/* Nominal bar (top thin) */}
+                  <rect
+                    x={nomX0}
+                    y={yTop + 3}
+                    width={nomW}
+                    height={11}
+                    rx={2}
+                    fill={nomPositive ? '#059669' : '#94a3b8'}
+                    opacity={0.9}
+                  />
+                  <text
+                    x={nomPositive ? nomX0 + nomW + 5 : nomX0 - 5}
+                    y={yTop + 12}
+                    textAnchor={nomPositive ? 'start' : 'end'}
+                    fontSize="9.2"
+                    fontWeight="700"
+                    fill={nomPositive ? '#059669' : 'var(--text-muted)'}
+                  >
+                    {r.dNom >= 0 ? `+${r.dNom.toFixed(1)}` : r.dNom.toFixed(1)} pp
+                  </text>
+
+                  {/* 3 cm shift bar (bottom bold crimson) */}
+                  <rect
+                    x={jitX0}
+                    y={yTop + 17}
+                    width={jitW}
+                    height={15}
+                    rx={2}
+                    fill="#dc2626"
+                    opacity={isAct ? 1 : 0.88}
+                  />
+                  <text
+                    x={jitInside ? jitX0 + 6 : jitX0 - 5}
+                    y={yTop + 28}
+                    textAnchor={jitInside ? 'start' : 'end'}
+                    fontSize="9.8"
+                    fontWeight="800"
+                    fill={jitInside ? '#ffffff' : '#dc2626'}
+                  >
+                    {r.dJit.toFixed(1)} pp
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Panel a legend */}
+            <rect x={16} y={376} width={10} height={8} rx={1.5} fill="#94a3b8" />
+            <text x={30} y={383} fontSize="9.5" fill="var(--text-muted)">Nominal scene (looks safe / +14 pp)</text>
+            <rect x={236} y={376} width={10} height={8} rx={1.5} fill="#dc2626" />
+            <text x={250} y={383} fontSize="9.5" fontWeight="700" fill="#dc2626">3 cm object shift (drops on 6/6!)</text>
+
+            {/* Panel b grid */}
+            {[0, 25, 50, 75, 100].map((v) => (
+              <g key={`bg-${v}`}>
+                <line x1={mapBX(v)} y1={54} x2={mapBX(v)} y2={338} stroke="var(--border)" strokeWidth="0.6" />
+                <text x={mapBX(v)} y={354} textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
+                  {v}%
+                </text>
+              </g>
+            ))}
+            <line x1={bx0} y1={54} x2={bx0} y2={338} stroke="var(--text)" strokeWidth="1.1" />
+            <line x1={bx0} y1={338} x2={bx1} y2={338} stroke="var(--text)" strokeWidth="1.1" />
+
+            {/* Subtle horizontal dividers separating the 3 diagnostic groups */}
+            <line x1={504} y1={214} x2={952} y2={214} stroke="var(--border)" strokeDasharray="3 3" strokeWidth="1" />
+            <line x1={504} y1={296} x2={952} y2={296} stroke="var(--border)" strokeDasharray="3 3" strokeWidth="1" />
+
+            {/* Panel b rows */}
+            {diagOrder.map((item, idx) => {
+              const m = BENCH_MODELS.find((bm) => bm.id === item.id);
+              const s0 = getSr(m.id, 'pose_jitter');
+              const s35 = getSr(m.id, 'mid_episode_jitter');
+              const xA = mapBX(s0);
+              const xB = mapBX(s35);
+              const cy = 74 + idx * 38 + (idx >= 4 ? 10 : 0) + (idx >= 6 ? 8 : 0);
+              const isAct = m.id === activeId;
+              const isHeroRec = item.tone === 'hero-recover';
+              const isHeroBlind = item.tone === 'hero-blind';
+              const strokeCol = isHeroRec ? '#0d9488' : isHeroBlind ? '#dc2626' : '#64748b';
+              const dir = xB >= xA ? 1 : -1;
+              const arrowEnd = Math.abs(xB - xA) > 10 ? xB - dir * 6 : xB;
+
+              return (
+                <g
+                  key={`pb-${m.id}`}
+                  onMouseEnter={() => setActiveId(m.id)}
+                  onClick={() => setActiveId(m.id)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  {isHeroRec && <rect x={502} y={cy - 17} width={452} height={34} rx={3} fill="#0d9488" opacity={isAct ? 0.14 : 0.08} />}
+                  {isHeroBlind && <rect x={502} y={cy - 17} width={452} height={34} rx={3} fill="#dc2626" opacity={isAct ? 0.14 : 0.08} />}
+                  {!isHeroRec && !isHeroBlind && isAct && (
+                    <rect x={502} y={cy - 15} width={452} height={30} rx={3} fill="var(--accent-soft)" opacity={0.5} />
+                  )}
+
+                  <text
+                    x={bx0 - 8}
+                    y={cy + 4}
+                    textAnchor="end"
+                    fontSize="10.5"
+                    fontWeight={isHeroRec || isHeroBlind || isAct ? '800' : '600'}
+                    fill={isHeroRec ? '#0d9488' : isHeroBlind ? '#dc2626' : 'var(--text)'}
+                  >
+                    {m.name}
+                  </text>
+
+                  {/* Connector arrow */}
+                  <line
+                    x1={xA}
+                    y1={cy}
+                    x2={arrowEnd}
+                    y2={cy}
+                    stroke={strokeCol}
+                    strokeWidth={isHeroRec || isHeroBlind ? '3' : '1.8'}
+                  />
+                  {Math.abs(xB - xA) > 12 && (
+                    <polygon
+                      points={`${xB - dir * 5},${cy} ${xB - dir * 12},${cy - 4.2} ${xB - dir * 12},${cy + 4.2}`}
+                      fill={strokeCol}
+                    />
+                  )}
+
+                  {/* Reset (t=0) hollow circle */}
+                  <circle
+                    cx={xA}
+                    cy={cy}
+                    r={isHeroRec || isHeroBlind ? 5.2 : 4.2}
+                    fill="var(--bg-elevated)"
+                    stroke={strokeCol}
+                    strokeWidth="2"
+                  />
+                  {/* Mid-flight (t=35) filled circle */}
+                  <circle
+                    cx={xB}
+                    cy={cy}
+                    r={isHeroRec || isHeroBlind ? 5.2 : 4.2}
+                    fill={strokeCol}
+                    stroke="var(--bg-elevated)"
+                    strokeWidth="1.2"
+                  />
+
+                  {/* Diagnostic tag on right */}
+                  <text
+                    x={bx1 + 8}
+                    y={cy + 4}
+                    fontSize="9.4"
+                    fontWeight={isHeroRec || isHeroBlind ? '800' : '600'}
+                    fill={isHeroRec ? '#0d9488' : isHeroBlind ? '#dc2626' : 'var(--text-muted)'}
+                  >
+                    {item.tag}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Panel b legend */}
+            <g onMouseEnter={() => setHoverProbe('pose_jitter')} onMouseLeave={() => setHoverProbe(null)} style={{ cursor: 'pointer' }}>
+              <circle cx={598} cy={380} r={4.2} fill="var(--bg-elevated)" stroke="#475569" strokeWidth="1.8" />
+              <text x={607} y={383} fontSize="9.4" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>Reset shift (t=0) ⓘ</text>
+            </g>
+            <g onMouseEnter={() => setHoverProbe('mid_episode_jitter')} onMouseLeave={() => setHoverProbe(null)} style={{ cursor: 'pointer' }}>
+              <circle cx={726} cy={380} r={4.2} fill="#475569" />
+              <text x={735} y={383} fontSize="9.4" fill="#2563eb" style={{ textDecoration: 'underline dotted' }}>Mid-flight shift (t=35) ⓘ</text>
+            </g>
+          </svg>
+        </div>
+      ) : (
+        <div className="sci-svg-wrap">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            role="img"
+            aria-label="Full 6-model horizon sweep curves from n=5 to n=50 comparing dashed nominal trajectories with solid 3 cm pose-jitter curves"
+            style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'pan-y' }}
           >
-            Pose-Jitter Success Rate (%)
-          </text>
-        </svg>
-      </div>
+            <text x={cx0} y={22} fontSize="11.8" fontWeight="700" fill="var(--text)">
+              Full Step-by-Step Horizon Sweep (Solid = 3 cm Shift · Dashed = Nominal Benchmark)
+            </text>
+            <rect x={mapCX(25)} y={cy0} width={mapCX(52) - mapCX(25)} height={cy1 - cy0} fill="#ef4444" opacity={0.06} />
+            <text x={mapCX(38.5)} y={cy0 + 15} textAnchor="middle" fontSize="9.8" fontWeight="700" fill="#b91c1c">
+              Open-Loop Blindness Zone (n ≥ 25)
+            </text>
+
+            {[0, 20, 40, 60, 80, 100].map((v) => (
+              <g key={`cy-${v}`}>
+                <line x1={cx0} y1={mapCY(v)} x2={cx1} y2={mapCY(v)} stroke="var(--border)" strokeWidth="0.6" />
+                <text x={cx0 - 8} y={mapCY(v) + 4} textAnchor="end" fontSize="10" fill="var(--text-muted)">
+                  {v}%
+                </text>
+              </g>
+            ))}
+            {[5, 10, 25, 30, 50].map((h) => (
+              <g key={`ch-${h}`}>
+                <line x1={mapCX(h)} y1={cy0} x2={mapCX(h)} y2={cy1} stroke="var(--border)" strokeWidth="0.5" />
+                <text x={mapCX(h)} y={cy1 + 16} textAnchor="middle" fontSize="10" fill="var(--text-muted)">
+                  n={h}
+                </text>
+              </g>
+            ))}
+            <line x1={cx0} y1={cy0} x2={cx0} y2={cy1} stroke="var(--text)" strokeWidth="1.1" />
+            <line x1={cx0} y1={cy1} x2={cx1} y2={cy1} stroke="var(--text)" strokeWidth="1.1" />
+
+            {Object.entries(BENCH_CHUNKING_6MODELS).map(([mid, obj]) => {
+              const m = BENCH_MODELS.find((bm) => bm.id === mid);
+              const col = modelColor(m);
+              const isAct = mid === activeId;
+              const pts = obj.pose_jitter;
+              const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${mapCX(p.n)},${mapCY(p.sr)}`).join(' ');
+              const nomD = obj.nominal.map((p, i) => `${i === 0 ? 'M' : 'L'}${mapCX(p.n)},${mapCY(p.sr)}`).join(' ');
+              const last = pts[pts.length - 1];
+
+              return (
+                <g
+                  key={`fc-${mid}`}
+                  onMouseEnter={() => setActiveId(mid)}
+                  onClick={() => setActiveId(mid)}
+                  style={{ cursor: 'pointer' }}
+                  opacity={activeId && !isAct ? 0.35 : 1}
+                >
+                  <path d={nomD} fill="none" stroke={col} strokeWidth="1.5" strokeDasharray="4 3" opacity={0.65} />
+                  <path d={pathD} fill="none" stroke={col} strokeWidth={isAct ? '3.2' : '2.2'} />
+                  {pts.map((p) => (
+                    <circle key={`fp-${mid}-${p.n}`} cx={mapCX(p.n)} cy={mapCY(p.sr)} r={isAct ? 5.2 : 4} fill={col} stroke="var(--bg-elevated)" strokeWidth="1.3" />
+                  ))}
+                  <text x={mapCX(last.n) + 10} y={mapCY(last.sr) + (endDy[mid] || 0)} fontSize="10.2" fontWeight="700" fill={col}>
+                    {m.name} ({Math.round(last.sr)}%)
+                  </text>
+                </g>
+              );
+            })}
+
+            <text x={(cx0 + cx1) / 2} y={380} textAnchor="middle" fontSize="10.5" fill="var(--text-muted)">
+              Open-Loop Execution Horizon (n_action_steps before visual replanning)
+            </text>
+            <text
+              x={18}
+              y={(cy0 + cy1) / 2}
+              textAnchor="middle"
+              fontSize="10.5"
+              fill="var(--text-muted)"
+              transform={`rotate(-90 18 ${(cy0 + cy1) / 2})`}
+            >
+              Success Rate (%)
+            </text>
+          </svg>
+        </div>
+      )}
     </BenchCard>
   );
 }
