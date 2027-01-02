@@ -369,7 +369,7 @@ function ProbeExamplePopover({ probeId, onClose, side = 'right', pinned = false 
                   border: '1px solid rgba(217, 119, 6, 0.35)',
                 }}
               >
-                Drop NOT expected
+                Robustness · Drop NOT expected
               </span>
             )}
             {ex.auditClass === 'ablation' && (
@@ -380,11 +380,11 @@ function ProbeExamplePopover({ probeId, onClose, side = 'right', pinned = false 
                   padding: '1px 5px',
                   borderRadius: '3px',
                   backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                  color: '#1d4ed8',
+                  color: '#2563eb',
                   border: '1px solid rgba(37, 99, 235, 0.32)',
                 }}
               >
-                Drop IS expected
+                Alignment · Drop IS expected
               </span>
             )}
           </div>
@@ -492,6 +492,125 @@ function ProbeExamplePopover({ probeId, onClose, side = 'right', pinned = false 
 
 function ProbeStrip({ probes, activeProbe, onHover, onPin }) {
   if (!probes || probes.length === 0) return null;
+
+  const getAuditClass = (p) => (PROBE_EXAMPLES[p.id] && PROBE_EXAMPLES[p.id].auditClass) || 'control';
+  const robustnessProbes = probes.filter((p) => getAuditClass(p) === 'invariance');
+  const alignmentProbes = probes.filter((p) => getAuditClass(p) === 'ablation');
+  const hasBothGroups = robustnessProbes.length > 0 && alignmentProbes.length > 0;
+
+  const renderChip = (p) => {
+    const isOn = activeProbe === p.id;
+    const cls = getAuditClass(p);
+    const isRob = cls === 'invariance';
+    const isAln = cls === 'ablation';
+    const dotColor = isRob ? '#d97706' : isAln ? '#2563eb' : '#64748b';
+    const bgIdle = isRob
+      ? 'rgba(217, 119, 6, 0.10)'
+      : isAln
+        ? 'rgba(37, 99, 235, 0.10)'
+        : 'var(--bg-subtle)';
+    const bgOn = isRob
+      ? 'rgba(217, 119, 6, 0.22)'
+      : isAln
+        ? 'rgba(37, 99, 235, 0.20)'
+        : 'var(--accent-soft)';
+    const borderIdle = isRob
+      ? 'rgba(217, 119, 6, 0.42)'
+      : isAln
+        ? 'rgba(37, 99, 235, 0.40)'
+        : 'var(--border)';
+
+    return (
+      <button
+        key={p.id}
+        type="button"
+        onMouseEnter={() => onHover(p.id)}
+        onMouseLeave={() => onHover(null)}
+        onClick={() => onPin(isOn ? null : p.id)}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '5px',
+          background: isOn ? bgOn : bgIdle,
+          color: 'var(--text)',
+          border: `1px solid ${isOn ? dotColor : borderIdle}`,
+          borderRadius: '3px',
+          padding: '2px 7px',
+          fontSize: '11px',
+          fontWeight: isOn ? 700 : 500,
+          cursor: 'pointer',
+          lineHeight: 1.4,
+        }}
+      >
+        {(isRob || isAln) && (
+          <span
+            aria-hidden="true"
+            style={{
+              width: '6px',
+              height: '6px',
+              borderRadius: '999px',
+              backgroundColor: dotColor,
+              display: 'inline-block',
+              flexShrink: 0,
+            }}
+          />
+        )}
+        <span>{p.label} ⓘ</span>
+      </button>
+    );
+  };
+
+  if (hasBothGroups) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '6px',
+          marginBottom: '12px',
+          padding: '7px 10px',
+          borderRadius: '4px',
+          backgroundColor: 'var(--bg-subtle)',
+          border: '1px solid var(--border)',
+          fontSize: '11px',
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              fontWeight: 700,
+              color: '#d97706',
+              marginRight: '2px',
+            }}
+          >
+            <span style={{ width: '8px', height: '8px', borderRadius: '999px', backgroundColor: '#d97706', display: 'inline-block' }} />
+            Robustness tests (drop NOT expected):
+          </span>
+          {robustnessProbes.map(renderChip)}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              fontWeight: 700,
+              color: '#2563eb',
+              marginRight: '2px',
+            }}
+          >
+            <span style={{ width: '8px', height: '8px', borderRadius: '999px', backgroundColor: '#2563eb', display: 'inline-block' }} />
+            Alignment tests (drop IS expected):
+          </span>
+          {alignmentProbes.map(renderChip)}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       style={{
@@ -506,31 +625,7 @@ function ProbeStrip({ probes, activeProbe, onHover, onPin }) {
       <span style={{ color: 'var(--text-muted)', fontWeight: 600, marginRight: '2px' }}>
         Inspect change (hover / tap):
       </span>
-      {probes.map((p) => {
-        const isOn = activeProbe === p.id;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            onMouseEnter={() => onHover(p.id)}
-            onMouseLeave={() => onHover(null)}
-            onClick={() => onPin(isOn ? null : p.id)}
-            style={{
-              background: isOn ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-              color: isOn ? 'var(--text)' : 'var(--text-muted)',
-              border: `1px solid ${isOn ? '#2563eb' : 'var(--border)'}`,
-              borderRadius: '3px',
-              padding: '2px 7px',
-              fontSize: '11px',
-              fontWeight: isOn ? 700 : 500,
-              cursor: 'pointer',
-              lineHeight: 1.4,
-            }}
-          >
-            {p.label} ⓘ
-          </button>
-        );
-      })}
+      {probes.map(renderChip)}
     </div>
   );
 }
@@ -718,9 +813,9 @@ export function SmallVlaBenchFig1() {
         { id: 'noun_paraphrase', label: 'Noun swap' },
         { id: 'pose_jitter', label: '3 cm object shift' },
         { id: 'remove_distractors', label: 'Clutter removed' },
-        { id: 'null_prompt', label: 'Empty prompt (ablation)' },
-        { id: 'mask_both', label: 'Blind cams (ablation)' },
-        { id: 'mask_state', label: 'Joint state = 0 (ablation)' },
+        { id: 'null_prompt', label: 'Empty prompt' },
+        { id: 'mask_both', label: 'Blind (both cams off)' },
+        { id: 'mask_state', label: 'Joint state = 0' },
       ]}
       previewProbe={shownProbe}
       pinnedProbe={pinnedProbe}
@@ -2252,10 +2347,10 @@ export function SmallVlaBenchEfficiencyAppendix() {
       rows: [['nominal', 'Nominal (12-task)']],
     },
     {
-      title: 'Class 1 · Invariance Tests (Semantic / Visual / Spatial Nuisances)',
+      title: 'Class 1 · Robustness Tests (Semantic / Visual / Spatial Invariances)',
       badge: 'Drop NOT expected (~0 pp)',
       badgeBg: 'rgba(217, 119, 6, 0.14)',
-      badgeColor: '#b45309',
+      badgeColor: '#d97706',
       rows: [
         ['paraphrase', 'Paraphrase (full rewording)'],
         ['verb_paraphrase', 'Verb swap'],
@@ -2270,10 +2365,10 @@ export function SmallVlaBenchEfficiencyAppendix() {
       ],
     },
     {
-      title: 'Class 2 · Modality Ablations (Removing Required Input Streams)',
+      title: 'Class 2 · Alignment Tests (Modality Ablations — Removing Required Inputs)',
       badge: 'Drop IS expected (high SR = bypass)',
       badgeBg: 'rgba(37, 99, 235, 0.12)',
-      badgeColor: '#1d4ed8',
+      badgeColor: '#2563eb',
       rows: [
         ['null_prompt', 'Empty prompt (“”)'],
         ['generic_prompt', 'Generic prompt (“do the task”)'],
